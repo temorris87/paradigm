@@ -7,20 +7,21 @@ import { PageViews } from "../../static/js/notes/page-views.js";
 import { NoteTree } from "../../static/js/notes/tree-model.js";
 import { findCommand } from "../../static/js/palette/palette-model.js";
 import { Files } from "../../static/js/files/files-model.js";
-import { NO_FOLDERS, SETTINGS_SECTIONS, linkedFolderRows, litSection, windowChoices } from "../../static/js/settings/settings-model.js";
+import { KEY_HINTS_WORDS, NO_FOLDERS, SETTINGS_SECTIONS, sectionOf, linkedFolderRows, litSection, windowChoices } from "../../static/js/settings/settings-model.js";
 import { settingsAction } from "../../static/js/settings/settings-keys.js";
 import { SettingsPage } from "../../static/js/settings/settings-page.js";
 import { TimeSettings } from "../../static/js/timesheet/time-settings.js";
 import { WEEK_VIEWS } from "../../static/js/week/week-page.js";
 import { WINDOW_MODES } from "../../static/js/windows/note-window.js";
 import { resetSequences } from "../../static/js/ui/key-sequence.js";
+import { KEY_HINTS_KEY } from "../../static/js/ui/key-hints-pref.js";
 import { assertEqual, assertTrue, test } from "./harness.js";
 
 const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 test("settings: the sections in order, as the index lists them", () => {
   assertEqual(SETTINGS_SECTIONS.map((section) => section.label).join(),
-    "Note window,Codes and hours,Holidays,Time off and sick time,Linked folders,Data folder");
+    "Note window,Key hints,Codes and hours,Holidays,Time off and sick time,Linked folders,Data folder");
 });
 
 test("settings: the lit entry is the card at the top; at the foot, the one clicked", () => {
@@ -93,6 +94,23 @@ test("settings: Escape on the page is back; in a field it is the field's", () =>
   assertEqual(settingsAction({ key: "Escape", target: box }), "leave");
 });
 
+test("settings: Key hints has its own card after Note window, with its words", () => {
+  assertEqual(SETTINGS_SECTIONS[1].key, "keyhints");
+  assertEqual(sectionOf("keyhints").label, "Key hints");
+  assertEqual(KEY_HINTS_WORDS.about, "The bar of keys at the foot of each window. ? lists every key either way.");
+  assertEqual(KEY_HINTS_WORDS.label, "Show the key-hint bar");
+  assertEqual(KEY_HINTS_WORDS.help, "Off (the default): the page gets the room");
+});
+
+test("settings: Enter on a switch toggles it; on a button it is the button's", () => {
+  const toggle = Object.assign(document.createElement("input"), { type: "checkbox" });
+  toggle.setAttribute("role", "switch");
+  const box = Object.assign(document.createElement("input"), { type: "checkbox" });
+  assertEqual(settingsAction({ key: "Enter", target: toggle }), "toggle");
+  assertEqual(settingsAction({ key: "Enter", target: box }), null, "a plain checkbox (Observed)");
+  assertEqual(settingsAction({ key: "Enter", target: document.createElement("button") }), null);
+});
+
 function fakeTimeApi() {
   const state = {
     settings: { default_code: "GEN", holiday_code: "HOL", time_off_code: "PTO", sick_code: "SICK", day_start: "09:00", day_end: "17:30",
@@ -145,7 +163,7 @@ test("settings page: one card per section; the timesheet's fields; the data fold
     await tick();
     assertEqual([...section.querySelectorAll(".settings-card__title")].map((node) => node.textContent).join(),
       SETTINGS_SECTIONS.map((each) => each.label).join());
-    assertEqual(section.querySelectorAll(".settings__entry").length, 6);
+    assertEqual(section.querySelectorAll(".settings__entry").length, 7);
     assertEqual(section.querySelectorAll('input[type="radio"]').length, 3);
     assertEqual(section.querySelector(".settings-data__path").textContent, "/tmp/sample-notes");
     assertTrue(section.textContent.includes("Version 1.2"));
@@ -167,6 +185,36 @@ test("settings page: one card per section; the timesheet's fields; the data fold
     assertEqual(section.querySelector(".settings-folder__path").textContent, "/od/Northwind/Docs");
     assertEqual(section.querySelector(".settings-folder__unlink").textContent, "Unlink…");
   } finally {
+    section.remove();
+  }
+});
+
+test("settings page: the Key hints switch, off by default, turns the bar on and off at once", () => {
+  const section = document.createElement("section");
+  document.body.append(section);
+  const root = document.documentElement;
+  const kept = { stored: localStorage.getItem(KEY_HINTS_KEY), attr: root.dataset.keyHints };
+  localStorage.removeItem(KEY_HINTS_KEY);
+  const page = new SettingsPage(section, { app: () => fakeApp(), changes: { send() {} }, timeApi: fakeTimeApi(),
+    aboutApi: { get: async () => ({ data_folder: "/tmp/sample-notes" }) }, onLeave: () => {} });
+  try {
+    const toggle = section.querySelector('#settings-keyhints input[role="switch"]');
+    assertTrue(toggle, "a switch on the card");
+    assertEqual(toggle.type, "checkbox");
+    assertEqual(toggle.checked, false, "nothing stored: off");
+    assertTrue(section.querySelector("#settings-keyhints").textContent.includes(KEY_HINTS_WORDS.help));
+    toggle.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+    assertEqual(toggle.checked, true, "Enter toggles it");
+    assertEqual(localStorage.getItem(KEY_HINTS_KEY), "on");
+    toggle.click();
+    assertEqual(localStorage.getItem(KEY_HINTS_KEY), "off");
+    page.enter();
+    assertEqual(section.querySelector('#settings-keyhints input[role="switch"]').checked, false, "drawn again from storage");
+  } finally {
+    if (kept.stored === null) localStorage.removeItem(KEY_HINTS_KEY);
+    else localStorage.setItem(KEY_HINTS_KEY, kept.stored);
+    if (kept.attr === undefined) delete root.dataset.keyHints;
+    else root.dataset.keyHints = kept.attr;
     section.remove();
   }
 });

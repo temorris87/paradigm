@@ -7,9 +7,13 @@ import { startLiveSender } from "./live/live-sender.js";
 import { setNotePath } from "./notes/app.js";
 import { noteHints } from "./layout/view-keys.js";
 import { drawKeyHints } from "./ui/key-hints.js";
+import { followKeyHints } from "./ui/key-hints-pref.js";
 import { placeNoteWindow, placeOnFirstLoad } from "./windows/note-window.js";
 
 setNotePath("/note.html");
+// The key-hint bar shows only when the main window's Settings > Key hints says so; a change
+// there reaches this window by its "storage" event.
+followKeyHints();
 
 const $ = (selector) => document.querySelector(selector);
 

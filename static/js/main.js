@@ -24,6 +24,7 @@ import { OnCallPage } from "./oncall/oncall-page.js";
 import { onCallApi } from "./oncall/api.js";
 import { planApi } from "./plan/api.js";
 import { drawKeyHints } from "./ui/key-hints.js";
+import { followKeyHints } from "./ui/key-hints-pref.js";
 import { openKeysDialog } from "./ui/keys-dialog.js";
 import { shadowedMainActions, viewHints, viewKeyGroups, viewTable } from "./layout/view-keys.js";
 import { statusHubOf } from "./status/status-commands.js";
@@ -47,6 +48,8 @@ window.name = MAIN_WINDOW;
 // window would inherit it and skip its first-load place.
 forgetPlaced();
 setNotePath("/");
+// The key-hint bar shows only when Settings > Key hints says so, in both windows at once.
+followKeyHints();
 
 const $ = (selector) => document.querySelector(selector);
 

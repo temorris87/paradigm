@@ -8,10 +8,12 @@
 //                                      foot, where the last cards can't reach the top, the entry
 //                                      clicked (picked) stays lit while its card is in view
 //   windowChoices(modes, current)      the Note window's radios: [{ key, label, help, checked }]
+//   KEY_HINTS_WORDS                    the Key hints card's words: { about, label, help }
 //   linkedFolderRows(folders, tree)    [{ id, hubId, hubTitle, name, path }]: every linked folder
 //                                      by its hub's title, then its path
 export const SETTINGS_SECTIONS = [
   { key: "window", label: "Note window" },
+  { key: "keyhints", label: "Key hints" },
   { key: "hours", label: "Codes and hours" },
   { key: "holidays", label: "Holidays" },
   { key: "timeoff", label: "Time off and sick time" },
@@ -20,6 +22,12 @@ export const SETTINGS_SECTIONS = [
 ];
 
 export const NO_FOLDERS = "No folders linked yet. Link one from a project's Files section.";
+
+export const KEY_HINTS_WORDS = {
+  about: "The bar of keys at the foot of each window. ? lists every key either way.",
+  label: "Show the key-hint bar",
+  help: "Off (the default): the page gets the room",
+};
 
 export function sectionOf(key) {
   return SETTINGS_SECTIONS.find((section) => section.key === key) ?? null;

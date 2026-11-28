@@ -261,7 +261,10 @@ static/
                          chip), chip-tones.js (a state or kind -> its tone; pure), avatar.js
                          (a person's initials in a circle),
                          key-hints.js (the key-hint bar from a table's hint:/label:; key
-                         caps; pure apart from drawing), keys-dialog.js (the ? list),
+                         caps; pure apart from drawing), key-hints-pref.js (Settings > Key
+                         hints: the bar off unless localStorage paradigm.keyHints is "on";
+                         <html data-key-hints>, both windows following a change),
+                         keys-dialog.js (the ? list),
                          follow-hints.js (f's follow mode: labels for n targets, reading
                          order, what typed letters reach; pure), follow-overlay.js (the
                          targets in view, cut to the boxes that clip them, their labels, its keys, a target clicked or
@@ -378,8 +381,10 @@ static/
                          timesheet key table)
   js/settings/           the Settings page (&settings: the gear, g , and :settings):
                          settings-model.js (the sections, the index's lit entry, the note
-                         window's choices, the linked folders' rows; pure), settings-page.js
-                         (the index and the cards), settings-keys.js (THE Settings key table),
+                         window's choices, the Key hints card's words, the linked folders'
+                         rows; pure), settings-page.js (the index and the cards, the Key
+                         hints switch), settings-keys.js (THE Settings key table; Enter
+                         toggles a switch),
                          about-api.js (/api/about: the data folder)
   js/markdown/           the Markdown renderer: pure, Markdown in, HTML string out, no DOM
     index.js             parseMarkdown, renderMarkdown, renderBlocks (blocks with source lines)
@@ -403,7 +408,9 @@ static/
 - The key-hint bar at the foot of each view shows a table's entries that carry `hint:` (its
   words); `label:` is the key cap when the first key alone would mislead (`"j k"`). Every
   cap must name keys its table binds (`tests/js/test_key_hints.js`). `?` in the main window
-  lists the view's whole table (`layout/view-keys.js` says which table a view reads).
+  lists the view's whole table (`layout/view-keys.js` says which table a view reads). The bar
+  is off unless Settings > Key hints switches it on (`ui/key-hints-pref.js`; the CSS keys off
+  `<html data-key-hints="on">`, so a new footer needs no wiring of its own).
 - Status (overdue, blocked, on track...) and kinds (task, decision...) show as the shared chip
   (`ui/chip.js`), toned by `ui/chip-tones.js`; never a page's own badge.
 

@@ -137,7 +137,8 @@ How the app behaves. Kept up to date by each feature that changes it.
   on the right one card each, scrolling as one page: clicking an entry scrolls its card to the
   top, and the entry of the card at the top is lit (at the foot, the entry clicked stays lit).
   The cards: **Note window** (radios By screen, Right third, Whole screen; saved at once, and
-  Right third moves an open note window there now), **Codes and hours**, **Holidays** and
+  Right third moves an open note window there now), **Key hints** (one switch, Show the
+  key-hint bar, off by default; see Key-hint bar, 2026-11-28), **Codes and hours**, **Holidays** and
   **Time off and sick time** (the Week's old Settings tab, its fields, lists and Save), **Linked
   folders** (each folder linked to a hub: the hub's title, which opens it, the path, and
   Unlink… with the Files section's confirm; "No folders linked yet. Link one from a project's
@@ -151,7 +152,8 @@ How the app behaves. Kept up to date by each feature that changes it.
   line, never squashing one. The rule is the Timesheet's `.time-input`, so its selects and inputs
   line up the same way.
   Keys: the window's own, `Escape` back (on the Note window radios and the Observed checkbox
-  too: they are not text fields, 2026-11-28), `?` all keys. After Save, Add holiday, a Remove or an
+  too: they are not text fields, 2026-11-28), `Space` or `Enter` on a switch toggles it
+  (2026-11-28), `?` all keys. After Save, Add holiday, a Remove or an
   Unlink the card is drawn again with the focus where it was; a removed row's focus goes to
   the next row's button, else the previous one's, else the card's first field (or the Linked
   folders card when no folder is left).
@@ -300,6 +302,15 @@ How the app behaves. Kept up to date by each feature that changes it.
   sections sheet (capture by key, 2026-11-27; it had `i`, `Esc` and `/` before). The status line
   sits just above the bar. `static/js/ui/key-hints.js`,
   `static/js/layout/view-keys.js`.
+  Off unless switched on (Tyson, 2026-11-28): Settings' **Key hints** card ("The bar of keys at
+  the foot of each window. ? lists every key either way.") has one switch, **Show the key-hint
+  bar**, dim beside it "Off (the default): the page gets the room". A checkbox drawn as a switch
+  (role `switch`), with the one focus ring; `Space` or `Enter` toggles it. Off, the bar is hidden
+  in both windows and its row takes no room, so the page and the note editor reach the window's
+  foot; on, it shows as above. Kept per browser (localStorage `paradigm.keyHints`, `"on"` /
+  `"off"`, missing or unreadable means off); both windows follow a change at once, the note
+  window without a reload. `?` still opens the all-keys list with the bar off.
+  `static/js/ui/key-hints-pref.js`.
 - Two windows (Tyson, 2026-11-22): the main window (`/`, left 2/3 of the ultrawide) shows
   dashboards and pages and never edits text; the note window (`/note.html`) is where notes
   are written. Opening any note in the main window that isn't a hub or a person (tree, a
