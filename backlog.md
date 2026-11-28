@@ -228,10 +228,6 @@ Features in build order. "build feature" takes the first unchecked item.
   letter or letters should pop up that I can type to select that item. (done 2026-11-28)
 - [x] Shift H should take me to the previous page I was on, Shift L should take me forward to
   the page I was last on. (done 2026-11-28)
-- [ ] j and k should no longer move me up and down item by item with the f key implemented, j
-  and k should now scroll the page up and down if it has enough content that it's scrollable.
-  j and k should scroll in the sidebars as well, with the f key targeting the panel I'm in,
-  sidebar, middle.
 - [x] Move all settings into a gear icon setting. (done 2026-11-28)
 - [x] Previous, This Week, and Next Week buttons shouldn't move as the width of the date's text
   adjusts. I should be able to keep clicking the same location to move forward or backward with
