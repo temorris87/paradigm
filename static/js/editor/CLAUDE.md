@@ -11,12 +11,14 @@ Paths from the repo root. Update this layout when the structure here changes.
     completion.js        a list under the cursor in insert mode ("@" offers people; the
                          host gives the items); a host's context source opens with no
                          trigger ({lines, row, col, forced}; Ctrl-Space forces it), with a
-                         head and a foot line
+                         head and a foot line; trigger sources stay quiet inside a
+                         fenced code block
     blanks.js            ‹blanks›: the next one from a place, wrapping; unwrapBlanks (‹x›
                          as x, for Mermaid) (pure); with editor.blankScope on, Tab in
                          insert mode goes to it (insert.js keeps it as the current blank)
     render.js            draws visible lines, cursor, selection, matches, status line, the
-                         host's line marks (a gutter glyph, a chip at the line's right)
+                         host's line marks (a gutter glyph, a chip at the line's right), a
+                         coloured fence's tok-KIND spans (markdown-tokens.js codeBlockAt)
     view.js              viewport math in steps: top line + skip rows, scrolloff, H/M/L
     text-layout.js       how many rows a raw line takes (wraps at the view's width)
     vim.js               the engine: state + feed(key); no DOM

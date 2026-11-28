@@ -22,8 +22,9 @@ How the app behaves. Kept up to date by each feature that changes it.
   a word (an email is never one), code never holds one, and an unknown name stays text. The
   page reads them with the renderer and sends them with every save beside the wiki links
   (`note_mentions`: name, line, field, and context: the line and the lines indented under it).
-  Typing `@` in insert mode offers people (`completion.js`); Enter puts in the full form; the
-  last row adds someone new. A click on a rendered mention opens the person.
+  Typing `@` in insert mode offers people (`completion.js`), except inside a fenced code block,
+  where `@isTest` or `@api` is code (044); Enter puts in the full form; the last row adds
+  someone new. A click on a rendered mention opens the person.
 - People as 1:1 prep (2026-11-22): a person's dashboard: their head and Start 1:1 notes (that
   meeting's agenda gets the topics still to raise, then it opens in the note window, or New
   meeting "1:1 First" with them), then what they owe me (Waiting on), what I owe them (my

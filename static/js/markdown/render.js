@@ -1,6 +1,7 @@
 // Block tree -> HTML. Footnote definitions render nothing where they stand; their text goes
 // in the footnote section at the end (renderFootnotes).
 import { escapeHtml } from "./escape.js";
+import { hasLanguage, highlightLines } from "./highlight/index.js";
 import { plainText, renderInlines, renderMathPlaceholder } from "./render-inline.js";
 
 /** options: { idPrefix, breaks, resolveWikiLink } */
@@ -61,7 +62,28 @@ function renderCode(block) {
   // A diagram is a placeholder holding its source; static/js/diagrams/ draws it.
   if (language.toLowerCase() === "mermaid") return `<div class="md-mermaid">${escapeHtml(text)}</div>`;
   const cls = language ? ` class="language-${escapeHtml(language)}"` : "";
-  return `<pre><code${cls}>${escapeHtml(text)}</code></pre>`;
+  if (!hasLanguage(language)) return `<pre><code${cls}>${escapeHtml(text)}</code></pre>`;
+  // The label is drawn by CSS from data-lang, so copying the code never takes it along.
+  const lang = escapeHtml(language.toLowerCase());
+  return `<pre data-lang="${lang}"><code${cls}>${highlightedCode(language, block.lines)}</code></pre>`;
+}
+
+// The block's lines, escaped, with each token in a <span class="tok-KIND">.
+function highlightedCode(language, lines) {
+  const { tokens } = highlightLines(language, lines);
+  return lines.map((line, index) => `${tokenSpans(line, tokens[index])}\n`).join("");
+}
+
+function tokenSpans(line, tokens) {
+  let html = "";
+  let at = 0;
+  for (const { from, to, kind } of tokens) {
+    if (from < at) continue;
+    html += escapeHtml(line.slice(at, from));
+    html += `<span class="tok-${kind}">${escapeHtml(line.slice(from, to))}</span>`;
+    at = to;
+  }
+  return html + escapeHtml(line.slice(at));
 }
 
 function renderCallout(block, options) {

@@ -116,6 +116,38 @@
   font-size: 1em;
 }
 
+/* A coloured block's language, dim in its top-right corner. Drawn from data-lang so it is never
+   selected or copied with the code. It is a row of its own above the code, so it covers no
+   text, and sticky so it stays in the corner while a wide block scrolls sideways. */
+.md-doc pre[data-lang]::before {
+  content: attr(data-lang);
+  display: block;
+  position: sticky;
+  left: 0;
+  text-align: right;
+  margin-bottom: var(--sp-0);
+  color: var(--code-label);
+  font-size: var(--fs-xs);
+  line-height: 1;
+  user-select: none;
+  pointer-events: none;
+}
+
+/* In a coloured block (pre[data-lang]), plain code is body text, so the tokens stand apart from it;
+   a block with no highlighter, and inline code, keep --text-code. */
+.md-doc pre[data-lang] code { color: var(--text); }
+
+/* Code tokens (markdown/highlight/); the editor has the same rules in editor.css. */
+.md-doc .tok-keyword { color: var(--code-keyword); font-weight: 600; }
+.md-doc .tok-type { color: var(--code-type); }
+.md-doc .tok-string { color: var(--code-string); }
+.md-doc .tok-number { color: var(--code-number); }
+.md-doc .tok-comment { color: var(--code-comment); }
+.md-doc .tok-annotation { color: var(--code-annotation); }
+.md-doc .tok-tag { color: var(--code-tag); }
+.md-doc .tok-attr { color: var(--code-attr); }
+.md-doc .tok-expr { color: var(--code-expr); }
+
 .md-doc hr {
   border: 0;
   border-top: 1px solid var(--border-default);

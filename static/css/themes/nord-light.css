@@ -138,6 +138,18 @@
   --highlight: #486b96;
   --scrollbar: #aeb5c3;
 
+  /* Code (from the Figma frame, each darkened where needed to reach 4.5:1 on --surface-sunken) */
+  --code-keyword: #4a6990; /* Figma #5e81ac */
+  --code-type: #2e6f82; /* Figma #2f7184 */
+  --code-string: #536f35; /* Figma #5f7f3c */
+  --code-number: #965835; /* Figma #a3603a */
+  --code-comment: #606777; /* Figma #7b8394 */
+  --code-annotation: #865881; /* Figma #8f5e8a */
+  --code-tag: #436b94;
+  --code-attr: #896111;
+  --code-expr: #a64c2f;
+  --code-label: #586172;
+
   /* Shadows and backdrops */
   --shadow: rgb(46 52 64 / 0.12);
   --shadow-strong: rgb(46 52 64 / 0.2);

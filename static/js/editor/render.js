@@ -4,7 +4,7 @@
 // Long lines are cut into rows of exactly view.width characters, the same rule the layout
 // uses, so what the engine thinks is on screen is what is on screen.
 import { chip } from "../ui/chip.js";
-import { fenceStateAt, tokenizeLine } from "./markdown-tokens.js";
+import { codeBlockAt, fenceStateAt, tokenizeLine } from "./markdown-tokens.js";
 import { compilePattern, lineMatches } from "./search.js";
 import { bottomLine, rowsOf } from "./view.js";
 import { visualRegion } from "./visual.js";
@@ -66,13 +66,20 @@ export class EditorView {
     let fence = syntax ? fenceStateAt(vim.buf.lines, vim.view.top) : null;
     let rows = 0;
     let line = vim.view.top;
+    let block = null; // the code block on screen, found once for all its lines
     for (; line <= vim.buf.lastLine && rows < vim.view.height; line += 1) {
       const text = vim.buf.line(line);
       const decorations = [];
       if (syntax) {
+        const inCode = fence === "code";
         const result = tokenizeLine(text, fence);
         fence = result.fence;
         decorations.push(...result.tokens);
+        if (inCode && result.fence === "code") {
+          if (!block || line >= block.end) block = codeBlockAt(vim.buf.lines, line);
+          // A coloured block's plain code draws in body text (editor.css, md-code-lit).
+          if (block?.tokens) decorations.push(whole(text, "md-code-lit"), ...block.tokens[line - block.start]);
+        }
       }
       if (regex) {
         for (const match of lineMatches(regex, text)) {
@@ -236,6 +243,10 @@ function selectionOnLine(vim, region, line) {
 }
 
 // Spans for columns start..end, one per run of characters with the same decorations.
+function whole(text, cls) {
+  return { from: 0, to: text.length, cls };
+}
+
 function spans(text, decorations, start, end) {
   const cuts = new Set([start, end]);
   for (const { from, to } of decorations) {

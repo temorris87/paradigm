@@ -117,6 +117,19 @@
   --highlight: ; /* a record's underline and badge text on the Live page */
   --scrollbar: ; /* scrollbar thumbs */
 
+  /* Code: the colours of a fenced block's tokens (markdown/highlight/), rendered and in the editor.
+     Each is text on --surface-sunken. */
+  --code-keyword: ; /* keywords (drawn bold): public, class, SELECT, def */
+  --code-type: ; /* class and type names, Apex's built-in types (List, Map, Id, Integer) */
+  --code-string: ; /* string literals, SOSL's {search term}, quoted attribute values */
+  --code-number: ; /* numbers, CSS lengths and hex colours */
+  --code-comment: ; /* comments */
+  --code-annotation: ; /* annotations and decorators: @isTest, @AuraEnabled, @api */
+  --code-tag: ; /* markup tag names and their brackets; CSS element selectors */
+  --code-attr: ; /* markup attribute names; CSS properties */
+  --code-expr: ; /* markup expressions: {!account.Name}, {!v.x}, {prop} */
+  --code-label: ; /* the dim language label in a rendered block's corner */
+
   /* Shadows and backdrops */
   --shadow: ; /* menus and the completion list */
   --shadow-strong: ; /* dialogs */

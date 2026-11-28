@@ -171,6 +171,10 @@ test("completion: @ at a word start lists people; Enter takes one; Escape closes
     at("@xy");
     assertTrue(completion.open);
     assertTrue(!completion.onKey("a"), "typing goes on to the editor");
+    at("```apex\n@isTest");
+    assertTrue(!completion.open, "not inside a fenced code block");
+    at("```\nx\n```\n@pri");
+    assertTrue(completion.open, "again after the fence closes");
   } finally {
     frame.remove();
   }

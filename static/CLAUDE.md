@@ -403,6 +403,15 @@ static/
     blocks.js            block parser (CommonMark algorithm); block-types.js, block-starts.js
     lines.js lists.js tables.js callouts.js footnotes.js references.js
     render.js renderCode ```mermaid fences become .md-mermaid placeholders (source as text)
+                         ; a fence in a language highlight/ knows gets tok-KIND spans and
+                         a data-lang label (drawn by CSS, never copied); plain code in such a block is --text
+    highlight/           code highlighting, pure: index.js (the fence-name table,
+                         highlightLines(lang, lines, state) -> per-line {from, to, kind} and
+                         the state carried on); clike.js (the scanner Apex, SOQL/SOSL, js,
+                         java and python configure); apex.js (SOQL/SOSL inside [...]),
+                         soql.js, markup.js (HTML, XML, Aura, Visualforce, LWC templates),
+                         js.js, css.js, java.js, python.js. The editor uses it through
+                         editor/markdown-tokens.js (codeBlockAt, cached per block)
     math.js              the $ rules ($...$, $$...$$, $$ blocks); maths renders as a
                          placeholder holding the TeX, filled in by js/math/typeset.js
     inline.js            inline parser; delimiters.js (emphasis), autolinks.js (bare URLs),
@@ -428,13 +437,14 @@ static/
 
 ## Look
 - Colours are role tokens (`--surface-*`, `--text-*`, `--border-*`, `--link`, `--accent`,
-  `--state-*`, `--kind-*`, `--chart-*`...), set per theme in `static/css/themes/` and picked by
+  `--state-*`, `--kind-*`, `--chart-*`, `--code-*`...), set per theme in `static/css/themes/` and picked by
   `<html data-theme>` (the table: `static/js/theme/themes.js`). Components use only the role
   tokens, named by what the colour is for: never `--nordN` (a theme's own primitives) and never
   raw hex or `rgb()` (`tests/python/test_theme_tokens.py` fails on them). A new role goes in
   `_template.css` with its comment and in every theme.
 - Nord Light is the default (Tyson, 2026-11-26): its text tokens reach 4.5:1 on page, raised,
-  sunken, hover, selected and input, and focus 3:1 (`tests/python/test_theme_contrast.py`).
+  sunken, hover, selected and input, and focus 3:1 (`tests/python/test_theme_contrast.py`);
+  the `--code-*` token colours reach 4.5:1 on `--surface-sunken` in Nord Light and Nord Dark.
   White text on danger uses `--state-danger-fill`, never `--state-danger-solid`; a visible input
   edge is `--border-control`. Muted things wash their fill with the page (a `color-mix`
   gradient), never `opacity` on text.

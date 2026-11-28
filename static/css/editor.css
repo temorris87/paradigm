@@ -72,6 +72,22 @@
 .pd-row .md-quote-mark { color: var(--text-muted); font-style: normal; }
 .pd-row .md-hr { color: var(--text-muted); }
 
+/* A line of a coloured block (render.js adds md-code-lit): plain code is body text, so the tokens
+   stand apart from it. Same weight as .md-code-block, so it wins by coming later; the tok-* rules
+   below come later still and win over it. */
+.pd-row .md-code-lit { color: var(--text); }
+
+/* Code tokens inside a fenced block (markdown/highlight/), as rendered notes colour them. */
+.pd-row .tok-keyword { color: var(--code-keyword); font-weight: 600; }
+.pd-row .tok-type { color: var(--code-type); }
+.pd-row .tok-string { color: var(--code-string); }
+.pd-row .tok-number { color: var(--code-number); }
+.pd-row .tok-comment { color: var(--code-comment); }
+.pd-row .tok-annotation { color: var(--code-annotation); }
+.pd-row .tok-tag { color: var(--code-tag); }
+.pd-row .tok-attr { color: var(--code-attr); }
+.pd-row .tok-expr { color: var(--code-expr); }
+
 /* Cursor, selection and search matches come after the Markdown colours, so they win.
    Cursor: a block in normal and visual mode, a bar in insert mode, an underline in replace. */
 .pd-cursor {
