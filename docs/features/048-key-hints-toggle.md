@@ -23,7 +23,7 @@ Figma (Paradigm UI, Redesign, row "Round 4"): Settings `59:1995`, the "Key hints
 
 **`?` still opens the all-keys list** in the main window with the bar off. The note window's fixed hints follow the same switch.
 
-**Settings keys:** the card is reached like the others (index, `j`/`k`, `f` letters), and Space or Enter on the switch toggles it.
+**Settings keys:** the card is reached like the others (index and `f` letters), and Space or Enter on the switch toggles it.
 
 ## Data
 None (localStorage only).

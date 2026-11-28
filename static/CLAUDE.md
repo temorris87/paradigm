@@ -62,7 +62,8 @@ static/
   js/layout/navigator-parts.js  the note window's navigator: its pinned Today / Week and its save state
   js/layout/sidebar-links.js  the main window's sidebar: links (Today, Week, Inbox, Projects,
                          Areas, Resources, Archive, Trash), nothing folds; their counts and the
-                         lit link (litLink, linkDetails: pure); l back to where the focus came from
+                         lit link (litLink, linkDetails: pure); l back to where the focus came from;
+                         openLink and backFromSidebar, main.js's Enter and l
   js/layout/sidebar-keys.js  THE sidebar links key table (j k gg G Enter l Esc; no h)
   js/live/               the Live page (&live): the note window's note rendered in the main
                          window as it is typed, with a caret where the cursor is:

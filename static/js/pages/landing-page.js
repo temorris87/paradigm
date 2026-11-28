@@ -4,7 +4,7 @@
 //
 //   const page = landingPage(key, sectionElement, { app, today? })   key: "projects" | "areas" |
 //                "resources" | "inbox" | "archive" | "templates"; app() -> the NotesApp
-//   page.show(ctx); page.focus()
+//   page.show(ctx); page.focus(); page.opened() (PageViews, on a push: the first segment)
 //
 // Enter opens the row: a hub's dashboard, a folder's page, a note or a template in the note
 // window (app.open sends those there). a is the page's New; F on the Inbox is File all….
@@ -168,6 +168,9 @@ export function landingPage(key, section, { app, today = () => new Date() }) {
     onLeave: () => app().leaveView(),
   });
   section.classList.add("landing");
+  // Opened from its link, :projects or the palette, a page with a segmented filter starts on
+  // its first segment (Projects: Active, Tyson 2026-11-28); Back keeps the one it had.
+  if (spec.pills) page.opened = () => { page.values[spec.pills.key] = ""; };
   return page;
 }
 

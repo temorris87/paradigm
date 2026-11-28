@@ -19,7 +19,9 @@
 //   views.hide()                   no view, without touching the history (opening a note)
 //   views.draw(ctx, crumbs)        after every redraw of the notes page
 //
-// Each page has section, show(ctx) and focus(), and may have enter() (called when it comes
+// Each page has section, show(ctx) and focus(), and may have opened() (called on a push only:
+// a link, a command or a button opens it afresh, so Projects starts on Active, while Back
+// keeps what the page had), enter() (called when it comes
 // into view: the calendar loads then, not on every redraw), leave() (called when another page
 // or none takes its place: Live gives the sidebar back) and crumbs(ctx) -> [{ label, open? }]
 // (its own crumb trail, "Projects › Acme › History"; else its label alone): a ListPage
@@ -89,6 +91,7 @@ export class PageViews {
     if (history === "replace") this.history.replaceState({}, "", url);
     // The Week page enters again to switch between its Plan and Timesheet.
     const entering = this.shown !== key || flag !== key || key === "week";
+    if (history === "push") this.pages[key].opened?.();
     this.setShown(key);
     if (entering) this.pages[key].enter?.();
     this.pages[key].focus();

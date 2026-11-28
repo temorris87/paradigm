@@ -82,7 +82,10 @@ The context column on dashboards; changes to the note window.
   `.topbar__live` line). The main top bar has no People, Templates or Window ▾ buttons, so
   there were none to hide or keep.
 - **A task's due date and owner are not shown:** a task's notes never reach Live (their live
-  messages go to the task page, tasks.md), so that line has nothing to draw.
+  messages go to the task page, tasks.md), so that line has nothing to draw (Tyson told,
+  2026-11-28).
+- **The foot line** ("The marked heading follows the caret…") shows only under an ON THIS NOTE
+  list: a note with no headings shows kind, title and hub only (check 5; batch fix, 2026-11-28).
 - **A click on an entry** scrolls to the heading by its id (`live-<field>-<id>`), else by its
   place among the field's H1 to H3 while the caret inside a heading changes its id; a field
   entry scrolls to the field, "Agreed in this meeting" to its card.

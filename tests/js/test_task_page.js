@@ -14,6 +14,7 @@ import { SIDE_CARDS, dueChip, fileDetail, freeSlotFor, headChips, historyRows, n
   shortDay, sourceOf, subtaskCount, taskFacts, toAnswerText } from "../../static/js/tasks/task-page-model.js";
 import { Meetings } from "../../static/js/meetings/meetings-model.js";
 import { assertEqual as same, assertTrue, test } from "./harness.js";
+import { withSidebar } from "./sidebar-helpers.js";
 
 const assertEqual = (actual, expected, message = "") => same(JSON.stringify(actual), JSON.stringify(expected), message);
 
@@ -547,3 +548,21 @@ test("task page: s puts a block in the first free slot and says where", () => wi
   assertEqual(app.calls.filter(([kind]) => kind === "addSession").length, 2, "the button does the same");
 }, { taskId: 20 }));
 
+
+test("task page: h on the task (the left column) asks for the sidebar; l comes back to it", () => withPage(({ page, section }) => {
+  sideBySide(section);
+  withSidebar(section, ({ asked, press }) => {
+    page.focus();
+    press("l");
+    same(selected(section), "Get quotes");
+    press("h");
+    same(asked.length, 0, "the side column: h goes back to the task");
+    same(selected(section), "Book van");
+    press("h");
+    same(asked.length, 1, "the left column: the sidebar");
+    same(document.activeElement.dataset.link, "projects", "on the lit link (the task's project)");
+    press("l");
+    same(document.activeElement, section.querySelector(".task-page__body"), "back to the page");
+    same(selected(section), "Book van", "on the row it had");
+  }, { lit: "projects" });
+}));

@@ -253,3 +253,86 @@ test("note window: \\ opens the menu at once; \\t typed fast captures; \\ Esc le
     void captures;
   });
 });
+
+/** The open dialog's title, then Cancel: "" with none open. */
+function takeDialog() {
+  const dialog = [...document.querySelectorAll("dialog")].at(-1);
+  if (!dialog) return "";
+  const title = dialog.querySelector(".dialog__title")?.textContent ?? "";
+  [...dialog.querySelectorAll("button")].find((button) => button.textContent.startsWith("Cancel"))?.click();
+  return title;
+}
+
+test("note window: m a w l in the \\ menu open what their commands and cards open; absent on the wrong kind of note", async () => {
+  const { NoteCaptures } = await import("../../static/js/notes/capture-actions.js");
+  const { runNoteCommand } = await import("../../static/js/notes/commands.js");
+  const { hubLineControls, newMeetingDialog } = await import("../../static/js/hubs/hub-actions.js");
+  const { hubOf } = await import("../../static/js/notes/hub-groups.js");
+  const { StatusLogs } = await import("../../static/js/status/status-model.js");
+  const { Plan } = await import("../../static/js/plan/plan-model.js");
+  const { Records } = await import("../../static/js/records/records-model.js");
+  const { Tasks } = await import("../../static/js/tasks/tasks-model.js");
+  await withEditor("Intro", async (editor, input) => {
+    const said = [];
+    const app = {
+      editor, tree, currentId: 3, role: "note", today: () => new Date(2026, 10, 27, 9), meetings: { get: () => ({ day: "2026-11-27" }) },
+      statusLogs: new StatusLogs([], 14), plan: new Plan(), records: new Records([]), tasks: new Tasks([]),
+      guard: (promise) => Promise.resolve(promise).catch((error) => said.push(`fail ${error.message}`)),
+      fail: (error) => said.push(`fail ${error.message}`), say: (text) => said.push(text), focusNote: () => editor.focus(),
+      changes: { send: () => {} }, refreshTree: async () => {}, redraw: () => {},
+    };
+    const captures = new NoteCaptures(app, { api: { list: async () => [] }, sheet: null });
+    const settle = async () => {
+      for (let step = 0; step < 4; step += 1) await tick();
+    };
+    /** \ then key on note id: the dialog it opens ("" with none), and whether the line was there. */
+    const viaMenu = async (id, key) => {
+      app.currentId = id;
+      editor.focus();
+      press(input, "\\");
+      const shown = Boolean(document.querySelector(`.leader-menu__line[data-key="${key}"]`));
+      press(input, shown ? key : "Escape");
+      await settle();
+      return { shown, title: takeDialog() };
+    };
+    /** The same dialog opened the other way: the ex command or the card's control. */
+    const viaOther = async (open) => {
+      app.guard(Promise.resolve().then(open));
+      await settle();
+      return takeDialog();
+    };
+
+    // l: Log status…, as :log (the palette's "Log status…" runs it too).
+    const log = await viaMenu(3, "l");
+    assertTrue(log.shown, "a project has l");
+    assertEqual(log.title, "Log status · Northwind launch");
+    assertEqual(await viaOther(() => runNoteCommand(app, { name: "log" })), log.title, ":log opens the same dialog");
+    assertEqual((await viaMenu(1, "l")).title, "Log area status · Team", "an area's");
+    for (const id of [2, 4, 5, 6]) assertTrue(!(await viaMenu(id, "l")).shown, `no l on note ${id}`);
+
+    // m: New meeting in the hub, as the hub's + Meeting.
+    const meeting = await viaMenu(2, "m");
+    assertTrue(meeting.shown);
+    assertEqual(meeting.title, 'New meeting in "Team"');
+    assertEqual(await viaOther(() => newMeetingDialog(app, hubOf(tree, 2))), meeting.title);
+    assertTrue(!(await viaMenu(5, "m")).shown, "a note in no hub has no m");
+
+    // a: Attendees… on a meeting, as its card's +.
+    const attendees = await viaMenu(2, "a");
+    assertTrue(attendees.shown);
+    assertEqual(attendees.title, 'Add an attendee to "1:1 Ada"');
+    assertEqual(await viaOther(() => hubLineControls(app).addAttendee(tree.get(2))), attendees.title);
+    for (const id of [3, 4, 5]) assertTrue(!(await viaMenu(id, "a")).shown, `no a on note ${id}`);
+
+    // w: With people… on a decision, as its card's +.
+    const withPeople = await viaMenu(4, "w");
+    assertTrue(withPeople.shown);
+    assertEqual(withPeople.title, 'Add a person to "Use the new API"');
+    assertEqual(await viaOther(() => hubLineControls(app).addWith(tree.get(4))), withPeople.title);
+    for (const id of [2, 3, 5]) assertTrue(!(await viaMenu(id, "w")).shown, `no w on note ${id}`);
+
+    assertEqual(said.filter((text) => text.startsWith("fail")).join(), "");
+    assertTrue(openedLeaderMenu() === null);
+    void captures;
+  });
+});

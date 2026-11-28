@@ -4,6 +4,7 @@
 import { AGREED_KEY, currentEntry, headingsOf, hubLine, kindLabel, liveContext, meetingFacts, tocEntries }
   from "../../static/js/live/live-context.js";
 import { LivePage, NO_SIDEBAR } from "../../static/js/live/live-page.js";
+import { ContextColumn, FOOT_TEXT } from "../../static/js/live/context-column.js";
 import { Navigator } from "../../static/js/layout/navigator.js";
 import { Meetings } from "../../static/js/meetings/meetings-model.js";
 import { PageViews } from "../../static/js/notes/page-views.js";
@@ -214,3 +215,23 @@ test("live page: entering switches the sidebar off, leaving gives it back and hi
   assertEqual(json(offs), json([NO_SIDEBAR, null]));
   assertTrue(aside.hidden, "the column goes with Live");
 }));
+
+test("context column: the foot line shows under ON THIS NOTE only, never on a note with no headings", () => {
+  const aside = document.createElement("aside");
+  document.body.append(aside);
+  try {
+    const column = new ContextColumn(aside);
+    const foot = aside.querySelector(".live-context__foot");
+    assertEqual(foot.textContent, FOOT_TEXT);
+    assertTrue(foot.hidden, "nothing drawn yet");
+    const plain = { kind: "Note", title: "Plain", hub: null, facts: [], toc: [] };
+    column.show(plain, null);
+    assertTrue(foot.hidden, "kind, title and hub only (check 5)");
+    column.show({ ...plain, toc: [{ key: "body:a", depth: 1, text: "A" }] }, "body:a");
+    assertTrue(!foot.hidden, "a list of headings: the mark follows the caret");
+    column.clear();
+    assertTrue(foot.hidden, "cleared");
+  } finally {
+    aside.remove();
+  }
+});

@@ -5,7 +5,8 @@
 //   LANDING_PAGES                       [{ key, heading }] in the sidebar's order, Templates last
 //   projectRows(ctx, { view, name }, today)   view "active" | "archived"; name: words in the title.
 //                                       [{ id, title, phase, health, next, open, status, logged,
-//                                       area }], most at risk first, then by name
+//                                       area }], most at risk first, then by name; Archived
+//                                       by name only
 //   projectCounts(tree)                 { active, archived }: the segmented filter's numbers
 //   areaRows(ctx, { name }, today)      [{ id, title, health, projects, open, status }], as Projects
 //   resourceRows(ctx, { name })         the folders at the top of Resources, then the resources in no
@@ -110,7 +111,8 @@ export function projectRows(ctx, { view = "active", name = "" } = {}, now = new 
       ...openWork(ctx, project),
       area: areaOf(ctx.tree, project.id)?.title ?? "",
     }))
-    .sort(atRisk);
+    // An archived project's health no longer matters: Archived is by name, as its footnote says.
+    .sort(archived ? byTitle : atRisk);
 }
 
 export function areaRows(ctx, { name = "" } = {}, now = new Date()) {

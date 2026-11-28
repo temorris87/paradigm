@@ -134,7 +134,10 @@ No new route; every landing page reads existing routes. As built: `/api/notes` g
   list.
 - **Templates' First line** redraws when the bodies arrive even while the page is hidden under
   Live, so a template just made shows its first line.
-- **Left as built, for Tyson to judge:** the Projects link reopens the segment last chosen
-  (Active or Archived); `Esc` on a landing page with no note in the main window goes to Today.
+- **Left as built, for Tyson to judge:** `Esc` on a landing page with no note in the main
+  window goes to Today. The Projects link and `:projects` first reopened the segment last
+  chosen; Tyson chose "Always Active" (2026-11-28): any push opens Active (`PageViews.show`
+  calls the page's `opened()`), and Back keeps the segment it had. Archived projects sort by
+  name, as the footnote says.
 - **Check 12** was reworded in the fix round: `:project` and the other singulars behave as on main.
 - Trash's sidebar link replaced the old `.navigator__trash` button (its CSS left `trash.css`).

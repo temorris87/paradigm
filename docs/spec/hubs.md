@@ -19,10 +19,11 @@ How the app behaves. Kept up to date by each feature that changes it.
   is New, `/` searches, `j`/`k`/`gg`/`G` move, `h` goes into the sidebar, and `Esc` goes back
   to the note (with no note in the main window, to Today). An empty page says "Nothing here
   yet" over its New button.
-  - Projects: Active · N / Archived · N (the segment chosen is kept when the link is opened
-    again); Name (phase under it), Health (chip), Next due, Open tasks, Last status (logged …
-    ago under it), Area; most at risk first (off track, at risk, nothing logged, on track, on
-    hold), then by name; Enter the dashboard; + New project.
+  - Projects: Active · N / Archived · N (the sidebar link, `:projects` and the palette always
+    open Active, Tyson 2026-11-28; Back keeps the segment it had); Name (phase under it),
+    Health (chip), Next due, Open tasks, Last status (logged … ago under it), Area; most at
+    risk first (off track, at risk, nothing logged, on track, on hold), then by name; Archived
+    by name only; Enter the dashboard; + New project.
   - Areas: Name, Health, Projects (count), Open tasks (its projects' too), Last status; sorted as
     Projects; + New area.
   - Resources: its folders first (a folder glyph; Enter opens the folder's page), then the

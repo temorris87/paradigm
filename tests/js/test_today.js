@@ -12,6 +12,7 @@ import { dayTimeline, nowBlock, projectRows, upNext } from "../../static/js/toda
 import { TodayPage } from "../../static/js/today/today-page.js";
 import { dayCapacity, firstFreeSlot, hoursText, workingSpans } from "../../static/js/week/capacity.js";
 import { assertEqual, assertTrue, test } from "./harness.js";
+import { withSidebar } from "./sidebar-helpers.js";
 
 const T = "2026-11-01T12:00:00.000Z";
 // Monday 23 November 2026, 10:00.
@@ -257,4 +258,60 @@ test("context strip: the block on now and the next meeting within 2 h; nothing n
   assertEqual([strip.block.entry.task.title, strip.next.note.title, strip.next.start].join(), "Draft ADR,Architecture review,660");
   const later = contextOf(ctx(), new Date(2026, 10, 23, 13, 0));
   assertEqual(later, null, "13:00: no block on, and no meeting before 15:00");
+});
+
+test("today: h from the leftmost column asks for the sidebar, onto the Today link; l comes back to the row it had", () => {
+  const section = document.createElement("section");
+  document.body.append(section);
+  try {
+    const page = new TodayPage(section, { onOpen: () => {}, onLeave: () => {}, today: () => NOW, actions: {} });
+    page.show(ctx());
+    Object.assign(page.list.style, { display: "grid", gridTemplateColumns: "300px 400px 250px", alignItems: "start" });
+    withSidebar(section, ({ asked, panel, press, calls }) => {
+      page.focus();
+      press("h");
+      assertEqual(asked.length, 0, "Up next has Now on its left: h moves there");
+      const row = page.list.getAttribute("aria-activedescendant");
+      press("h");
+      assertEqual(asked.length, 1, "the leftmost column: the sidebar");
+      assertEqual(document.activeElement.dataset.link, "today", "on the lit link");
+      press("j");
+      assertEqual(document.activeElement.dataset.link, "week");
+      press("l");
+      assertEqual(document.activeElement, page.list, "l: back to the page");
+      assertEqual(page.list.getAttribute("aria-activedescendant"), row, "on the row it had");
+      assertTrue(!panel.contains(document.activeElement));
+      page.focus();
+      press("h");
+      press("j");
+      press("j");
+      press("Enter");
+      assertEqual(calls.join(), "inbox:push", "Enter on a link opens its page");
+    });
+  } finally {
+    section.remove();
+  }
+});
+
+test("today: under 1400 px h opens the drawer on the lit link, and l closes it and comes back", () => {
+  const section = document.createElement("section");
+  document.body.append(section);
+  try {
+    const page = new TodayPage(section, { onOpen: () => {}, onLeave: () => {}, today: () => NOW, actions: {} });
+    page.show(ctx());
+    Object.assign(page.list.style, { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", width: "600px" });
+    for (const column of page.list.querySelectorAll(".today__col")) column.style.display = "contents";
+    withSidebar(section, ({ asked, nav, press }) => {
+      page.focus();
+      press("h");
+      assertEqual(asked.length, 1, "stacked: no column on the left, so the sidebar");
+      assertTrue(nav.isOpen, "the drawer opens");
+      assertEqual(document.activeElement.dataset.link, "today");
+      press("l");
+      assertTrue(!nav.isOpen, "and closes again");
+      assertEqual(document.activeElement, page.list);
+    }, { drawer: true });
+  } finally {
+    section.remove();
+  }
 });

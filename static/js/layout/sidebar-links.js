@@ -11,6 +11,9 @@
 //   const links = new SidebarLinks(root, { onOpen(key), onBack(returnTo), onLeave() });
 //   links.draw({ lit, details })         draw (again); the focus stays on the link it was on
 //   links.focus()                        the lit link (else the first); remembers where it came from
+//   openLink(notes, key)                 Enter or a click on a link: its page (notes: the NotesApp)
+//   backFromSidebar(notes, to, page)     l: the focus back on to (the row it had) when it is still
+//                                        on page (the main window's .app__note), else the page shown
 //
 // One focus stop: the links are buttons with a roving tabindex. j k move, Enter opens, l goes back
 // to where the focus came from (onBack(element)), Escape leaves (layout/sidebar-keys.js).
@@ -164,4 +167,23 @@ export class SidebarLinks {
       default: return undefined;
     }
   }
+}
+
+export function openLink(notes, key) {
+  notes.navigator.hide({ refocus: false });
+  if (key === "today") notes.showView("home", "push");
+  else if (key === "week") notes.calendarCommand();
+  else notes.showView(key, "push");
+}
+
+/** A drawer closes again. A part drawn away or hidden since (another page shown) can't take
+ * the focus back: the navigator gives it to the page shown. */
+export function backFromSidebar(notes, to, page) {
+  const usable = to instanceof Element && to.isConnected && page.contains(to) && !to.closest("[hidden], .topbar");
+  if (!usable) {
+    notes.navigator.hide();
+    return;
+  }
+  notes.navigator.hide({ refocus: false });
+  to.focus();
 }

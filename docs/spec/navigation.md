@@ -391,10 +391,11 @@ How the app behaves. Kept up to date by each feature that changes it.
   first with their headings inside, then "Agreed in this meeting". The heading the note
   window's cursor is under is marked (selected fill, accent bar, 600 weight) and follows the
   typing; a click on one scrolls Live to it, and the next caret move scrolls back as before. A
-  note with no headings (or empty, or trashed) has no ON THIS NOTE list. At its foot, dim:
-  "The marked heading follows the caret in the note window." Below 1000 px the column folds
-  away and the note takes the width. Leaving Live (any page, or the note window closing)
-  brings back the navigator, the full top bar and the hint bar. Only on Live, not on
+  note with no headings (or empty, or trashed) has no ON THIS NOTE list. At its foot, dim,
+  only while that list shows: "The marked heading follows the caret in the note window."
+  Below 1000 px the column folds away and the note takes the width. Leaving Live (any page,
+  or the note window closing) brings back the navigator, the full top bar and the hint bar,
+  if it is switched on. Only on Live, not on
   dashboards (Tyson, 2026-11-28).
 - Trash: trashing a note (its menu, or `:trash!`) takes the notes under it too; `:trash` on a
   note with notes under it says "E: The note has notes under it: :trash! deletes them too"

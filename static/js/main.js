@@ -36,7 +36,7 @@ import { meetingsApi } from "./meetings/api.js";
 import { notesApi } from "./notes/api.js";
 import { tasksApi } from "./tasks/api.js";
 import { emailsApi } from "./tasks/emails-api.js";
-import { SidebarLinks, linkDetails, litLink } from "./layout/sidebar-links.js";
+import { SidebarLinks, backFromSidebar, linkDetails, litLink, openLink } from "./layout/sidebar-links.js";
 import { LANDING_PAGES } from "./pages/landing-model.js";
 import { landingPage } from "./pages/landing-page.js";
 import { navCounts } from "./today/today-model.js";
@@ -129,7 +129,7 @@ const app = boot({
       landingPage(key, $(`.landing-view--${key}`), { app, today: () => app()?.today() ?? new Date() })]));
     const sidebar = new SidebarLinks($(".navigator__links"), {
       onOpen: (key) => openLink(app(), key),
-      onBack: (to) => backFromSidebar(app(), to),
+      onBack: (to) => backFromSidebar(app(), to, $(".app__note")),
       onLeave: () => app().navigator.hide(),
     });
     return {
@@ -202,27 +202,6 @@ drawLinks();
 // h with no column on the left (ui/sidebar-ask.js): the sidebar, on the lit link; under 1400 px
 // the drawer opens for it.
 window.addEventListener(SIDEBAR_EVENT, () => app.navigator.show());
-
-/** Enter or a click on a sidebar link: its page. */
-function openLink(notes, key) {
-  notes.navigator.hide({ refocus: false });
-  if (key === "today") notes.showView("home", "push");
-  else if (key === "week") notes.calendarCommand();
-  else notes.showView(key, "push");
-}
-
-/** l in the sidebar: back to the page and the row it had (its focus stop keeps the row); a
- * drawer closes again. With nothing to go back to, the page shown takes the focus. */
-function backFromSidebar(notes, to) {
-  const page = $(".app__note");
-  const usable = to instanceof Element && to.isConnected && page.contains(to) && !to.closest("[hidden], .topbar");
-  if (!usable) {
-    notes.navigator.hide();
-    return;
-  }
-  notes.navigator.hide({ refocus: false });
-  to.focus();
-}
 
 /** Whether a key's target is on the Week page, or on the page body (the focus nowhere). The
  * navigator and the top bar are other scopes: the Plan tab's keys don't reach past the page. */

@@ -10,14 +10,14 @@ import { SIDEBAR_LINKS, SidebarLinks, linkDetails, litLink } from "../../static/
 import { LANDING_PAGES, archiveRows, areaRows, firstLine, inboxRows, linkCounts, projectCounts, projectRows, resourceRows,
   templateRows } from "../../static/js/pages/landing-model.js";
 import { landingPage } from "../../static/js/pages/landing-page.js";
-import { PAGE_VIEWS } from "../../static/js/notes/page-views.js";
+import { PAGE_VIEWS, PageViews } from "../../static/js/notes/page-views.js";
 import { NOTE_COMMANDS } from "../../static/js/notes/commands.js";
 import { findCommand } from "../../static/js/palette/palette-model.js";
 import { viewHints, viewTable } from "../../static/js/layout/view-keys.js";
 import { CALENDAR_KEYS, calendarAction } from "../../static/js/calendar/calendar-keys.js";
 import { TIME_KEYS, timeAction } from "../../static/js/timesheet/time-keys.js";
 import { ONCALL_KEYS, onCallAction } from "../../static/js/oncall/oncall-keys.js";
-import { pageAction } from "../../static/js/pages/page-keys.js";
+import { pageAction, pageKeysFor } from "../../static/js/pages/page-keys.js";
 import { SIDEBAR_EVENT, askForSidebar } from "../../static/js/ui/sidebar-ask.js";
 import { assertEqual, assertTrue, test } from "./harness.js";
 
@@ -238,4 +238,79 @@ test("landing page: h on its list asks for the sidebar; a page with no rows says
     window.removeEventListener(SIDEBAR_EVENT, listen);
     section.remove();
   }
+});
+
+test("landing: Archived projects sort by name, as its footnote says, not most at risk first", () => {
+  const ctx = context();
+  const archived = (id, title) => ({ id, parent_id: null, title, kind: "project", status: "active", archived_at: "2026-11-02 10:00:00",
+    updated_at: T });
+  ctx.tree = new NoteTree([...NOTES, archived(20, "Zephyr"), archived(21, "Apex")]);
+  ctx.statusLogs = new StatusLogs([log(9, 20, "2026-11-01", "blocked", "Stopped.")], 14);
+  assertEqual(projectRows(ctx, { view: "archived" }, TODAY).map((row) => row.title).join(), "Apex,Old site,Zephyr",
+    "an off-track archived project is not first");
+});
+
+test("landing: the Meetings-only keys (} { p) are listed and bound on Meetings only", () => {
+  const actions = (page) => pageKeysFor(page).map((entry) => entry.action);
+  for (const action of ["nextGroup", "previousGroup", "prepOnly"]) {
+    assertTrue(actions("meetings").includes(action), `Meetings keeps ${action}`);
+    for (const page of ["projects", "areas", "resources", "inbox", "archive", "templates", "people", "trash"]) {
+      assertTrue(!actions(page).includes(action), `${page} has no ${action}`);
+      assertTrue(!viewTable(page).table.some((entry) => entry.action === action), `${page}'s ? list has no ${action}`);
+    }
+  }
+  const key = (name) => new KeyboardEvent("keydown", { key: name });
+  assertEqual(pageAction(key("}"), "list", "meetings"), "nextGroup");
+  assertEqual(pageAction(key("p"), "list", "meetings"), "prepOnly");
+  assertEqual(pageAction(key("}"), "list", "projects"), null, "} does nothing on Projects");
+  assertEqual(pageAction(key("p"), "list", "inbox"), null, "p does nothing on the Inbox");
+});
+
+function fakeHistory() {
+  return {
+    state: null,
+    pushState(state) { this.state = state; },
+    replaceState(state) { this.state = state; },
+    go() { return false; },
+  };
+}
+
+test("landing: the Projects link and :projects always open Active; Back keeps the segment it had", () => {
+  const section = document.createElement("section");
+  document.body.append(section);
+  try {
+    const ctx = context();
+    const app = { guard: () => {}, leaveView: () => {}, newInGroup: () => {} };
+    const projects = landingPage("projects", section, { app: () => app, today: () => TODAY });
+    const other = { section: document.createElement("section"), show() {}, focus() {} };
+    const views = new PageViews({ main: document.createElement("main"), pages: { projects, home: other }, history: fakeHistory(),
+      noteUrl: () => "/" });
+    const segment = () => section.querySelector(".list-page__pills [aria-pressed=\"true\"]").textContent;
+    views.show("projects", "push");
+    projects.show(ctx);
+    assertTrue(segment().startsWith("Active"));
+    [...section.querySelectorAll(".list-page__pills button")].find((each) => each.textContent.startsWith("Archived")).click();
+    assertTrue(segment().startsWith("Archived"));
+    views.show("home", "push");
+    views.show("projects", "none"); // Back (H) to Projects
+    projects.show(ctx);
+    assertTrue(segment().startsWith("Archived"), "Back keeps what page history restores");
+    views.show("home", "push");
+    views.show("projects", "push"); // the sidebar link, :projects, the palette
+    projects.show(ctx);
+    assertTrue(segment().startsWith("Active"), "opened afresh: Active");
+    [...section.querySelectorAll(".list-page__pills button")].find((each) => each.textContent.startsWith("Archived")).click();
+    views.show("projects", "push"); // the link again while Archived shows
+    projects.show(ctx);
+    assertTrue(segment().startsWith("Active"), "the link while on Archived: Active again");
+  } finally {
+    section.remove();
+  }
+});
+
+test("landing: :projects and the Projects link both reach the page with a push", () => {
+  const shown = [];
+  const app = { showView: (key, history) => shown.push(`${key}:${history}`) };
+  findCommand(NOTE_COMMANDS, "projects").run(app, {});
+  assertEqual(shown.join(), "projects:push");
 });
