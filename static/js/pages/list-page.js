@@ -33,6 +33,9 @@
 //     footnote(ctx, filters, rows) -> text  optional: a quiet line under the list
 //     onOpen(id), onLeave() });
 //   page.show(ctx)    draw (again) with the filters as they are
+//   page.enter({ back, step })  it came into view (page-views.js) at history step step: the
+//                     list, its own scroller, at its top with the cursor on the first row; on
+//                     Back, where the list was left at that step (the cursor where it was)
 //   page.focus()      the list
 //   page.say(text)    a line under the bar, since the editor's status line is hidden here
 //                     (cleared on the next draw)
@@ -71,6 +74,14 @@ export class ListPage {
     this.list.setAttribute("role", "listbox");
     this.list.setAttribute("aria-label", spec.heading);
     this.list.addEventListener("keydown", (event) => this.onListKey(event));
+    // The main window's history keeps only its own scroller's place: this list keeps its own,
+    // per history step, for Back to return to (spec 047).
+    this.step = null;
+    this.tops = new Map();
+    this.placing = null; // the scrollTop the next draw sets, or "reveal" (the cursor's row)
+    this.list.addEventListener("scroll", () => {
+      if (this.step !== null && !this.section.hidden) this.tops.set(this.step, this.list.scrollTop);
+    });
     this.list.addEventListener("click", (event) => {
       const row = event.target.closest?.("[role=option]");
       if (row) this.openRow(Number(row.dataset.index));
@@ -149,6 +160,21 @@ export class ListPage {
     return select;
   }
 
+  /** The list scrolls in its own box, so the main window's scroll (spec 047) never reaches it:
+   * gone to, it opens at its top with the cursor there too; on Back, where it was left (or, not
+   * known, with the cursor's row in view). The redraw after it places the scroll. */
+  enter({ back = false, step = null } = {}) {
+    this.step = step;
+    if (back) {
+      this.placing = this.tops.get(step) ?? "reveal";
+      return;
+    }
+    this.tops.delete(step);
+    this.active = 0;
+    this.placing = 0;
+    this.list.scrollTop = 0;
+  }
+
   show(ctx) {
     this.ctx = ctx;
     this.say("");
@@ -200,10 +226,11 @@ export class ListPage {
     if (key) this.values[key] = value;
     this.rows = this.spec.rows(this.ctx, this.values);
     this.active = 0;
-    this.draw();
+    // A filter moved the cursor to the first row: it comes into view.
+    this.draw({ reveal: true });
   }
 
-  draw() {
+  draw({ reveal = false } = {}) {
     const total = this.rows.length;
     this.count.textContent = `· ${total}`;
     const nodes = [];
@@ -223,7 +250,9 @@ export class ListPage {
       this.foot.textContent = this.spec.footnote(this.ctx, this.values, this.rows) ?? "";
       this.foot.hidden = !this.foot.textContent;
     }
-    this.markActive();
+    this.markActive({ reveal: reveal || this.placing === "reveal" });
+    if (typeof this.placing === "number") this.list.scrollTop = this.placing;
+    this.placing = null;
   }
 
   row(row, index) {
@@ -240,13 +269,15 @@ export class ListPage {
     return li;
   }
 
-  markActive() {
+  /** Only a move by a key (or a filter) scrolls the row into view: the page's first draw or a
+   * redraw leaves its scroll be (spec 047). */
+  markActive({ reveal = false } = {}) {
     const rows = this.list.querySelectorAll("[role=option]");
     rows.forEach((row, index) => row.setAttribute("aria-selected", String(index === this.active)));
     const row = rows[this.active];
     if (row) {
       this.list.setAttribute("aria-activedescendant", row.id);
-      row.scrollIntoView?.({ block: "nearest" });
+      if (reveal) row.scrollIntoView?.({ block: "nearest" });
     } else {
       this.list.removeAttribute("aria-activedescendant");
     }
@@ -300,7 +331,7 @@ export class ListPage {
   moveTo(index) {
     if (index < 0) return;
     this.active = index;
-    this.markActive();
+    this.markActive({ reveal: true });
   }
 
   openRow(index) {
@@ -309,7 +340,7 @@ export class ListPage {
   }
 
   focus() {
-    this.list.focus();
+    this.list.focus({ preventScroll: true });
   }
 }
 

@@ -7,7 +7,8 @@
 //                               onMove?(days) });
 //     onMove: the week page (week/week-page.js) holds it: the week, the tabs and Copy are its,
 //             and this page's bar keeps only the status
-//   page.show() / page.focus()      when its page comes into view (loads it the first time)
+//   page.show() / page.focus()      when its page comes into view (loads it the first time;
+//                                   its own scroller, main, back at its top: spec 047)
 //   page.setMonday(day) / page.copy()
 import { addDays, dateOf, localDay } from "../meetings/meeting-days.js";
 import { copyGrid, hoursText } from "./copy.js";
@@ -46,6 +47,8 @@ export class TimePage {
 
   /** Its page came into view: loaded the first time, read again after. */
   show() {
+    // main scrolls in its own box, which the main window's reset to the top never reaches.
+    this.main.scrollTop = 0;
     if (!this.started) this.run(this.start());
     else this.run(this.load());
   }

@@ -13,6 +13,7 @@ import { MAX_TASK_DEPTH, Tasks, moveTarget, taskTree } from "../../static/js/tas
 import { SIDE_CARDS, dueChip, fileDetail, freeSlotFor, headChips, historyRows, nextBlockText, noSlotText, placedText,
   shortDay, sourceOf, subtaskCount, taskFacts, toAnswerText } from "../../static/js/tasks/task-page-model.js";
 import { Meetings } from "../../static/js/meetings/meetings-model.js";
+import { countingReveals } from "./reveals.js";
 import { assertEqual as same, assertTrue, test } from "./harness.js";
 import { withSidebar } from "./sidebar-helpers.js";
 
@@ -565,4 +566,13 @@ test("task page: h on the task (the left column) asks for the sidebar; l comes b
     same(document.activeElement, section.querySelector(".task-page__body"), "back to the page");
     same(selected(section), "Book van", "on the row it had");
   }, { lit: "projects" });
+}));
+
+test("task page: its first draw and a redraw never scroll to the cursor; j does", () => countingReveals((reveals) => {
+  withPage(({ page, section, ctx }) => {
+    page.show(ctx);
+    same(reveals(), 0, "drawn twice: no scroll");
+    press(section, "j");
+    same(reveals(), 1, "j: the row comes into view");
+  });
 }));

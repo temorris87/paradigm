@@ -21,9 +21,10 @@
 //
 // Each page has section, show(ctx) and focus(), and may have opened() (called on a push only:
 // a link, a command or a button opens it afresh, so Projects starts on Active, while Back
-// keeps what the page had), enter() (called when it comes
-// into view: the calendar loads then, not on every redraw), leave() (called when another page
-// or none takes its place: Live gives the sidebar back) and crumbs(ctx) -> [{ label, open? }]
+// keeps what the page had), enter({ back, step }) (called when it comes into view: the
+// calendar loads then, not on every redraw; back: Back reached it, at history step step),
+// leave() (called when another page or none takes its place: Live gives the sidebar back)
+// and crumbs(ctx) -> [{ label, open? }]
 // (its own crumb trail, "Projects › Acme › History"; else its label alone): a ListPage
 // (static/js/pages/list-page.js), the Today page (static/js/today/today-page.js)...; main carries
 // data-view while one shows, for the CSS that hides the dashboard.
@@ -93,7 +94,9 @@ export class PageViews {
     const entering = this.shown !== key || flag !== key || key === "week";
     if (history === "push") this.pages[key].opened?.();
     this.setShown(key);
-    if (entering) this.pages[key].enter?.();
+    // A page with a scroller of its own (a list page) places it: Back returns where it was left.
+    const back = history === "none" && this.history.arrival === "back";
+    if (entering) this.pages[key].enter?.({ back, step: this.history.step });
     this.pages[key].focus();
   }
 

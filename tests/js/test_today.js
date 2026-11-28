@@ -11,6 +11,7 @@ import { hintsOf } from "../../static/js/ui/key-hints.js";
 import { dayTimeline, nowBlock, projectRows, upNext } from "../../static/js/today/today-model.js";
 import { TodayPage } from "../../static/js/today/today-page.js";
 import { dayCapacity, firstFreeSlot, hoursText, workingSpans } from "../../static/js/week/capacity.js";
+import { countingReveals } from "./reveals.js";
 import { assertEqual, assertTrue, test } from "./harness.js";
 import { withSidebar } from "./sidebar-helpers.js";
 
@@ -287,6 +288,23 @@ test("today: h from the leftmost column asks for the sidebar, onto the Today lin
       press("j");
       press("Enter");
       assertEqual(calls.join(), "inbox:push", "Enter on a link opens its page");
+    });
+  } finally {
+    section.remove();
+  }
+});
+
+test("today: its first draw and a redraw never scroll to the cursor; j does", () => {
+  const section = document.createElement("section");
+  document.body.append(section);
+  try {
+    countingReveals((reveals) => {
+      const page = new TodayPage(section, { onOpen: () => {}, onLeave: () => {}, today: () => NOW, actions: {} });
+      page.show(ctx());
+      page.show(ctx());
+      assertEqual(reveals(), 0, "drawn twice: no scroll");
+      page.list.dispatchEvent(new KeyboardEvent("keydown", { key: "j", bubbles: true, cancelable: true }));
+      assertEqual(reveals(), 1, "j: the row comes into view");
     });
   } finally {
     section.remove();

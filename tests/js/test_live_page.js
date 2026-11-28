@@ -508,8 +508,10 @@ test("open of the hub already under Live, history replace: the URL loses the liv
     role: "main", currentId: 2, tree: new NoteTree([{ id: 2, parent_id: null, title: "Acme", kind: "project" }]),
     isDashboard: () => true,
     views: { get shown() { return hidden ? null : "live"; }, hide() { hidden = true; } },
-    history: { replaceState: (_s, _t, url) => replaced.push(url), pushState: (_s, _t, url) => pushed.push(url) },
+    history: { replaceState: (_s, _t, url) => replaced.push(url), pushState: (_s, _t, url) => pushed.push(url),
+      holdScroll() {}, releaseScroll() {} },
     switchTo: async () => true,
+    openLeaving: NotesApp.prototype.openLeaving,
     redraw() {}, focusNote() {},
   };
   const saved = localStorage.getItem("paradigm.recent");

@@ -173,9 +173,12 @@ export class NotesApp {
     this.navigator = navigator;
     this.api = api;
     this.location = location;
+    // The main window's one scroller: a page gone to opens at its top, Back returns to where
+    // it was left (spec 047). The note window keeps its own ways.
+    this.scroller = role === "main" ? hub?.page ?? null : null;
     // Every entry the app makes carries its step, for H and L at the ends (layout/page-history.js).
     this.history = new PageHistory(history, tabStorage(),
-      { index: () => globalThis.navigation?.currentEntry?.index });
+      { index: () => globalThis.navigation?.currentEntry?.index, scrollTop: () => this.scroller?.scrollTop ?? null });
     this.tree = new NoteTree();
     // Each save sends the note's [[wiki links]] along, for the Linked from tabs.
     this.linkIndex = new LinkIndex({ api: linksApi, onChange: () => this.redraw() });
@@ -334,13 +337,7 @@ export class NotesApp {
         if ([...(event.dataTransfer?.types ?? [])].includes("Files")) event.preventDefault();
       });
     }
-    window.addEventListener("popstate", () => {
-      this.history.popped();
-      // A message about the page left behind (an error on it) would read as about this one.
-      this.clearStatus();
-      // Escape, H or L pressed while Back was on its way run once this page is drawn.
-      this.guard(this.openFromUrl("none").finally(() => this.history.landed()));
-    });
+    window.addEventListener("popstate", () => this.onPopState());
     window.addEventListener("pagehide", () => {
       this.taskNotes?.saveBeforeLeaving();
       this.session.saveBeforeLeaving();
@@ -602,6 +599,22 @@ export class NotesApp {
     this.redraw();
   }
 
+  /** Back or Forward (H, L or the browser's) landed on an entry: draw it. */
+  onPopState() {
+    this.history.popped();
+    // A message about the page left behind (an error on it) would read as about this one.
+    this.clearStatus();
+    // Escape, H or L pressed while Back was on its way run once this page is drawn.
+    // The scroll is placed once the entry is drawn in full: its first draws on the way (the
+    // dashboard under a page) would clamp the one Back returns to.
+    const drawn = this.openFromUrl("none").finally(() => {
+      this.placeScroll({ landing: true });
+      this.history.landed();
+    });
+    this.guard(drawn);
+    return drawn;
+  }
+
   /** Opens a note. Returns false (and says why) when the open note's changes can't be saved.
    * In the main window, a note that isn't a dashboard opens in the note window. */
   async open(id, { history = "push", discard = false, heading = "", at = null } = {}) {
@@ -609,6 +622,17 @@ export class NotesApp {
     const fresh = id !== this.currentId;
     // Opening a note (from the People page, Back, a link...) puts the note back in view.
     const leftView = Boolean(this.views.shown);
+    // Hidden, the page leaves the scroller holding only the dashboard under it, whose height
+    // would clamp the scroll Back to the page returns to: read it first.
+    if (leftView && history === "push") this.history.holdScroll();
+    try {
+      return await this.openLeaving(id, { history, discard, heading, fresh, leftView });
+    } finally {
+      this.history.releaseScroll();
+    }
+  }
+
+  async openLeaving(id, { history, discard, heading, fresh, leftView }) {
     if (leftView) {
       this.views.hide();
       if (history === "push" && id === this.currentId) this.history.pushState({}, "", noteUrl(id));
@@ -729,7 +753,22 @@ export class NotesApp {
     this.prep?.show(ctx, this.tree.get(id) ?? null);
     this.drawContext();
     this.markEmptyFields();
+    // Back and Forward place it when they land (onPopState).
+    this.placeScroll();
     this.events.dispatchEvent(new Event("redraw"));
+  }
+
+  /** After a draw: a page new since the last one (its step or its address) scrolls where the
+   * history says (the top, or where Back left it); a redraw of the page shown keeps its scroll.
+   * Live places its own (scroll-memory.js, OWN_SCROLL_VIEWS). */
+  placeScroll({ landing = false } = {}) {
+    if (!this.scroller) return;
+    const top = this.history.scrollToPlace(this.location.search, { landing, view: this.views?.shown ?? null });
+    if (top === null) return;
+    const scroller = this.scroller;
+    scroller.scrollTop = top;
+    // Content that grows a moment after the draw (images, a page's data) would have clamped it.
+    if (top > scroller.scrollTop + 1) requestAnimationFrame(() => { scroller.scrollTop = top; });
   }
 
   /** The navigator's Today and Week rows, with what is overdue and what is free this week. */

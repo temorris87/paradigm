@@ -273,7 +273,7 @@ export class HistoryPage {
   }
 
   focus() {
-    this.list.focus();
+    this.list.focus({ preventScroll: true });
   }
 }
 

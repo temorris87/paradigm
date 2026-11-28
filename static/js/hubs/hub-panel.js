@@ -285,7 +285,7 @@ export class HubPanel {
     if (event.target.closest("a")) event.preventDefault();
     const index = Number(node.dataset.index);
     this.active = index;
-    this.markActive();
+    this.markActive({ reveal: true });
     this.focus();
     const actionNode = event.target.closest("[data-action]");
     const action = actionNode?.dataset.action;
@@ -410,10 +410,10 @@ export class HubPanel {
     return (node) => node.closest(lanes ? ".hub__lane" : ".hub__section") ?? node.closest(".hub__empties") ?? node;
   }
 
-  moveTo(index) {
+  moveTo(index, { reveal = true } = {}) {
     if (index < 0) return;
     this.active = index;
-    this.markActive();
+    this.markActive({ reveal });
   }
 
   /** Puts the cursor on a note's row in the Notes section, if it is listed there (open). */
@@ -422,17 +422,20 @@ export class HubPanel {
     if (index < 0) return false;
     // Touched: the next draw keeps this row rather than going back to the first task.
     this.touched = true;
-    this.moveTo(index);
+    // Not by a key or a click: the page opened with it stays at its top (spec 047).
+    this.moveTo(index, { reveal: false });
     return true;
   }
 
-  markActive() {
+  /** Only a move by a key or a click scrolls the row into view: a page's first draw or a redraw
+   * leaves the page's scroll be (spec 047). */
+  markActive({ reveal = false } = {}) {
     const nodes = this.list.querySelectorAll("[role=option]");
     nodes.forEach((node, index) => node.setAttribute("aria-selected", String(index === this.active)));
     const node = nodes[this.active];
     if (node) {
       this.list.setAttribute("aria-activedescendant", node.id);
-      node.scrollIntoView?.({ block: "nearest" });
+      if (reveal) node.scrollIntoView?.({ block: "nearest" });
     } else {
       this.list.removeAttribute("aria-activedescendant");
     }

@@ -15,7 +15,7 @@ tests/python/            unittest; helpers.py runs a real server on a free port
 tests/js/                index.html runner, harness.js, fakes.js, editor-helpers.js,
                          sidebar-helpers.js (the main window's sidebar wired as main.js
                          does: h from a page in, l back), highlight-helpers.js (a code
-                         block's tokens as kind:text strings), test_*.js
+                         block's tokens as kind:text strings), reveals.js, test_*.js
                          (test_editor_vim_cases.js: key sequences checked against real Vim;
                          test_key_hints.js: every hint: key bound in its table;
                          test_key_hints_pref.js: the bar off unless "on" is stored, storage
@@ -49,7 +49,11 @@ tests/js/                index.html runner, harness.js, fakes.js, editor-helpers
                          Escape and H / L waiting for a pending Back, S for Log status;
                          test_leader_menu.js: the \ menu's lines per kind and place, its
                          keys, a resting pointer, and the editor's leader event with and
-                         without a host)
+                         without a host;
+                         test_page_scroll.js: a page gone to opens at its top, Back to
+                         where it was left, a redraw keeps it, Live left alone, first
+                         draws never scroll to the cursor and a move does; reveals.js
+                         counts scrollIntoView calls for it)
                          markdown-sample.html: dev-only page rendering every Markdown construct
 ```
 
