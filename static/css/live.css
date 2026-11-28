@@ -246,3 +246,151 @@
   text-decoration: none;
   cursor: default;
 }
+
+/* The context column (spec 049; live/context-column.js): in the sidebar's place while Live
+   shows (base.css lays out the grid), on the navigator's surface. The kind, the title, the
+   hub with its health dot, a meeting's facts, then ON THIS NOTE: the note's headings, the
+   one under the note window's cursor marked. Folded away below 1000 px. */
+.live-context {
+  grid-area: context;
+  display: none;
+  flex-direction: column;
+  gap: var(--sp-2);
+  min-height: 0;
+  padding: var(--sp-5) var(--sp-3);
+  overflow: auto;
+  border-right: 1px solid var(--border-divider);
+  background: var(--surface-raised);
+}
+
+@media (min-width: 1000px) {
+  .app__note[data-view="live"] ~ .live-context:not([hidden]) {
+    display: flex;
+  }
+}
+
+.live-context [hidden] {
+  display: none;
+}
+
+.live-context__kind {
+  margin: 0 var(--sp-2);
+  color: var(--text-label);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.live-context__title {
+  margin: 0 var(--sp-2);
+  color: var(--text-strong);
+  font-size: var(--fs-md);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.live-context__hub {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-1);
+  margin: 0 var(--sp-2);
+  color: var(--text);
+  font-size: var(--fs-sm);
+}
+
+.live-context__dot {
+  flex: none;
+  align-self: center;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--health);
+}
+
+.live-context__hub-word {
+  color: var(--text-dim);
+  white-space: nowrap;
+}
+
+.live-context__facts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-0);
+  margin: 0 var(--sp-2);
+}
+
+.live-context__fact {
+  margin: 0;
+  color: var(--text);
+  font-size: var(--fs-sm);
+}
+
+.live-context__fact-label {
+  color: var(--text-dim);
+}
+
+.live-context__toc-head {
+  margin: var(--sp-3) var(--sp-2) 0;
+  padding-top: var(--sp-3);
+  border-top: 1px solid var(--border-divider);
+  color: var(--text-label);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.live-context__toc {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-0);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.live-context__entry {
+  width: 100%;
+  padding: var(--sp-1) var(--sp-2);
+  border: none;
+  border-left: 2px solid transparent;
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-sm);
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.live-context__entry--depth-1 { padding-left: calc(var(--sp-2) + var(--sp-3)); }
+.live-context__entry--depth-2 { padding-left: calc(var(--sp-2) + 2 * var(--sp-3)); }
+.live-context__entry--depth-3 { padding-left: calc(var(--sp-2) + 3 * var(--sp-3)); }
+
+.live-context__entry:hover {
+  background: var(--surface-hover);
+  color: var(--text-strong);
+}
+
+/* Inside the column, which scrolls: the ring sits inside the button. */
+.live-context__entry:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: -2px;
+}
+
+/* The heading the note window's cursor is under. */
+.live-context__entry[aria-current] {
+  border-left-color: var(--border-focus);
+  background: var(--surface-selected);
+  color: var(--text-strong);
+  font-weight: 600;
+}
+
+.live-context__foot {
+  margin: auto var(--sp-2) 0;
+  padding-top: var(--sp-3);
+  color: var(--text-dim);
+  font-size: var(--fs-xs);
+}

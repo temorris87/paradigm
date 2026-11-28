@@ -21,6 +21,9 @@ tests/js/                index.html runner, harness.js, fakes.js, editor-helpers
                          F5/F12 end it and stay the browser's, labels never on each
                          other, a text box and a select followed to the focus;
                          test_import_panel.js: the Import panel's show rule and texts;
+                         test_live_context.js: Live's context column: headings (fences
+                         skipped, the renderer's ids), the marked heading, kind, hub,
+                         a meeting's facts, the navigator switched off and back;
                          test_calendar_import_wiring.js: a real CalendarPage on a fake API
                          and storage: the panel, Plan without it, uploads, gt/gc/j/k;
                          test_today_import.js: Today's panel, Not today, its uploads, the

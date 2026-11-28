@@ -169,3 +169,28 @@
 .app__note[data-view="home"] .topbar--main .crumbs {
   visibility: hidden;
 }
+
+/* Live (spec 049): what the meeting sees. Only Today | Week and a dim line saying what this
+   is; : still opens the palette and every key still works. */
+.topbar__live {
+  display: none;
+  flex: 1;
+  min-width: 0;
+  margin: 0 0 0 var(--sp-4);
+  overflow: hidden;
+  color: var(--text-dim);
+  font-size: var(--fs-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.app__note[data-view="live"] .topbar__live {
+  display: block;
+}
+
+.app__note[data-view="live"] .topbar__nav,
+.app__note[data-view="live"] .topbar--main .crumbs,
+.app__note[data-view="live"] .topbar__palette,
+.app__note[data-view="live"] .topbar__gear {
+  display: none;
+}
