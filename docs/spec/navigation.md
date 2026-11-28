@@ -119,6 +119,12 @@ How the app behaves. Kept up to date by each feature that changes it.
   Files section." when none), **Data folder** (the folder the notes are kept in, read only,
   with Copy path, and the version). No theme switcher yet: Nord Light is the only theme.
   Time off lists its days in words, as holidays do ("Time off: Mon 1 Dec to Fri 5 Dec").
+  Time off's add row (Tyson, 2026-11-28): Kind, From, To, Hours and Note have one look, the
+  height (33 px), font, border and radius of the other Settings fields, labels above, the fields
+  sharing a bottom edge; Kind keeps the theme's native chevron. Each field has its width (Kind
+  120, From and To 130, Hours 100, Note 170) and a narrow window wraps whole fields to the next
+  line, never squashing one. The rule is the Timesheet's `.time-input`, so its selects and inputs
+  line up the same way.
   Keys: the window's own, `Escape` back (on the Note window radios and the Observed checkbox
   too: they are not text fields, 2026-11-28), `?` all keys. After Save, Add holiday, a Remove or an
   Unlink the card is drawn again with the focus where it was; a removed row's focus goes to
