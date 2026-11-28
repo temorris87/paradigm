@@ -41,7 +41,10 @@ tests/js/                index.html runner, harness.js, fakes.js, editor-helpers
                          per page, the ends' messages, quick H H H, reloads, Escape's
                          runs of pages, a footnote link's step (also on a page H
                          went back to), Forward onto an older build's entry ahead,
-                         Escape and H / L waiting for a pending Back, S for Log status)
+                         Escape and H / L waiting for a pending Back, S for Log status;
+                         test_leader_menu.js: the \ menu's lines per kind and place, its
+                         keys, a resting pointer, and the editor's leader event with and
+                         without a host)
                          markdown-sample.html: dev-only page rendering every Markdown construct
 ```
 

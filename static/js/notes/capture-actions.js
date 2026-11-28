@@ -1,6 +1,8 @@
 // The note window's captures (028): what \t \q \d \u in its editor do, the marks on captured
 // lines, the "From this meeting" strip under the editor, and the open note's captures for its
 // sections and the Live page. NotesApp makes one in the note window (never in the main one).
+// It also takes the editor's \ (its "leader" event, 050): the \ menu (leader-menu.js) of the
+// captures and the note commands that apply here.
 //
 //   const captures = new NoteCaptures(app, { api: capturesApi, sheet: element, strip: element })
 //   captures.sync(id)          after every redraw: the open note's captures (fetched again when
@@ -13,6 +15,10 @@ import { chip } from "../ui/chip.js";
 import { pickFrom } from "../ui/picker.js";
 import { captureHighlights, captureMarks, captureToRemove, sheetState, stripParts } from "./capture-model.js";
 import { CaptureSheet } from "./capture-sheet.js";
+import { NOTE_COMMANDS, runNoteCommand } from "./commands.js";
+import { leaderMenu } from "./leader-menu.js";
+import { openLeaderMenu } from "./leader-menu-view.js";
+import { inFence } from "../editor/tables.js";
 
 export class NoteCaptures {
   constructor(app, { api, sheet, strip = null }) {
@@ -34,6 +40,7 @@ export class NoteCaptures {
     const editor = app.editor;
     editor.addEventListener("capture", (event) => app.guard(this.capture(event.detail)));
     editor.addEventListener("uncapture", (event) => app.guard(this.uncapture(event.detail)));
+    editor.addEventListener("leader", (event) => this.openLeader(event));
     // An edited line loses its mark; lines moved by an edit take theirs along.
     editor.addEventListener("change", () => this.drawMarks());
   }
@@ -155,6 +162,38 @@ export class NoteCaptures {
     app.changes.send({ type: "changed", what: ["tasks", "records"] });
     await app.refreshTree();
     app.say(`Removed ${found.kind}: ${found.title}`);
+  }
+
+  /** \ in the editor: the menu at once, under the cursor's line. The editor waits for it. */
+  openLeader(event) {
+    const app = this.app;
+    const editor = app.editor;
+    const id = app.currentId;
+    const lines = this.lines();
+    const at = editor.cursor.line;
+    const groups = leaderMenu({ commands: NOTE_COMMANDS, tree: app.tree, id, mode: editor.mode,
+      place: { inTable: Boolean(editor.table), inFence: inFence(lines, at) },
+      lineCaptured: Boolean(captureToRemove(this.of(id), lines, at)) });
+    event.preventDefault();
+    openLeaderMenu(groups, event.detail.rect, {
+      choose: (line) => this.runLeaderLine(line),
+      close: () => editor.leaderDone(),
+    });
+  }
+
+  /** A capture line is the editor's own \ key; a command line runs the note command, a command
+   * that takes words by its picker or dialog. */
+  runLeaderLine(line) {
+    const app = this.app;
+    const editor = app.editor;
+    if (line.leader) {
+      editor.leaderKey(line.key);
+      editor.leaderDone();
+      return;
+    }
+    editor.leaderDone();
+    const command = NOTE_COMMANDS.find((each) => each.name === line.name);
+    app.guard(Promise.resolve().then(() => (command?.menu?.ask ? command.menu.ask(app) : runNoteCommand(app, { name: line.name }))));
   }
 
   async pickHub(choices) {

@@ -24,6 +24,7 @@ static/
                          On call tab, the Week bar's line, Today's rows, a person's head line),
                          sheet.css (the note window's sections sheet and its bar),
                          capture-sheet.css (the capture sheet and the strip under the editor),
+                         leader-menu.css (the note window's \ menu),
                          diagram-picker.css (Insert diagram…: the types beside the block),
                          live.css (the Live page: its head, the caret, the cursor's band,
                          the context column),
@@ -109,7 +110,11 @@ static/
                          sheet docked at the foot of the note window's editor),
                          capture-sheet-keys.js (THE capture sheet key table),
                          capture-actions.js (the note window's \t \q \d \u, marks and the
-                         "From this meeting" strip; the open note's captures),
+                         "From this meeting" strip; the open note's captures; the \ menu's
+                         wiring), leader-menu.js (the \ menu's lines for a note and the
+                         cursor's place: capture keys from editor/keys.js, the rest from
+                         commands.js menu fields; pure), leader-menu-view.js (drawing it under
+                         the cursor's line, its keys: ui-keys.js "leader"),
                          mention-actions.js (@ completion, opening a mention, the rename
                          rewrite), selection-menu.js (THE right-click menu in the text: Add
                          question… / Add decision… from the selection), link-index.js (the

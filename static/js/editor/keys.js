@@ -9,6 +9,7 @@
 //   change  true when the command changes text, so "." can repeat it
 //   alias   instead of name: the keys it stands for ("x" is "dl")
 //   cmdline true for / and ?, which read a pattern before they act
+//   words   a leader key's line in the host's \ menu ("Task…")
 import { isTextKey, parseKeys } from "./key-names.js";
 
 const motion = (keys, name, help, extra = {}) => ({ keys, kind: "motion", name, help, ...extra });
@@ -147,14 +148,15 @@ const SCROLL_KEYS = [
 // The leader: \ then one key, for the host. \t \q \d ask it to capture the line (in visual
 // mode, the selection) as a task, a question or a decision; \u to take a line's capture back.
 // The editor only reports them ("capture" / "uncapture" events); after \, any other key, or
-// none within LEADER_TIMEOUT_MS, cancels quietly.
+// none within LEADER_TIMEOUT_MS, cancels quietly. A host that takes the "leader" event (its
+// \ menu, static/js/notes/leader-menu.js) shows these rows by their words.
 export const LEADER = "\\";
 export const LEADER_TIMEOUT_MS = 1000;
 
-const CAPTURE_KEYS = [
-  action("\\t", "captureTask", "capture the line (the selection) as a task: the host's sheet"),
-  action("\\q", "captureQuestion", "capture the line (the selection) as a question: the host's sheet"),
-  action("\\d", "captureDecision", "capture the line (the selection) as a decision: the host's sheet"),
+export const CAPTURE_KEYS = [
+  action("\\t", "captureTask", "capture the line (the selection) as a task: the host's sheet", { words: "Task…" }),
+  action("\\q", "captureQuestion", "capture the line (the selection) as a question: the host's sheet", { words: "Question…" }),
+  action("\\d", "captureDecision", "capture the line (the selection) as a decision: the host's sheet", { words: "Decision…" }),
 ];
 
 export const NORMAL_KEYS = [
@@ -198,7 +200,7 @@ export const NORMAL_KEYS = [
   action("ZZ", "writeQuit", "save and quit (same as :x)"),
   action("ZQ", "quitForce", "quit without saving (same as :q!)"),
   ...CAPTURE_KEYS,
-  action("\\u", "uncapture", "remove what the line's capture made (the host's)"),
+  action("\\u", "uncapture", "remove what the line's capture made (the host's)", { words: "Take capture back" }),
   ...SCROLL_KEYS,
 ];
 

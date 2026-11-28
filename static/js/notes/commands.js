@@ -4,7 +4,14 @@
 // something else (:delete, :move, :sub...) are avoided. noteOnly: needs the editor (the note
 // window); the main window's palette leaves it out. onNote: acts on "this note", the one on
 // screen (screen-note.js): refused on a main-window page that shows none.
-import { HUB_GROUPS, isDecisionOrQuestion } from "./hub-groups.js";
+//
+// menu: the command's line in the note window's \ menu (leader-menu.js): key (typed after \),
+// group ("insert" or "note"), words (the line's, else its label), when (the place it is shown
+// in: "hub" a note in a hub, "meeting", "record" a decision or question, "status" a project or
+// an area itself, "table" the cursor in a table, "notTable" neither in a table nor in
+// a fence; always if left out) and ask (a command that takes words: the picker or dialog its
+// card or menu opens, in place of the ex line).
+import { HUB_GROUPS, hubOf, isDecisionOrQuestion } from "./hub-groups.js";
 import { openPalette } from "../palette/palette.js";
 import { attendeeCommand, dateCommand, dropAttendeeCommand, newMeetingCommand } from "../meetings/meetings-commands.js";
 import { answeredCommand, dropWithCommand, newRecordCommand, recordDateCommand, reopenCommand,
@@ -17,6 +24,7 @@ import { insertTemplateDialog } from "../templates/template-commands.js";
 import { insertTableDialog } from "./selection-menu.js";
 import { insertDiagramDialog } from "../diagrams/insert-diagram.js";
 import { refusalOf, screenNoteId } from "./screen-note.js";
+import { hubLineControls, newMeetingDialog } from "../hubs/hub-actions.js";
 
 // :project :area :resource :inbox, typed in full (:res is Vim's :resize, :ar is :args).
 const FILING_COMMANDS = HUB_GROUPS.map((group) => ({
@@ -95,10 +103,12 @@ export const NOTE_COMMANDS = [
   { name: "meetings", label: "Meetings", min: 8, usage: ":meetings", help: "open the Meetings page (Escape comes back to the note)",
     run: (app) => app.showView("meetings", "push") },
   { name: "meeting", onNote: true, label: "New meeting…", min: 7, usage: ":meeting [{date}] [{time}] {title}", help: "make a meeting in this hub, titled \"{date} {title}\" (date: 2026-11-24, today, tomorrow, yesterday; today if left out)",
+    menu: { key: "m", group: "insert", words: "Meeting…", when: "hub", ask: (app) => newMeetingDialog(app, hubOf(app.tree, screenNoteId(app))) },
     run: (app, { arg }) => newMeetingCommand(app, arg) },
   { name: "date", onNote: true, label: "Change the date…", min: 4, usage: ":date {date} [{time}]", help: "set this meeting's date and time (no time: none; a title starting with the old date gets the new one), or a decision's or question's date",
     run: (app, { arg }) => (isDecisionOrQuestion(app.tree, screenNoteId(app)) ? recordDateCommand(app, arg) : dateCommand(app, arg)) },
   { name: "attendee", onNote: true, label: "Add attendees…", min: 8, usage: ":attendee[!] {name}[, {name}...]", help: "these people attended this meeting (! adds someone new to People)",
+    menu: { key: "a", group: "note", words: "Attendees…", when: "meeting", ask: (app) => hubLineControls(app).addAttendee(app.tree.get(screenNoteId(app))) },
     run: (app, { arg, bang }) => attendeeCommand(app, arg, bang) },
   { name: "dropattendee", onNote: true, label: "Remove an attendee…", min: 12, usage: ":dropattendee {name}", help: "this person did not attend this meeting after all",
     run: (app, { arg }) => dropAttendeeCommand(app, arg) },
@@ -111,6 +121,7 @@ export const NOTE_COMMANDS = [
   { name: "reopen", onNote: true, label: "Reopen the question", min: 6, usage: ":reopen", help: "this answered question is open again",
     run: (app) => reopenCommand(app) },
   { name: "with", onNote: true, label: "Add people to this record…", min: 4, usage: ":with[!] {name}[, {name}...]", help: "these people are on this decision or question (! adds someone new to People)",
+    menu: { key: "w", group: "note", words: "With people…", when: "record", ask: (app) => hubLineControls(app).addWith(app.tree.get(screenNoteId(app))) },
     run: (app, { arg, bang }) => withCommand(app, arg, bang) },
   { name: "dropwith", onNote: true, label: "Take a person off this record…", min: 8, usage: ":dropwith {name}", help: "take a person off this decision or question",
     run: (app, { arg }) => dropWithCommand(app, arg) },
@@ -122,21 +133,27 @@ export const NOTE_COMMANDS = [
   { name: "attach", label: "Attach an email (.msg)…", min: 3, usage: ":att[ach]", help: "on a task's page: attach Outlook emails (.msg files), as a drop onto the page does",
     run: (app) => attachCommand(app) },
   { name: "template", label: "Insert template…", noteOnly: true, min: 8, usage: ":template [{name}]", help: "put a template's text in below the cursor (its - [ ] lines become tasks)",
+    menu: { key: "p", group: "insert", words: "Template…" },
     run: (app, { arg }) => insertTemplateDialog(app, arg.trim()) },
   { name: "diagram", label: "Insert diagram…", noteOnly: true, min: 4, usage: ":diag[ram]", help: "pick a Mermaid diagram type: its block goes in below the cursor, ‹blanks› to fill with Tab",
+    menu: { key: "D", group: "insert", words: "Diagram…" },
     run: (app) => insertDiagramDialog(app.editor, () => app.focusNote()) },
   // The editor runs these itself when typed (table-edit.js); the palette runs them here.
   { name: "table", label: "Insert table…", noteOnly: true, min: 5, usage: ":table [{columns} [{rows}]]", help: "an empty table below the cursor (rows count the header); Tab, Enter move between cells",
+    menu: { key: "T", group: "insert", words: "Table…", when: "notTable" },
     run: (app, { arg }) => (arg.trim() ? app.editor.tableCommand("table", arg.trim()) : insertTableDialog(app.editor, () => app.focusNote())) },
   { name: "tsort", label: "Sort the table", noteOnly: true, min: 5, usage: ":tsort[!] [{column}]", help: "sort the table's rows by the cursor's column, or one by number or header (again: the other way; ! down)",
+    menu: { key: "s", group: "note", when: "table" },
     run: (app, { arg, bang }) => app.editor.tableCommand("tsort", bang ? "!" : arg.trim()) },
   { name: "talign", label: "Align a table column", noteOnly: true, min: 6, usage: ":talign left|center|right", help: "align the table column under the cursor",
     run: (app, { arg }) => app.editor.tableCommand("talign", arg.trim()) },
   { name: "tcopy", label: "Copy table", noteOnly: true, min: 5, usage: ":tcopy", help: "copy the table under the cursor for Word, Outlook or Teams (formatted) and Excel (cells)",
+    menu: { key: "c", group: "note", when: "table" },
     run: (app) => app.editor.tableCommand("tcopy") },
   { name: "dashboard", onNote: true, label: "Show on the dashboard", min: 4, usage: ":dash[board]", help: "show this note's hub on the dashboard (the main window)",
     run: (app) => app.dashboardCommand() },
   { name: "log", onNote: true, label: "Log status…", min: 3, usage: ":log[!]", help: "Log status… of this note's project or area: health and where it is (:log! its history)",
+    menu: { key: "l", group: "note", when: "status" },
     run: (app, { bang }) => statusCommand(app, { bang }) },
   { name: "plan", label: "Plan (Gantt chart)", min: 4, usage: ":plan", help: "show the full plan of this note's project or area (its Gantt chart) in the main window",
     run: (app) => app.showPlan() },
@@ -151,6 +168,7 @@ export const NOTE_COMMANDS = [
   { name: "hub", label: "Go to the sections", min: 3, usage: ":hub", help: "go to the sections (in the note window: open their sheet)",
     run: (app) => app.hubCommand() },
   { name: "export", onNote: true, label: "Export as a web page", min: 3, usage: ":exp[ort]", help: "download this note, and the linked notes beside or under it, as one .html file",
+    menu: { key: "e", group: "note" },
     run: (app) => app.exportCommand() },
   { name: "trash", onNote: true, label: "Move to trash", min: 5, usage: ":trash[!]", help: "move this note to the Trash (:trash! with the notes under it)",
     run: (app, { bang }) => app.trashCommand(bang) },

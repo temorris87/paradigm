@@ -1,0 +1,84 @@
+/* The note window's \ menu (static/js/notes/leader-menu-view.js): just under the cursor's line,
+   its groups of lines (a key cap, the words, the command dim on the right), then a dim foot. */
+.leader-menu {
+  position: fixed;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  min-width: 18rem;
+  max-width: min(26rem, calc(100vw - 1rem));
+  max-height: calc(100vh - 1rem);
+  overflow: auto;
+  padding: var(--sp-1) 0;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  background: var(--surface-overlay);
+  box-shadow: 0 4px 14px var(--shadow);
+  font-family: var(--font-ui);
+  font-size: var(--fs-sm);
+}
+
+.leader-menu__group + .leader-menu__group {
+  margin-top: var(--sp-1);
+  padding-top: var(--sp-1);
+  border-top: 1px solid var(--border-divider);
+}
+
+.leader-menu__head {
+  padding: var(--sp-1) var(--sp-3) var(--sp-0);
+  color: var(--text-dim);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.leader-menu__line {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-1) var(--sp-3);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.leader-menu__line:hover {
+  background: var(--surface-hover);
+}
+
+.leader-menu__line[aria-selected="true"] {
+  background: var(--surface-selected);
+  color: var(--text-strong);
+  box-shadow: inset 0 0 0 1px var(--focus-ring);
+}
+
+.leader-menu__key {
+  flex: none;
+}
+
+.leader-menu__words {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.leader-menu__command {
+  flex: 0 100 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-dim);
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+}
+
+.leader-menu__foot {
+  margin-top: var(--sp-1);
+  padding: var(--sp-1) var(--sp-3) var(--sp-0);
+  border-top: 1px solid var(--border-divider);
+  color: var(--text-faint);
+  font-size: var(--fs-xs);
+}

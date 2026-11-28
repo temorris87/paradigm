@@ -23,8 +23,8 @@ How the app behaves. Kept up to date by each feature that changes it.
 - Capture by key (Tyson, 2026-11-27; Figma "Note window · capture by key", "Share · meeting
   capture"): in the note window's normal mode `\` is a leader. `\t` `\q` `\d` open the capture
   sheet for the cursor's line as a task, a question or a decision; in visual mode they take the
-  selection, joined to one line, as the title and the quote. After `\`, any other key or none
-  within 1 s cancels quietly; insert mode types `\`. It works in any note under a hub and goes
+  selection, joined to one line, as the title and the quote. `\` opens the \ menu at once (below);
+  `\t` `\q` `\d` typed fast work as before. Insert mode types `\`. It works in any note under a hub and goes
   to the note's nearest hub: a meeting's parent, a note's project or area, or the person it is
   under; with none (or an archived one) `E: no hub to capture to`.
   - The sheet is docked at the foot of the editor, above the status line, and pushes the text
@@ -66,6 +66,29 @@ How the app behaves. Kept up to date by each feature that changes it.
     Tasks (not those captured from it) and Files. Rendered notes there show the capture's chip
     after its line ("Task → Ben · Mon", "Question", "Decision"), from the captures, not from
     `T:`.
+- The \ menu (Tyson, 2026-11-28; feature 050; Figma `59:1335`): in the note window's normal or
+  visual mode, `\` opens a menu at once, just under the cursor's line at its left (above it when
+  there is no room below; in a window too short for either, on the roomier side, cut to fit and
+  scrolling, never over the cursor's line). Lines: a key cap, the words, the command dim on the
+  right, in three groups (the audit, approved by Tyson, 2026-11-28):
+  - CAPTURE: `t` Task…, `q` Question…, `d` Decision… (`\t` `\q` `\d`; in visual mode on the
+    selection), `u` Take capture back (`\u`, only on a line with a capture).
+  - INSERT: `D` Diagram… (`:diagram`), `T` Table… (`:table`; not in a table or a fence), `p`
+    Template… (`:template`), `m` Meeting… (`:meeting`; the note is in a hub).
+  - THIS NOTE: `a` Attendees… (`:attendee`; a meeting), `w` With people… (`:with`; a decision
+    or question), `l` Log status… (`:log`; the note is itself a live project or area), `s` Sort
+    the table (`:tsort`) and `c` Copy table (`:tcopy`; the cursor in a table), `e` Export as a
+    web page (`:export`).
+  - Lines that don't apply are left out, never greyed. Meeting…, Attendees… and With people…
+    open the dialog or picker their card opens; the others run as the command does.
+  - Keys (`ui-keys.js` scope `leader`): a line's key runs it at once; `j`/`k` or ↓/↑ move the
+    highlight (it starts on the first line; the mouse takes it only once it really moves, not
+    when the menu opens under a resting pointer), Enter runs it; Esc, `\` again or a key with no
+    line closes it with nothing done (text, cursor and mode unchanged, no bell). No 1 s timeout
+    while it is open. A click on a line runs it, a click outside closes it. Foot: "type a key ·
+    j k Enter · Esc closes".
+  - The lines come from the note commands' `menu` fields (`notes/commands.js`) and the editor's
+    leader table, so `:`, the palette and `\` agree. Not in the main window (Tyson, 2026-11-28).
 - A meeting's Prep box (under its card):
   open questions its attendees are on, what they owe (late first), last time (the same name in
   the same hub before it); Add all to agenda. The Meetings page: Upcoming / Past / Needs notes
