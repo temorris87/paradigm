@@ -5,7 +5,9 @@
 // "diagram" keys in the Insert diagram picker (diagrams/insert-diagram.js; j and k move only
 // while nothing is typed, else they type), "follow" keys in follow mode (ui/follow-overlay.js;
 // a label's letters type it, ui/follow-hints.js HINT_LETTERS, and any other key ends it; f's
-// help in layout/main-keys.js is written from these; a held key's repeats type nothing). Keys with
+// help in layout/main-keys.js is written from these; a held key's repeats type nothing), "leader"
+// keys in the note window's \ menu (notes/leader-menu-view.js; a line's own key runs it, and any
+// key here or with no line closes it). Keys with
 // Ctrl, Alt or Cmd held are left to the browser, and Tab moves the focus on, as everywhere (in
 // follow mode it also ends it).
 export const UI_KEYS = [
@@ -37,6 +39,10 @@ export const UI_KEYS = [
   { scope: "follow", keys: ["Backspace"], action: "back", help: "take back the last letter, or end it if none is typed" },
   { scope: "follow", keys: ["Escape"], action: "close", help: "end it, clicking nothing" },
   { scope: "follow", keys: ["Tab"], action: "leave", help: "end it, and the focus moves on" },
+  { scope: "leader", keys: ["j", "ArrowDown"], action: "next", help: "the next line" },
+  { scope: "leader", keys: ["k", "ArrowUp"], action: "previous", help: "the line before" },
+  { scope: "leader", keys: ["Enter"], action: "choose", help: "run the highlighted line" },
+  { scope: "leader", keys: ["Escape", "\\"], action: "close", help: "close the menu, nothing done" },
 ];
 
 const BY_SCOPE = new Map();
@@ -45,7 +51,7 @@ for (const { scope, keys, action } of UI_KEYS) {
   for (const key of keys) BY_SCOPE.get(scope).set(key, action);
 }
 
-/** The action a keydown means in a scope ("menu", "picker", "dialog", "choices", "diagram", "palette" or "follow"), or null.
+/** The action a keydown means in a scope ("menu", "picker", "dialog", "choices", "diagram", "palette", "follow" or "leader"), or null.
  * Enter in a form dialog submits it as any web form does. Ctrl is "C-" in the table, Shift on
  * a named key "S-"; other chords are the browser's. */
 export function uiAction(event, scope) {

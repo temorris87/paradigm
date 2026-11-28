@@ -58,6 +58,14 @@
 // joined to one line (detail.selection true; line: where it starts); \u sends "uncapture"
 // (detail { line, text }). After \, any other key, or none within a second, cancels quietly.
 //
+// "leader": \ typed in normal or visual mode, detail { phase: "open", rect } (the cursor's box
+// in viewport px). A host that shows its own menu for it cancels the event (preventDefault):
+// the editor then waits, with no timeout, until the host answers with
+//   editor.leaderKey("t")             the key after \, as if typed (\t \q \d \u as always)
+//   editor.leaderDone()               the end: a \ still waiting goes quietly
+// (the host keeps the focus where it is and takes the keys itself meanwhile). With no host
+// taking it, the leader times out as before.
+//
 // Events: "change" (the text changed, on every edit), "save" (:w, :x, ZZ; detail.force for
 // :w!), "quit" (:q, :x, ZZ, ZQ; detail.force for :q!), "mode" (detail.mode) and "ex" (a
 // command added with addExCommand: detail.name, .arg, .bang). Each carries detail.value.
@@ -134,6 +142,8 @@ export class PdEditor extends HTMLElement {
     this.hints = {};
     this.lineMarks = [];
     this.leaderTimer = null;
+    this.leaderAsked = false; // the "leader" event went for the \ waiting now
+    this.leaderHeld = false; // and the host took it: no timeout
     this.queue = [];
     this.busy = false;
     this.composing = false;
@@ -511,12 +521,39 @@ export class PdEditor extends HTMLElement {
     this.completion[show](vim, () => this.view.cursorBox(), this.frame.getBoundingClientRect());
   }
 
-  // The leader waits a second for its key, then goes quietly.
+  // The leader asks the host once; a host that takes it answers with leaderKey / leaderDone.
+  // Otherwise it waits a second for its key, then goes quietly.
   timeLeader() {
     clearTimeout(this.leaderTimer);
     this.leaderTimer = null;
-    if (!this.vim.leaderPending()) return;
+    if (!this.vim.leaderPending()) {
+      this.leaderAsked = false;
+      this.leaderHeld = false;
+      return;
+    }
+    if (!this.leaderAsked) {
+      this.leaderAsked = true;
+      const asked = new CustomEvent("leader", { cancelable: true, detail: { phase: "open", rect: this.view.cursorBox() } });
+      this.dispatchEvent(asked);
+      this.leaderHeld = asked.defaultPrevented;
+    }
+    if (this.leaderHeld) return;
     this.leaderTimer = setTimeout(() => this.enqueue(() => this.vim.cancelLeader()), LEADER_TIMEOUT_MS);
+  }
+
+  /** The host's \ menu chose a leader key ("t", "q", "d", "u"): typed after the \ waiting. */
+  leaderKey(key) {
+    this.enqueue(() => {
+      if (this.vim.leaderPending()) this.vim.feed(key);
+    });
+  }
+
+  /** The host's \ menu closed: a \ still waiting goes quietly (no bell, nothing else moves). */
+  leaderDone() {
+    this.enqueue(() => {
+      this.leaderHeld = false;
+      this.vim.cancelLeader();
+    });
   }
 
   /** "cursor" when the cursor or the mode moved since the last one. */

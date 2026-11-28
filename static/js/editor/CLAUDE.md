@@ -6,7 +6,7 @@ Paths from the repo root. Update this layout when the structure here changes.
   js/editor/             the <pd-editor> component:
     pd-editor.js         the custom element (hidden textarea takes keys; events out: change,
                          save, quit, ex, mode, cursor {line, col, mode}, menu, files, capture
-                         {kind, line, text}, uncapture {line, text}); setLineMarks; the "dock"
+                         {kind, line, text}, uncapture {line, text}, leader {phase, rect}); setLineMarks; the "dock"
                          slot for a host's panel between the text and the status line
     completion.js        a list under the cursor in insert mode ("@" offers people; the
                          host gives the items); a host's context source opens with no
@@ -51,7 +51,9 @@ Paths from the repo root. Update this layout when the structure here changes.
   line (detail.selection), and visual mode ends. The editor only reports them: the host (the
   note window, `static/js/notes/capture-actions.js`) opens its sheet. After `\`, any other key,
   or none within `LEADER_TIMEOUT_MS` (1 s, the element's timer), cancels quietly (no bell).
-  Insert mode types `\` as always.
+  Insert mode types `\` as always. `\` also sends "leader" {phase: "open", rect} (050); a host
+  that cancels it (the note window's \ menu) holds the leader with no timeout and answers with
+  `editor.leaderKey(key)` then `editor.leaderDone()`. With no host taking it, nothing changes.
 - Line marks: `editor.setLineMarks([{line, glyph, label, tone}])` draws the glyph in a gutter left
   of the text (its room is padding, taken only while some line has a mark) and the label as the
   shared chip (`ui/chip.js`, `chip.css` loaded in the shadow root) at the line's right. The marks
