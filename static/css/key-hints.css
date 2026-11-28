@@ -6,6 +6,18 @@
   --key-hints-height: 35px;
 }
 
+/* Off unless Settings > Key hints switches it on (<html data-key-hints="on">,
+   static/js/ui/key-hints-pref.js): hidden, and 0 px for every height worked out from it, so
+   the page and the editor get the room. Without the attribute yet it is off, so it never
+   flashes up while the page loads. */
+:root:not([data-key-hints="on"]) {
+  --key-hints-height: 0px;
+}
+
+:root:not([data-key-hints="on"]) .key-hints {
+  display: none;
+}
+
 .key {
   display: inline-block;
   box-sizing: border-box;

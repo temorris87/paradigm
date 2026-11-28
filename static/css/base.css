@@ -52,6 +52,11 @@ a {
   height: 100%;
 }
 
+/* The key-hint bar switched off (key-hints.css): its row takes no room. */
+:root:not([data-key-hints="on"]) .app {
+  grid-template-rows: minmax(0, 1fr) 0;
+}
+
 .app__sidebar {
   grid-area: sidebar;
   display: flex;

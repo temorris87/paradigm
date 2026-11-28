@@ -13,6 +13,8 @@ tests/python/            unittest; helpers.py runs a real server on a free port
 tests/js/                index.html runner, harness.js, fakes.js, editor-helpers.js, test_*.js
                          (test_editor_vim_cases.js: key sequences checked against real Vim;
                          test_key_hints.js: every hint: key bound in its table;
+                         test_key_hints_pref.js: the bar off unless "on" is stored, storage
+                         that throws, both windows following a change;
                          test_follow_hints.js: f's labels and matching, and on a small
                          fixture: labels drawn, a label typed clicks, Esc clears, a redraw
                          draws them again, the focus left where a click would, a held
@@ -27,7 +29,8 @@ tests/js/                index.html runner, harness.js, fakes.js, editor-helpers
                          free time left, To file events on the day;
                          test_focus_ring.js: every :focus-visible rule one of the two rings;
                          test_settings.js: the Settings page, and the focus kept after
-                         Save, Add holiday, a holiday's Remove and an Unlink;
+                         Save, Add holiday, a holiday's Remove and an Unlink, the Key hints
+                         switch (Enter toggles it);
                          test_page_history.js: H and L over a fake tab history, a step
                          per page, the ends' messages, quick H H H, reloads, Escape's
                          runs of pages, a footnote link's step (also on a page H

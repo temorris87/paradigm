@@ -1,7 +1,8 @@
 // The Settings page (&settings, the main window; the gear, g , and :settings open it): the
 // index of its sections on the left, one card per section on the right, scrolling as one page
 // (settings-model.js says which, in order). The Note window card picks where the note window
-// opens (windows/note-window.js); Codes and hours, Holidays and Time off are the timesheet's
+// opens (windows/note-window.js); Key hints switches the key-hint bar of both windows
+// (ui/key-hints-pref.js); Codes and hours, Holidays and Time off are the timesheet's
 // (timesheet/time-settings.js); Linked folders are the app's /api/files, each unlinked as the
 // Files section does (files/file-commands.js); the Data folder comes from /api/about.
 // Its keys: settings-keys.js.
@@ -13,8 +14,9 @@
 import { unlinkFolderDialog } from "../files/file-commands.js";
 import { element, focusFirstKey, focusedKey, keysAfterRemoving } from "../ui/dom.js";
 import { TimeSettings } from "../timesheet/time-settings.js";
+import { keyHintsOn, setKeyHints } from "../ui/key-hints-pref.js";
 import { WINDOW_MODES, setWindowMode, windowMode } from "../windows/note-window.js";
-import { NO_FOLDERS, SETTINGS_SECTIONS, linkedFolderRows, litSection, windowChoices } from "./settings-model.js";
+import { KEY_HINTS_WORDS, NO_FOLDERS, SETTINGS_SECTIONS, linkedFolderRows, litSection, windowChoices } from "./settings-model.js";
 import { settingsAction } from "./settings-keys.js";
 
 export class SettingsPage {
@@ -39,9 +41,15 @@ export class SettingsPage {
     });
     this.build();
     section.addEventListener("keydown", (event) => {
-      if (event.defaultPrevented || settingsAction(event) !== "leave") return;
-      event.preventDefault();
-      onLeave();
+      if (event.defaultPrevented) return;
+      const action = settingsAction(event);
+      if (action === "leave") {
+        event.preventDefault();
+        onLeave();
+      } else if (action === "toggle") {
+        event.preventDefault();
+        event.target.click();
+      }
     });
   }
 
@@ -76,6 +84,7 @@ export class SettingsPage {
     this.cards.get("holidays").body.append(this.time.nodes.holidays);
     this.cards.get("timeoff").body.append(this.time.nodes.timeOff);
     this.drawWindowChoices();
+    this.drawKeyHints();
     this.scroller.addEventListener("scroll", () => this.updateLit(), { passive: true });
     const layout = element("div", "settings__layout");
     layout.append(this.index, this.scroller);
@@ -85,6 +94,7 @@ export class SettingsPage {
 
   enter() {
     this.drawWindowChoices();
+    this.drawKeyHints();
     this.run(this.time.load());
     this.run(this.loadAbout());
     requestAnimationFrame(() => this.updateLit());
@@ -154,6 +164,21 @@ export class SettingsPage {
     } else {
       this.app().say(`Note window: ${label} (${help}). Close the note window for it to open there next time.`);
     }
+  }
+
+  /** One switch; the bar shows or hides at once here, and in the note window by its
+   * "storage" event. */
+  drawKeyHints() {
+    const label = element("label", "settings-switch");
+    const input = element("input", "settings-switch__input");
+    Object.assign(input, { type: "checkbox", checked: keyHintsOn() });
+    input.setAttribute("role", "switch");
+    input.addEventListener("change", () => setKeyHints(input.checked));
+    const words = element("span", "settings-switch__words");
+    words.append(element("span", "settings-switch__label", KEY_HINTS_WORDS.label),
+      element("span", "settings-switch__help", KEY_HINTS_WORDS.help));
+    label.append(input, words);
+    this.cards.get("keyhints").body.replaceChildren(element("p", "time-note", KEY_HINTS_WORDS.about), label);
   }
 
   /** Drawn on every redraw (the unlink dialog reads the tree again before it opens), so the
