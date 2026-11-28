@@ -11,6 +11,7 @@ import { hintsOf } from "../../static/js/ui/key-hints.js";
 import { dayTimeline, nowBlock, projectRows, upNext } from "../../static/js/today/today-model.js";
 import { TodayPage } from "../../static/js/today/today-page.js";
 import { dayCapacity, firstFreeSlot, hoursText, workingSpans } from "../../static/js/week/capacity.js";
+import { countingReveals } from "./reveals.js";
 import { assertEqual, assertTrue, test } from "./harness.js";
 
 const T = "2026-11-01T12:00:00.000Z";
@@ -257,4 +258,21 @@ test("context strip: the block on now and the next meeting within 2 h; nothing n
   assertEqual([strip.block.entry.task.title, strip.next.note.title, strip.next.start].join(), "Draft ADR,Architecture review,660");
   const later = contextOf(ctx(), new Date(2026, 10, 23, 13, 0));
   assertEqual(later, null, "13:00: no block on, and no meeting before 15:00");
+});
+
+test("today: its first draw and a redraw never scroll to the cursor; j does", () => {
+  const section = document.createElement("section");
+  document.body.append(section);
+  try {
+    countingReveals((reveals) => {
+      const page = new TodayPage(section, { onOpen: () => {}, onLeave: () => {}, today: () => NOW, actions: {} });
+      page.show(ctx());
+      page.show(ctx());
+      assertEqual(reveals(), 0, "drawn twice: no scroll");
+      page.list.dispatchEvent(new KeyboardEvent("keydown", { key: "j", bubbles: true, cancelable: true }));
+      assertEqual(reveals(), 1, "j: the row comes into view");
+    });
+  } finally {
+    section.remove();
+  }
 });

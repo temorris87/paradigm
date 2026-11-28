@@ -10,7 +10,7 @@ tests/python/            unittest; helpers.py runs a real server on a free port
                          focus at 3:1, TEXT_SOLIDS equal to the fills --text-on-solid is on;
                          msg_fixture.py: writes sample Outlook .msg compound files, made-up
                          senders and subjects only, never a real email)
-tests/js/                index.html runner, harness.js, fakes.js, editor-helpers.js, test_*.js
+tests/js/                index.html runner, harness.js, fakes.js, editor-helpers.js, reveals.js, test_*.js
                          (test_editor_vim_cases.js: key sequences checked against real Vim;
                          test_key_hints.js: every hint: key bound in its table;
                          test_follow_hints.js: f's labels and matching, and on a small
@@ -32,7 +32,11 @@ tests/js/                index.html runner, harness.js, fakes.js, editor-helpers
                          per page, the ends' messages, quick H H H, reloads, Escape's
                          runs of pages, a footnote link's step (also on a page H
                          went back to), Forward onto an older build's entry ahead,
-                         Escape and H / L waiting for a pending Back, S for Log status)
+                         Escape and H / L waiting for a pending Back, S for Log status;
+                         test_page_scroll.js: a page gone to opens at its top, Back to
+                         where it was left, a redraw keeps it, Live left alone, first
+                         draws never scroll to the cursor and a move does; reveals.js
+                         counts scrollIntoView calls for it)
                          markdown-sample.html: dev-only page rendering every Markdown construct
 ```
 

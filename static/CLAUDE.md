@@ -51,6 +51,9 @@ static/
                          and Escape until a pending Back lands; a "#" link's entry is a step
                          on, an older build's as far as the tab moved; the first and last
                          steps kept in sessionStorage for reloads (pure)
+  js/layout/scroll-memory.js  where main.app__note scrolls after a draw: a page gone to at
+                         its top, Back where that step was left, a redraw left be; fed by
+                         page-history.js, placed by NotesApp.placeScroll (pure)
   js/layout/view-keys.js which key table each main-window view reads (its hint bar, its ?
                          list) and the note window's short fixed hints; pure
   js/layout/navigator-parts.js  the navigator's pinned Today / Week and its save state

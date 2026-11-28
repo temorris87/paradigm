@@ -21,7 +21,18 @@
 //   history.goBack()       go(-1): false with no earlier page
 //   history.goForward()    go(1): false with no later page
 //   history.step           the step of the entry shown
+//   history.scrolls        where the page drawn next should scroll (layout/scroll-memory.js):
+//                          each entry left keeps its scroll (in its state too, { scroll }), so
+//                          Back returns there; a push or Forward opens at the top (spec 047)
+//   history.arrival        how the entry shown was reached: "back", "on", "hash" or null
+//   history.scrollToPlace(search, { landing, view })  after a draw: the scrollTop to set, or null;
+//                          null while a popstate's entry is still drawing unless landing,
+//                          and for a view that places its own (Live: OWN_SCROLL_VIEWS)
+//   history.holdScroll() / releaseScroll()  read the scroll before a page is hidden, for the
+//                          next push to keep (the dashboard under it would clamp it)
+// With { scrollTop: () => main.scrollTop }; without it, no scroll is kept.
 // Pure apart from the history and the storage it holds.
+import { ScrollMemory } from "./scroll-memory.js";
 
 // The furthest step the tab can go Forward to, kept in the tab's sessionStorage: it lasts
 // through a reload, as the browser's later entries do.
@@ -44,8 +55,10 @@ function withoutHash(href) {
 
 export class PageHistory {
   constructor(history, storage = null,
-    { timers = globalThis, where = () => globalThis.location?.href, index = () => null } = {}) {
+    { timers = globalThis, where = () => globalThis.location?.href, index = () => null, scrollTop = () => null } = {}) {
     this.history = history;
+    this.scrollTop = scrollTop;
+    this.scrolls = new ScrollMemory();
     this.storage = storage;
     this.timers = timers;
     this.where = where;
@@ -56,6 +69,7 @@ export class PageHistory {
     // moment later, so a quick second H is checked from where the first one lands.
     this.moves = [];
     this.drawing = false; // a popstate's entry the app has not finished drawing
+    this.held = null; // a scroll read before the page was hidden (holdScroll)
     this.waiting = [];
     // An entry the app made (it has a step) is a reload or a return to the tab's pages: the
     // browser still has the steps ahead that were reached. A fresh load (no step) has none.
@@ -72,13 +86,19 @@ export class PageHistory {
     return this.history.state;
   }
 
+  get arrival() {
+    return this.scrolls.arrival;
+  }
+
   /** Where the tab will be once every Back and Forward asked for has landed. */
   get position() {
     return this.moves.reduce((sum, by) => sum + by, this.step);
   }
 
   pushState(state, title, url) {
+    this.keepScroll();
     this.step += 1;
+    this.scrolls.arrive(this.step, state, "on");
     this.last = this.step;
     this.saveLast();
     this.history.pushState({ ...(state ?? {}), step: this.step }, title, url);
@@ -100,6 +120,9 @@ export class PageHistory {
 
   popped() {
     this.drawing = true;
+    // The page left is still on screen: its scroll is the one Back to it returns to.
+    const from = this.step;
+    this.scrolls.leave(from, this.readScroll());
     if (!Number.isInteger(this.history.state?.step)) {
       const here = withoutHash(this.where());
       if (here !== null && this.base !== null && here !== this.base) return this.poppedOntoOld();
@@ -111,9 +134,11 @@ export class PageHistory {
       this.watchMoves();
       this.replaceState(this.history.state, "");
       this.saveLast();
+      this.scrolls.arrive(this.step, this.history.state, "hash");
       return;
     }
     this.step = stepOf(this.history.state);
+    this.scrolls.arrive(this.step, this.history.state, this.step < from ? "back" : "on");
     this.seen();
     this.moves.shift();
     this.watchMoves();
@@ -131,7 +156,9 @@ export class PageHistory {
   /** Back or Forward reached an entry from before steps: as far as the tab moved, when that is
    * known, else one behind. Past first or last, it is the earliest or latest known. */
   poppedOntoOld() {
-    this.step += this.movedBy();
+    const by = this.movedBy();
+    this.step += by;
+    this.scrolls.arrive(this.step, this.history.state, by < 0 ? "back" : "on");
     this.first = Math.min(this.first, this.step);
     this.last = Math.max(this.last, this.step);
     this.moves = [];
@@ -181,6 +208,8 @@ export class PageHistory {
   go(by) {
     const target = this.position + by;
     if (!by || target < this.first || target > this.last) return false;
+    // Only while the entry shown is the one on screen: a move already on its way has left it.
+    if (!this.moves.length) this.keepScroll();
     this.moves.push(by);
     this.watchMoves();
     this.history.go(by);
@@ -207,6 +236,38 @@ export class PageHistory {
 
   goBack() {
     return this.go(-1);
+  }
+
+  /** The entry shown is being left: its scroll goes in its state, for Back to it. */
+  keepScroll() {
+    const top = this.held ?? this.readScroll();
+    this.held = null;
+    if (top === null) return;
+    this.scrolls.leave(this.step, top);
+    this.history.replaceState({ ...(this.history.state ?? {}), step: this.step, scroll: top }, "");
+  }
+
+  /** Read the scroll now, for the next push to keep: a page about to be hidden leaves the
+   * scroller holding only the dashboard under it, and the browser cuts the scroll down to fit. */
+  holdScroll() {
+    this.held = this.readScroll();
+  }
+
+  releaseScroll() {
+    this.held = null;
+  }
+
+  /** After a draw: the scrollTop to set for the page now shown, or null to leave it. While a
+   * popstate's entry is still on its way (its first draws, the dashboard under a page), nothing
+   * is placed: the draw it lands with (landing) places it, else the scroll would be clamped. */
+  scrollToPlace(where, { landing = false, view = null } = {}) {
+    if (this.drawing && !landing) return null;
+    return this.scrolls.drawn(`${this.step}|${where}`, view);
+  }
+
+  readScroll() {
+    const top = this.scrollTop();
+    return Number.isFinite(top) ? top : null;
   }
 
   goForward() {

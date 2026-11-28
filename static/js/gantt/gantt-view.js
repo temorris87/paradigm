@@ -95,7 +95,7 @@ export class GanttView {
     label.title = [row.label, row.detail, row.badge].filter(Boolean).join("\n");
     label.addEventListener("click", () => {
       this.active = index;
-      this.markActive();
+      this.markActive({ reveal: true });
       this.focus();
       this.handlers.onOpen(row);
     });
@@ -179,7 +179,7 @@ export class GanttView {
     const moves = { next: Math.min(this.active + 1, last), previous: Math.max(this.active - 1, 0), first: 0, last };
     if (action in moves) {
       this.active = Math.max(0, moves[action]);
-      this.markActive();
+      this.markActive({ reveal: true });
       return;
     }
     const row = this.rows[this.active] ?? null;
@@ -190,13 +190,15 @@ export class GanttView {
     this.handlers.onAction(action, row);
   }
 
-  markActive() {
+  /** Only a move by a key or a click scrolls the row into view: a first draw or a redraw leaves
+   * the page's scroll be (spec 047). */
+  markActive({ reveal = false } = {}) {
     const nodes = this.list.querySelectorAll("[role=option]");
     nodes.forEach((node, index) => node.setAttribute("aria-selected", String(index === this.active)));
     const node = nodes[this.active];
     if (node) {
       this.list.setAttribute("aria-activedescendant", node.id);
-      node.scrollIntoView?.({ block: "nearest" });
+      if (reveal) node.scrollIntoView?.({ block: "nearest" });
     }
     this.handlers.onActive(this.rows[this.active] ?? null);
   }

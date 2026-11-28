@@ -115,7 +115,7 @@ export class FolderPage {
   }
 
   focus() {
-    (this.list.querySelector("button") ?? this.section).focus();
+    (this.list.querySelector("button") ?? this.section).focus({ preventScroll: true });
   }
 }
 

@@ -197,8 +197,8 @@ How the app behaves. Kept up to date by each feature that changes it.
 - Back and forward (Tyson, 2026-11-28; feature 041): `H` goes back a page and `L` forward one,
   anywhere in the main window outside text boxes, the editor and dialogs (there `H` types an
   `H`). They are the browser's Back and Forward (`history.back()` / `forward()`), so they go
-  exactly where those go and the page opens as it opens from its URL (its default cursor and
-  scroll; nothing more is restored). Every page change is its own history step (Tyson,
+  exactly where those go and the page opens as it opens from its URL (its default cursor;
+  Back also returns to the scroll the page was left at, see "Pages open at the top"). Every page change is its own history step (Tyson,
   2026-11-28): Today → People → Meetings → a dashboard is four steps, and `H` and the browser's
   Back walk back through each. Escape on a page keeps its old way: back over the run of pages to
   the note under them, except that Escape from a task page or Settings returns to the page it was
@@ -303,6 +303,22 @@ How the app behaves. Kept up to date by each feature that changes it.
   `&task`) keeps its page. A hub's or a person's own URL opens it quietly, as before. Back and
   Forward clear the main window's status line before the page they show sets its own, so a
   message about the page left behind (an error on it) doesn't stay.
+- Pages open at the top (Tyson, 2026-11-28; feature 047): a page gone to in the main window
+  opens scrolled to its top, even one opened before: a link, a sidebar or top-bar button, the
+  palette, a key such as `gt`, Enter on a row, follow hints, and Forward (`L`, the browser's
+  Forward). Back (`H`, the browser's Back) returns to the scroll that page was left at (Tyson,
+  2026-11-28); a page that scrolls in its own box (a list page such as People, Meetings, Trash)
+  gets its list's scroll and cursor back too, and the Timesheet's box opens at its top. A redraw
+  of the page shown (data changed, a save from the note window, a fold) keeps its scroll. A
+  page's first draw or a redraw never scrolls to its cursor's row (dashboards, Today, list pages,
+  the task page, the Plan chart); only a move by a key, a click or a filter brings it into view.
+  Inner boxes keep their own ways: the Week grid still opens at the working hours and Settings'
+  cards scroll their own box. Live keeps its own scroll (Tyson, 2026-11-28): opening it (`gn`,
+  `:live`, Back or Forward) never resets it to the top nor restores a stored value; it scrolls
+  to the caret, as before. Not kept across a reload; the note window is unchanged. Each history
+  entry left keeps its scroll in its state (`scroll`), so Back after a reload in the same tab
+  still finds it. `static/js/layout/scroll-memory.js` (pure), `layout/page-history.js`,
+  `NotesApp.placeScroll` (`notes/app.js`).
 - Live page (Tyson, 2026-11-26; `&live`, `static/js/live/`): the main window shows the note
   open in the note window, rendered as on a dashboard (math, Mermaid, images, links) under its
   breadcrumb title, updated as it is typed (every keystroke, not on save, at most every 50 ms),

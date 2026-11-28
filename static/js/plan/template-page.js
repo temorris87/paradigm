@@ -236,7 +236,7 @@ export class TemplatePage {
 
   focus() {
     if (this.template) this.chart.focus();
-    else this.section.focus();
+    else this.section.focus({ preventScroll: true });
   }
 }
 

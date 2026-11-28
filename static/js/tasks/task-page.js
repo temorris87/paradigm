@@ -250,14 +250,16 @@ export class TaskPage {
     this.body.removeAttribute("aria-activedescendant");
   }
 
-  markActive() {
+  /** Only a move by a key or a click scrolls the row into view: the page's first draw or a
+   * redraw leaves its scroll be (spec 047). */
+  markActive({ reveal = false } = {}) {
     for (const node of this.body.querySelectorAll("[role=option]")) {
       node.setAttribute("aria-selected", String(Number(node.dataset.index) === this.active));
     }
     const node = this.body.querySelector(`#task-page-option-${this.active}`);
     if (!node) return;
     this.body.setAttribute("aria-activedescendant", node.id);
-    node.scrollIntoView?.({ block: "nearest" });
+    if (reveal) node.scrollIntoView?.({ block: "nearest" });
   }
 
   /** h l: the head is the left column (it sits over the Notes, which have no rows), the side
@@ -275,7 +277,7 @@ export class TaskPage {
     if (!this.rows.length) return;
     this.active = Math.max(0, Math.min(index, this.rows.length - 1));
     this.selectedKey = rowKey(this.rows[this.active]);
-    this.markActive();
+    this.markActive({ reveal: true });
   }
 
   onClick(event) {
@@ -407,7 +409,7 @@ export class TaskPage {
   }
 
   focus() {
-    this.body.focus();
+    this.body.focus({ preventScroll: true });
   }
 }
 

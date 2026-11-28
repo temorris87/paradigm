@@ -447,20 +447,22 @@ export class TodayPage {
   moveTo(index) {
     if (index < 0 || index >= this.options.length) return;
     this.active = index;
-    this.markActive();
+    this.markActive({ reveal: true });
   }
 
   activeItem() {
     return this.options[this.active]?.item ?? null;
   }
 
-  markActive() {
+  /** Only a move by a key or a click scrolls the row into view: the page's first draw or a
+   * redraw leaves its scroll be (spec 047). */
+  markActive({ reveal = false } = {}) {
     const nodes = [...this.list.querySelectorAll("[role=option]")];
     for (const node of nodes) node.setAttribute("aria-selected", String(Number(node.dataset.index) === this.active));
     const node = nodes.find((each) => Number(each.dataset.index) === this.active);
     if (node) {
       this.list.setAttribute("aria-activedescendant", node.id);
-      node.scrollIntoView?.({ block: "nearest" });
+      if (reveal) node.scrollIntoView?.({ block: "nearest" });
     } else {
       this.list.removeAttribute("aria-activedescendant");
     }
@@ -468,7 +470,7 @@ export class TodayPage {
   }
 
   focus() {
-    this.list.focus();
+    this.list.focus({ preventScroll: true });
   }
 }
 

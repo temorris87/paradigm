@@ -18,8 +18,9 @@
 //   views.hide()                   no view, without touching the history (opening a note)
 //   views.draw(ctx, crumbs)        after every redraw of the notes page
 //
-// Each page has section, show(ctx) and focus(), and may have enter() (called when it comes
-// into view: the calendar loads then, not on every redraw) and crumbs(ctx) -> [{ label, open? }]
+// Each page has section, show(ctx) and focus(), and may have enter({ back, step }) (called when
+// it comes into view: the calendar loads then, not on every redraw; back: Back reached it, at
+// history step step) and crumbs(ctx) -> [{ label, open? }]
 // (its own crumb trail, "Projects › Acme › History"; else its label alone): a ListPage
 // (static/js/pages/list-page.js), the Today page (static/js/today/today-page.js)...; main carries
 // data-view while one shows, for the CSS that hides the dashboard.
@@ -81,7 +82,9 @@ export class PageViews {
     // The Week page enters again to switch between its Plan and Timesheet.
     const entering = this.shown !== key || flag !== key || key === "week";
     this.setShown(key);
-    if (entering) this.pages[key].enter?.();
+    // A page with a scroller of its own (a list page) places it: Back returns where it was left.
+    const back = history === "none" && this.history.arrival === "back";
+    if (entering) this.pages[key].enter?.({ back, step: this.history.step });
     this.pages[key].focus();
   }
 
