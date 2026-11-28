@@ -25,7 +25,8 @@ static/
                          sheet.css (the note window's sections sheet and its bar),
                          capture-sheet.css (the capture sheet and the strip under the editor),
                          diagram-picker.css (Insert diagram…: the types beside the block),
-                         live.css (the Live page: its head, the caret, the cursor's band),
+                         live.css (the Live page: its head, the caret, the cursor's band,
+                         the context column),
                          settings.css (the Settings page: its index and cards),
                          landing.css (the landing pages' columns: Projects, Areas, Resources,
                          Inbox, Archive, Templates),
@@ -77,14 +78,19 @@ static/
                          highlights.js (a record's source text underlined with its badge, a
                          captured line's chip after it), agreed-card.js (a meeting's "Agreed in
                          this meeting" beside its Agenda and Notes, from the live message's
-                         captures)
+                         captures), live-context.js (the context column's model: kind, title,
+                         hub and health, a meeting's facts, ON THIS NOTE's headings with the
+                         renderer's ids, the cursor's heading; pure), context-column.js (the
+                         column in the sidebar's place while Live shows; the navigator is
+                         switched off and the hint bar hidden then)
   js/palette/            palette-model.js (groups for what is typed: Recent, Pages, Notes,
                          Commands with their keys; pure), palette.js (the dialog), recent.js
                          (the notes opened last, per browser)
   js/layout/navigator.js the sidebar's panel (the main window's links, the note window's tree):
                          docked at 1400 px and wider, a drawer
                          over the note below that (inert while closed); NARROW_QUERY is the
-                         one breakpoint, kept in step with the CSS
+                         one breakpoint, kept in step with the CSS; setOff(reason) switches it
+                         off for a view with no sidebar (Live)
   js/notes/              app.js (NotesApp in either window: role "main" never edits and
                          sends other notes to the note window; role "note" sends pages to
                          the main window), api.js,

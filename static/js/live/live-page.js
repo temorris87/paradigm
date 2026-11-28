@@ -9,8 +9,16 @@
 // page asks to leave (onClosed; the app shows the page under Live again). A meeting gets the card "Agreed in this meeting" beside its
 // Agenda and Notes (agreed-card.js).
 //
-//   const live = new LivePage(section, { changes, app, viewer, onNewNote, onClosed, ready, timers })
-//     app()            the NotesApp (its tree, renderer options, open)
+// While it shows, the main window is what the meeting sees (spec 049): no navigator (the app's
+// navigator is switched off: :nav says so), no key-hint bar, and in the top bar only a dim
+// line (base.css, topbar.css on data-view="live"). The context
+// column takes the sidebar's place (context-column.js, live-context.js): the kind, title,
+// hub, a meeting's facts, and ON THIS NOTE with the cursor's heading marked.
+//
+//   const live = new LivePage(section, { changes, app, viewer, context, onNewNote, onClosed, ready, timers })
+//     app()            the NotesApp (its tree, meetings, status logs, navigator, renderer
+//                      options, open)
+//     context          the context column's <aside>, or null (tests)
 //     viewer           <pd-image-viewer>: a click on an image opens it
 //     onNewNote(id)    the note window opened another note: the main window switches here
 //     onClosed()       the note window closed (and did not come back): leave Live if shown
@@ -18,6 +26,8 @@
 //     ready()          a promise for the app's start, or null: a new note waits for it, or
 //                      the start's own page (from the URL) would replace the Live page
 //   live.show() / live.focus()     a page of PageViews (notes/page-views.js)
+//   live.enter() / live.leave()    Live came into view / another page took its place: the
+//                                  sidebar off, and back
 //   live.receive(message)          a message from the channel
 //
 // Each top-level block is its own node, kept while its HTML stays the same, so a keystroke
@@ -28,6 +38,8 @@ import { recentIds } from "../palette/recent.js";
 import { drawRendered, followNoteLinks } from "../ui/rendered-text.js";
 import { CARET, placeCaret } from "./caret.js";
 import { AgreedCard } from "./agreed-card.js";
+import { ContextColumn } from "./context-column.js";
+import { AGREED_KEY, currentEntry, liveContext } from "./live-context.js";
 import { markHighlights } from "./highlights.js";
 import { RELOAD_GRACE_MS } from "./live-return.js";
 
@@ -37,11 +49,15 @@ import { RELOAD_GRACE_MS } from "./live-return.js";
 const ID_PREFIX = "live-";
 // The sentinel in a URL, percent-encoded by the renderer.
 const ENCODED_CARET = /%EE%80%80/i;
+// What :nav says while Live has the sidebar off.
+export const NO_SIDEBAR = "E: no sidebar on Live";
 
 export class LivePage {
-  constructor(section, { changes = null, app, viewer = null, onNewNote = () => {}, onClosed = () => {}, ready = () => null,
-    timers = globalThis }) {
+  constructor(section, { changes = null, app, viewer = null, context = null, onNewNote = () => {}, onClosed = () => {},
+    ready = () => null, timers = globalThis }) {
     this.section = section;
+    this.contextRoot = context;
+    this.context = context ? new ContextColumn(context, { onPick: (entry) => this.scrollToEntry(entry) }) : null;
     this.app = app;
     this.viewer = viewer;
     this.onNewNote = onNewNote;
@@ -115,6 +131,15 @@ export class LivePage {
     this.draw();
   }
 
+  enter() {
+    this.app()?.navigator?.setOff(NO_SIDEBAR);
+  }
+
+  leave() {
+    this.app()?.navigator?.setOff(null);
+    if (this.contextRoot) this.contextRoot.hidden = true;
+  }
+
   announce(id) {
     const ready = this.ready();
     if (!ready) {
@@ -134,6 +159,7 @@ export class LivePage {
     const state = this.state;
     this.empty.hidden = Boolean(state);
     this.head.hidden = !state;
+    this.drawContext(state);
     if (!state) {
       this.note.hidden = true;
       this.body.hidden = true;
@@ -166,6 +192,33 @@ export class LivePage {
     this.body.classList.toggle("live__body--meeting", meeting);
     this.agreed.root.hidden = !meeting;
     if (meeting) this.agreed.show(state.captures ?? [], this.app().today?.() ?? new Date());
+  }
+
+  /** The context column: the note's kind, title, hub and facts, its headings, the cursor's marked. */
+  drawContext(state) {
+    if (!this.context) return;
+    this.contextRoot.hidden = !state;
+    if (!state) {
+      this.context.clear();
+      return;
+    }
+    const app = this.app();
+    const context = liveContext(state, { tree: app.tree, meetings: app.meetings, statusLogs: app.statusLogs,
+      today: app.today?.() ?? new Date() });
+    // A trashed or empty note draws no text: nothing to list.
+    if (state.trashed || !(state.fields ?? []).some((field) => String(field.text ?? "").trim())) context.toc = [];
+    this.context.show(context, currentEntry(context.toc, state.active, state.line ?? 0));
+  }
+
+  /** A click on an entry of ON THIS NOTE: Live scrolls to it (the next caret move scrolls back). */
+  scrollToEntry(entry) {
+    const view = this.fields.get(entry.field);
+    const target = entry.key === AGREED_KEY ? this.agreed.root
+      : entry.id === null ? view?.root
+        // By its id; else by its place, while the caret in a heading's text changes its id.
+        : this.section.ownerDocument.getElementById(`${ID_PREFIX}${entry.field}-${entry.id}`)
+          ?? view?.body.querySelectorAll("h1, h2, h3")[entry.index];
+    target?.scrollIntoView({ block: "start" });
   }
 
   dropFields(keep) {

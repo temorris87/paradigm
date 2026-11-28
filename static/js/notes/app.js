@@ -1268,7 +1268,9 @@ export class NotesApp {
   }
 
   navCommand() {
-    this.navigator.show();
+    // A view with no sidebar (Live) says so instead.
+    if (!this.navigator.show()) return Promise.reject(new Error(this.navigator.off));
+    return undefined;
   }
 
   /** The sidebar: the main window's lit link, the note window's tree. */

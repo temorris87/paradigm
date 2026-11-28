@@ -142,3 +142,24 @@ a {
     padding: var(--sp-3) var(--sp-4);
   }
 }
+
+/* Live (spec 049): the main window is what the meeting sees. No navigator (docked or drawer)
+   and no key-hint bar; the context column (live.css) takes the sidebar's place, 240 px wide,
+   once it has a note to show. Below 1000 px it folds away and the note keeps the width. */
+.app:has(> .app__note[data-view="live"]) > .app__sidebar,
+.app:has(> .app__note[data-view="live"]) > .navigator__backdrop,
+.app:has(> .app__note[data-view="live"]) > .key-hints {
+  display: none;
+}
+
+.app:has(> .app__note[data-view="live"]) {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "note" "hints";
+}
+
+@media (min-width: 1000px) {
+  .app:has(> .app__note[data-view="live"]):has(> .live-context:not([hidden])) {
+    grid-template-columns: 240px minmax(0, 1fr);
+    grid-template-areas: "context note" "context hints";
+  }
+}

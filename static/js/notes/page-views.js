@@ -20,7 +20,8 @@
 //   views.draw(ctx, crumbs)        after every redraw of the notes page
 //
 // Each page has section, show(ctx) and focus(), and may have enter() (called when it comes
-// into view: the calendar loads then, not on every redraw) and crumbs(ctx) -> [{ label, open? }]
+// into view: the calendar loads then, not on every redraw), leave() (called when another page
+// or none takes its place: Live gives the sidebar back) and crumbs(ctx) -> [{ label, open? }]
 // (its own crumb trail, "Projects › Acme › History"; else its label alone): a ListPage
 // (static/js/pages/list-page.js), the Today page (static/js/today/today-page.js)...; main carries
 // data-view while one shows, for the CSS that hides the dashboard.
@@ -115,10 +116,12 @@ export class PageViews {
   }
 
   setShown(key) {
+    const left = this.shown;
     this.shown = key;
     if (key) this.main.dataset.view = key;
     else delete this.main.dataset.view;
     for (const [each, page] of Object.entries(this.pages)) page.section.hidden = each !== key;
+    if (left && left !== key) this.pages[left]?.leave?.();
   }
 
   draw(ctx, crumbs) {

@@ -50,6 +50,8 @@
       <header class="topbar topbar--main">
         <button type="button" class="topbar__nav" aria-controls="navigator" aria-label="Sidebar" title="Sidebar (:nav)">☰</button>
         <nav class="crumbs" aria-label="Where this is"></nav>
+        <!-- Shown on Live only (topbar.css), in place of the breadcrumb and the palette's field. -->
+        <p class="topbar__live">Live · the note window's note as it is typed</p>
         <button type="button" class="topbar__palette" title="Go to a note or a page, or run a command (:)">
           <span class="topbar__palette-text topbar__palette-text--long">Go to a note, page or command…</span>
           <span class="topbar__palette-text topbar__palette-text--short">Go to or run…</span>
@@ -142,6 +144,8 @@
     <!-- The keys of the view shown (ui/key-hints.js), at the foot of the page. -->
     <footer class="key-hints" aria-label="Keys"></footer>
     <div class="navigator__backdrop" hidden></div>
+    <!-- Live's context column, in the sidebar's place while Live shows (live/context-column.js). -->
+    <aside class="live-context" hidden></aside>
     <!-- The main window's sidebar: links to its pages, nothing folds (layout/sidebar-links.js).
          The note window's keeps the tree. -->
     <nav class="app__sidebar" id="navigator" aria-label="Pages">

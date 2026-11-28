@@ -119,7 +119,10 @@ How the app behaves. Kept up to date by each feature that changes it.
   (Tyson, 2026-11-28; feature 045): the sidebar's links, `gt`, `gw` and the palette reach
   them. People (a person icon) and Templates (a document icon) sit left of the gear (Tyson,
   2026-11-28): 32 px, the gear's look and focus ring, tooltips "People" and "Templates", lit on
-  their page as the gear is on Settings. On a landing page the breadcrumb is its name. The note window's: ☰, the breadcrumb, Go to…, Dashboard ↗. The palette
+  their page as the gear is on Settings. On a landing page the breadcrumb is its name. On Live
+  it shows only a dim "Live · the note window's note as it is typed" (no ☰, breadcrumb,
+  palette field, People, Templates or gear: Tyson, 2026-11-28); `:` still opens the palette.
+  The note window's: ☰, the breadcrumb, Go to…, Dashboard ↗. The palette
   (`static/js/palette/`; the field, Go to…, `:find`, or `:` anywhere in the main window outside
   a text box, which opens it on ":") lists Recent (the last 8 opened) and Pages with nothing
   typed; notes and pages as you type (each word in the title or path); after ":", every note
@@ -291,8 +294,9 @@ How the app behaves. Kept up to date by each feature that changes it.
   Trash). It shows only keys the view's key table binds (the entries with `hint:`), and in the
   main window ends with `f follow` and `? all keys` (2026-11-28). A dashboard that isn't a project's or an area's leaves out
   `S` (Log status, `L` until 2026-11-28); the Trash leaves out New and calls Enter "restore".
-  Live has no keys of its own, so it shows `g t` Today, `g w` Week, `:` command,
-  `H L back / forward` (2026-11-28), `f follow`, `? all keys`. `?` (outside text boxes, the editor
+  Live has no keys of its own; its bar (`g t` Today, `g w` Week, `:` command,
+  `H L back / forward`, `f follow`, `? all keys`) is hidden while Live shows (2026-11-28),
+  and `?` still lists them. `?` (outside text boxes, the editor
   and dialogs) opens a read-only list of every key of the view, grouped as its table groups
   them, then "Anywhere in this window" (less any key the view already lists, so each key shows
   once, in the view's words: a project's `g h`, Tyson, 2026-11-27); Esc or Close shuts it and
@@ -376,6 +380,22 @@ How the app behaves. Kept up to date by each feature that changes it.
   it stays where it is; if the page under Live has gone (its note trashed), it shows Today. Live
   opened by hand with no note window (`gn`) still shows "The note window is closed" (defaults
   approved by Tyson, 2026-11-27).
+- Live shows only the note and its context (Tyson, 2026-11-28; Figma `58:1346`): no navigator,
+  docked or drawer (☰ is gone and `:nav` says "E: no sidebar on Live"), no key-hint bar, and
+  the trimmed top bar above. A context column takes the sidebar's place, 240 px wide on the
+  navigator's surface: the kind in small caps (MEETING, PROJECT, NOTE…) and the title under
+  it; the hub with its health dot and word ("Customer portal v2 · on track"; none without a
+  hub); for a meeting its day and time ("Wed 2 Dec · 13:00–14:00") and "With" its attendees.
+  Then ON THIS NOTE: the note's H1 to H3 headings (default approved by Tyson, 2026-11-28),
+  indented by level, a `#` line in a code fence left out; a meeting lists Agenda and Notes
+  first with their headings inside, then "Agreed in this meeting". The heading the note
+  window's cursor is under is marked (selected fill, accent bar, 600 weight) and follows the
+  typing; a click on one scrolls Live to it, and the next caret move scrolls back as before. A
+  note with no headings (or empty, or trashed) has no ON THIS NOTE list. At its foot, dim:
+  "The marked heading follows the caret in the note window." Below 1000 px the column folds
+  away and the note takes the width. Leaving Live (any page, or the note window closing)
+  brings back the navigator, the full top bar and the hint bar. Only on Live, not on
+  dashboards (Tyson, 2026-11-28).
 - Trash: trashing a note (its menu, or `:trash!`) takes the notes under it too; `:trash` on a
   note with notes under it says "E: The note has notes under it: :trash! deletes them too"
   without asking the server (which refuses it as well, but the browser's console would list

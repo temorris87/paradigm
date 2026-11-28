@@ -119,7 +119,7 @@ const app = boot({
     const plan = new PlanPage($(".plan-view"), { app, onLeave: () => app().leaveView() });
     const historyPage = new HistoryPage($(".history-view"), { app, onLeave: () => app().leaveView() });
     // A note newly opened in the note window, any way, brings the Live page up here.
-    const live = new LivePage($(".live-view"), { changes, app, viewer: $("pd-image-viewer"),
+    const live = new LivePage($(".live-view"), { changes, app, viewer: $("pd-image-viewer"), context: $(".live-context"),
       onNewNote: () => app().showView("live", "push"), onClosed: () => app().guard(app().leaveLive()), ready: () => app()?.started ?? null });
     // Escape goes back to the page Settings was opened from (its own history step).
     const settings = new SettingsPage($(".settings-view"), { app, changes, timeApi, aboutApi,
@@ -149,7 +149,9 @@ const app = boot({
         history: { section: $(".history-view"), show: (ctx) => historyPage.show(ctx), enter: () => historyPage.enter(),
           focus: () => historyPage.focus(), crumbs: (ctx) => historyPage.crumbs(ctx) },
         // state: what the Live page shows, which note commands read (notes/screen-note.js).
-        live: { section: $(".live-view"), show: () => live.show(), focus: () => live.focus(), get state() { return live.state; } },
+        // enter, leave: the sidebar off while Live shows, and back (spec 049).
+        live: { section: $(".live-view"), show: () => live.show(), enter: () => live.enter(), leave: () => live.leave(),
+          focus: () => live.focus(), get state() { return live.state; } },
         settings: { section: $(".settings-view"), show: (ctx) => settings.show(ctx), enter: () => settings.enter(), focus: () => settings.focus() },
         ...landing,
       },
