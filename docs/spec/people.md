@@ -13,7 +13,8 @@ How the app behaves. Kept up to date by each feature that changes it.
   window: Active (live hubs with their role, meetings attended, decisions and questions
   they're on), Archived (the same, archived), Backlinks (notes that @mention them, with the
   lines, or [[link]] to them); the main window's person page is below (2026-11-27).
-  `:people` or the People button opens the People page (filters: hub, organisation, sort,
+  `:people`, the palette or the top bar's People icon (left of the gear; it left the sidebar,
+  Tyson, 2026-11-28, feature 045) opens the People page (filters: hub, organisation, sort,
   name); its keys live in `static/js/pages/page-keys.js`. Archived people leave the People
   page and are muted; links survive trash and archive.
 - @mentions: `@PriyaShah` (the full name without spaces) or `@Priya` (a first name only one

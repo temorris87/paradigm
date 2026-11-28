@@ -1,0 +1,106 @@
+/* The landing pages the sidebar links to (static/js/pages/landing-page.js): Projects, Areas,
+   Resources, Inbox, Archive, Templates. The page itself is list-page.css; these are each
+   page's columns and its cells. */
+.list-page--projects .list-page__row {
+  grid-template-columns: minmax(12rem, 1.6fr) 7rem 7rem 6rem minmax(10rem, 1.8fr) minmax(0, 1fr);
+  align-items: center;
+}
+
+.list-page--areas .list-page__row {
+  grid-template-columns: minmax(12rem, 1.6fr) 7rem 6rem 6rem minmax(10rem, 2fr);
+  align-items: center;
+}
+
+.list-page--resources .list-page__row {
+  grid-template-columns: minmax(12rem, 2fr) 6rem minmax(0, 1.5fr);
+}
+
+.list-page--inbox .list-page__row {
+  grid-template-columns: minmax(12rem, 2fr) 8rem minmax(0, 1.2fr);
+}
+
+.list-page--archive .list-page__row {
+  grid-template-columns: minmax(12rem, 2fr) 8rem 8rem;
+  align-items: center;
+}
+
+.list-page--templates .list-page__row {
+  grid-template-columns: minmax(12rem, 1fr) minmax(0, 2fr);
+}
+
+/* The bar's button at the size of its search box (list-page.css), as on People. */
+.landing-view .list-page__add {
+  font-size: var(--fs-sm);
+}
+
+/* A name with a line under it: a project's phase, a status's age. Titles beat details. */
+.landing__name {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.landing__name--folder {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.landing__title,
+.landing__under {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.landing__cell-name .landing__title {
+  color: var(--text-strong);
+}
+
+.landing__under,
+.landing__dim,
+.landing__due,
+.landing__count {
+  color: var(--text-dim);
+  font-size: var(--fs-sm);
+}
+
+.landing__status .landing__title {
+  font-size: var(--fs-sm);
+}
+
+.landing__count,
+.landing__due {
+  font-variant-numeric: tabular-nums;
+}
+
+/* A folder row's glyph: a folder outline with its tab, drawn here (no image). */
+.landing__folder {
+  position: relative;
+  flex: none;
+  width: 14px;
+  height: 10px;
+  margin-top: var(--sp-0);
+  border: 1.5px solid var(--text-dim);
+  border-radius: 1px 2px 2px 2px;
+}
+
+.landing__folder::before {
+  content: "";
+  position: absolute;
+  top: -4.5px;
+  left: -1.5px;
+  width: 6px;
+  height: 3px;
+  border: 1.5px solid var(--text-dim);
+  border-bottom: none;
+  border-radius: 2px 2px 0 0;
+}
+
+@media (max-width: 1000px) {
+  .list-page--projects .list-page__row,
+  .list-page--areas .list-page__row {
+    grid-template-columns: minmax(0, 1.5fr) 7rem minmax(0, 1fr);
+    row-gap: var(--sp-0);
+  }
+}

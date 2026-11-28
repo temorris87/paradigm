@@ -14,6 +14,7 @@ import { copyGrid, hoursText } from "./copy.js";
 import { dayText } from "../ui/dates.js";
 import { timeAction } from "./time-keys.js";
 import { KIND_LABELS } from "./time-settings.js";
+import { askForSidebar } from "../ui/sidebar-ask.js";
 
 export class TimePage {
   constructor({ root, bar, main, api, changes, isShown = () => true, today = () => new Date(), onMove = null }) {
@@ -199,6 +200,7 @@ export class TimePage {
     event.preventDefault();
     if (action === "previousWeek") this.moveWeek(-7);
     else if (action === "nextWeek") this.moveWeek(7);
+    else if (action === "sidebar") askForSidebar(this.root);
     else if (action === "thisWeek") this.thisWeek();
     else if (action === "copy") this.run(this.copy());
   }

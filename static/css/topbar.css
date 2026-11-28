@@ -1,5 +1,6 @@
-/* The bar above the note. The main window: ☰, Today | Week, the breadcrumb, the palette's
-   field, the Settings gear. The note window: ☰, the breadcrumb, Go to…, Dashboard ↗. */
+/* The bar above the note. The main window: ☰, the breadcrumb, the palette's field, then the
+   People, Templates and Settings icons. The note window: ☰, the breadcrumb, Go to…,
+   Dashboard ↗. (Today and Week are the main window's sidebar links: navigator.css.) */
 .topbar {
   display: flex;
   align-items: center;
@@ -61,7 +62,7 @@
   outline-offset: 1px;
 }
 
-/* The main window's bar: a rule under it, Today | Week, then the breadcrumb. */
+/* The main window's bar: a rule under it, ☰, then the breadcrumb. */
 .topbar--main {
   /* A page taller than the window must not squash the bar (a flex child of .app__note). */
   flex: none;
@@ -73,14 +74,6 @@
 
 .topbar--main .crumbs {
   margin-left: var(--sp-4);
-}
-
-/* The page shown lights its half (data-view is the page; "week" the Week). */
-.app__note[data-view="home"] .topbar__today,
-.app__note[data-view="week"] .topbar__week {
-  background: var(--surface-selected);
-  color: var(--text-strong);
-  font-weight: 600;
 }
 
 /* The palette's field: a button dressed as one; : opens it from anywhere. */
@@ -132,15 +125,15 @@
   display: inline;
 }
 
-/* The Settings gear at the bar's right end: lit while Settings is shown. */
-.topbar__gear {
+/* The icons at the bar's right end, People, Templates and the Settings gear: 32 px, one look,
+   each lit while its page is shown. */
+.topbar__icon {
   display: inline-flex;
   flex: none;
   align-items: center;
   justify-content: center;
   width: 2rem;
   height: 2rem;
-  margin-left: auto;
   padding: 0;
   border: 1px solid transparent;
   border-radius: 4px;
@@ -149,23 +142,25 @@
   cursor: pointer;
 }
 
-.topbar__gear:hover {
+/* The first of them takes the room left: the icons sit at the right end. */
+.topbar__people {
+  margin-left: auto;
+}
+
+.topbar__icon:hover {
   background: var(--surface-hover);
   color: var(--text-strong);
 }
 
-.topbar__gear:focus-visible {
+.topbar__icon:focus-visible {
   outline: 2px solid var(--border-focus);
   outline-offset: 1px;
 }
 
+.app__note[data-view="people"] .topbar__people,
+.app__note[data-view="templates"] .topbar__templates,
 .app__note[data-view="settings"] .topbar__gear {
   border-color: var(--border-focus);
   background: var(--surface-selected);
   color: var(--text-strong);
-}
-
-/* On Today the crumb would only say "Today": the switch says it already. */
-.app__note[data-view="home"] .topbar--main .crumbs {
-  visibility: hidden;
 }

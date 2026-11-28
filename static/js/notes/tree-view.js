@@ -1,4 +1,5 @@
-// The notes tree in the sidebar: an ARIA tree with one focusable item (roving tabindex).
+// The notes tree in the note window's sidebar: an ARIA tree with one focusable item (roving
+// tabindex). The main window has none: its sidebar is links (layout/sidebar-links.js).
 // The top level is the hub groups and the Archive (hub-groups.js); the notes sit under them.
 // Meetings, decisions, questions and milestones are not in it: their hub's page lists them.
 // A project's phases are, tagged "Phase".

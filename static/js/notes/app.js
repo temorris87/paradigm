@@ -16,7 +16,9 @@
 //                              api: notesApi, imagesApi, peopleApi, meetingsApi, recordsApi,
 //                              linksApi });
 //
-// navigator (static/js/layout/navigator.js) holds the tree: a drawer on narrow windows.
+// navigator (static/js/layout/navigator.js) holds the sidebar: a drawer on narrow windows. The
+// note window's sidebar is the tree (tree); the main window's is a list of links to its pages
+// (sidebar: layout/sidebar-links.js, drawn by main.js on each redraw), and it has no tree.
 // hub (static/js/hubs/hub-page.js) is the card, the text boxes' labels and the sections.
 // agenda is a meeting's second text box (agenda.js), over the minutes.
 // home, people and meetings are the Home, People and Meetings pages (static/js/home/,
@@ -106,7 +108,7 @@ export class NotesApp {
   constructor({ role = "note", editor, tree, crumbs, navigator, hub, agenda = {}, home, people, meetings, trash, goTo, api, trashApi,
                 imagesApi, peopleApi, meetingsApi, recordsApi, linksApi, tasksApi = null, calendarApi = null,
                 planApi = null, planTemplatesApi = null, filesApi = null, templatesApi = null, foldersApi = null, statusApi = null,
-                timeApi = null, onCallApi = null, capturesApi = null, capture = {}, extraPages = {}, pins = null, saveState = null, connection = null, prep = null, contextStrip = null,
+                timeApi = null, onCallApi = null, capturesApi = null, capture = {}, extraPages = {}, pins = null, sidebar = null, saveState = null, connection = null, prep = null, contextStrip = null,
                 buttons = {}, status = null, dashboard = null, location = window.location, history = window.history,
                 today = () => new Date(), changes = new Changes() }) {
     this.role = role;
@@ -126,6 +128,7 @@ export class NotesApp {
     this.onCallApi = onCallApi;
     this.onCall = new Rota();
     this.pins = pins;
+    this.sidebar = sidebar;
     this.contextStrip = contextStrip ? new ContextStrip(contextStrip, { onOpen: (id) => this.guard(this.open(id)) }) : null;
     // The strip's bar and "left" move on with the clock.
     if (this.contextStrip) setInterval(() => this.drawContext(), 60 * 1000);
@@ -211,7 +214,7 @@ export class NotesApp {
       if (was) this.guard(this.saveAfterReconnect());
     });
     this.labels = hub.labels ?? {};
-    this.treeView = new TreeView(tree, {
+    this.treeView = tree ? new TreeView(tree, {
       // The drawer closes even when the note can't be opened, so the editor's message shows.
       onOpen: (id) => this.open(id).finally(() => this.navigator.hide()),
       onLeave: () => this.navigator.hide(),
@@ -226,7 +229,7 @@ export class NotesApp {
         this.navigator.hide({ refocus: false });
         this.guard(triageInbox(this));
       },
-    });
+    }) : null;
     // The main window draws a project's plan as a chart over its sections, not as a list.
     this.dashboard?.attach(this);
     this.hubPage = new HubPage({
@@ -694,12 +697,14 @@ export class NotesApp {
     this.endedAtDraw = endedCount(this.tree, this.meetings, this.today());
     // While a page (Home, Calendar...) is shown, no tree row is the current one.
     const now = this.today();
-    const health = new Map(this.tree.children(null).filter((note) => note.kind === "project" && !note.archived_at)
-      .map((note) => {
-        const state = healthOf(this.statusLogs, note, now);
-        return [note.id, { key: state.key, stale: state.stale || (state.never && state.key !== "on_hold"), age: state.age }];
-      }));
-    this.treeView.show(this.tree, id, { marked: !this.views.shown, folders: this.folders, health });
+    if (this.treeView) {
+      const health = new Map(this.tree.children(null).filter((note) => note.kind === "project" && !note.archived_at)
+        .map((note) => {
+          const state = healthOf(this.statusLogs, note, now);
+          return [note.id, { key: state.key, stale: state.stale || (state.never && state.key !== "on_hold"), age: state.age }];
+        }));
+      this.treeView.show(this.tree, id, { marked: !this.views.shown, folders: this.folders, health });
+    }
     this.drawPins(now);
     showBreadcrumb(this.crumbs, this.tree, id, (target) => this.guard(this.open(target)),
       (button) => openNoteMenu(this, button));
@@ -905,9 +910,9 @@ export class NotesApp {
   }
 
   /** The + on a tree group: a new note there (a person in People; in Resources, a note or a
-   * folder). */
-  newInGroup(group, anchor = null) {
-    if (group.folders && anchor) return addInFolderMenu(this, null, anchor);
+   * folder). back(): where the focus goes when that menu closes (a landing page's list). */
+  newInGroup(group, anchor = null, { back = null } = {}) {
+    if (group.folders && anchor) return addInFolderMenu(this, null, anchor, { back });
     if (group.kind === "person") return newPersonDialog(this);
     if (group.kind === "template") return newTemplateDialog(this);
     return newNoteDialog(this, null, { heading: addLabel(group), kind: group.kind,
@@ -1266,8 +1271,10 @@ export class NotesApp {
     this.navigator.show();
   }
 
+  /** The sidebar: the main window's lit link, the note window's tree. */
   focusTree() {
-    this.treeView.focus();
+    if (this.sidebar) this.sidebar.focus();
+    else this.treeView?.focus();
   }
 
   async exportCommand() {

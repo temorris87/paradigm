@@ -4,6 +4,7 @@
 import { keyReader } from "../ui/key-sequence.js";
 
 export const SETTINGS_KEYS = [
+  { keys: ["h"], action: "sidebar", help: "into the sidebar, on the lit link (l comes back)", hint: "sidebar" },
   { keys: ["Escape"], action: "leave", help: "back to the page before", hint: "back" },
 ];
 

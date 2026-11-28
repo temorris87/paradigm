@@ -34,7 +34,72 @@
   }
 }
 
-/* Today and Week, pinned over the tree; the page shown lit. */
+/* The main window's sidebar: links, nothing folds (layout/sidebar-links.js). Today and Week,
+   a gap, the groups, then Trash at the foot; the page shown (or its dashboard's group) lit. */
+.navigator__links {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--sp-4);
+  min-height: 0;
+}
+
+.navigator__part {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-0);
+}
+
+.navigator__part--foot {
+  margin-top: auto;
+  padding-top: var(--sp-2);
+  border-top: 1px solid var(--border-divider);
+}
+
+.navigator__link {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-2);
+  padding: var(--sp-1) var(--sp-2);
+  border: none;
+  border-radius: 4px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-md);
+  text-align: left;
+  cursor: pointer;
+}
+
+.navigator__link:hover {
+  background: var(--surface-hover);
+}
+
+/* Inside the link: the sidebar scrolls (overflow: auto) and would clip a ring outside. */
+.navigator__link:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: -2px;
+}
+
+.navigator__link--lit {
+  background: var(--surface-selected);
+  color: var(--text-strong);
+  font-weight: 600;
+}
+
+.navigator__link-detail {
+  margin-left: auto;
+  color: var(--text-dim);
+  font-size: var(--fs-xs);
+  font-weight: 400;
+}
+
+.navigator__link-detail--late {
+  color: var(--state-danger-fg);
+  font-weight: 600;
+}
+
+/* The note window: Today and Week, pinned over the tree; the page shown lit. */
 .navigator__pins {
   display: flex;
   flex-direction: column;

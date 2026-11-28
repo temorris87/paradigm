@@ -16,6 +16,7 @@ import { TimeSettings } from "../timesheet/time-settings.js";
 import { WINDOW_MODES, setWindowMode, windowMode } from "../windows/note-window.js";
 import { NO_FOLDERS, SETTINGS_SECTIONS, linkedFolderRows, litSection, windowChoices } from "./settings-model.js";
 import { settingsAction } from "./settings-keys.js";
+import { askForSidebar } from "../ui/sidebar-ask.js";
 
 export class SettingsPage {
   constructor(section, { app, changes, timeApi, aboutApi, onLeave }) {
@@ -39,9 +40,11 @@ export class SettingsPage {
     });
     this.build();
     section.addEventListener("keydown", (event) => {
-      if (event.defaultPrevented || settingsAction(event) !== "leave") return;
+      const action = event.defaultPrevented ? null : settingsAction(event);
+      if (action !== "leave" && action !== "sidebar") return;
       event.preventDefault();
-      onLeave();
+      if (action === "sidebar") askForSidebar(event.target);
+      else onLeave();
     });
   }
 

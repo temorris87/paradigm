@@ -4,8 +4,10 @@
 // Ctrl, Alt or Cmd held are left to the browser (Ctrl-V pastes the sheet), and Tab moves the
 // focus on, as everywhere.
 export const ONCALL_KEYS = [
-  { keys: ["[", "h"], action: "previousWeek", help: "the week before", hint: "week", label: "[ ]" },
-  { keys: ["]", "l"], action: "nextWeek", help: "the week after" },
+  // h l no longer change the week (Tyson, 2026-11-28): h goes into the sidebar, as on every page.
+  { keys: ["["], action: "previousWeek", help: "the week before", hint: "week", label: "[ ]" },
+  { keys: ["]"], action: "nextWeek", help: "the week after" },
+  { keys: ["h"], action: "sidebar", help: "into the sidebar, on the lit link (l comes back)", hint: "sidebar" },
   { keys: ["t"], action: "thisWeek", help: "this week", hint: "this week" },
   { keys: ["p"], action: "paste", help: "Paste sheet…: paste the Excel on-call sheet into a box", hint: "paste sheet" },
   { keys: ["e"], action: "earlier", help: "show or hide the weeks before this one", hint: "earlier weeks" },

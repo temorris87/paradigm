@@ -1,4 +1,5 @@
-// THE key table for the notes tree (the sidebar). The tree's key handling and any help
+// THE key table for the notes tree (the note window's sidebar; the main window's links have
+// layout/sidebar-keys.js). The tree's key handling and any help
 // listing both read it; nothing else binds keys in the tree. Keys with Ctrl, Alt or Cmd held
 // are left to the browser, and Tab moves the focus on, as everywhere.
 import { keyReader } from "../ui/key-sequence.js";

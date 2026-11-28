@@ -360,7 +360,7 @@ def _summary(row: sqlite3.Row) -> Dict:
     return {"id": row["id"], "parent_id": row["parent_id"], "title": row["title"],
             "kind": _kind(row), "area_id": row["area_id"], "folder_id": row["folder_id"], "archived_at": row["archived_at"],
             "status": row["status"], "due": row["due"], "time_code": row["time_code"], "version": row["version"],
-            "updated_at": row["updated_at"], "empty": not (row["body"] or "").strip()}
+            "created_at": row["created_at"], "updated_at": row["updated_at"], "empty": not (row["body"] or "").strip()}
 
 
 # The record kinds a note can carry, besides being a person or a template. Each lives inside

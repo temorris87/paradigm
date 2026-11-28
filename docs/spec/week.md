@@ -45,7 +45,8 @@ How the app behaves. Kept up to date by each feature that changes it.
   alone. An
   empty slot makes a meeting there. A block that has passed is time worked. Plan's footer:
   each code's hours so far, the week projected, Timesheet ↗. Its keys live in
-  `js/calendar/calendar-keys.js`: `[` `]` (or `h` `l`) the week, `t` this week, `w` the
+  `js/calendar/calendar-keys.js`: `[` `]` the week (`h` `l` no longer do, settled 2026-11-28; `h` from the tray goes into the
+  sidebar, as on Timesheet and On call), `t` this week, `w` the
   weekend, `g t` the tray (its focused row, else the first; on To file it shows To plan
   first), `g c` the calendar (the chosen block, else the first), `j` `k` the next or previous
   tray row or block (by day, then time), `s` schedule, Enter the block's menu (on a button,

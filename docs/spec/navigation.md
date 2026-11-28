@@ -2,16 +2,37 @@
 
 How the app behaves. Kept up to date by each feature that changes it.
 
-- Navigator (2026-11-22): Today ("N overdue") and Week ("N h free" left this week) pinned over
-  the tree, the page shown lit; the Inbox's count as a pill; a dot before each live project
-  for its health (on hold: a ring), with its stale age ("16 d") on the right; folders show
-  how many notes they hold. Its foot: Trash (the main window), and the open note's save state
-  (the note window): Saved, Saving…, Unsaved, Not saved, Offline (changes stay in the window
-  and save when the server is back). `static/js/layout/navigator-parts.js`.
-- The notes tree is reached with `:nav` or the ☰ button in the top bar. Under 1400 px wide it
-  is a drawer: it opens over the note and closes on Enter (opening a note), Escape, a click on
-  the backdrop, or the focus leaving it. Meetings, decisions and questions are not in it (they
-  live on their hub's page); while one is open, its hub stands for it.
+- Main window's sidebar (Tyson, 2026-11-28; feature 045; Figma `58:1016`): a list of links,
+  nothing folds (no twisties, no rows under them, no `+`). Top to bottom: **Paradigm**, Today
+  ("N overdue") and Week ("N h free"), a gap, Inbox, Projects (the active ones), Areas,
+  Resources and Archive with their counts, and Trash at the foot. Each link opens its landing
+  page in the main window (`hubs.md`: Landing pages). The link of the page shown is lit
+  (selected fill, 600 weight); on a hub's dashboard (and a task, its History or Plan over it)
+  its group's link is lit, so a project lights Projects, and a folder's page lights Resources.
+  People and Templates left the sidebar for the top bar. `static/js/layout/sidebar-links.js`.
+- Note window's navigator (2026-11-22; unchanged by feature 045, Tyson, 2026-11-28): Today and
+  Week pinned over the notes tree, the page shown lit; the Inbox's count as a pill; a dot before
+  each live project for its health (on hold: a ring), with its stale age ("16 d") on the right;
+  folders show how many notes they hold. Its foot: the open note's save state: Saved, Saving…,
+  Unsaved, Not saved, Offline (changes stay in the window and save when the server is back).
+  `static/js/layout/navigator-parts.js`.
+- The sidebar is reached with `:nav`, the ☰ button in the top bar, or `h` (below: Sidebar
+  keys). Under 1400 px wide it is a drawer: it opens over the page and closes on Enter
+  (opening a note or a page), Escape, `l`, a click on the backdrop, or the focus leaving it.
+  Meetings, decisions and questions are not in the note window's tree (they live on their
+  hub's page); while one is open, its hub stands for it.
+- Sidebar keys (Tyson, 2026-11-28; feature 045; `static/js/layout/sidebar-keys.js`): on the
+  main window's links `j`/`k` (↑↓) move, `gg`/`G` the first (Today) or last (Trash), Enter
+  opens, `l` goes back to the page and the row it had without opening anything, and Escape
+  leaves to the page shown; `h` does nothing there. One focus stop (a roving tabindex). The
+  hint bar and `?` show the sidebar's own keys while the links have the focus ("Keys:
+  Sidebar"; `j k` move, `Enter` open, `l` back to the page), and the page's again once the
+  focus leaves them. `h` into the sidebar: on Today, a dashboard or the task page, `h` from the
+  leftmost column (or with the columns stacked) puts the focus on the lit link; where `h` has
+  no column to go to, it goes into the sidebar at once: People, Meetings, Trash, History, the
+  landing pages, Settings, a folder's page, and every Week tab (Plan from the tray, its
+  leftmost part). Under 1400 px `h` opens the drawer and focuses the lit link, and `l` closes
+  it again on the way back. The note window's tree keeps `notes/tree-keys.js`.
 - Backlinks: the server keeps each note's `[[link]]` texts as written; the page reads them with
   the Markdown renderer (so never in code) and sends them with every save, and catches up
   notes saved without them after load. They are resolved in the page with `resolve.js`, so a
@@ -91,10 +112,14 @@ How the app behaves. Kept up to date by each feature that changes it.
   button, so Enter straight away closes it and changes nothing; Tab then Enter, a click or
   Ctrl-Enter confirms. Non-red confirms (Make it a plain note, Make it a decision) still open
   on OK, and a dialog with fields starts in its first field (Tyson, 2026-11-26).
-- Top bar and palette (Tyson, 2026-11-22): the main window's bar is ☰, Today | Week, the
-  breadcrumb, the palette's field and the Settings gear (it replaced Window ▾, 2026-11-27; Go
-  to, Home, People, Meetings, Calendar and Time had left that menu, and its Live note is `gn` or
-  `:live` now). The note window's: ☰, the breadcrumb, Go to…, Dashboard ↗. The palette
+- Top bar and palette (Tyson, 2026-11-22): the main window's bar is ☰, the breadcrumb, the
+  palette's field, then People and Templates icon buttons and the Settings gear (it replaced
+  Window ▾, 2026-11-27; Go to, Home, People, Meetings, Calendar and Time had left that menu,
+  and its Live note is `gn` or `:live` now). Today | Week left the bar on every view
+  (Tyson, 2026-11-28; feature 045): the sidebar's links, `gt`, `gw` and the palette reach
+  them. People (a person icon) and Templates (a document icon) sit left of the gear (Tyson,
+  2026-11-28): 32 px, the gear's look and focus ring, tooltips "People" and "Templates", lit on
+  their page as the gear is on Settings. On a landing page the breadcrumb is its name. The note window's: ☰, the breadcrumb, Go to…, Dashboard ↗. The palette
   (`static/js/palette/`; the field, Go to…, `:find`, or `:` anywhere in the main window outside
   a text box, which opens it on ":") lists Recent (the last 8 opened) and Pages with nothing
   typed; notes and pages as you type (each word in the title or path); after ":", every note
@@ -161,13 +186,16 @@ How the app behaves. Kept up to date by each feature that changes it.
   nothing, and `h`/`l` go between Notes and Together; on an area page `l` from the full-width
   top lane does nothing. When the columns stack into one (Today and dashboards under 1400 px,
   the task page under 1000 px), nothing is beside: `h` and `l` stay put. The bar
-  shows `h l` columns on these pages; `?` lists them with the movement keys. The Week's tabs
-  keep `h` `l` as the week and the tree as fold and unfold; one-column pages (People, Meetings,
-  Trash, History) don't bind them (Tyson, 2026-11-28). A phase or milestone's date history,
+  shows `h l` columns on these pages; `?` lists them with the movement keys. From the
+  leftmost column `h` goes into the sidebar (above: Sidebar keys; the bar says `h l` columns,
+  sidebar). The Week's tabs no longer change the week with `h` `l` (`[` `]` still do; settled
+  2026-11-28, feature 045), and `h` there goes into the sidebar; the note window's tree keeps
+  them as fold and unfold; one-column pages (People, Meetings, Trash, History, the landing
+  pages, Settings, a folder) bind only `h`, into the sidebar (Tyson, 2026-11-28). A phase or milestone's date history,
   on a dashboard and the Plan, moved from `h` to `t` (Tyson, 2026-11-28).
 - Follow mode (Tyson, 2026-11-28; feature 040): `f` in the main window (outside text boxes, the
   editor and dialogs; sidebar included) puts a key-cap label on everything clickable in view:
-  list rows, row buttons, top-bar, crumb and dashboard-head buttons, links, tabs, navigator pins
+  list rows, row buttons, top-bar, crumb and dashboard-head buttons, links, tabs, sidebar links, navigator pins
   and tree rows, Week blocks and tray items; hidden, inert, disabled or covered ones get none,
   and a button inside a row gets its own, a row button shown only on hover too (Timesheet's
   remove, On call's change: following it focuses it, which shows it). A row scrolled part way
@@ -231,10 +259,10 @@ How the app behaves. Kept up to date by each feature that changes it.
   bars, on-hold projects) wash the fill and keep the text readable. Headings stand out by
   weight, not colour. Nord Dark stays on disk for a switcher later; there is no switcher yet.
   One focus ring (Tyson, 2026-11-27): every button-like control (top bar, crumb menu,
-  dashboard head, navigator pins and Trash, hub-line controls, dialog buttons, fields,
+  dashboard head, sidebar links, navigator pins, hub-line controls, dialog buttons, fields,
   segmented buttons, the palette's field) shows a 2 px `--border-focus` outline 1 px outside it
   on keyboard focus; a tint is for hover only. A control in a box that scrolls draws it 2 px
-  inside instead, so the box can't clip it: the navigator's Today and Week pins, as the sidebar
+  inside instead, so the box can't clip it: the main window's sidebar links and the note window's Today and Week pins, as the sidebar
   scrolls (Tyson, 2026-11-27). List rows keep their inset ring. `tests/js/test_focus_ring.js`
   fails on any other ring.
 - Shared look (2026-11-27; feature 019): status shows as one chip everywhere, a short label on

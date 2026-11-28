@@ -1,4 +1,5 @@
-// The navigator's pinned rows and its save state (the tree itself is notes/tree-view.js).
+// The note window's navigator: its pinned rows and its save state (the tree itself is
+// notes/tree-view.js; the main window's sidebar is layout/sidebar-links.js).
 //   Pinned: Today ("2 overdue") and Week ("24 h free"), over the tree, the page shown lit.
 //   Save state (the note window): Saved · Saving… · Unsaved · Offline · Not saved.
 //

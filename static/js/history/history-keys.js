@@ -11,6 +11,7 @@ export const HISTORY_KEYS = [
   { scope: "list", keys: ["1", "2", "3", "4", "5"], action: "tab", help: "pick a tab: Everything, Meetings, Done tasks, Decisions, Answered",
     hint: "tab", label: "1-5" },
   { scope: "list", keys: ["/"], action: "search", help: "search: filter titles and details as you type", hint: "search" },
+  { scope: "list", keys: ["h"], action: "sidebar", help: "into the sidebar, on the lit link (l comes back)", hint: "sidebar" },
   { scope: "list", keys: ["Escape"], action: "leave", help: "back to the project", hint: "back to project" },
   { scope: "search", keys: ["Enter", "Escape"], action: "list", help: "back to the list" },
 ];

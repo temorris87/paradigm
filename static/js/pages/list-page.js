@@ -1,4 +1,4 @@
-// A list page drawn in place of the note (People, Meetings): a heading with a count, filter
+// A list page drawn in place of the note (People, Meetings, the landing pages): a heading with a count, filter
 // dropdowns, a search box and the list. It draws what its page tells it and reports which
 // row to open; the app shows and hides it.
 //
@@ -22,6 +22,7 @@
 //     empty: "No one matches",
 //     add: { label: "New person", run(), key? },  optional: a button in the bar (and the a key;
 //                                          key: the one its tooltip names)
+//     (h on the list asks for the sidebar: ui/sidebar-ask.js)
 //     pills: { key, choices(ctx) -> [[value, text]] }   optional: quick filters as pills, one
 //                                          on (the first unless chosen); the value is in filters
 //     groupOf(row) -> { key, label, className? }   optional: rows under day (or other)
@@ -39,6 +40,7 @@
 // The list is one focus stop (a listbox with aria-activedescendant, as on the hub panel);
 // the filters are ordinary form fields, so Tab goes through them like on any web page.
 import { pageAction } from "./page-keys.js";
+import { askForSidebar } from "../ui/sidebar-ask.js";
 import { chip } from "../ui/chip.js";
 import { keyCap } from "../ui/key-hints.js";
 
@@ -263,6 +265,7 @@ export class ListPage {
       case "last": return this.moveTo(last);
       case "open": return this.openRow(this.active);
       case "search": return this.searchBox.focus();
+      case "sidebar": return askForSidebar(this.list);
       case "add":
       case "new": return this.spec.add?.run();
       case "leave": return this.spec.onLeave();

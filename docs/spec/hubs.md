@@ -5,15 +5,46 @@ How the app behaves. Kept up to date by each feature that changes it.
 - PARA hubs: only top-level notes are hubs, and only projects and areas (`notes.kind`:
   project, area; NULL is the Inbox). `:project` etc. on a nested note moves it to the top;
   moving a hub under a note unfiles it. Groups never appear in paths or links, and top-level titles stay unique.
-  The tree's top level is the four groups (folded state remembered per browser). Each group
+  The note window's tree's top level is the four groups (folded state remembered per browser). Each group
   but the Archive has a + on its heading (a new project, area, ... or person); `a` in the
   tree does the same on a group, and makes a note under the one it is on. The People and
-  Meetings pages have New person / New meeting buttons (`a` too).
+  Meetings pages have New person / New meeting buttons (`a` too), and so does each landing
+  page (below). The main window has no tree since feature 045: its sidebar is links.
+- Landing pages (Tyson, 2026-11-28; feature 045; Figma `58:1016`; `static/js/pages/landing-page.js`,
+  `landing-model.js`): the main window's sidebar links open Inbox (`&inbox`), Projects
+  (`&projects`), Areas (`&areas`), Resources (`&resources`) and Archive (`&archive`), and the
+  top bar's Templates icon opens Templates (`&templates`). Each is a list page in the People and
+  Meetings pattern (Tyson, 2026-11-28): a title, filters, "Filter by name /", a New button, a
+  table with one focus stop and its rows as a listbox, and a footnote. `Enter` opens a row, `a`
+  is New, `/` searches, `j`/`k`/`gg`/`G` move, `h` goes into the sidebar, and `Esc` goes back
+  to the note (with no note in the main window, to Today). An empty page says "Nothing here
+  yet" over its New button.
+  - Projects: Active · N / Archived · N (the segment chosen is kept when the link is opened
+    again); Name (phase under it), Health (chip), Next due, Open tasks, Last status (logged …
+    ago under it), Area; most at risk first (off track, at risk, nothing logged, on track, on
+    hold), then by name; Enter the dashboard; + New project.
+  - Areas: Name, Health, Projects (count), Open tasks (its projects' too), Last status; sorted as
+    Projects; + New area.
+  - Resources: its folders first (a folder glyph; Enter opens the folder's page), then the
+    resources in no folder, each by name: Name, Notes (count), Linked folder; + New resource
+    offers New note… / New folder…, and the focus comes back to the list when its menu or
+    dialog closes.
+  - Inbox: Note, Created, Links to (the hub its links point to most, `triage/triage-model.js`),
+    newest first; Enter opens the note in the note window and Live; + New note; `F` File all….
+    Created is the note's `created_at`, which `/api/notes` gives each note since feature 045.
+  - Archive: Name, Kind (Project / Area / Resource / Person chip), Archived on, by name; no New.
+    An archived hub leaves Projects or Areas for Archive at the next draw, and `:restore` brings
+    it back.
+  - Templates: Name, First line (drawn when the bodies arrive, even while the page is hidden
+    under Live), by name; Enter opens it in the note window; + New template.
+  The palette lists them under Pages, and they have commands of their own, typed in full:
+  `:projects`, `:areas`, `:resources`, `:inboxed`, `:archived`, `:templates` (`:project`,
+  `:area`, `:resource`, `:inbox` and `:archive` still file or archive the open note).
 - Resources (Tyson, 2026-11-22): plain notes sorted into folders, not hubs: no card, no
   sections but Tasks and Files, no meetings, records, people or OneDrive folders (a note
   holding those can't be filed as one). A folder is only a name (`resource_folders`); it
   nests, and holds top-level resource notes (`notes.folder_id`). Folders never appear in
-  paths or links. In the tree, Resources lists its folders, then the notes in none; a folder
+  paths or links. In the note window's tree, Resources lists its folders, then the notes in none; a folder
   folds (`l`/`h`, its twisty), and Enter or a click on its name opens its page in the main
   window (New note…, New folder…, Rename…, Move…, Move to trash…, then its contents). The
   Resources + and `a` on a folder offer New note… / New folder…. A resource's note menu has
@@ -21,7 +52,7 @@ How the app behaves. Kept up to date by each feature that changes it.
   brings its folders back.
 - Archive: `:archive` on a top-level note archives it with everything under it (only
   `archived_at` on the top-level note; a note is archived when its top note is). It moves to
-  the Archive group (last, folded by default) and keeps its kind and area link, so `:restore`
+  the Archive group (last, folded by default; the Archive page in the main window) and keeps its kind and area link, so `:restore`
   (from any note inside) puts it back. Archived titles stay taken. Links into an archived hub
   still work but are drawn muted; no project goes into an archived area.
 - Pages: the open note is laid out as a page (`static/js/hubs/`). A card under the breadcrumb
@@ -121,7 +152,8 @@ How the app behaves. Kept up to date by each feature that changes it.
   timesheet's holidays; the applied dates are the baseline; it never replaces anything.
   "Save as plan template…" turns a project's plan into one on its area; templates keep one
   level of subtasks, so a subtask's own subtasks are left out (2026-11-26).
-- Note templates: top-level notes in the Templates group (+ on its heading). "Insert
+- Note templates: top-level notes in the Templates group (+ on its heading in the note window's
+  tree; the Templates page and its + New template in the main window, feature 045). "Insert
   template…" (the note menu, `:template [name]`) puts one in below the cursor: `{{date}}`,
   `{{time}}`, `{{title}}` filled in, the cursor at `{{cursor}}`, and its `- [ ]` lines become
   tasks of the note (indented ones subtasks). New note… can start from a template.
