@@ -25,7 +25,7 @@ test("markdown blocks: thematic breaks", () => {
 });
 
 test("markdown blocks: fenced and indented code", () => {
-  assertEqual(md("```js\nlet a = 1 < 2;\n```"), '<pre><code class="language-js">let a = 1 &lt; 2;\n</code></pre>');
+  assertEqual(md("```js\nlet a = 1 < 2;\n```"), '<pre data-lang="js"><code class="language-js"><span class="tok-keyword">let</span> a = <span class="tok-number">1</span> &lt; <span class="tok-number">2</span>;\n</code></pre>');
   assertEqual(md("~~~\n```\n~~~"), "<pre><code>```\n</code></pre>");
   assertEqual(md("```\nunclosed"), "<pre><code>unclosed\n</code></pre>");
   assertEqual(md("    code\n\n    more"), "<pre><code>code\n\nmore\n</code></pre>");

@@ -133,6 +133,18 @@
   --highlight: var(--nord9);
   --scrollbar: var(--nord3);
 
+  /* Code: Nord's own syntax colours, lightened where needed to reach 4.5:1 on --surface-sunken */
+  --code-keyword: #99b3cd; /* nord9, lightened */
+  --code-type: var(--nord7);
+  --code-string: var(--nord14);
+  --code-number: #c4a7bf; /* nord15, lightened */
+  --code-comment: #a9b0c0;
+  --code-annotation: #dba493; /* nord12, lightened */
+  --code-tag: var(--nord8);
+  --code-attr: var(--nord7);
+  --code-expr: var(--nord13);
+  --code-label: #aeb5c3;
+
   /* Shadows and backdrops */
   --shadow: rgb(0 0 0 / 0.35);
   --shadow-strong: rgb(0 0 0 / 0.45);

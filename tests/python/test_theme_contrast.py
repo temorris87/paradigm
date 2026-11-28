@@ -36,6 +36,11 @@ FOCUS_SURFACES = ("--surface-page", "--surface-raised")
 # and info solids carry no text either. StylesheetDriftTest keeps this list equal to what the
 # stylesheets draw.
 TEXT_SOLIDS = ("--state-caution-solid", "--mark-bg", "--search-current")
+# A fenced block's token colours (docs/features/044-code-highlight.md), drawn on the block's
+# well in both views, and held to the text bar in both themes.
+CODE_TOKENS = ("--code-keyword", "--code-type", "--code-string", "--code-number", "--code-comment",
+               "--code-annotation", "--code-tag", "--code-attr", "--code-expr", "--code-label")
+CODE_SURFACE = "--surface-sunken"
 
 DECLARATION = re.compile(r"(--[A-Za-z0-9_-]+)\s*:\s*([^;]*);")
 VAR_ONLY = re.compile(r"^var\(\s*(--[A-Za-z0-9_-]+)\s*\)$")
@@ -164,6 +169,15 @@ class RealThemeTest(unittest.TestCase):
     def test_nord_light_is_readable(self) -> None:
         problems = theme_problems(STATIC, "nord-light")
         self.assertEqual(problems, [], report(problems))
+
+    def test_code_colours_are_readable_in_both_themes(self) -> None:
+        # Only the code pairs: nord-dark's other values use color-mix(), which is not read.
+        pairs = [(token, CODE_SURFACE, TEXT_BAR) for token in CODE_TOKENS]
+        for theme_id in ("nord-light", "nord-dark"):
+            text = theme_path(STATIC, theme_id).read_text(encoding="utf-8")
+            colors, _ = resolve(declarations(text))
+            problems = shortfalls(colors, pairs)
+            self.assertEqual(problems, [], f"{theme_id}:{report(problems)}")
 
 
 # A theme that passes every bar: dark text on light surfaces, deep tones on pale tints.

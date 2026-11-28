@@ -1,9 +1,11 @@
 // Light colouring of raw Markdown, one line at a time. Pure: a line in, coloured spans out,
 // as [{ from, to, cls }] with `to` exclusive. Fenced blocks need to know whether the line is
 // inside one, so the state is passed along: null, "code" (``` or ~~~) or "math" ($$).
+// A fenced block in a language we colour also gets its code tokens (codeBlockAt), cls "tok-KIND".
+import { hasLanguage, highlightLines } from "../markdown/highlight/index.js";
 import { endsMath, readInlineMath, readMathOpener } from "../markdown/math.js";
 
-const FENCE = /^\s*(```|~~~)/;
+const FENCE = /^\s*(`{3,}|~{3,})/; // the whole run, so "````apex" names apex
 const MATH_OPENER = /^[ \t]*(?:>[ \t]?)*[ \t]*(?=\$\$)/; // "$$", also in a quote
 
 /** The fence the line at `index` is inside, from the lines above it. */
@@ -22,6 +24,43 @@ function fenceAfter(text, fence) {
   const opener = quote && readMathOpener(text.slice(quote[0].length));
   if (opener) return { fence: opener.closed ? null : "math", cls: "md-math" };
   return { fence: null, cls: null };
+}
+
+/**
+ * The code block line `index` is in (a line between fences, so its fence state is "code"):
+ * { start, end, tokens } with tokens[line - start] the line's code tokens, `end` exclusive.
+ * Null when its fence names no language we colour. Typing re-tokenises only this block: the
+ * tokens are cached by the block's language and text.
+ */
+export function codeBlockAt(lines, index) {
+  let opener = index - 1;
+  while (opener >= 0 && !FENCE.test(lines[opener])) opener -= 1;
+  if (opener < 0) return null;
+  const lang = fenceLanguage(lines[opener]);
+  let end = index;
+  while (end < lines.length && !FENCE.test(lines[end])) end += 1;
+  if (!hasLanguage(lang)) return { start: opener + 1, end, tokens: null };
+  return { start: opener + 1, end, tokens: cachedTokens(lang, lines.slice(opener + 1, end)) };
+}
+
+function fenceLanguage(text) {
+  return text.replace(FENCE, "").trim().split(/\s+/)[0];
+}
+
+const CACHE_SIZE = 32;
+const blockCache = new Map();
+
+function cachedTokens(lang, lines) {
+  const key = `${lang.toLowerCase()}\u0000${lines.join("\n")}`;
+  let tokens = blockCache.get(key);
+  if (tokens) {
+    blockCache.delete(key); // most recent last, so the oldest goes first
+  } else {
+    tokens = highlightLines(lang, lines).tokens.map((line) => line.map(({ from, to, kind }) => ({ from, to, cls: `tok-${kind}` })));
+    if (blockCache.size >= CACHE_SIZE) blockCache.delete(blockCache.keys().next().value);
+  }
+  blockCache.set(key, tokens);
+  return tokens;
 }
 
 export function tokenizeLine(text, fence) {

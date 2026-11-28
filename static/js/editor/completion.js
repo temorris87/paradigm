@@ -8,6 +8,8 @@
 //     replace: how many characters before the cursor a taken item replaces; head and foot:
 //     a line over and under the rows.
 // Up/Down move, Enter or Tab takes one, Escape closes the list (until the word changes).
+// Trigger sources stay quiet inside a fenced code block: "@isTest", "@api" and Python
+// decorators are code there, not mentions.
 //
 //   const completion = new Completion(frame, { accept(length, text), onRun() });
 //   completion.sources = { "@": (query) => [{ label, detail?, insert } | { label, run(query) }] };
@@ -20,6 +22,8 @@
 //   completion.onKey(name) -> true when the key was the list's
 //
 // accept(length, text): put text in place of the length characters before the cursor.
+import { fenceStateAt } from "./markdown-tokens.js";
+
 const WORD = "[\\p{L}\\p{N}_'.-]*";
 
 export class Completion {
@@ -87,6 +91,7 @@ export class Completion {
   find(vim) {
     const { line, col } = vim.cursor;
     const before = vim.buf.line(line).slice(0, col);
+    if (fenceStateAt(vim.buf.lines, line) === "code") return null;
     for (const trigger of Object.keys(this.sources)) {
       const escaped = trigger.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
       const found = new RegExp(`(^|[^\\p{L}\\p{N}_${escaped}.])${escaped}(${WORD})$`, "u").exec(before);

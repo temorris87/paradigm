@@ -7,10 +7,14 @@ tests/python/            unittest; helpers.py runs a real server on a free port
                          static/css/themes/, every theme has every _template.css token,
                          every var() defined, every themes.js file exists;
                          test_theme_contrast.py: nord-light's text at 4.5:1 on its surfaces,
-                         focus at 3:1, TEXT_SOLIDS equal to the fills --text-on-solid is on;
+                         focus at 3:1, TEXT_SOLIDS equal to the fills --text-on-solid is on,
+                         the --code-* tokens at 4.5:1 on --surface-sunken in nord-light
+                         and nord-dark;
                          msg_fixture.py: writes sample Outlook .msg compound files, made-up
                          senders and subjects only, never a real email)
-tests/js/                index.html runner, harness.js, fakes.js, editor-helpers.js, test_*.js
+tests/js/                index.html runner, harness.js, fakes.js, editor-helpers.js,
+                         highlight-helpers.js (a code block's tokens as kind:text strings),
+                         test_*.js
                          (test_editor_vim_cases.js: key sequences checked against real Vim;
                          test_key_hints.js: every hint: key bound in its table;
                          test_follow_hints.js: f's labels and matching, and on a small

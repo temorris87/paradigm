@@ -167,7 +167,20 @@ How the app behaves. Kept up to date by each feature that changes it.
   counts as one of the block's nodes, in any of those shapes (042). Tab in a mermaid block jumps
   to the next `‹blank›` (wrapping), left for typing to replace; with none left Tab does what it
   did. The status line shows the type while the cursor is in a block ("mermaid · sequenceDiagram · 2 participants").
-  Outside a block nothing opens; `@` still works everywhere.
+  Outside a block nothing opens; `@` works outside fenced blocks, not inside them (044).
+- Code highlighting (Tyson, 2026-11-28; 044): a fenced block is coloured by its language on
+  dashboards, Live, the task page's notes, `:export`, and in the note window's editor as it is
+  typed. Fence names, any case: `apex`, `soql`, `sosl`, `visualforce`/`vf`, `aura`/`html`/`xml`,
+  `lwc`/`js`/`javascript`, `css`, `java`, `python`/`py`. Keywords (bold), types, strings, numbers,
+  comments, annotations (`@isTest`, `@AuraEnabled`, `@api`, decorators), and in markup tags,
+  attributes and expressions (`{!...}`, LWC `{prop}`); a `/* */` comment or a multi-line string
+  stays coloured over its lines. Apex, SOQL and SOSL keywords ignore case; an Apex `[SELECT ...]`
+  or `[FIND ...]` is coloured as SOQL or SOSL. Plain code in such a block is body text, so the
+  tokens stand apart (Tyson, 2026-11-28); a block with no language, or one not coloured (`text`),
+  stays in the code colour with no label, and `mermaid` still draws its diagram. A rendered
+  coloured block shows its fence word, lower-cased, dim in its top-right corner (Tyson,
+  2026-11-28), never selected or copied with the code. Our own tokenizer, nothing vendored
+  (Tyson, 2026-11-28). Inside any fenced block the `@` people list does not open.
 - Files (OneDrive): a folder synced on this computer is linked to a hub ("Link a OneDrive
   folder…": a picker over the folders under the `OneDriveCommercial` / `OneDrive` roots, or a
   pasted path); its files are listed by reading it. "+ Add file" in any page's Files section
