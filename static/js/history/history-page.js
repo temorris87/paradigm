@@ -16,6 +16,7 @@ import { chip } from "../ui/chip.js";
 import { dayText } from "../ui/dates.js";
 import { historyAction } from "./history-keys.js";
 import { HISTORY_TABS, PAGE_WEEKS, answerLine, filterRows, historyRows, pageOf, tabCounts, weekGroups } from "./history-model.js";
+import { askForSidebar } from "../ui/sidebar-ask.js";
 
 // How near the list's foot (px) the next weeks start drawing.
 const NEAR_FOOT = "240px";
@@ -223,6 +224,7 @@ export class HistoryPage {
       case "open": return this.open(this.rows[this.active]);
       case "tab": return this.setTab(HISTORY_TABS[Number(event.key) - 1]?.key);
       case "search": return this.startSearch();
+      case "sidebar": return askForSidebar(this.list);
       case "leave": return this.onLeave();
       default: return undefined;
     }

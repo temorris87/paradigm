@@ -2,7 +2,8 @@
 // a foldersApi call and a refresh. The tree (its + and `a`), a folder's page and the note
 // menu all come here.
 //
-//   addInFolderMenu(app, folderId | null, anchor)   New note… / New folder… there
+//   addInFolderMenu(app, folderId | null, anchor, { back? })   New note… / New folder… there;
+//                                                  back(): where the focus goes after it
 //   newFolderDialog(app, parentId) / newResourceDialog(app, folderId)
 //   renameFolderDialog(app, id) / moveFolderDialog(app, id) / trashFolderDialog(app, id)
 //   moveToFolderDialog(app, noteId)                 a resource note into another folder
@@ -14,12 +15,12 @@ import { countIn } from "./folders-model.js";
 
 const TOP = Object.freeze({ id: 0, title: "Resources", detail: "the top: in no folder" });
 
-export function addInFolderMenu(app, folderId, anchor) {
+export function addInFolderMenu(app, folderId, anchor, { back = null } = {}) {
   const where = folderId === null ? "Resources" : `"${app.folders.get(folderId)?.title ?? ""}"`;
   openMenu(anchor, [
     { label: "New note…", hint: `a note in ${where}`, run: () => app.guard(newResourceDialog(app, folderId)) },
     { label: "New folder…", hint: `a folder in ${where}`, run: () => app.guard(newFolderDialog(app, folderId)) },
-  ], { label: `New in ${where}` });
+  ], { label: `New in ${where}`, back });
 }
 
 export function newResourceDialog(app, folderId) {

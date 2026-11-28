@@ -25,6 +25,12 @@ export const PAGES = [
   { label: "On call", command: "oncall" },
   { label: "Meetings", command: "meetings" },
   { label: "People", command: "people" },
+  { label: "Templates", command: "templates" },
+  { label: "Inbox", command: "inboxed" },
+  { label: "Projects", command: "projects" },
+  { label: "Areas", command: "areas" },
+  { label: "Resources", command: "resources" },
+  { label: "Archive", command: "archived" },
   { label: "Trash", command: "trashed" },
 ];
 const MAX_NOTES = 50;

@@ -60,6 +60,8 @@ class NoteRepositoryTest(unittest.TestCase):
         tree = {note["id"]: note for note in self.notes.tree()}
         self.assertEqual(tree[child["id"]]["parent_id"], top["id"])
         self.assertNotIn("body", tree[child["id"]])
+        # The Inbox landing page's Created column reads it from the tree.
+        self.assertEqual(tree[child["id"]]["created_at"], child["created_at"])
 
     def test_siblings_cannot_share_a_title_but_cousins_can(self) -> None:
         a = self.notes.create(None, "A")

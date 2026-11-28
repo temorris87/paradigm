@@ -20,6 +20,7 @@
   <link rel="stylesheet" href="/css/person-cards.css">
   <link rel="stylesheet" href="/css/gantt.css">
   <link rel="stylesheet" href="/css/list-page.css">
+  <link rel="stylesheet" href="/css/landing.css">
   <link rel="stylesheet" href="/css/today.css">
   <link rel="stylesheet" href="/css/people.css">
   <link rel="stylesheet" href="/css/meetings.css">
@@ -47,18 +48,31 @@
   <div class="app" data-role="main">
     <main class="app__note">
       <header class="topbar topbar--main">
-        <button type="button" class="topbar__nav" aria-controls="navigator" aria-label="Notes" title="Notes">☰</button>
-        <div class="segmented topbar__views" role="group" aria-label="Pages">
-          <button type="button" class="segmented__item topbar__today" title="Now, the day, Up next, projects, the Inbox (gt)">Today</button>
-          <button type="button" class="segmented__item topbar__week" title="Plan the week; the timesheet (gw)">Week</button>
-        </div>
+        <button type="button" class="topbar__nav" aria-controls="navigator" aria-label="Sidebar" title="Sidebar (:nav)">☰</button>
         <nav class="crumbs" aria-label="Where this is"></nav>
         <button type="button" class="topbar__palette" title="Go to a note or a page, or run a command (:)">
           <span class="topbar__palette-text topbar__palette-text--long">Go to a note, page or command…</span>
           <span class="topbar__palette-text topbar__palette-text--short">Go to or run…</span>
           <kbd class="key">:</kbd>
         </button>
-        <button type="button" class="topbar__gear" aria-label="Settings" title="Settings (g ,)">
+        <!-- People and Templates, left of the gear, with its look (Tyson, 2026-11-28). -->
+        <button type="button" class="topbar__icon topbar__people" aria-label="People" title="People">
+          <svg class="topbar__icon-svg" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">
+            <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <circle cx="12" cy="8" r="4"/>
+              <path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>
+            </g>
+          </svg>
+        </button>
+        <button type="button" class="topbar__icon topbar__templates" aria-label="Templates" title="Templates">
+          <svg class="topbar__icon-svg" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">
+            <g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+              <path d="M6 2.5h8l4.5 4.5v14.5h-12.5z"/>
+              <path d="M14 2.5v4.5h4.5M9 12.5h6M9 16.5h6"/>
+            </g>
+          </svg>
+        </button>
+        <button type="button" class="topbar__icon topbar__gear" aria-label="Settings" title="Settings (g ,)">
           <svg class="topbar__gear-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">
             <g fill="none" stroke="currentColor" stroke-width="2">
               <circle cx="12" cy="12" r="6.5"/>
@@ -116,18 +130,23 @@
       <section class="task-view" aria-label="Task" hidden></section>
       <section class="live-view" aria-label="Live note" hidden></section>
       <section class="settings-view" aria-label="Settings" hidden></section>
+      <!-- The landing pages (pages/landing-page.js): the sidebar's links, and Templates. -->
+      <section class="landing-view landing-view--inbox" aria-label="Inbox" hidden></section>
+      <section class="landing-view landing-view--projects" aria-label="Projects" hidden></section>
+      <section class="landing-view landing-view--areas" aria-label="Areas" hidden></section>
+      <section class="landing-view landing-view--resources" aria-label="Resources" hidden></section>
+      <section class="landing-view landing-view--archive" aria-label="Archive" hidden></section>
+      <section class="landing-view landing-view--templates" aria-label="Templates" hidden></section>
       <div class="status-line" role="status"></div>
     </main>
     <!-- The keys of the view shown (ui/key-hints.js), at the foot of the page. -->
     <footer class="key-hints" aria-label="Keys"></footer>
     <div class="navigator__backdrop" hidden></div>
-    <nav class="app__sidebar" id="navigator" aria-label="Notes">
+    <!-- The main window's sidebar: links to its pages, nothing folds (layout/sidebar-links.js).
+         The note window's keeps the tree. -->
+    <nav class="app__sidebar" id="navigator" aria-label="Pages">
       <h1 class="app__title">Paradigm</h1>
-      <div class="navigator__pins" role="group" aria-label="Pages"></div>
-      <ul class="tree" aria-label="Notes"></ul>
-      <footer class="navigator__foot">
-        <button type="button" class="navigator__trash" title="Notes trashed in the last week: restore them from here">Trash</button>
-      </footer>
+      <div class="navigator__links" role="group" aria-label="Pages"></div>
     </nav>
   </div>
   <pd-image-viewer></pd-image-viewer>

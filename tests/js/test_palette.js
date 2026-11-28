@@ -17,8 +17,8 @@ const groups = (query, more = {}) => paletteGroups({ query, recent: [NOTES[0]], 
 const show = (list) => list.map((group) => `${group.label}: ${group.items.map((item) => item.title).join(", ")}`).join(" | ");
 
 test("palette: with nothing typed, Recent then the Pages with their keys", () => {
-  assertEqual(show(groups("")), "Recent: Event bus migration | Pages: Today, Week, Timesheet, On call, Meetings, People, Trash");
-  assertEqual(groups("")[1].items.map((item) => item.hint).join(), "gt,gw,,,,,", "a page shows its key; no :command names on screen");
+  assertEqual(show(groups("")), "Recent: Event bus migration | Pages: Today, Week, Timesheet, On call, Meetings, People, Templates, Inbox, Projects, Areas, Resources, Archive, Trash");
+  assertEqual(groups("")[1].items.map((item) => item.hint).join(), "gt,gw,,,,,,,,,,,", "a page shows its key; no :command names on screen");
 });
 
 test("palette: words find notes, then pages", () => {
@@ -34,7 +34,7 @@ test("palette: a colon lists commands with their usage and key, then notes", () 
   assertTrue(NOTE_COMMANDS.every((command) => command.label), "every command has a label");
   assertTrue(!groups(":")[0].items.some((item) => item.command === "template"), "the main window leaves out note-only commands");
   assertTrue(groups(":", { window: "note" })[0].items.some((item) => item.command === "template"));
-  assertEqual(PAGES.length, 7);
+  assertEqual(PAGES.length, 13);
   const plan = groups(":plan")[0].items[0];
   assertEqual([plan.title, plan.hint].join(), "Plan (Gantt chart),:plan gp", "the Plan command shows its key");
 });

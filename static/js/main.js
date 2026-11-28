@@ -1,6 +1,8 @@
 // The main window (/): dashboards, Home, People, Meetings, the calendar, the timesheet, plan
-// templates, folders, a task's page, a project's History, the Live note and Settings, wide. A note opens in the note window (windows/note-window.js),
-// and the Live page here shows it as it is typed there (live/live-page.js).
+// templates, folders, a task's page, a project's History, the Live note, Settings and the
+// landing pages (Inbox, Projects, Areas, Resources, Archive, Templates), wide. A note opens in the note window (windows/note-window.js),
+// and the Live page here shows it as it is typed there (live/live-page.js). Its sidebar is a
+// list of links to its pages (layout/sidebar-links.js); h past a page's left edge goes there.
 import { boot } from "./boot.js";
 import { installMainKeys } from "./layout/main-keys.js";
 import { installFollowMode } from "./ui/follow-overlay.js";
@@ -33,6 +35,11 @@ import { meetingsApi } from "./meetings/api.js";
 import { notesApi } from "./notes/api.js";
 import { tasksApi } from "./tasks/api.js";
 import { emailsApi } from "./tasks/emails-api.js";
+import { SidebarLinks, linkDetails, litLink } from "./layout/sidebar-links.js";
+import { LANDING_PAGES } from "./pages/landing-model.js";
+import { landingPage } from "./pages/landing-page.js";
+import { navCounts } from "./today/today-model.js";
+import { SIDEBAR_EVENT } from "./ui/sidebar-ask.js";
 
 // The note window finds this one by name (its Dashboard button).
 window.name = MAIN_WINDOW;
@@ -59,7 +66,11 @@ const hintOptions = (app) => {
     // Today's bar follows its cursor: a follow-up row has keys of its own.
     followUp: app?.views?.shown === "home" && app.views.pages.home?.activeItem?.()?.kind === "followup" };
 };
-const drawHints = () => drawKeyHints(hintBar, viewHints(appNow()?.views?.shown ?? null, weekTab(), hintOptions(appNow())));
+// While the sidebar's links have the focus, the bar and the ? list are theirs, not the page's.
+const sidebarLinks = $(".navigator__links");
+const inSidebar = () => Boolean(sidebarLinks?.contains(document.activeElement));
+const keysView = (app) => (inSidebar() ? "sidebar" : app?.views?.shown ?? null);
+const drawHints = () => drawKeyHints(hintBar, viewHints(keysView(appNow()), weekTab(), hintOptions(appNow())));
 
 const app = boot({
   role: "main",
@@ -110,11 +121,21 @@ const app = boot({
     // Escape goes back to the page Settings was opened from (its own history step).
     const settings = new SettingsPage($(".settings-view"), { app, changes, timeApi, aboutApi,
       onLeave: () => app().history.whenSettled(() => (app().history.state?.view ? app().views.leave() : app().leaveView())) });
+    // The pages the sidebar's links (and the top bar's Templates) open: ListPages.
+    const landing = Object.fromEntries(LANDING_PAGES.map(({ key }) => [key,
+      landingPage(key, $(`.landing-view--${key}`), { app, today: () => app()?.today() ?? new Date() })]));
+    const sidebar = new SidebarLinks($(".navigator__links"), {
+      onOpen: (key) => openLink(app(), key),
+      onBack: (to) => backFromSidebar(app(), to),
+      onLeave: () => app().navigator.hide(),
+    });
     return {
       home: { section: $(".home"), button: null },
       people: { section: $(".people"), button: null },
       meetings: { section: $(".meetings"), button: null },
-      trash: { section: $(".trash"), button: $(".navigator__trash") },
+      // The sidebar's Trash link opens it (layout/sidebar-links.js).
+      trash: { section: $(".trash"), button: null },
+      sidebar,
       extraPages: {
         week: { section: weekRoot, show: (ctx) => week.redraw(ctx), enter: () => week.show(app().weekView), focus: () => week.focus() },
         template: { section: $(".plan-template-view"), show: (ctx) => template.show(ctx), focus: () => template.focus() },
@@ -127,8 +148,10 @@ const app = boot({
         // state: what the Live page shows, which note commands read (notes/screen-note.js).
         live: { section: $(".live-view"), show: () => live.show(), focus: () => live.focus(), get state() { return live.state; } },
         settings: { section: $(".settings-view"), show: (ctx) => settings.show(ctx), enter: () => settings.enter(), focus: () => settings.focus() },
+        ...landing,
       },
-      buttons: { today: $(".topbar__today"), week: $(".topbar__week"), palette: $(".topbar__palette") },
+      // Today and Week are the sidebar's links now, not the top bar's.
+      buttons: { palette: $(".topbar__palette") },
       status: $(".status-line"),
       dashboard: new Dashboard({
         head: $(".dash-head"),
@@ -144,12 +167,57 @@ const app = boot({
 // and the Week's tabs.
 app.events.addEventListener("redraw", drawHints);
 app.events.addEventListener("cursor", drawHints);
+// Into and out of the sidebar (h, l, :nav, a click): its keys, then the page's again.
+sidebarLinks.addEventListener("focusin", drawHints);
+sidebarLinks.addEventListener("focusout", (event) => {
+  // Drawn once the focus has landed: during focusout it is on no element yet.
+  if (!sidebarLinks.contains(event.relatedTarget)) setTimeout(drawHints, 0);
+});
 drawHints();
 
-$(".topbar__gear").addEventListener("click", () => {
-  app.navigator.hide({ refocus: false });
-  app.showView("settings", "push");
-});
+// The top bar's icons at its right end: People, Templates, Settings; each lit on its page.
+for (const [selector, view] of [[".topbar__people", "people"], [".topbar__templates", "templates"], [".topbar__gear", "settings"]]) {
+  $(selector).addEventListener("click", () => {
+    app.navigator.hide({ refocus: false });
+    app.showView(view, "push");
+  });
+}
+
+// The sidebar's links: their counts and the lit one, on every redraw.
+function drawLinks() {
+  const now = app.today();
+  const counts = navCounts({ tree: app.tree, meetings: app.meetings, records: app.records, tasks: app.tasks,
+    sessions: app.sessions, timeSettings: app.timeSettings }, now);
+  app.sidebar.draw({ lit: litLink({ view: app.views.shown, tree: app.tree, noteId: app.currentId }),
+    details: linkDetails({ tree: app.tree, trash: app.trash, ...counts }) });
+}
+app.events.addEventListener("redraw", drawLinks);
+drawLinks();
+
+// h with no column on the left (ui/sidebar-ask.js): the sidebar, on the lit link; under 1400 px
+// the drawer opens for it.
+window.addEventListener(SIDEBAR_EVENT, () => app.navigator.show());
+
+/** Enter or a click on a sidebar link: its page. */
+function openLink(notes, key) {
+  notes.navigator.hide({ refocus: false });
+  if (key === "today") notes.showView("home", "push");
+  else if (key === "week") notes.calendarCommand();
+  else notes.showView(key, "push");
+}
+
+/** l in the sidebar: back to the page and the row it had (its focus stop keeps the row); a
+ * drawer closes again. With nothing to go back to, the page shown takes the focus. */
+function backFromSidebar(notes, to) {
+  const page = $(".app__note");
+  const usable = to instanceof Element && to.isConnected && page.contains(to) && !to.closest("[hidden], .topbar");
+  if (!usable) {
+    notes.navigator.hide();
+    return;
+  }
+  notes.navigator.hide({ refocus: false });
+  to.focus();
+}
 
 /** Whether a key's target is on the Week page, or on the page body (the focus nowhere). The
  * navigator and the top bar are other scopes: the Plan tab's keys don't reach past the page. */
@@ -160,7 +228,7 @@ function onWeekPage(target) {
 
 /** ? : every key of the view shown, in a list. */
 function showKeys() {
-  const view = app.views?.shown ?? null;
+  const view = keysView(app);
   return openKeysDialog({ title: `Keys: ${viewTable(view, weekTab(), hintOptions(app)).name}`,
     groups: viewKeyGroups(view, weekTab(), hintOptions(app)) });
 }

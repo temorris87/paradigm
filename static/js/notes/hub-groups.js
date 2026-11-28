@@ -17,12 +17,16 @@
 //
 // Templates (kind "template", static/js/templates/) are top-level notes in a group of their
 // own after People, folded by default: text to put into other notes.
+//
+// landing: the main window's page listing the group (pages/landing-page.js), whose link in the
+// main window's sidebar is lit on a dashboard in the group (layout/sidebar-links.js).
 export const HUB_GROUPS = [
-  { key: "inbox", label: "Inbox", kind: null, heading: "Inbox", command: "inbox", asWhat: "in the Inbox" },
-  { key: "project", label: "Project", kind: "project", heading: "Projects", command: "project", asWhat: "a project" },
-  { key: "area", label: "Area", kind: "area", heading: "Areas", command: "area", asWhat: "an area" },
+  { key: "inbox", label: "Inbox", kind: null, heading: "Inbox", command: "inbox", asWhat: "in the Inbox", landing: "inbox" },
+  { key: "project", label: "Project", kind: "project", heading: "Projects", command: "project", asWhat: "a project",
+    landing: "projects" },
+  { key: "area", label: "Area", kind: "area", heading: "Areas", command: "area", asWhat: "an area", landing: "areas" },
   { key: "resource", label: "Resource", kind: "resource", heading: "Resources", command: "resource", asWhat: "a resource",
-    folders: true },
+    folders: true, landing: "resources" },
 ];
 
 // Not groups: the kinds of note that live inside a hub with no notes under them (the tree
@@ -34,10 +38,12 @@ export function isRecordKind(kind) {
   return typeof kind === "string" && Object.hasOwn(RECORD_LABELS, kind);
 }
 
-export const PEOPLE_GROUP = { key: "people", label: "Person", kind: "person", heading: "People", foldedByDefault: true };
-export const TEMPLATES_GROUP = { key: "templates", label: "Template", kind: "template", heading: "Templates", foldedByDefault: true };
+export const PEOPLE_GROUP = { key: "people", label: "Person", kind: "person", heading: "People", foldedByDefault: true,
+  landing: "people" };
+export const TEMPLATES_GROUP = { key: "templates", label: "Template", kind: "template", heading: "Templates", foldedByDefault: true,
+  landing: "templates" };
 // showsKind: its hubs say what they were ("Project"), since their group no longer does.
-export const ARCHIVE_GROUP = { key: "archive", heading: "Archive", foldedByDefault: true, showsKind: true };
+export const ARCHIVE_GROUP = { key: "archive", heading: "Archive", foldedByDefault: true, showsKind: true, landing: "archive" };
 
 /** Every group the navigator shows, in order. */
 export const NAV_GROUPS = [...HUB_GROUPS, PEOPLE_GROUP, TEMPLATES_GROUP, ARCHIVE_GROUP];

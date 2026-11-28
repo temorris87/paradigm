@@ -6,8 +6,10 @@
 import { keyReader } from "../ui/key-sequence.js";
 
 export const CALENDAR_KEYS = [
-  { keys: ["[", "h"], action: "previousWeek", help: "the week before", hint: "week", label: "[ ]" },
-  { keys: ["]", "l"], action: "nextWeek", help: "the week after" },
+  // h l no longer change the week (Tyson, 2026-11-28): h goes into the sidebar, as on every page.
+  { keys: ["["], action: "previousWeek", help: "the week before", hint: "week", label: "[ ]" },
+  { keys: ["]"], action: "nextWeek", help: "the week after" },
+  { keys: ["h"], action: "sidebar", help: "into the sidebar, on the lit link (l comes back)", hint: "sidebar" },
   { keys: ["gt"], action: "tray", help: "the focus to the tray", hint: "tray" },
   { keys: ["gc"], action: "calendar", help: "the focus to the calendar", hint: "calendar" },
   { keys: ["j"], action: "next", help: "the next task in the tray, or the next block in the calendar", hint: "move", label: "j k" },

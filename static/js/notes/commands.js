@@ -30,6 +30,19 @@ const FILING_COMMANDS = HUB_GROUPS.map((group) => ({
     : "put this note back in the Inbox (a note inside another moves to the top level)",
   run: (app) => app.kindCommand(group),
 }));
+// The landing pages (pages/landing-page.js), typed in full: :project, :area, :resource and
+// :inbox file a note, and :archive archives a hub, so the pages have names of their own:
+// plurals, and :inboxed and :archived as :trashed is the Trash.
+const LANDING_COMMANDS = [
+  { name: "projects", label: "Projects", help: "open the Projects page: every project, most at risk first" },
+  { name: "areas", label: "Areas", help: "open the Areas page: every area, most at risk first" },
+  { name: "resources", label: "Resources", help: "open the Resources page: its folders and notes" },
+  { name: "inboxed", label: "Inbox", view: "inbox", help: "open the Inbox page: the notes not filed yet, newest first" },
+  { name: "archived", label: "Archive", view: "archive", help: "open the Archive page: archived projects, areas, resources and people" },
+  { name: "templates", label: "Templates", help: "open the Templates page: the text to put into other notes" },
+].map(({ name, label, view = name, help }) => ({ name, label, min: name.length, usage: `:${name}`, help,
+  run: (app) => app.showView(view, "push") }));
+
 export const NOTE_COMMANDS = [
   { name: "edit", label: "Open a note…", min: 1, usage: ":e[dit][!] {note}", help: "open a note (:e! drops unsaved changes; with no note, reloads this one)",
     run: (app, { arg, bang }) => app.editCommand(arg, bang) },
@@ -43,7 +56,7 @@ export const NOTE_COMMANDS = [
     run: (app, { arg }) => app.parentCommand(arg) },
   { name: "find", label: "Go to a note…", min: 3, usage: ":fin[d] [{text}]", help: "the palette: a note to open from every note, narrowed by the text",
     run: (app, { arg }) => openPalette(app, arg.trim()) },
-  { name: "nav", label: "Notes tree", min: 3, usage: ":nav", help: "go to the notes tree (on a narrow window it slides in)",
+  { name: "nav", label: "Sidebar", min: 3, usage: ":nav", help: "go to the sidebar: the main window's links, the note window's notes tree (on a narrow window it slides in)",
     run: (app) => app.navCommand() },
   ...FILING_COMMANDS,
   { name: "inarea", onNote: true, label: "Put in an area…", min: 6, usage: ":inarea [{area}]", help: "put this project in an area (with no area: take it out)",
@@ -143,6 +156,7 @@ export const NOTE_COMMANDS = [
     run: (app, { bang }) => app.trashCommand(bang) },
   { name: "trashed", label: "Trash", min: 7, usage: ":trashed", help: "open the Trash page: notes trashed in the last week, to restore (Escape comes back to the note)",
     run: (app) => app.showView("trash", "push") },
+  ...LANDING_COMMANDS,
 ];
 
 export function registerNoteCommands(editor) {
