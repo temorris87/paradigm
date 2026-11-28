@@ -212,13 +212,49 @@
   font-size: var(--fs-sm);
 }
 
+/* One height for every field, select or input: a date input and a select draw their own
+   box otherwise, so they sat taller or shorter than the text inputs beside them. 33 px (the
+   Figma's) with border-box; the line fills the content box, so the text sits in the middle.
+   A select keeps its native arrow, drawn for the theme's color-scheme. */
 .time-input {
-  padding: var(--sp-1) var(--sp-2);
+  box-sizing: border-box;
+  height: calc(var(--sp-6) + 1px);
+  padding: 0 var(--sp-2);
   border: 1px solid var(--border-control);
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   background: var(--surface-raised);
   color: var(--text-control);
   font: inherit;
+  font-family: var(--font-ui);
+  font-size: var(--fs-sm);
+  line-height: calc(var(--sp-6) - 1px);
+}
+
+/* Time off's add row: each field its Figma width, never squashed; a narrow card wraps whole
+   fields to the next line. Labels wider than their field wrap, the fields still share a
+   bottom edge (.time-inline aligns to the end). */
+.time-inline--off > .time-field {
+  flex: none;
+}
+
+.time-inline--off > .time-field > .time-input {
+  width: 100%;
+}
+
+.time-field--kind {
+  width: 7.5rem; /* 120 */
+}
+
+.time-field--date {
+  width: 8.125rem; /* 130 */
+}
+
+.time-field--hours {
+  width: 6.25rem; /* 100 */
+}
+
+.time-field--note {
+  width: 10.625rem; /* 170 */
 }
 
 .time-check {

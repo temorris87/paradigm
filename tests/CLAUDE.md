@@ -28,6 +28,9 @@ tests/js/                index.html runner, harness.js, fakes.js, editor-helpers
                          test_focus_ring.js: every :focus-visible rule one of the two rings;
                          test_settings.js: the Settings page, and the focus kept after
                          Save, Add holiday, a holiday's Remove and an Unlink;
+                         test_time_off_form.js: Settings' time-off add row drawn with
+                         the real stylesheets: one height, one bottom edge, each field
+                         its width, in both themes and wrapped in a narrow card;
                          test_page_history.js: H and L over a fake tab history, a step
                          per page, the ends' messages, quick H H H, reloads, Escape's
                          runs of pages, a footnote link's step (also on a page H

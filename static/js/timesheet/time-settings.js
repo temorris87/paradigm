@@ -126,18 +126,18 @@ export class TimeSettings {
       return row;
     }));
     if (!timeOff.length) list.append(element("li", "time-note", "None yet"));
-    const add = element("form", "time-inline");
+    const add = element("form", "time-inline time-inline--off");
     const kind = element("select", "time-input");
     kind.dataset.focusKey = "timeoff-kind";
     kind.append(option("time_off", "Time off"), option("sick", "Sick"));
-    const kindLabel = element("label", "time-field");
+    const kindLabel = element("label", "time-field time-field--kind");
     kindLabel.append(element("span", "time-field__label", "Kind"), kind);
     add.append(kindLabel);
-    const first = field(add, "From", "date", localDay(this.today()), "", "timeoff-first");
-    const last = field(add, "To (optional)", "date", "", "", "timeoff-last");
-    const hours = field(add, "Hours a day (empty: whole day)", "number", "", "", "timeoff-hours");
+    const first = field(add, "From", "date", localDay(this.today()), "", "timeoff-first", "time-field--date");
+    const last = field(add, "To (optional)", "date", "", "", "timeoff-last", "time-field--date");
+    const hours = field(add, "Hours a day (empty: whole day)", "number", "", "", "timeoff-hours", "time-field--hours");
     Object.assign(hours, { min: "0", max: "24", step: "0.25" });
-    const note = field(add, "Note (optional)", "text", "", "", "timeoff-note");
+    const note = field(add, "Note (optional)", "text", "", "", "timeoff-note", "time-field--note");
     const button = element("button", "time-button", "Add");
     button.type = "submit";
     button.dataset.focusKey = "timeoff-add";
@@ -151,8 +151,9 @@ export class TimeSettings {
   }
 }
 
-function field(form, label, type, value, placeholder = "", focusKey = "") {
-  const wrap = element("label", "time-field");
+/** A labelled input; size is a time-field--* class giving the field its width. */
+function field(form, label, type, value, placeholder = "", focusKey = "", size = "") {
+  const wrap = element("label", size ? `time-field ${size}` : "time-field");
   const input = element("input", "time-input");
   Object.assign(input, { type, value: value ?? "", placeholder });
   if (focusKey) input.dataset.focusKey = focusKey;
