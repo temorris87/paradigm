@@ -1,24 +1,28 @@
 // A project's (or an area's) full plan, in the main window (&plan, over its dashboard): the
 // Gantt chart. A project's chart moves its phases and milestones (each drop is a recorded
 // change); an area's has a bar per project. gp on a dashboard (or Gantt ↗ on its Plan
-// strip) opens it; Escape goes back.
+// strip) opens it; Escape goes back. The chart spans the page; a phase's or milestone's date
+// history opens in a modal (t, or a click on its bar or diamond: history-dialog.js). On an
+// area's chart a click on a project's bar or diamond opens that project, as Enter does.
 //
 //   const page = new PlanPage(section, { app: () => notesApp, onLeave() });
 //   page.show(ctx)      the open note's plan (app.currentId)
+//   page.enter()        the page is opening: the next draw scrolls the chart to today
 //   page.focus()
 import { GanttView } from "../gantt/gantt-view.js";
 import { valueOf } from "../gantt/gantt-model.js";
 import { localDay } from "../meetings/meeting-days.js";
-import { applyTemplateDialog, dropDates, editDatesDialog, historyDialog, newMilestoneDialog, newPhaseDialog,
+import { applyTemplateDialog, dropDates, editDatesDialog, newMilestoneDialog, newPhaseDialog,
   saveTemplateDialog, setMilestoneDone } from "./plan-commands.js";
+import { dateHistory, openHistoryDialog } from "./history-dialog.js";
 import { areaRows, projectChartRows } from "./plan-rows.js";
-import { daysBetween, shortDay } from "./plan-model.js";
 
 export class PlanPage {
   constructor(section, { app, onLeave }) {
     this.section = section;
     this.app = app;
     this.note = null;
+    this.opening = true;
     section.classList.add("plan-page");
     section.tabIndex = -1;
     this.head = element("header", "plan-page__head");
@@ -29,21 +33,18 @@ export class PlanPage {
     back.addEventListener("click", () => onLeave());
     this.head.append(back, this.title);
     this.chartBox = element("section", "plan-page__chart");
-    // Beside the chart: the chosen phase's date history, newest first (the why of each move).
-    this.history = element("aside", "plan-page__history");
-    this.history.setAttribute("aria-label", "Date history");
     this.legend = element("p", "plan-page__legend");
     const body = element("div", "plan-page__body");
-    const left = element("div", "plan-page__main");
-    left.append(this.chartBox, this.legend);
-    body.append(left, this.history);
+    const main = element("div", "plan-page__main");
+    main.append(this.chartBox, this.legend);
+    body.append(main);
     section.replaceChildren(this.head, body);
     this.chart = new GanttView(this.chartBox, {
       label: "Plan",
       onOpen: (row, mark) => this.open(row, mark),
       onDrop: (row, mark, span) => this.drop(row, mark, span),
       onAction: (action, row) => this.action(action, row),
-      onActive: (row) => this.drawHistory(row),
+      onPick: (row, mark) => this.pick(row, mark),
     });
     section.addEventListener("keydown", (event) => {
       if (event.key === "Escape" && !event.target.closest("dialog")) {
@@ -63,12 +64,22 @@ export class PlanPage {
       return;
     }
     this.draw(ctx, this.note);
+    // Once a chart with rows is up, the page has opened: later redraws keep its scroll.
+    if (this.opening && this.chart.rows.length) {
+      this.chart.scrollToToday();
+      this.opening = false;
+    }
+  }
+
+  enter() {
+    this.opening = true;
   }
 
   draw(ctx, note) {
     const app = this.app();
     const today = localDay(ctx.today ?? new Date());
     const archived = Boolean(note.archived_at);
+    this.ctx = ctx;
     if (note.kind === "area") {
       this.chart.draw({ rows: areaRows(ctx.tree, ctx.plan, note.id, today), today, tools: [], empty: "No projects in this area yet" });
       return;
@@ -84,46 +95,30 @@ export class PlanPage {
     });
     const applied = ctx.plan.appliedTo(note.id);
     if (applied) tools.push(element("span", "gantt__note", `from “${applied.title}”`));
-    this.ctx = ctx;
     this.chart.draw({ rows: projectChartRows(ctx.tree, ctx.plan, note, today, { archived }), today, tools,
       empty: "No phases yet: + Phase, or Apply plan template…" });
-    this.legend.replaceChildren(...[["bar", "a phase"], ["baseline", "where it was first planned"], ["today", "today"],
-      ["due", note.due ? `due ${note.due}` : ""]].filter(([, words]) => words).map(([kind, words]) => {
-      const item = element("span", `plan-page__key plan-page__key--${kind}`);
-      item.append(element("span", "plan-page__swatch"), words);
-      return item;
-    }));
-    this.drawHistory(this.chart.activeRow);
+    this.legend.replaceChildren(...legendItems(note));
   }
 
-  /** The chosen phase's (or milestone's) moves, newest first, the baseline last. */
-  drawHistory(row) {
-    const ctx = this.ctx;
-    const marks = (row?.marks ?? []).filter((mark) => !mark.key.startsWith("due:"));
-    const id = row?.kind === "phase" ? row.id : marks.length === 1 ? marks[0].id : null;
-    if (!ctx || id === null) {
-      this.history.replaceChildren(element("p", "plan-page__history-empty", "Choose a phase to see how its dates moved."));
-      return;
-    }
-    const today = localDay(ctx.today ?? new Date());
-    const title = ctx.tree.get(id)?.title ?? "";
-    const changes = [...ctx.plan.changesOf(id)].reverse();
-    const phase = ctx.plan.phase(id);
-    const milestone = ctx.plan.milestone(id);
-    const rows = changes.map((change) => {
-      const line = element("div", "plan-page__move");
-      const shift = daysBetween(change.old, change.new);
-      line.append(element("span", "plan-page__move-day", shortDay(change.changed_at?.slice(0, 10) ?? "", today)),
-        element("span", "plan-page__move-what", `${change.field === "start" ? "Start" : change.field === "end" ? "End" : "Day"} ${shift > 0 ? "+" : ""}${shift} d → ${shortDay(change.new, today)}`),
-        element("span", "plan-page__move-why", change.reason || "no reason given"));
-      return line;
-    });
-    const baseline = element("div", "plan-page__move plan-page__move--baseline");
-    baseline.append(element("span", "plan-page__move-day", "first"), element("span", "plan-page__move-what",
-      phase ? `${shortDay(phase.baseline_start, today)} → ${shortDay(phase.baseline_end, today)}` : shortDay(milestone?.baseline_day ?? "", today)),
-    element("span", "plan-page__move-why", "the baseline"));
-    this.history.replaceChildren(element("h2", "plan-page__history-title", `${title} · date history`), ...rows, baseline,
-      element("p", "plan-page__history-foot", "Each why goes into the next Log status's suggestions."));
+  /** The phase or milestone a row (or one of its diamonds) has a date history for, or null. */
+  plannedOf(row, mark = null) {
+    if (!row || this.note?.kind !== "project") return null;
+    if (mark) return mark.key.startsWith("due:") ? null : mark.id;
+    const marks = row.marks.filter((each) => !each.key.startsWith("due:"));
+    return row.kind === "phase" ? row.id : marks.length === 1 ? marks[0].id : null;
+  }
+
+  /** A click on a bar or diamond: on a project's chart its date history; on an area's, its
+   * project bars and diamonds open their note, as Enter does. */
+  pick(row, mark) {
+    if (this.note?.kind === "area") return this.open(row, mark);
+    return this.showHistory(this.plannedOf(row, mark));
+  }
+
+  showHistory(id) {
+    if (id === null || !this.ctx) return undefined;
+    const history = dateHistory(this.ctx.tree, this.ctx.plan, id, localDay(this.ctx.today ?? new Date()));
+    return history ? openHistoryDialog(history) : undefined;
   }
 
   open(row, mark) {
@@ -145,12 +140,12 @@ export class PlanPage {
     const note = this.note;
     if (!note || note.kind !== "project") return undefined;
     const marks = (row?.marks ?? []).filter((mark) => !mark.key.startsWith("due:"));
-    const planned = row && row.kind === "phase" ? row.id : marks.length === 1 ? marks[0].id : null;
+    const planned = this.plannedOf(row);
     switch (action) {
       case "newPhase": return app.guard(newPhaseDialog(app, note));
       case "newMilestone": return app.guard(newMilestoneDialog(app, row?.kind === "phase" ? app.tree.get(row.id) : note));
       case "edit": return planned !== null ? app.guard(editDatesDialog(app, planned)) : undefined;
-      case "history": return planned !== null ? app.guard(historyDialog(app, planned)) : undefined;
+      case "history": return planned !== null ? app.guard(this.showHistory(planned)) : undefined;
       case "done": {
         const milestone = marks.find((each) => !each.done) ?? marks[0];
         return milestone ? app.guard(setMilestoneDone(app, milestone.id, !milestone.done)) : undefined;
@@ -162,6 +157,16 @@ export class PlanPage {
   focus() {
     this.chart.focus();
   }
+}
+
+/** The legend under the chart; the first-planned swatch is drawn with the chart's own ghost class. */
+export function legendItems(note) {
+  return [["bar", "a phase"], ["baseline", "where it was first planned"], ["today", "today"],
+    ["due", note.due ? `due ${note.due}` : ""]].filter(([, words]) => words).map(([kind, words]) => {
+    const item = element("span", `plan-page__key plan-page__key--${kind}`);
+    item.append(element("span", `plan-page__swatch${kind === "baseline" ? " gantt__ghost gantt__ghost--swatch" : ""}`), words);
+    return item;
+  });
 }
 
 function tool(text, title, run) {

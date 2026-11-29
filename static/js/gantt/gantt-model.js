@@ -5,7 +5,7 @@
 // today; in "offsets" mode (a plan template) it is a working day counted from 0.
 //
 //   row: { key, label, start, end, kind: "phase" | "project" | "milestone", id, muted?, late?,
-//          baseline?: { start, end }, badge?, marks: [{ key, id, label, at, done, late? }] }
+//          baseline?: { start, end }, badge?, marks: [{ key, id, label, at, done, late?, baseline? }] }
 //   const axis = chartAxis(rows, { mode, today, minDays })
 //                                  { first, last, days, ticks: [{ at, label, major }], today }
 //   barBox(axis, row, dayPx)       { left, width } in pixels (a whole day each end)
@@ -13,19 +13,19 @@
 //   dayAt(axis, x, dayPx)          the day under an x offset in the track
 //   dragged(row, part, delta)      { start, end } after dragging by delta days: part "body"
 //                                  moves both, "start" / "end" moves one (never past the other)
-//   fitDayPx(axis, width)          pixels per day so the axis fills width (between 4 and 48)
+//   fitDayPx(axis, width)          pixels per day so the axis fills width exactly, never under 12
+//                                  (a longer plan keeps 12 and the chart scrolls sideways)
 //   ticksFor(axis, dayPx)          the ticks that fit (each a label's width past the last; a
 //                                  month's first preferred), so labels never run into each other
 import { dayNumber, dayString } from "../plan/plan-model.js";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-export const MIN_DAY_PX = 4;
-export const MAX_DAY_PX = 48;
+export const MIN_DAY_PX = 12;
 const OFFSET_TICK = 5;
 
 export function chartAxis(rows, { mode = "dates", today = null, minDays = 28 } = {}) {
   const points = rows.flatMap((row) => [row.start, row.end, ...(row.baseline ? [row.baseline.start, row.baseline.end] : []),
-    ...row.marks.map((mark) => mark.at)]).filter((value) => Number.isFinite(value));
+    ...row.marks.flatMap((mark) => [mark.at, mark.baseline])]).filter((value) => Number.isFinite(value));
   if (mode === "offsets") {
     const last = Math.max(minDays - 1, ...points.map((point) => point + 2));
     const ticks = [];
@@ -93,7 +93,8 @@ export function dragged(row, part, delta) {
 }
 
 export function fitDayPx(axis, width) {
-  return Math.max(MIN_DAY_PX, Math.min(MAX_DAY_PX, Math.floor(width / Math.max(axis.days, 1))));
+  // No rounding down: a whole number of pixels a day left a gap at the track's right end.
+  return Math.max(MIN_DAY_PX, width / Math.max(axis.days, 1));
 }
 
 /** A day number as 'YYYY-MM-DD' (dates mode) or as itself (offsets mode). */

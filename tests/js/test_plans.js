@@ -94,7 +94,7 @@ test("gantt: the axis, bars, drags", () => {
   assertEqual(dragged({ start: 10, end: 20 }, "body", 3), { start: 13, end: 23 });
   assertEqual(dragged({ start: 10, end: 20 }, "end", -15), { start: 10, end: 10 });
   assertEqual(dragged({ start: 10, end: 20 }, "start", 15), { start: 20, end: 20 });
-  assertEqual(fitDayPx({ days: 1000 }, 900), 4);
+  assertEqual(fitDayPx({ days: 1000 }, 900), 12);
   const offsets = chartAxis([{ start: 0, end: 12, marks: [] }], { mode: "offsets" });
   assertEqual([offsets.first, offsets.ticks[1].label], [0, "Day 5"]);
   const key = (k) => ganttAction({ key: k, ctrlKey: false, altKey: false, metaKey: false });

@@ -1,6 +1,7 @@
 /* A Gantt chart (static/js/gantt/gantt-view.js): tools, then a label column and a track per
-   row, scrolling sideways when the plan is long. Bars are phases (projects on an area), the
-   ghost behind a bar is its baseline, diamonds are milestones, the line is today. The view
+   row, filling the box's width and scrolling sideways when the plan is long (12 px a day at
+   least). Bars are phases (projects on an area), the dashed outline behind a bar or diamond is
+   where it was first planned, diamonds are milestones, the one line over all rows is today. The view
    sets --gantt-track (the track's width) and --gantt-label; bars and marks are placed with
    left/width from the script (CSSOM, never style="" in markup). */
 .gantt {
@@ -54,15 +55,28 @@
 }
 
 .gantt__grid {
+  position: relative; /* today's line is placed in it, over every row */
   display: grid;
   grid-template-columns: var(--gantt-label, 220px) var(--gantt-track, 800px);
+  /* As wide as its columns, not the scroll box: the sticky labels' containing block is the
+     grid, and they would scroll away once a narrower grid's box had passed. */
+  width: max-content;
+  min-width: 100%;
   row-gap: 2px;
   outline: none;
   border-radius: 3px;
 }
 
-.gantt__grid:focus {
+/* With a today line: a strip above the axis for its label, so it covers no week's date. */
+.gantt__grid--today {
+  padding-top: 1.2rem;
+}
+
+/* The ring goes on the scroll box: the grid now fills it exactly, so a ring on the grid itself
+   was clipped by the box's overflow down to two stray dots at its top corners. */
+.gantt__scroll:has(> .gantt__grid:focus) {
   box-shadow: 0 0 0 1px var(--focus-ring);
+  border-radius: 3px;
 }
 
 .gantt__corner,
@@ -147,13 +161,31 @@
   border-radius: 4px;
 }
 
-/* The baseline: a dashed line under the bar, where the first dates set put it. */
+/* Where it was first planned (the baseline): a dashed outline around the old span, a little
+   taller and wider than a bar, drawn behind the bar. The warning foreground, not the solid:
+   the solid is under 3:1 on the light surfaces, too faint for a mark. 2 px, not the spec's 1.5:
+   at a device pixel ratio of 1 the browser rounds 1.5 down to 1. */
 .gantt__ghost {
-  top: 1.8rem;
-  height: 0.35rem;
-  border: 1px dashed var(--border-strong);
-  border-top: none;
-  opacity: 0.6;
+  box-sizing: content-box;
+  top: 0.2rem;
+  height: 1.6rem;
+  margin-left: calc(-3px - 2px);
+  padding: 0 3px;
+  border: 2px dashed var(--state-warning-fg);
+  opacity: 1;
+  pointer-events: none;
+}
+
+/* A milestone's first-planned day: a dashed square around where its diamond was. Over a
+   phase's bar in the same row (the view puts it after the bar), under the diamonds; it is only
+   an outline, so the bar shows through it. */
+.gantt__ghost--mark {
+  top: 0.33rem;
+  width: 1.3rem;
+  height: 1.3rem;
+  margin-left: calc(-0.65rem - 2px);
+  padding: 0;
+  z-index: 1;
 }
 
 .gantt__bar {
@@ -166,6 +198,7 @@
   white-space: nowrap;
   cursor: grab;
   touch-action: none;
+  z-index: 1; /* over today's line */
 }
 
 .gantt__bar--project {
@@ -254,14 +287,37 @@
   transform-origin: right top;
 }
 
+/* Today: one line from the head's top to the last row, unbroken by the gaps between rows.
+   Over the rows' rules (z-index 1, which the tracks lack), but first in the grid, so bars and
+   diamonds (z-index 1, later) are drawn over it. Scrolled under the sticky label column, the
+   view hides it (--under-labels): the labels cover only their own boxes, not the head strip
+   or the gaps between rows. */
 .gantt__today {
   position: absolute;
+  z-index: 1;
   top: 0;
   bottom: 0;
   width: 0;
-  border-left: 2px solid var(--chart-today-line);
+  margin-left: -1px;
+  border-left: 2px solid var(--chart-now-line);
   pointer-events: none;
+}
+
+.gantt__today--under-labels {
+  display: none;
+}
+
+.gantt__today-label {
+  position: absolute;
+  top: 0;
+  left: 3px;
   z-index: 1;
+  padding: 0 2px;
+  background: var(--surface-page);
+  color: var(--chart-now-line);
+  font-size: var(--fs-xs);
+  line-height: 1.2rem;
+  white-space: nowrap;
 }
 
 .gantt__empty {

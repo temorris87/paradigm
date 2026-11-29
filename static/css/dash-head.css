@@ -214,12 +214,12 @@
   font-size: var(--fs-sm);
 }
 
-/* The full plan: the chart and its legend | the chosen phase's date history. */
+/* The full plan: the chart over its legend, the page's full width (spec 062: a row's date
+   history opens in a modal, plan/history-dialog.js). */
 .plan-page__body {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 380px;
+  grid-template-columns: minmax(0, 1fr);
   align-items: start;
-  gap: var(--sp-4);
 }
 
 .plan-page__main {
@@ -252,58 +252,64 @@
 }
 
 .plan-page__key--bar .plan-page__swatch { background: var(--chart-gantt-bar); }
-.plan-page__key--baseline .plan-page__swatch { border-bottom: 1px dashed var(--text-dim); height: 0; }
-.plan-page__key--today .plan-page__swatch { width: 2px; height: 10px; background: var(--chart-today-line); }
+/* The first-planned swatch carries the chart's .gantt__ghost (its dashed outline), set in place. */
+.plan-page__swatch.gantt__ghost--swatch {
+  position: static;
+  box-sizing: border-box;
+  width: 16px;
+  height: 10px;
+  margin: 0;
+  padding: 0;
+  border-radius: 2px;
+}
+.plan-page__key--today .plan-page__swatch { width: 2px; height: 10px; background: var(--chart-now-line); }
 .plan-page__key--due .plan-page__swatch { width: 0; height: 10px; border-left: 1px dashed var(--state-danger-solid); }
 
-.plan-page__history {
+/* A row's Date History, in a modal (plan/history-dialog.js): newest first, the baseline last. */
+.history-dialog {
+  width: min(32rem, calc(100vw - 2rem));
+}
+
+.history-dialog__list {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-2);
-  padding: var(--sp-3);
-  border-left: 1px solid var(--border-divider);
-  background: var(--surface-raised);
-  border-radius: 0 6px 6px 0;
+  gap: var(--sp-3);
+  max-height: 60vh;
+  margin: 0 0 var(--sp-3);
+  padding: 0;
+  overflow: auto;
+  list-style: none;
 }
 
-.plan-page__history-title {
-  margin: 0;
-  color: var(--text-strong);
-  font-size: var(--fs-sm);
-  font-weight: 600;
-}
-
-.plan-page__move {
+.history-dialog__move {
   display: grid;
-  grid-template-columns: 76px minmax(0, 1fr);
-  column-gap: var(--sp-2);
+  grid-template-columns: 5rem minmax(0, 1fr);
+  column-gap: var(--sp-3);
   font-size: var(--fs-sm);
 }
 
-.plan-page__move-day {
+.history-dialog__day {
   grid-row: span 2;
   color: var(--text-dim);
 }
 
-.plan-page__move-why {
+.history-dialog__what {
+  color: var(--text-strong);
+}
+
+.history-dialog__why {
   color: var(--text-dim);
 }
 
-.plan-page__move--baseline .plan-page__move-what {
+.history-dialog__baseline,
+.history-dialog__empty {
   color: var(--text-dim);
+  font-size: var(--fs-sm);
 }
 
-.plan-page__history-empty,
-.plan-page__history-foot {
-  margin: 0;
-  color: var(--text-faint);
-  font-size: var(--fs-xs);
-}
-
-@media (max-width: 1099.98px) {
-  .plan-page__body {
-    grid-template-columns: minmax(0, 1fr);
-  }
+.history-dialog__baseline {
+  padding-top: var(--sp-2);
+  border-top: 1px solid var(--border-divider);
 }
 
 /* A project's head (Figma): name, the status line, the buttons, then the facts row. */

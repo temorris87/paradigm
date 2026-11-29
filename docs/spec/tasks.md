@@ -175,10 +175,11 @@ How the app behaves. Kept up to date by each feature that changes it.
   move is kept in `schedule_changes` with when and why ("Why it moved" in Edit dates…; a
   drag that ends later asks). The slip shows as "+9 d, moved 3×", red ("keeps slipping")
   once moved later 3 times; History lists the moves. The main window's Plan page (`&plan`,
-  `gp`) draws a project's plan as a Gantt chart (weeks, today, the baseline dashed under a bar): drag a bar, either
-  end, or a diamond; click opens it in the note window; its keys are in
-  `static/js/gantt/gantt-keys.js` (`e` Edit dates…, `t` date history (it was `h`, 2026-11-28), Space a milestone done,
-  `p` / `m` new). An area's chart has a bar per project. The note window lists the same as
+  `gp`) draws a project's plan as a Gantt chart (weeks, today, the baseline as a dashed outline): drag a bar, either
+  end, or a diamond; Enter opens it in the note window, a click on a bar or diamond its Date History
+  (feature 062), a click on a label only chooses the row; its keys are in
+  `static/js/gantt/gantt-keys.js` (`e` Edit dates…, `t` Date History (it was `h`, 2026-11-28), Space a milestone done,
+  `p` / `m` new). An area's chart has a bar per project; a click on one opens the project. The note window lists the same as
   the project's Plan section; a phase's page has Tasks, Milestones, Files, Notes. A phase can be
   marked done (`phases.done_day`, migration 034; `POST /api/phase/done`; Tyson, 2026-11-28),
   and in the main window it has a dashboard of its own (hubs.md, Phase dashboard).

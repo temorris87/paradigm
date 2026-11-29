@@ -73,7 +73,11 @@ tests/js/                index.html runner, harness.js, fakes.js, editor-helpers
                          draws never scroll to the cursor and a move does, quick H H,
                          L L and fast browser Forward keep the page passed through its
                          own scroll, a slow H stores the live one; reveals.js
-                         counts scrollIntoView calls for it)
+                         counts scrollIntoView calls for it);
+                         test_gantt_view.js: one today line over every row, fitDayPx at
+                         12 and a short plan filling the width, the first-planned outline
+                         and its legend swatch, the Date History modal's rows, a bar's
+                         click opening it and a label's only choosing
                          markdown-sample.html: dev-only page rendering every Markdown construct
 ```
 

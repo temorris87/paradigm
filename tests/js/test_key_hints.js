@@ -283,3 +283,9 @@ test("key tables: no sidebar left (spec 054): no sidebar action, no help or hint
   for (const view of VIEWS) assertTrue(!viewHints(view).some(({ words }) => /sidebar/i.test(words)), String(view));
   assertTrue(!viewHints(null, "plan", { person: true }).some(({ words }) => /sidebar/i.test(words)), "a person's bar");
 });
+
+test("view keys: a plan template's ? list leaves out t, since a template has no date history (spec 062)", () => {
+  const actions = (view) => viewTable(view).table.map((entry) => entry.action);
+  assertTrue(actions("plan").includes("history"), "the plan page lists t");
+  assertTrue(!actions("template").includes("history"), "the template page does not");
+});

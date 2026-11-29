@@ -347,13 +347,17 @@ static/
                          before and after; pure), plan-rows.js (a chart's rows: project,
                          the Plan page's (projectChartRows), area, template (a block: a dashed
                          bar, its template's rows under it, read-only); Portfolio bars; pure),
-                         plan-page.js (&plan: the full Gantt over a dashboard, gp), plan-commands.js (dialogs: new phase /
+                         plan-page.js (&plan: the full Gantt over a dashboard, the page's
+                         full width, gp), history-dialog.js (a row's Date History modal: t, or
+                         a click on its bar or diamond; dateHistory pure), plan-commands.js (dialogs: new phase /
                          milestone, edit dates + why, history, apply / save templates, + Plan
                          template, + Block), template-page.js (a plan template's page in the
                          main window: + Phase, + Milestone, + Block, + Task, Apply; the chart
                          and the item cards: Note from template, Standard tasks; a block's)
-  js/gantt/              gantt-model.js (axis, bars, drags; pure), gantt-view.js (the chart:
-                         drag bars, ends, diamonds), gantt-keys.js (THE Gantt key table)
+  js/gantt/              gantt-model.js (axis, bars, drags, the day width: fits, 12 px at
+                         least; pure), gantt-view.js (the chart: drag bars, ends, diamonds; one
+                         today line; sideways scroll, drawn again on a resize), gantt-keys.js
+                         (THE Gantt key table)
   js/templates/          api.js (create, the Templates area), template-text.js ({{date}} as
                          given, ISO "2026-11-30", {{time}} {{title}} {{cursor}}; boxes become tasks;
                          pure; paradigm/templates/fill.py is its twin), templates-model.js (the
