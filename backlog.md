@@ -307,3 +307,45 @@ Features in build order. "build feature" takes the first unchecked item.
   has a 3 day SLA and a 2 day deployment plan that I can reuse on any project. (Figma first)
   (Settled 2026-11-28: both: plans built from reusable plan blocks, and phases or milestones
   that bring a note made from a text template.) (done 2026-11-28)
+- [ ] Clean up links on all pages: no key hints inside link and button text (e.g. "Gantt gp" for
+  go to Gantt), just the label. (Figma first)
+- [ ] Gantt scheduling from estimates: when building a Gantt chart, from scratch or from a plan, I
+  can add tasks with an estimate and an assignee, including placeholders (Dev 1, Dev 2) that are
+  filled in with real people later, and their dates are worked out automatically from each
+  piece's length. (Figma first)
+  (Settled 2026-11-28: tasks run side by side unless one is given a prerequisite task, then it
+  starts after that one ends; dates skip weekends and time off, but each bar is drawn through
+  those days as one solid rectangle, with no gaps.)
+- [ ] The Gantt chart's today line should be one solid line, not broken up as it is now.
+- [ ] Log sick time and PTO from the Week view, with the same ways already used to add tasks and
+  meetings to the calendar, instead of going into Settings. (Figma first)
+- [ ] The top bar with the icons stays visible at all times instead of scrolling away with the
+  page.
+- [ ] In the top bar, the PARA icons go in their own group, and the Today / Week icons in
+  theirs. (Figma first)
+- [ ] The task headings (Follow Up, Late Tasks, Due This Week, …) become dropdowns or tabs that
+  shorten the task list, each with a count badge like the Today count in the top bar.
+  (Figma first)
+- [ ] Remove "time so far" from the foot of the Week calendar. (Figma first)
+- [ ] Remove the Timesheet button at the bottom right of the Week page: the Timesheet toggle at
+  the top already does it. (Figma first)
+- [ ] Remove the hints on the Week calendar about dragging onto the week or pressing `s`.
+  (Figma first)
+- [ ] Timesheet column headers are just Mon, Tue, Wed, … (Figma first)
+- [ ] Remove the Copy for timesheet button and all the code behind it: nothing copies the
+  timesheet out, and the time entry system can't take it in. (Figma first)
+- [ ] On the Timesheet, the project name doesn't need to sit next to the time code.
+  (Figma first)
+- [ ] On call: the table is centered on the page, and I can move earlier and later through the
+  schedule. (Figma first)
+- [ ] Inbox: remove the line at the foot of the page that starts "Newest first. F: File all…".
+  (Figma first)
+- [ ] Remove the `/` hint on the project page's search bar. (Figma first)
+- [ ] Remove the help text at the foot of the project page ("Most at risk first, …"), and the
+  same kind of text on the Area, Resources and Archive pages. (Figma first)
+- [ ] A UI control to archive and unarchive. (Figma first)
+- [ ] Gantt: past a certain length the chart scrolls left and right, so a long one stays
+  readable. The chart takes the Gantt page's full width; its history opens in a modal instead of
+  the right column. (Figma first)
+- [ ] Gantt: the dashed "where it was first planned" mark is hard to see in the current color
+  scheme. (Figma first)
