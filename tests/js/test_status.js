@@ -7,6 +7,7 @@ import { logStatusDialog } from "../../static/js/status/status-commands.js";
 import { StatusLogs, digest, digestHtml, firstSentence, healthOf, sinceLastLog } from "../../static/js/status/status-model.js";
 import { Tasks } from "../../static/js/tasks/tasks-model.js";
 import { outcomeLine } from "../../static/js/hubs/dash-head.js";
+import { outcomeText } from "../../static/js/hubs/project-facts.js";
 import { keyReader } from "../../static/js/ui/key-sequence.js";
 import { assertEqual, assertTrue, test } from "./harness.js";
 
@@ -43,6 +44,9 @@ test("status: first sentence, outcome line", () => {
   assertEqual(firstSentence("**No** full stop here"), "No full stop here");
   assertEqual(outcomeLine("\n# All events on NATS. Zero downtime.\nMore"), "All events on NATS.");
   assertEqual(outcomeLine(""), "");
+  assertEqual(outcomeText("\n```\n# All events on NATS. Zero downtime.\nMore"), "All events on NATS. Zero downtime.", "the whole first line");
+  assertEqual(outcomeText("- Ship it  \nlater"), "Ship it");
+  assertEqual(outcomeText(" \n"), "");
 });
 
 test("status: since last log offers date moves, decisions, answers and done tasks after it", () => {

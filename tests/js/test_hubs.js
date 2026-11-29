@@ -360,7 +360,7 @@ test("hub card: its buttons call the controls with the hub", () => {
 
 test("hub sections: add buttons; link rows can be changed", () => {
   const withAdd = HUB_SECTIONS.filter((each) => each.add).map((each) => each.key).join();
-  assertEqual(withAdd, "where,digest,projects,questions,openQuestions,plan,phases,phaseTasks,phaseMilestones,phaseOutcome,phaseMeetings,phaseDecisions,phaseQuestions,phaseFiles,milestones,tasks,owe,raise,waiting,personNotes,together,files,planTemplates,textTemplates,decisions,notes,meetings,upcomingMeetings,outcome,openTasks,projectQuestions,nextMeetings,latestDecisions,projectPeople,people,active");
+  assertEqual(withAdd, "where,digest,projects,questions,openQuestions,plan,phases,phaseTasks,phaseMilestones,phaseMeetings,phaseDecisions,phaseQuestions,phaseFiles,milestones,tasks,owe,raise,waiting,personNotes,together,files,planTemplates,textTemplates,decisions,notes,meetings,upcomingMeetings,openTasks,projectQuestions,nextMeetings,latestDecisions,projectPeople,people,active");
   const projectRows = section("projects").rows({ tree: tree(), today: TODAY }, tree().get(1));
   assertEqual(projectRows.map((row) => row.actions.map((action) => action.key).join("+")).join(), "remove,remove");
 });
@@ -397,7 +397,7 @@ test("dashboard: every lane's section is in the table; a project's and an area's
     for (const key of [...(lanes.wide ?? []), ...(lanes.cards ?? []), ...lanes.act, ...lanes.know]) assertTrue(keys.has(key), `${kind}: ${key}`);
   }
   const lanes = (kind) => ["wide", "act", "know"].map((lane) => dashboardFor({ kind })[lane].map((each) => each.key).join()).join(" | ");
-  assertEqual(lanes("project"), "phases | openTasks,projectQuestions | outcome,nextMeetings,latestDecisions,projectPeople,notes,files,projectAnswered",
+  assertEqual(lanes("project"), "phases | openTasks,projectQuestions | nextMeetings,latestDecisions,projectPeople,notes,files,projectAnswered",
     "now and next: its status in the head, the rest on History");
   assertEqual(dashboardFor({ kind: "project" }).emptyLine, "foot", "a project's empty sections share one line under both columns");
   assertEqual(dashboardFor({ kind: "area" }).emptyLine, "lane");
@@ -420,7 +420,7 @@ test("dashboard: an area's Projects as a table: health, latest status, updated, 
 
 test("dashboard: two lanes; arrows cross between them; split sections act as their base", () => {
   const calls = [];
-  const tabActions = { add: (key, hub) => calls.push(`add ${key} ${hub.id}`), row: () => {},
+  const tabActions = { add: (key, hub) => calls.push(`add ${key} ${hub.id}`), row: (key, sectionKey, hub, row) => calls.push(`${key} ${sectionKey} ${row.id}`),
     command: (action, hub, tab) => calls.push(`${action} ${hub.id}${tab ? ` ${tab}` : ""}`) };
   STORE.forEach((key) => localStorage.removeItem(key));
   const page = document.createElement("main");
@@ -441,9 +441,11 @@ test("dashboard: two lanes; arrows cross between them; split sections act as the
     assertEqual(headings(lanes[1]), "Notes", "Notes has rows");
     const foot = section.querySelector(".hub__empties--foot");
     assertTrue(foot && !lanes.some((lane) => lane.contains(foot)), "one Nothing yet line, under both lanes");
-    assertEqual(empties(foot), "+ Open Questions,+ Outcome,+ Meetings,+ Decisions,+ People,+ Files,Answered Questions");
+    assertEqual(empties(foot), "+ Open Questions,+ Meetings,+ Decisions,+ People,+ Files,Answered Questions");
     hub.focus();
     assertEqual(active(section), "Draft the plan");
+    press("e");
+    assertEqual(calls.pop(), "edit tasks 2", "e on a task still edits the task, not the Outcome");
     press("ArrowRight");
     // The task sits under the task tabs and its group's subheading (No Due Date), so which
     // note row is nearest in height depends on the line heights: any is the lane beside.
@@ -481,10 +483,9 @@ test("dashboard: two lanes; arrows cross between them; split sections act as the
     press("k");
     press("k");
     press("k");
-    assertEqual(active(section), "+ Outcome");
+    assertEqual(active(section), "+ Open Questions");
     press("e");
-    assertEqual(calls.pop(), "editOutcome 2", "e on the Outcome edits it");
-    press("k");
+    assertEqual(calls.pop(), "editOutcome 2", "e where there is no row to edit edits the Outcome (a line in the head)");
     press("a");
     assertEqual(calls.pop(), "add questions 2", "Open questions adds a question");
   } finally {

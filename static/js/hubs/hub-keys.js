@@ -49,7 +49,7 @@ export const HUB_KEYS = [
   { keys: ["t"], action: "history", help: "the date history (timeline) of a phase or milestone" },
   { keys: ["S"], action: "logStatus", help: "Log status… of the project or area: its health and where it is", command: "log", hint: "log status",
     projectHint: "log status" },
-  { keys: ["e"], action: "edit", help: "Edit… a task: its text, notes and due date; on a project's Outcome, its text (in the note window)",
+  { keys: ["e"], action: "edit", help: "Edit… a task: its text, notes and due date; elsewhere on a project's or a phase's page, its Outcome (in the note window)",
     hint: "edit", projectHint: "edit outcome" },
   { keys: ["gp"], action: "plan", help: "the project's full plan (its Gantt chart) in the main window", projectHint: "Gantt" },
   { keys: ["gh"], action: "projectHistory", help: "on a project: its History (done tasks, earlier meetings, all decisions, answered questions)",

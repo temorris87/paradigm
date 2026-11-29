@@ -2,6 +2,7 @@
 // dashboard (its lanes, keys and key-hint bar), the done colour on the Gantt chart.
 import { DASHBOARD_LAYOUT, HUB_SECTIONS, dashboardFor } from "../../static/js/hubs/hub-sections.js";
 import { HubPage } from "../../static/js/hubs/hub-page.js";
+import { DashHead } from "../../static/js/hubs/dash-head.js";
 import { makeMeeting } from "../../static/js/meetings/meetings-commands.js";
 import { Meetings } from "../../static/js/meetings/meetings-model.js";
 import { togglePhaseDone } from "../../static/js/plan/plan-commands.js";
@@ -126,13 +127,31 @@ test("phase cards: the phases before and after, in date order", () => {
 
 test("phase dashboard: its layout; the project's Phases row first, across both lanes", () => {
   const lanes = (kind) => ["wide", "act", "know"].map((lane) => dashboardFor({ kind })[lane].map((each) => each.key).join()).join(" | ");
-  assertEqual(lanes("phase"), " | phaseTasks,phaseMilestones | phaseOutcome,phaseMeetings,phaseDecisions,phaseQuestions,phaseFiles");
+  assertEqual(lanes("phase"), " | phaseTasks,phaseMilestones | phaseMeetings,phaseDecisions,phaseQuestions,phaseFiles");
   assertEqual(DASHBOARD_LAYOUT.project.wide.join(), "phases");
   const keys = new Set(HUB_SECTIONS.map((each) => each.key));
   for (const key of [...DASHBOARD_LAYOUT.phase.act, ...DASHBOARD_LAYOUT.phase.know]) assertTrue(keys.has(key), key);
   const base = (key) => HUB_SECTIONS.find((each) => each.key === key).base;
-  assertEqual(["phaseTasks", "phaseMilestones", "phaseOutcome", "phaseMeetings", "phaseDecisions", "phaseQuestions", "phaseFiles"].map(base).join(),
-    "tasks,milestones,outcome,meetings,decisions,questions,files", "each adds and acts as its base");
+  assertEqual(["phaseTasks", "phaseMilestones", "phaseMeetings", "phaseDecisions", "phaseQuestions", "phaseFiles"].map(base).join(),
+    "tasks,milestones,meetings,decisions,questions,files", "each adds and acts as its base");
+});
+
+test("phase head: its Outcome on the status line after the slip; a click edits it (spec 075)", () => {
+  const root = document.createElement("header");
+  const ran = [];
+  const head = new DashHead(root, { onLog() {}, onDigest() {}, onEdit: (note) => ran.push(`edit ${note.id}`) });
+  const ctx = { tree: tree(), plan: plan(), tasks: new Tasks([]), today: new Date(2026, 10, 25) };
+  head.show(ctx, tree().get(3), "The API frozen and documented.\nThe details.");
+  const status = root.querySelector(".dash-head__status");
+  const line = status.querySelector(".dash-head__outcome");
+  assertEqual(line.textContent, "Outcome: The API frozen and documented.");
+  assertEqual(line.title, "The API frozen and documented.");
+  assertTrue(line.previousElementSibling.classList.contains("dash-head__sep"), "after a ·");
+  assertTrue(line.previousElementSibling.previousElementSibling.classList.contains("dash-head__slip"), "after the slip");
+  line.click();
+  assertEqual(ran.join(), "edit 3");
+  head.show(ctx, tree().get(4), "");
+  assertEqual(root.querySelector(".dash-head__status .dash-head__outcome--empty").textContent, "Outcome: none yet");
 });
 
 test("phase dashboard: milestones with ◆, their day and was …; project tasks name their phase first", () => {

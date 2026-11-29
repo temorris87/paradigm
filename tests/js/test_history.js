@@ -122,7 +122,7 @@ test("project head: name, status line, Log status S, Open in Note Window ↗, Hi
   const c = ctx();
   head.show(c, project(c), "");
   assertEqual(root.querySelector(".dash-head__title").textContent, "Acme");
-  assertEqual(root.querySelector(".dash-head__status").textContent, "At RiskVendor late.· 7 d ago");
+  assertEqual(root.querySelector(".dash-head__status").textContent, "At RiskVendor late.· 7 d ago·Outcome: none yet");
   assertTrue(root.querySelector(".dash-head__status .chip--caution"), "At risk is caution");
   assertEqual([...root.querySelectorAll(".dash-head__button")].map((node) => node.textContent).join("|"),
     "Log Status|Open in Note Window ↗|History|Archive|···");
@@ -265,11 +265,33 @@ test("now and next: the latest 3 decisions, 'Latest 3 shown · n in all'; people
   assertEqual(people.map((row) => `${row.avatar}|${row.title}|${row.detail}`).join(" / "), "BO|Ben Ortiz|Vendor lead · 1 waiting / 0 owed / CD|Cara Diaz|");
 });
 
-test("now and next: the Outcome is the project's text, first line over the rest", () => {
-  const c = { ...ctx(), body: { id: 2, text: "# Pilot live in two depots. Then all.\n\nNo outage." } };
-  const rows = section("outcome").rows(c, project(c));
-  assertEqual(rows.map((row) => `${row.title}|${row.snippet}|${row.outcome}`).join(), "Pilot live in two depots.|No outage.|true");
-  assertEqual(section("outcome").rows({ ...c, body: { id: 9, text: "Other" } }, project(c)).length, 0, "another note's text is not its");
+test("project head: the Outcome is one line on the status line, its text's first line (spec 075)", () => {
+  const root = document.createElement("header");
+  const ran = [];
+  const head = new DashHead(root, { onLog() {}, onDigest() {}, onEdit: (note) => ran.push(`edit ${note.id}`) });
+  const c = ctx();
+  head.show(c, project(c), "# Pilot live in two depots. Then all.\n\nNo outage.");
+  const line = root.querySelector(".dash-head__status .dash-head__outcome");
+  assertEqual(line.textContent, "Outcome: Pilot live in two depots. Then all.", "the whole first line, not the rest");
+  assertEqual(line.title, "Pilot live in two depots. Then all.", "the whole line in its tooltip");
+  assertEqual(root.querySelector(".dash-head__status").textContent, "At RiskVendor late.· 7 d ago·Outcome: Pilot live in two depots. Then all.");
+  assertTrue(!line.classList.contains("dash-head__outcome--empty"));
+  line.click();
+  assertEqual(ran.join(), "edit 2", "a click edits it in the note window");
+  head.show({ ...c, statusLogs: new StatusLogs() }, c.tree.get(9), "Ship it\nmore");
+  assertEqual(root.querySelector(".dash-head__outcome-row").textContent, "Outcome: Ship it", "no status: a line of its own");
+  assertTrue(root.querySelector(".dash-head__outcome-row").nextElementSibling.classList.contains("dash-head__status"),
+    "under the name, over the No status line");
+  head.show(c, project(c), "  \n");
+  const empty = root.querySelector(".dash-head__outcome");
+  assertEqual(empty.textContent, "Outcome: none yet");
+  assertTrue(empty.classList.contains("dash-head__outcome--empty"), "muted while empty");
+});
+
+test("project and phase dashboards: no Outcome section any more (spec 075)", () => {
+  assertTrue(!HUB_SECTIONS.some((each) => each.key === "outcome" || each.key === "phaseOutcome"));
+  const lanes = [DASHBOARD_LAYOUT.project, DASHBOARD_LAYOUT.phase].flatMap((layout) => [...(layout.wide ?? []), ...layout.act, ...layout.know]);
+  assertTrue(!lanes.some((key) => /outcome/i.test(key)), lanes.join());
 });
 
 // ---- the History page --------------------------------------------------------------------

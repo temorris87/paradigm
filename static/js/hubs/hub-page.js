@@ -209,7 +209,6 @@ export class HubPage {
     if (row.template !== undefined) return this.tabActions.row("openTemplate", sectionDef.key, this.hub, row);
     if (row.statusEntry !== undefined || row.statusHistory) return this.tabActions.row("statusHistory", sectionDef.key, this.hub, row);
     if (row.digest) return this.tabActions.add("digest", this.hub);
-    if (row.outcome) return this.tabActions.command?.("editOutcome", this.hub);
     if (row.inert) return undefined;
     // A person's Notes: written in the note window, as its Edit ↗ does.
     if (row.doc !== undefined) return this.tabActions.add(sectionDef.key, this.hub);

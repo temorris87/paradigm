@@ -2,7 +2,8 @@
 // draws: a project's, a phase's or an area's head (dash-head.js: name, health or state, its
 // buttons; a project's and a phase's facts row), and an area's text, rendered (the note window
 // edits it: Edit ↗). An area's text shows in full only past its first line, which the head
-// already shows; a project's and a phase's is their Outcome section, a person's their Notes
+// already shows; a project's and a phase's first line is the Outcome line in their head (a click
+// on it opens the note window, as Open in Note Window ↗ does), a person's text their Notes
 // (hub-sections.js). A project's phases are a section of their own (Phases, phase-cards.js).
 // The Templates area's head makes text and plan templates (+ Text template, + Plan template).
 //
@@ -91,7 +92,7 @@ export class Dashboard {
     // A hub's head shows its first line; the text box only when there is more than that.
     const headed = shown && (note.kind === "project" || note.kind === "area");
     const more = body.trim().split("\n").filter((line) => line.trim()).length > 1;
-    // A project's text is in its own section; a person's is their Notes card (hub-sections.js).
+    // A project's and a phase's text: only its first line, in the head; a person's is their Notes card.
     this.text.box.hidden = !shown || (headed && !more) || ["project", "person", "phase"].includes(note.kind);
     if (this.text.box.hidden) return;
     const fields = fieldsFor(note);

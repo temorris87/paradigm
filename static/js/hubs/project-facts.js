@@ -12,7 +12,9 @@
 //   HEAD_HEALTH                    health key -> { label, tone } of the head's chip (Figma's words)
 //   headStatus(logs, project, today)   { label, tone, text, age } of the newest status log, or null
 //   initials(name)                 "BO" for "Ben Ortiz"
-//   outcomeLine(body)              the text's first line, plain ("" when there is none)
+//   outcomeLine(body)              the text's first line's first sentence, plain ("" when there is none)
+//   outcomeText(body)              the text's whole first line, plain: a project's or a phase's
+//                                  Outcome in its head (spec 075; "" when there is none)
 import { projectFacts } from "../today/today-facts.js";
 import { localDay, whenText } from "../meetings/meeting-days.js";
 import { daysBetween, nextMilestone } from "../plan/plan-model.js";
@@ -98,6 +100,11 @@ export function initials(name) {
 }
 
 export function outcomeLine(body) {
+  const first = outcomeText(body);
+  return first ? firstSentence(first) : "";
+}
+
+export function outcomeText(body) {
   const first = String(body ?? "").split("\n").map((line) => line.trim()).find((line) => line && !line.startsWith("```"));
-  return first ? firstSentence(first.replace(/^#+\s*|^[-*]\s+/, "")) : "";
+  return first ? first.replace(/^#+\s*|^[-*]\s+/, "").trim() : "";
 }
