@@ -151,12 +151,6 @@ body.is-dragging * {
   border-color: var(--state-danger-solid);
 }
 
-.cal-side__hint {
-  margin: 0;
-  font-size: var(--fs-sm);
-  color: var(--text-dim);
-}
-
 .cal-side__list {
   flex: 1 1 auto;
   min-height: 0;

@@ -222,7 +222,7 @@ static/
                          hours to the day's end, a refused drop, the Undo's entry; pure),
                          tray-model.js (the tray's groups, the "due" strip, the week's
                          totals; pure), week-page.js
-                         (&week: the bar, Plan | Timesheet | On call, time so far)
+                         (&week: the bar, Plan | Timesheet | On call)
   js/pages/              list-page.js (a list page in place of the note: filters, search
                          box, one-focus-stop listbox; h does nothing), page-keys.js (THE
                          key table of the People, Meetings, Trash and landing pages),

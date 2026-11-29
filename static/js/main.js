@@ -86,7 +86,7 @@ const app = boot({
     const weekRoot = $(".week-view");
     const changes = new Changes();
     const week = new WeekPage({ root: weekRoot, bar: $(".week-bar"), plan: $(".week-plan"), time: $(".week-time"),
-      oncall: $(".week-oncall"), foot: $(".week-foot"), api: timeApi, changes, onView: () => drawHints() });
+      oncall: $(".week-oncall"), onView: () => drawHints() });
     weekPage = week;
     const calendar = new CalendarPage({
       root: $(".week-plan"),

@@ -64,13 +64,11 @@ export class TaskSidebar {
     this.filters.append(this.hubSelect, this.search);
     this.groupTabs = element("div", "cal-side__group-tabs");
     this.list = element("ul", "cal-side__list");
-    this.list.setAttribute("aria-label", "Tasks to plan: drag one onto the week, or s for the first free slot");
+    this.list.setAttribute("aria-label", "Tasks to plan");
     this.fileList = element("ul", "cal-side__list cal-side__list--file");
     this.fileList.setAttribute("aria-label", "Imported meetings waiting for a hub");
-    this.hint = element("p", "cal-side__hint");
-    this.hint.append("Drag onto the week, or ", element("kbd", "cal-side__key", "s"), " to drop into the first free slot before its due day.");
     this.daysOff = this.makeDaysOff();
-    root.replaceChildren(this.tabs, this.filters, this.groupTabs, this.list, this.fileList, this.hint, this.daysOff);
+    root.replaceChildren(this.tabs, this.filters, this.groupTabs, this.list, this.fileList, this.daysOff);
     this.show("tasks");
   }
 
@@ -79,7 +77,6 @@ export class TaskSidebar {
     this.tasksTab.setAttribute("aria-selected", String(tab === "tasks"));
     this.fileTab.setAttribute("aria-selected", String(tab === "file"));
     this.filters.hidden = tab !== "tasks";
-    this.hint.hidden = tab !== "tasks";
     this.daysOff.hidden = tab !== "tasks";
     this.groupTabs.hidden = tab !== "tasks";
     this.list.hidden = tab !== "tasks";
@@ -196,7 +193,7 @@ export class TaskSidebar {
           line.append(tone ? element("span", `cal-task__tone cal-task__tone--${tone}`, text) : text);
         });
         grip.append(element("span", "cal-task__title", entry.task.title || "(no text)"), line);
-        grip.title = "Drag onto the week to schedule it; click to open its note";
+        grip.title = "Open its note";
         grip.addEventListener("pointerdown", (event) => {
           if (event.button === 0) this.handlers.onTaskDown(entry, event);
         });

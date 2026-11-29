@@ -1,6 +1,5 @@
 /* The Week page (static/js/week/week-page.js, &week): its bar (‹ This week ›, the week's range,
-   Plan | Timesheet | Settings, the week's totals), then Plan (calendar.css: the tray and the grid, with the
-   footer of hours so far) or the timesheet (timesheet.css), as tall as the window. */
+   Plan | Timesheet | Settings, the week's totals), then Plan (calendar.css: the tray and the grid) or the timesheet (timesheet.css), as tall as the window. */
 .week-view {
   --cal-hour: 40px; /* grid-view.js sets the real value on the grid (hourPxFor) */
   --cal-gutter: 3.5rem;
@@ -107,42 +106,6 @@
 
 .week-view .cal-bar .cal-button {
   padding: var(--sp-0) var(--sp-2);
-  font-size: var(--fs-sm);
-}
-
-/* ---- Plan's footer: time so far ---- */
-.week-foot {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--sp-2) var(--sp-4);
-  padding: var(--sp-2) var(--sp-4);
-  border-top: 1px solid var(--border-divider);
-  background: var(--surface-raised);
-  font-size: var(--fs-sm);
-}
-
-.week-foot:empty {
-  display: none;
-}
-
-.week-foot__label {
-  color: var(--text-strong);
-  font-weight: 600;
-}
-
-.week-foot__name {
-  color: var(--link);
-  font-family: var(--font-mono);
-}
-
-.week-foot__projected {
-  margin-left: auto;
-  color: var(--text-dim);
-}
-
-.week-foot__open {
-  padding: var(--sp-0) var(--sp-3);
   font-size: var(--fs-sm);
 }
 
@@ -284,17 +247,6 @@
 
 .cal-task__tone--placed { color: var(--state-success-fg); }
 .cal-task__tone--unplaced { color: var(--state-warning-fg); }
-
-.cal-side__hint {
-  margin: 0;
-  color: var(--text-dim);
-  font-size: var(--fs-sm);
-}
-
-.cal-side__key {
-  font-family: var(--font-mono);
-  color: var(--text-strong);
-}
 
 /* ---- the tray's foot: Days Off, two chips dragged onto the week ---- */
 .cal-daysoff {
