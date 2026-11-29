@@ -35,8 +35,8 @@ How the app behaves. Kept up to date by each feature that changes it.
   `paradigm.week.trayHub`: reloads, week changes, the other window) and falls back to All once
   that hub has nothing in the tray; the search box isn't remembered and narrows inside the
   filter. Both show on To Plan only (fixed 2026-11-28: they also showed on To File). Empty: "No open task matches" with a filter or search, else "Nothing to plan: every
-  task is done or delegated." Task tabs (feature 065, tasks.md) sit over the tasks, under
-  the filters, and wrap onto two lines; `<` `>` on the Plan tab change them wherever the
+  task is done or delegated." Task tabs (features 065, 074, tasks.md: icons with counts,
+  no All) sit over the tasks, under the filters, and wrap onto two lines; `<` `>` on the Plan tab change them wherever the
   focus is, and a chosen group with no task shows "Nothing here". Drag one onto the week for a 30-minute block; `s` on a tray
   row drops its estimate into the first free slot before its due day (no due date: within
   the next two weeks). `gw` (or opening Plan) puts the focus on the calendar, so `[` `]` `t`

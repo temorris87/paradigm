@@ -110,6 +110,12 @@ test("prep: open questions with the attendees, what they owe, last time", () => 
   assertEqual(prepText({ questions: [], waiting: [] }), "");
 });
 
+// Up next's chosen tab kept here, not in this browser's localStorage.
+function memoryStorage() {
+  const stored = {};
+  return { getItem: (name) => stored[name] ?? null, setItem: (name, value) => { stored[name] = String(value); } };
+}
+
 test("today: keys from the table; the page starts on Up next and runs its actions", () => {
   assertTrue(TODAY_KEYS.every((entry) => entry.help));
   assertEqual(hintsOf(TODAY_KEYS).map(({ cap }) => cap).join(), "j k,h l,Space,s,d,z,o");
@@ -120,20 +126,25 @@ test("today: keys from the table; the page starts on Up next and runs its action
     const page = new TodayPage(section, { onOpen: (id) => calls.push(`open ${id}`), onLeave: () => calls.push("leave"), today: () => NOW,
       actions: { done: (id, done) => calls.push(`done ${id} ${done}`), schedule: (id) => calls.push(`schedule ${id}`),
         snooze: (id) => calls.push(`snooze ${id}`), answer: (id) => calls.push(`answer ${id}`), extend: (id) => calls.push(`extend ${id}`),
-        followedUp: (id) => calls.push(`followed ${id}`) } });
+        followedUp: (id) => calls.push(`followed ${id}`) }, storage: memoryStorage() });
     page.show(ctx());
     const key = (k) => page.list.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true, cancelable: true }));
     const active = () => document.getElementById(page.list.getAttribute("aria-activedescendant")).textContent;
+    assertTrue(active().includes("Draft ADR"), `opens on Late Tasks: ${active()}`);
+    key(">");
     assertTrue(active().startsWith("FROM THU"), active());
     key("s");
     key("z");
     key(" ");
-    key("j");
+    key("<");
     key(" ");
-    key("j");
+    key(">");
+    key(">");
     key("s");
     assertEqual(calls.join("|"), "snooze 11|followed 11|done 10 true|schedule 12",
       "s never places a follow-up (it is someone else's); Space logs it");
+    key("<");
+    key("<");
     key("g");
     key("g");
     key("o");
@@ -331,14 +342,14 @@ test("today: Up Next's tabs: counts, a group alone, < > wrap round, the tab reme
     const chosen = () => tabs().find((tab) => tab.getAttribute("aria-selected") === "true").dataset.tab;
     const titles = () => [...section.querySelectorAll(".today-next__title")].map((node) => node.firstChild.textContent).join();
     assertEqual(tabs().map((tab) => tab.getAttribute("aria-label")).join("|"),
-      "All, 4|Late Tasks, 1|Follow Up, 1|Due This Week, 2|Later, 0|No Due Date, 0", "All counts the tasks, not the questions");
-    assertEqual(chosen(), "all");
-    assertEqual(section.querySelectorAll(".today-next__group").length, 4, "All: the subheadings, Open questions too");
-    key(">");
+      "Late Tasks · 1|Follow Up · 1|Due This Week · 2|Later · 0|No Due Date · 0|Questions · 1", "no All; Questions last");
+    assertEqual(tabs().map((tab) => tab.querySelector(".badge")?.className ?? "-").join("|"),
+      "badge badge--danger|badge badge--info|badge badge--neutral|-|-|badge badge--info");
+    assertEqual(chosen(), "late", "nothing remembered: the first tab with items");
+    assertEqual(titles(), "Draft ADR");
     key(">");
     assertEqual(chosen(), "follow");
     assertEqual(titles(), "Load-test numbers");
-    assertEqual(section.querySelectorAll(".today-next__group").length, 0, "no subheading");
     assertEqual(stored["paradigm.today.upNextTab"], "follow", "remembered");
     assertEqual(page.activeItem().title, "Load-test numbers", "the cursor on the first row shown");
     key(">");
@@ -346,17 +357,23 @@ test("today: Up Next's tabs: counts, a group alone, < > wrap round, the tab reme
     assertEqual(page.activeItem().title, "Retry semantics", "j k pass over the tab row");
     key(">");
     assertEqual(section.querySelector(".today-next .today__empty").textContent, "Nothing here");
-    assertTrue(tabs()[4].classList.contains("task-tabs__tab--empty") && !tabs()[4].querySelector(".badge"), "Later: dimmed, no badge");
+    assertTrue(tabs()[3].classList.contains("task-tabs__tab--empty") && !tabs()[3].querySelector(".badge"), "Later: dimmed, no badge");
     key(">");
     key(">");
-    assertEqual(chosen(), "all", "No Due Date wraps to All");
+    assertEqual(chosen(), "questions", "after No Due Date: Questions");
+    assertEqual(titles(), "Exactly-once?", "the open questions");
+    key(">");
+    assertEqual(chosen(), "late", "Questions wraps to Late Tasks");
     key("<");
-    assertEqual(chosen(), "undated");
-    tabs()[1].click();
+    assertEqual(chosen(), "questions");
+    tabs()[0].click();
     assertEqual(chosen(), "late");
     assertEqual(titles(), "Draft ADR");
     const again = new TodayPage(document.createElement("section"), { onOpen() {}, onLeave() {}, today: () => NOW, actions: {}, storage });
     assertEqual(again.upNextTab, "late", "kept over a reload");
+    stored["paradigm.today.upNextTab"] = "all";
+    page.show(ctx());
+    assertEqual(chosen(), "late", "a stored All from before: the first tab with items");
   } finally {
     section.remove();
   }

@@ -32,6 +32,11 @@ const SETTINGS = { settings: { day_start: "08:00", day_end: "17:00", lunch_start
 const ctx = (tasks = TASKS) => ({ tree: new NoteTree(NOTES), tasks: new Tasks(tasks), sessions: [], timeSettings: SETTINGS });
 const key = (target, k) => target.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true, cancelable: true }));
 const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
+// Up next's chosen tab kept here, not in this browser's localStorage.
+const memory = () => {
+  const stored = {};
+  return { getItem: (name) => stored[name] ?? null, setItem: (name, value) => { stored[name] = String(value); } };
+};
 
 test("follow-ups: model words: ordinals, the line, the default day, the carried chip, the status line", () => {
   assertEqual([1, 2, 3, 4, 11, 12, 13, 21, 22, 23, 101, 111].map(ordinal).join(), "1st,2nd,3rd,4th,11th,12th,13th,21st,22nd,23rd,101st,111th");
@@ -81,19 +86,21 @@ test("follow-ups: Up next starts with today's and carried ones, oldest first; la
   assertEqual(navCounts(ctx(), NOW).overdue, 1, "follow-ups don't count as overdue");
 });
 
-test("follow-ups: the page labels its groups, Follow Up first; none due, no Follow Up", () => {
+test("follow-ups: the Follow Up tab counts them, oldest first; none due, an empty Follow Up tab", () => {
   const section = document.createElement("section");
   document.body.append(section);
   try {
-    const page = new TodayPage(section, { onOpen: () => {}, onLeave: () => {}, today: () => NOW });
+    const page = new TodayPage(section, { onOpen: () => {}, onLeave: () => {}, today: () => NOW, storage: memory() });
     page.show(ctx());
-    const labels = () => [...section.querySelectorAll(".today-next__group")].map((node) => node.textContent).join(" | ");
-    assertEqual(labels(), "Follow Up · 3 | Late Tasks · 1");
+    const followTab = () => section.querySelector('.today-next [role=tab][data-tab="follow"]');
+    assertEqual(followTab().getAttribute("aria-label"), "Follow Up · 3");
+    assertEqual(section.querySelector(".today-next__was").textContent, "was due 20 Nov", "opens on Late Tasks: a quiet line, not a chip");
+    page.chooseTab("follow");
     const chips = [...section.querySelectorAll(".today-next__row .chip")].map((node) => node.textContent);
-    assertEqual(chips.slice(0, 3).join(), "FROM 16 NOV,FROM WED,TODAY");
+    assertEqual(chips.join(), "FROM 16 NOV,FROM WED,TODAY");
     page.show(ctx(TASKS.filter((each) => each.delegate_id === null)));
-    assertEqual(labels(), "Late Tasks · 1", "no follow-up due: no Follow Up heading");
-    assertEqual(section.querySelector(".today-next__was").textContent, "was due 20 Nov", "a late task's quiet line, not a chip");
+    assertEqual(followTab().getAttribute("aria-label"), "Follow Up · 0", "no follow-up due");
+    assertTrue(followTab().classList.contains("task-tabs__tab--empty"));
   } finally {
     section.remove();
   }
@@ -105,21 +112,23 @@ test("follow-ups: Space, c and r on a follow-up row; Space elsewhere still ticks
   try {
     const calls = [];
     let moved = 0;
-    const page = new TodayPage(section, { onOpen: () => {}, onLeave: () => {}, today: () => NOW, onCursor: () => { moved += 1; },
+    const page = new TodayPage(section, { onOpen: () => {}, onLeave: () => {}, today: () => NOW, onCursor: () => { moved += 1; }, storage: memory(),
       actions: { done: (id, done) => calls.push(`done ${id} ${done}`), followedUp: (id) => calls.push(`followed ${id}`),
         closeFollowUp: (id) => calls.push(`close ${id}`), followUpAgain: (id) => calls.push(`again ${id}`) } });
     page.show(ctx());
+    key(page.list, ">");
     assertEqual(page.activeItem().kind, "followup");
     key(page.list, " ");
     key(page.list, "c");
     key(page.list, "r");
-    for (let i = 0; i < 3; i += 1) key(page.list, "j");
+    key(page.list, "<");
     assertEqual(page.activeItem().title, "Draft ADR");
     key(page.list, "c");
     key(page.list, "r");
     key(page.list, " ");
     assertEqual(calls.join("|"), "followed 14|close 14|again 14|done 10 true", "c and r do nothing off a follow-up");
     assertTrue(moved >= 4, "the cursor's moves are reported");
+    key(page.list, ">");
     page.moveTo(0);
     section.querySelector(".today-next__glyph--action").dispatchEvent(new MouseEvent("click", { bubbles: true }));
     assertEqual(calls.pop(), "followed 14", "a click on → logs it");

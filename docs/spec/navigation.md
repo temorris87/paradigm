@@ -70,8 +70,12 @@ How the app behaves. Kept up to date by each feature that changes it.
   ranked"), then **Late Tasks** (oldest due first, a quiet "was due Tue", no red chip),
   **Due This Week** (due today, then by day up to this week's Sunday), **Later** and **Open
   Questions**, each with its count and its ranking kept; a group with none hides. Task tabs over
-  it (feature 065, tasks.md; `<` `>` or a click) show one group alone; All shows every group
-  and the open questions. Follow-ups due later stay on the Week's tray and the
+  it (feature 065, tasks.md; `<` `>` or a click) show one group alone. Since feature 074 there
+  is no All (Tyson, 2026-11-29), so Up Next always shows one tab's rows, under no subheading:
+  the five icon tabs, Late Tasks · Follow Up · Due This Week · Later · No Due Date, then a sixth
+  on Today only, **Questions** (a "?" in a circle, blue badge), holding the open questions All
+  used to show (Tyson, 2026-11-29); `<` `>` wrap through all six. With no tab remembered it
+  opens on the first with items. Follow-ups due later stay on the Week's tray and the
   person page only. One not dealt with carries to the next day: its chip is **Today** (info),
   or **from Wed** (warning; "from 20 Nov" past a week), never "N d late", and follow-ups never
   count in the top bar's Today badge (default, approved by Tyson, 2026-11-27). On a

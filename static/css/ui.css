@@ -707,9 +707,10 @@
   background: var(--state-neutral-fill);
 }
 
-/* The tabs over a grouped task list (tasks/task-tabs.js): All, Late Tasks, Follow Up, ... in
-   one row that wraps where the column is narrow (the Week tray). The chosen one is underlined;
-   one with no tasks is dimmed and has no badge. */
+/* The tabs over a grouped task list (tasks/task-tabs.js): Late Tasks, Follow Up, ... each an
+   icon (ui/icons.js) with its count badge, in one row that wraps where the column is narrow
+   (the Week tray). The chosen one is underlined, its icon in the strong text colour; one with
+   no tasks has a faint icon and no badge (spec 074). */
 .task-tabs {
   display: flex;
   flex-wrap: wrap;
@@ -721,7 +722,7 @@
   display: inline-flex;
   align-items: center;
   gap: var(--sp-1);
-  padding: var(--sp-0) var(--sp-2);
+  padding: var(--sp-1) var(--sp-2);
   border: none;
   border-radius: 4px 4px 0 0;
   background: none;
@@ -758,4 +759,9 @@
 
 .task-tabs__tab--empty {
   color: var(--text-faint);
+}
+
+.task-tabs__tab > .icon {
+  display: block;
+  flex: none;
 }

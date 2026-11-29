@@ -14,8 +14,8 @@ export const CALENDAR_KEYS = [
   { keys: ["j"], action: "next", help: "the next task in the tray, or the next block in the calendar", hint: "move", label: "j k" },
   { keys: ["k"], action: "previous", help: "the task or block before" },
   // The tray's task tabs (spec 065), wherever the focus is on the Plan tab.
-  { keys: ["<"], action: "previousTab", help: "the tray's previous task tab (All, Late Tasks, …)" },
-  { keys: [">"], action: "nextTab", help: "the tray's next task tab; after No Due Date, All again" },
+  { keys: ["<"], action: "previousTab", help: "the tray's previous task tab (Late Tasks, Follow Up, …)" },
+  { keys: [">"], action: "nextTab", help: "the tray's next task tab; after No Due Date, Late Tasks again" },
   { keys: ["s"], action: "schedule", help: "put the tray's task under the focus in the first free slot before it is due", hint: "schedule" },
   { keys: ["Enter"], action: "menu", help: "the chosen block's menu", hint: "block menu" },
   { keys: ["i"], action: "import", help: "import a calendar file (.ics) saved from Outlook" },
