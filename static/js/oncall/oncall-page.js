@@ -1,5 +1,6 @@
 // The Week page's On call tab (&week=oncall): the rota pasted from the Excel sheet, a row per
-// role and a column per week, the week shown lit; earlier weeks fold under "Earlier (n)".
+// role and a column per week, the week shown lit; 8 weeks from the one before the week shown,
+// centred under a pager (‹ Earlier · the range · Later ›) that moves the Week page's week, as [ ] do.
 // Ctrl-V on the tab, or Paste sheet…, reads the sheet (sheet.js) and asks before it saves;
 // Clear rota… empties it. A name that is a person opens their dashboard. Each cell's Change…
 // (or Enter on the cell) opens a dialog under it to put another name in that week and role (a
@@ -17,7 +18,7 @@ import { dayText } from "../ui/dates.js";
 import { chip } from "../ui/chip.js";
 import { allPeople } from "../people/people-model.js";
 import { parseSheet } from "./sheet.js";
-import { cellPeople, changedTitle, pasteReplaces, pasteSummary, sheetName } from "./oncall-model.js";
+import { cellPeople, changedTitle, pasteReplaces, pasteSummary, rotaWindow, sheetName, windowText } from "./oncall-model.js";
 import { onCallAction } from "./oncall-keys.js";
 
 export class OnCallPage {
@@ -29,7 +30,6 @@ export class OnCallPage {
     this.today = today;
     this.onMove = onMove;
     this.monday = weekOf(localDay(today()));
-    this.showEarlier = false;
     root.classList.add("oncall");
     root.addEventListener("keydown", (event) => this.onKey(event));
     // On the document: Firefox sends a paste outside a text box to the body, not the focus.
@@ -52,9 +52,6 @@ export class OnCallPage {
       case "thisWeek": return this.onMove(0);
       case "paste": return this.app().guard(this.paste(""));
       case "change": return this.app().guard(this.change(event.target.dataset.week, event.target.dataset.role));
-      case "earlier":
-        this.showEarlier = !this.showEarlier;
-        return this.draw();
     }
   }
 
@@ -80,22 +77,14 @@ export class OnCallPage {
     const app = this.app();
     const rota = app.onCall;
     const today = localDay(this.today());
-    const thisWeek = weekOf(today);
-    const earlier = rota.weeks.filter((week) => week < thisWeek);
-    const weeks = this.showEarlier ? rota.weeks : rota.weeks.filter((week) => week >= thisWeek);
     const parts = [];
     if (rota.empty) {
       parts.push(element("p", "oncall__empty", "No rota yet. In Excel, copy the on-call sheet (Role, then one column per week) and paste it here with Ctrl-V, or use Paste sheet…"));
     } else {
-      if (earlier.length) {
-        const fold = button(this.showEarlier ? "Hide earlier weeks" : `Earlier (${earlier.length})`,
-          "Weeks before this one (e)", () => {
-            this.showEarlier = !this.showEarlier;
-            this.draw();
-          }, "cal-button oncall__earlier");
-        parts.push(fold);
-      }
-      parts.push(weeks.length ? this.grid(app.tree, rota, weeks, today) : element("p", "oncall__empty", "Nothing from this week on: paste the next sheet."));
+      const window = rotaWindow(rota, this.monday);
+      parts.push(this.pager(window, today));
+      parts.push(window.weeks.length ? this.grid(app.tree, rota, window.weeks, today)
+        : element("p", "oncall__empty", "No weeks of the rota here: page with ‹ Earlier or Later ›, or paste the next sheet."));
     }
     const foot = element("div", "oncall__foot");
     foot.append(element("span", "oncall__hint", "Paste the sheet here (Ctrl-V): a paste replaces the weeks it holds and keeps the rest."),
@@ -105,6 +94,17 @@ export class OnCallPage {
     const focused = this.focusedCell();
     this.root.replaceChildren(...parts);
     this.refocus(focused);
+  }
+
+  /** ‹ Earlier · "16 Nov – 10 Jan" · Later ›: each moves the Week page's week, the window with it. */
+  pager(window, today) {
+    const pager = element("div", "oncall__pager");
+    const earlier = button("‹ Earlier", "A week earlier ([)", () => this.onMove(-7), "cal-button oncall__page");
+    earlier.disabled = !window.earlier;
+    const later = button("Later ›", "A week later (])", () => this.onMove(7), "cal-button oncall__page");
+    later.disabled = !window.later;
+    pager.append(earlier, element("span", "oncall__range", windowText(window, today)), later);
+    return pager;
   }
 
   /** Where the focus is in the tab before a redraw: its cell's week and role, or just "inside". */

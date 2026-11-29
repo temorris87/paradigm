@@ -144,12 +144,21 @@ How the app behaves. Kept up to date by each feature that changes it.
   and keeps the rest; Clear rota… empties it. Names are kept as pasted and matched in the page
   ("First Last", "Last, First", a first name only one live person has; a cell split on / & , ;
   and), so a person added later gets linked; an unknown name stays text, never made a person.
-  The grid: roles × weeks, the week shown lit, earlier weeks under Earlier (n) (`e`), `[` `]`
-  `t` move the week. The Week bar names who is on call the week shown (two roles, then +N),
+  The grid: roles × weeks, the week shown lit, `[` `]` `t` move the week. The Week bar names who is on call the week shown (two roles, then +N),
   on every tab; Today has "On call this week" over Projects (rows in its listbox: Enter opens
   the person, or the rota for an unknown name); a person's head has "On call this week
   (Role)" / "On call from Mon 7 Dec (Role)". Firefox sends a paste outside a text box to the
   body, so the tab listens on the document while it shows.
+- The On call window (Tyson, 2026-11-28): the tab is centred on the page and shows 8 weeks,
+  from the week before the week shown (so the shown week is the second column; a rota with
+  fewer weeks shows what it has). Over the table, centred, a pager: ‹ Earlier · "16 Nov – 10 Jan"
+  (the window's first Monday to its last Sunday; with years when it starts in another year) ·
+  Later ›. Each moves the Week page's week by one, as `[` `]` do, so the Plan tab moves too;
+  `t` goes back to this week. Earlier is disabled once the rota's first week is in the window,
+  Later once its last is. A window holding none of the rota's weeks says "No weeks of the rota
+  here: page with ‹ Earlier or Later ›, or paste the next sheet." The "Earlier (n)" fold and its
+  `e` key are gone. Paste sheet…, Clear rota… and the paste hint below are centred with it; this
+  week keeps its "This Week" mark.
 - Changing an on-call name (a replacement, Tyson, 2026-11-27): every rota cell takes the focus
   (Tab) and holds a ✎ Change… button, shown on hover and focus ("Change {role}, week of {day}").
   Enter on the cell, or ✎, opens a dialog under the cell: "{Role} · week of 30 Nov", "On the
