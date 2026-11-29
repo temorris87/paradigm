@@ -1,5 +1,6 @@
 // SOQL and SOSL: Salesforce's query languages. Keywords ignore case; strings are single-quoted;
-// a bind variable (":name") is plain. SOSL's search term in braces ("FIND {Acme}") is a string.
+// a bind variable (":name") is plain. A word after a dot keeps its keyword colour (the query
+// is left as it was). SOSL's search term in braces ("FIND {Acme}") is a string.
 // The languages have no comments of their own, but notes annotate queries Apex-style, so "//"
 // and "/* */" are coloured as comments (and are inside an Apex "[...]" query).
 import { clike, words } from "./clike.js";
@@ -50,6 +51,7 @@ export const SOQL_CONFIG = {
   blockComment: ["/*", "*/"],
   strings: [{ open: "'" }],
   binds: true,
+  keywordsAfterDot: true,
   hook: fromHook,
 };
 
@@ -60,6 +62,7 @@ export const SOSL_CONFIG = {
   blockComment: ["/*", "*/"],
   strings: [{ open: "'" }],
   binds: true,
+  keywordsAfterDot: true,
   braceStrings: true,
   hook: scopeHook,
 };

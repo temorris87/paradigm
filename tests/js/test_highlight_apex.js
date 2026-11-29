@@ -10,9 +10,9 @@ test("highlight apex: keywords, types, strings, numbers, comments and annotation
   assertEqual(kinds("apex", "@AuraEnabled(cacheable=true)"), "annotation:@AuraEnabled | keyword:true");
 });
 
-test("highlight apex: keywords and built-in types ignore case; constants stay plain", () => {
+test("highlight apex: keywords ignore case, built-in types need a capital; constants stay plain", () => {
   assertEqual(kinds("apex", "PUBLIC Static VOID run()"), "keyword:PUBLIC | keyword:Static | keyword:VOID");
-  assertEqual(kinds("apex", "ID a; list<id> b; MAP<Id, String> c;"), "type:ID | type:list | type:id | type:MAP | type:Id | type:String");
+  assertEqual(kinds("apex", "ID a; list<id> b; MAP<Id, String> c;"), "type:ID | type:MAP | type:Id | type:String");
   assertEqual(kinds("apex", "x = MAX_SIZE;"), "");
 });
 
