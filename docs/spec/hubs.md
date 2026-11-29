@@ -143,8 +143,9 @@ How the app behaves. Kept up to date by each feature that changes it.
     done/total done", the slip; Mark phase done `c` (Reopen phase `c` when done), Open in note
     window ↗, ‹ {previous} `[` and {next} › `]` (the project's phases before and after). Facts:
     PROJECT (a link), START, END ("(was …)" when it moved), NEXT MILESTONE.
-  - Left: Tasks (the tasks on the phase note and its milestones, under the task groups' subheadings as every task list (tasks.md; feature 057);
-    + Task / `n` adds one on the phase), Milestones (◆, the day, "was …" when moved; Space
+  - Left: Tasks (the tasks on the phase note and its milestones, under the task groups'
+    subheadings as every task list (tasks.md; feature 057); + Task / `n` adds one on the
+    phase), Milestones (◆, the day, "was …" when moved; Space
     reached, `t` date history, + Milestone). Right: Outcome (the first lines of the phase note's
     text, Edit ↗ / `e` in the note window), then Meetings, Decisions, Open questions and Files
     under the phase note, whose + buttons make them under the phase (meetings, decisions and
