@@ -1,6 +1,7 @@
-/* A plan template's page in the main window (static/js/plan/template-page.js): its name and
-   buttons, its chart in working days (gantt.css), then each phase and milestone with its
-   standard tasks. */
+/* A plan template's page in the main window (static/js/plan/template-page.js; Figma 66:2093):
+   its name, summary and buttons, then its chart in working days (gantt.css) with a column of
+   item cards on its right (stacked under it below 1400 px): Kind, Start, Length, Note from
+   template, Standard tasks; a block's At day, Open the template, Remove. */
 .plan-template-view[hidden] {
   display: none;
 }
@@ -47,11 +48,104 @@
   color: var(--text-dim);
 }
 
-.plan-template__items {
+.plan-template__tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+
+.plan-template__body {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--sp-3);
+  grid-template-columns: minmax(0, 1fr) 24rem;
+  gap: var(--sp-4);
   align-items: start;
+}
+
+.plan-template__chart {
+  min-width: 0;
+}
+
+.plan-template__items {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+.plan-template__facts {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--sp-1) var(--sp-3);
+  margin: var(--sp-2) 0 0;
+}
+
+.plan-template__fact {
+  display: contents;
+}
+
+.plan-template__label {
+  color: var(--text-dim);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+}
+
+.plan-template__fact-value {
+  margin: 0;
+  min-width: 0;
+  font-size: var(--fs-sm);
+}
+
+.plan-template__select {
+  max-width: 100%;
+  font: inherit;
+  font-size: var(--fs-sm);
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-sm);
+  background: var(--surface-input);
+  color: var(--text);
+}
+
+.plan-template__select:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 1px;
+}
+
+.plan-template__standard {
+  margin-top: var(--sp-2);
+}
+
+.plan-template__standard-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-2);
+}
+
+.plan-template__standard-head .plan-template__button,
+.plan-template__fact-value .plan-template__button,
+.plan-template__item-actions .plan-template__button {
+  padding: 0 var(--sp-2);
+  font-size: var(--fs-xs);
+}
+
+.plan-template__empty {
+  margin: var(--sp-1) 0 0;
+  color: var(--text-faint);
+  font-size: var(--fs-sm);
+}
+
+.plan-template__item-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin-top: var(--sp-2);
+}
+
+.plan-template__item--block {
+  border-style: dashed;
+  border-color: var(--state-warning-solid);
+}
+
+.plan-template__item--block .plan-template__kind {
+  color: var(--state-warning-fg);
 }
 
 .plan-template__item {
@@ -128,7 +222,7 @@
 }
 
 @media (max-width: 1399.98px) {
-  .plan-template__items {
+  .plan-template__body {
     grid-template-columns: minmax(0, 1fr);
   }
 }

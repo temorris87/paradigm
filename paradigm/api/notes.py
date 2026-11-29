@@ -30,8 +30,8 @@ from typing import Callable, Dict, List, Optional
 
 from paradigm.db.notes_repo import (AreaArchived, BadKind, BadProjectField, BadTitle, Conflict, HasChildren,
                                     StaysInAHub, IsAPerson, LastNote, NoNotesUnder, NoteError, NoteRepository,
-                                    NotAnArea, NotAProject, NotArchived, NotFound, NotTopLevel, TitleTaken,
-                                    WouldCycle)
+                                    NotAnArea, NotAProject, NotArchived, NotFound, NotTopLevel, TemplatesLiveHere,
+                                    TitleTaken, WouldCycle)
 from paradigm.db.capture_repo import BadCapture
 from paradigm.notes.links import BadLinks, clean_links
 from paradigm.notes.mentions import BadMentions, Mention, clean_mentions
@@ -43,7 +43,8 @@ from paradigm.web.router import Router
 _STATUS = {NotFound: 404, Conflict: 409, TitleTaken: 409, HasChildren: 409, LastNote: 409,
            WouldCycle: 400, NotAProject: 400, NotAnArea: 400, AreaArchived: 400, NotTopLevel: 400,
            NotArchived: 400, IsAPerson: 400, StaysInAHub: 400, NoNotesUnder: 400, BadTitle: 400, BadKind: 400,
-           BadProjectField: 400, BadLinks: 400, BadMentions: 400, BadRequest: 400, BadCapture: 400}
+           BadProjectField: 400, BadLinks: 400, BadMentions: 400, BadRequest: 400, BadCapture: 400,
+           TemplatesLiveHere: 409}
 
 
 class NotesApi:

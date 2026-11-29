@@ -17,7 +17,8 @@ Clock = Callable[[], str]
 __all__ = ["NoteRepository", "NoteError", "NotFound", "Conflict", "TitleTaken", "BadTitle",
            "HasChildren", "WouldCycle", "LastNote", "BadKind", "NotAProject", "NotAnArea",
            "NotTopLevel", "NotArchived", "AreaArchived", "IsAPerson", "StaysInAHub", "NoNotesUnder",
-           "BadProjectField", "HoldsHubThings", "NotAResource", "live_note_row", "check_title_free", "top_note_row", "refuse_notes_under"]
+           "BadProjectField", "HoldsHubThings", "NotAResource", "TemplatesLiveHere", "live_note_row", "check_title_free", "top_note_row", "refuse_notes_under",
+           "templates_area_id"]
 
 
 class NoteError(Exception):
@@ -92,6 +93,13 @@ class HoldsHubThings(NoteError):
 
 class NotAResource(NoteError):
     """Only a resource (a top-level note in Resources) goes in a folder."""
+
+
+class TemplatesLiveHere(NoteError):
+    """The templates area is never trashed, archived or refiled while it holds templates."""
+
+    def __init__(self) -> None:
+        super().__init__("Templates live here: move or delete them first")
 
 
 def utc_now() -> str:
@@ -215,11 +223,12 @@ class NoteRepository:
             row = _live_row(conn, note_id)
             if parent_id is not None and row["is_person"]:
                 raise IsAPerson('"{}" is a person: a person stays at the top level'.format(row["title"]))
-            if parent_id is not None and row["is_template"]:
+            if parent_id is not None and row["is_template"] and parent_id != _templates_area_id(conn):
                 raise IsAPerson('"{}" is a template: a template stays in Templates'.format(row["title"]))
             if _in_hub_only(row):
                 _check_hub_place(conn, row, parent_id)
             if parent_id is not None:
+                _refuse_if_holding_templates(conn, note_id)
                 _refuse_notes_under(_live_row(conn, parent_id))
                 if parent_id == note_id or note_id in _ancestors(conn, parent_id):
                     raise WouldCycle("A note cannot go under itself or under a note inside it")
@@ -244,6 +253,8 @@ class NoteRepository:
                 raise IsAPerson('"{}" is a {}, not a note to file'.format(row["title"], _kind(row)))
             if _in_hub_only(row):
                 raise StaysInAHub('"{}" is a {}: it stays inside its hub'.format(row["title"], _kind(row)))
+            if kind != "area":
+                _refuse_if_holding_templates(conn, note_id)
             if kind == "resource":
                 _refuse_hub_things(conn, row)
             if row["parent_id"] is not None:
@@ -324,6 +335,8 @@ class NoteRepository:
                 raise NotTopLevel('Only a whole hub is archived: "{}" is inside one'.format(row["title"]))
             if not archived and row["archived_at"] is None:
                 raise NotArchived('"{}" is not archived'.format(row["title"]))
+            if archived:
+                _refuse_if_holding_templates(conn, note_id)
             if archived and row["archived_at"] is None:
                 self._change(conn, note_id, "archived_at = ?", (self._clock(),))
             elif not archived:
@@ -337,6 +350,7 @@ class NoteRepository:
         with self._db.transaction() as conn:
             _live_row(conn, note_id)
             ids = _subtree(conn, note_id)
+            _refuse_if_holding_templates(conn, note_id)
             if len(ids) > 1 and not recursive:
                 raise HasChildren("The note has notes under it: :trash! deletes them too")
             live = conn.execute("SELECT count(*) FROM notes WHERE " + _LIVE).fetchone()[0]
@@ -431,6 +445,23 @@ def _refuse_hub_things(conn: sqlite3.Connection, row: sqlite3.Row) -> None:
                              'a resource is a plain note, so it stays a project or an area'.format(row["title"]))
 
 
+def _templates_area_id(conn: sqlite3.Connection) -> Optional[int]:
+    """The area holding the templates (034_templates_area.sql; special_hubs_repo.py makes it)."""
+    row = conn.execute("SELECT note_id FROM special_hubs WHERE role = 'templates'").fetchone()
+    return None if row is None else row[0]
+
+
+def _refuse_if_holding_templates(conn: sqlite3.Connection, note_id: int) -> None:
+    if note_id != _templates_area_id(conn):
+        return
+    held = conn.execute(
+        "SELECT (SELECT count(*) FROM notes JOIN note_templates ON note_templates.note_id = notes.id "
+        "WHERE notes.parent_id = ? AND notes." + _LIVE + ") + "
+        "(SELECT count(*) FROM plan_templates WHERE area_id = ?)", (note_id, note_id)).fetchone()[0]
+    if held:
+        raise TemplatesLiveHere()
+
+
 def _project_row(conn: sqlite3.Connection, note_id: int) -> sqlite3.Row:
     row = _live_row(conn, note_id)
     if row["kind"] != "project" or row["parent_id"] is not None or _in_hub_only(row) or row["is_person"]:
@@ -500,3 +531,4 @@ live_note_row = _live_row
 check_title_free = _check_free
 top_note_row = _top_row
 refuse_notes_under = _refuse_notes_under
+templates_area_id = _templates_area_id

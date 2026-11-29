@@ -1,5 +1,5 @@
 """Endpoints for a project's plan (phases, milestones, the history of their dates) and the
-plan templates kept on areas. A phase's or milestone's title and text are its note's
+plan templates kept in the templates area. A phase's or milestone's title and text are its note's
 (/api/note/rename, /api/note/save).
 
 GET  /api/plan                  -> {phases: [{id, start, end, baseline_start, baseline_end}],
@@ -12,17 +12,24 @@ POST /api/phase/unmake          {id}              back to a plain note          
 POST /api/milestone/create      {owner_id, title, day}  (owner: a project or a phase)  -> {note}
 POST /api/milestone/done        {id, done}                            -> milestone
 POST /api/plan/dates            {id, start?, end?, day?, reason?}     -> {changes: [...]}
-GET  /api/plan_templates        -> {templates: [{id, area_id, title, items: [{id, kind, title,
-                                    start, end, phase_id, tasks: [{id, parent_id, title}]}]}]}
-POST /api/plan_template/create  {area_id, title}                      -> template
+GET  /api/plan_templates        -> {templates: [{id, area_id, title, days, blocks, used_as_block,
+                                    items: [{id, kind, title, start, end, phase_id, block_template_id,
+                                    block_title, note_template_id, note_template_title,
+                                    tasks: [{id, parent_id, title}]}]}]}
+                                    days: working days, blocks included; blocks: its block items;
+                                    used_as_block: how many other templates place it as a block
+POST /api/plan_template/create  {title}  (area_id ignored: the templates area) -> template
 POST /api/plan_template/rename  {id, title}                           -> template
-POST /api/plan_template/remove  {id}                                  -> {}
-POST /api/plan_template/item    {template_id, kind, title, start, end?, phase_id?} -> template
-POST /api/plan_template/item/update {id, title?, start?, end?}        -> template
+POST /api/plan_template/remove  {id}             409 "Used as a block in ..." -> {}
+POST /api/plan_template/item    {template_id, kind, title, start, end?, phase_id?, note_template_id?}
+                                or {template_id, kind: "block", block_template_id, start}
+                                400 "A template can't contain itself"; 404 unknown template -> template
+POST /api/plan_template/item/update {id, title?, start?, end?, note_template_id? (null clears)} -> template
 POST /api/plan_template/item/remove {id}                              -> template
 POST /api/plan_template/task    {item_id, title, parent_id?}          -> template
 POST /api/plan_template/task/remove {id}                              -> template
-POST /api/plan_template/apply   {id, project_id, start}  -> {phases, milestones, tasks}: made
+POST /api/plan_template/apply   {id, project_id, start}  -> {phases, milestones, tasks}: made,
+                                    notes: [ids of the notes filled from a text template]
 POST /api/plan_template/save    {project_id, title}                   -> template
 """
 from http.server import BaseHTTPRequestHandler
@@ -31,14 +38,14 @@ from typing import Dict
 from paradigm.api.answers import answering
 from paradigm.db.notes_repo import NoteRepository, StaysInAHub, TitleTaken
 from paradigm.db.plan_repo import BadTitle, BadWhen, HasMilestones, NotFound, NotInAProject, NotPlanned, PlanRepository
-from paradigm.db.plan_templates_repo import BadPlan, NotAnArea, PlanTemplateRepository
+from paradigm.db.plan_templates_repo import BadPlan, BlockInUse, NotAnArea, PlanTemplateRepository, TemplateLoop
 from paradigm.db.tasks_repo import BadTask, NoTasksHere
 from paradigm.web.requests import BadRequest, bool_field, int_field, optional_int_field, read_json
 from paradigm.web.router import Router
 
 _answer = answering({NotFound: 404, TitleTaken: 409, NotInAProject: 400, NotPlanned: 400, HasMilestones: 400,
                      NotAnArea: 400, BadPlan: 400, BadWhen: 400, BadTitle: 400, BadTask: 400, NoTasksHere: 400,
-                     StaysInAHub: 400, BadRequest: 400})
+                     StaysInAHub: 400, BadRequest: 400, TemplateLoop: 400, BlockInUse: 409})
 
 
 class PlansApi:
@@ -101,7 +108,7 @@ class PlansApi:
 
     def create_template(self, req: BaseHTTPRequestHandler) -> Dict:
         p = read_json(req)
-        return self._templates.create(int_field(p, "area_id"), p.get("title"))
+        return self._templates.create(p.get("title"))
 
     def rename_template(self, req: BaseHTTPRequestHandler) -> Dict:
         p = read_json(req)
@@ -114,11 +121,16 @@ class PlansApi:
     def add_item(self, req: BaseHTTPRequestHandler) -> Dict:
         p = read_json(req)
         return self._templates.add_item(int_field(p, "template_id"), p.get("kind"), p.get("title"), p.get("start"),
-                                        p.get("end"), optional_int_field(p, "phase_id"))
+                                        p.get("end"), optional_int_field(p, "phase_id"),
+                                        optional_int_field(p, "block_template_id"),
+                                        optional_int_field(p, "note_template_id"))
 
     def update_item(self, req: BaseHTTPRequestHandler) -> Dict:
         p = read_json(req)
-        return self._templates.update_item(int_field(p, "id"), {k: p[k] for k in ("title", "start", "end") if k in p})
+        values = {k: p[k] for k in ("title", "start", "end") if k in p}
+        if "note_template_id" in p:
+            values["note_template_id"] = optional_int_field(p, "note_template_id")
+        return self._templates.update_item(int_field(p, "id"), values)
 
     def remove_item(self, req: BaseHTTPRequestHandler) -> Dict:
         return self._templates.remove_item(int_field(read_json(req), "id"))

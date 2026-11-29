@@ -12,6 +12,7 @@ from paradigm.db.notes_repo import NoteRepository, NoNotesUnder, StaysInAHub
 from paradigm.db.people_repo import PeopleRepository
 from paradigm.db.plan_repo import HasMilestones, NotInAProject, PlanRepository
 from paradigm.db.plan_templates_repo import BadPlan, PlanTemplateRepository
+from paradigm.db.special_hubs_repo import TemplatesArea
 from paradigm.db.tasks_repo import TaskRepository
 from paradigm.db.templates_repo import TemplateRepository
 from paradigm.db.trash_repo import TrashRepository
@@ -106,7 +107,7 @@ class PlanTest(Repos):
 class PlanTemplateTest(Repos):
     def test_apply_and_save(self) -> None:
         area = self.hub("Grid ops", "area")
-        template = self.templates.create(area, "Substation upgrade")
+        template = self.templates.create("Substation upgrade")
         template = self.templates.add_item(template["id"], "phase", "Design", 0, 4)
         design = template["items"][0]["id"]
         template = self.templates.add_item(template["id"], "milestone", "Sign-off", 4, phase_id=design)
@@ -120,7 +121,7 @@ class PlanTemplateTest(Repos):
         project = self.hub("Pilot", "project")
         self.notes.set_area(project, area)
         counts = self.templates.apply(template["id"], project, "2026-11-23")   # Thanksgiving week
-        self.assertEqual(counts, {"phases": 2, "milestones": 1, "tasks": 2})
+        self.assertEqual(counts, {"phases": 2, "milestones": 1, "tasks": 2, "notes": []})
         plan = self.plan.plan()
         days = sorted((p["start"], p["end"]) for p in plan["phases"])
         # Mon 23, Tue 24, Wed 25, (Thu 26 + Fri 27 off), Mon 30, Tue 1 Dec: day 4.
@@ -136,7 +137,7 @@ class PlanTemplateTest(Repos):
         self.assertIn("Design (2)", titles)
 
         saved = self.templates.save_from(project, "From Pilot")
-        self.assertEqual(saved["area_id"], area)
+        self.assertEqual(saved["area_id"], template["area_id"])   # the templates area
         first = min(item["start"] for item in saved["items"])
         self.assertEqual(first, 0)
         self.assertEqual(sum(len(item["tasks"]) for item in saved["items"]), 4)
@@ -147,7 +148,8 @@ class NoteTemplateTest(Repos):
         templates = TemplateRepository(self.db, clock=self.clock)
         note_id = templates.create("Site visit", "# Site visit {{date}}\n- [ ] Photos\n")
         note = self.notes.get(note_id)
-        self.assertEqual((note["kind"], note["parent_id"]), ("template", None))
+        area = TemplatesArea(self.db, clock=self.clock).templates_area()
+        self.assertEqual((note["kind"], note["parent_id"]), ("template", area["id"]))
         project = self.hub("Pilot", "project")
         for change in (lambda: self.notes.move(note_id, project), lambda: self.notes.set_kind(note_id, "project")):
             with self.assertRaises(Exception):
@@ -198,8 +200,9 @@ class PurgeTest(Repos):
         self.tasks.create(phase, "Sub", task["id"])
         person, _ = PeopleRepository(self.db, clock=self.clock).create("Priya Shah")
         self.tasks.delegate(task["id"], person)
-        template = self.templates.create(area, "Plan")
+        template = self.templates.create("Plan")
         self.templates.add_item(template["id"], "phase", "Design", 0, 3)
+        self.templates.remove(template["id"])
         folder = Path(self.tmp.name) / "Folder"
         folder.mkdir()
         (folder / "a.txt").write_bytes(b"a")

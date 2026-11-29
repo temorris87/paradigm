@@ -14,6 +14,7 @@ import { localDay, whenText } from "../meetings/meeting-days.js";
 import { noteMenuItems } from "./note-menu.js";
 import { makePhaseDialog, unmakePhase } from "../plan/plan-commands.js";
 import { createFromTemplate, insertTemplateDialog, templateChoices } from "../templates/template-commands.js";
+import { templatesAreaRefusal } from "../templates/templates-model.js";
 import { moveToFolderDialog } from "../resources/folder-commands.js";
 import { logStatusDialog } from "../status/status-commands.js";
 import { hubLineControls } from "../hubs/hub-actions.js";
@@ -48,8 +49,8 @@ function runItem(app, id, item) {
     case "newBeside": return newNoteDialog(app, app.tree.parentId(id), { heading: `New note beside "${note.title}"` });
     case "newUnder": return newNoteDialog(app, id, { heading: `New note under "${note.title}"` });
     case "file": return app.kindCommand(item.filing).then(() => app.focusNote());
-    case "archive": return app.archiveCommand().then(() => app.focusNote());
-    case "restore": return app.restoreCommand().then(() => app.focusNote());
+    case "archive": return app.archiveCommand().finally(() => app.focusNote());
+    case "restore": return app.restoreCommand().finally(() => app.focusNote());
     case "export": return app.exportCommand().then(() => app.focusNote());
     case "trash": return trashDialog(app, note, item.inside);
     case "insertTemplate": return insertTemplateDialog(app);
@@ -96,6 +97,12 @@ async function moveDialog(app, id) {
 }
 
 function trashDialog(app, note, inside) {
+  // Refused before asking, so the dialog never offers what the server won't do.
+  const refused = templatesAreaRefusal(app.tree, app.planTemplates, app.templatesArea?.id, note.id);
+  if (refused) {
+    app.focusNote();
+    return Promise.reject(new Error(`E: ${refused}`));
+  }
   const others = inside === 0 ? "" : ` and the ${inside === 1 ? "note" : `${inside} notes`} under it`;
   return confirmDialog({
     title: "Move to trash",

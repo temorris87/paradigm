@@ -33,6 +33,7 @@ import { editDatesDialog, historyDialog, newMilestoneDialog, newPhaseDialog, new
 import { addFileDialog, detachFile, linkFolderDialog, openFile, pickFolderToUnlink, searchFilesDialog,
   unlinkFolderDialog } from "../files/file-commands.js";
 import { foldersOf } from "../files/files-model.js";
+import { newTemplateDialog } from "../templates/template-commands.js";
 import { confirmDialog } from "../ui/dialog.js";
 
 // The person dialog's fields, in order (paradigm/notes/people.py PERSON_FIELDS).
@@ -281,7 +282,9 @@ export function hubTabActions(app) {
     plan: (project) => newPhaseDialog(app, project),
     milestones: (phase) => newMilestoneDialog(app, phase),
     files: (owner) => addFileDialog(app, owner),
-    templates: (area) => newPlanTemplateDialog(app, area),
+    // The Templates area's two sections: each makes its kind, then opens it.
+    planTemplates: () => newPlanTemplateDialog(app),
+    textTemplates: () => newTemplateDialog(app),
   };
   const remove = {
     people: (hub, row) => unlinkPerson(app, hub, app.tree.get(row.id)),
@@ -291,7 +294,6 @@ export function hubTabActions(app) {
     tasks: (owner, row) => removeTaskDialog(app, row.task),
     // A folder row unlinks the folder from its hub; a file row takes the file off its note.
     files: (owner, row) => (row.folder !== undefined ? unlinkFolderDialog(app, row.folder) : detachFile(app, row.file, row.owner)),
-    templates: (area, row) => removeTemplateDialog(app, row.template),
     raise: (person, row) => removeTopic(app, row.topic),
   };
   const roleOn = (hub, person, role) => formDialog({
@@ -354,23 +356,6 @@ function filesMenu(app, owner) {
     { label: "Unlink a folder…", disabled: !hasFolders, hint: hasFolders ? "" : hub ? `"${hub.title}" has no folder linked` : noHub,
       run: () => app.guard(pickFolderToUnlink(app, hub)) },
   ];
-}
-
-function removeTemplateDialog(app, templateId) {
-  const template = app.planTemplates.find((each) => each.id === templateId);
-  if (!template) return undefined;
-  return confirmDialog({
-    title: "Delete plan template",
-    text: `Delete the plan template "${template.title}"? Projects already made from it keep their plans.`,
-    confirm: "Delete",
-    danger: true,
-    run: async () => {
-      await app.planTemplatesApi.remove(templateId);
-      await app.refreshTree();
-      app.say(`Plan template "${template.title}" deleted`);
-    },
-    fallbackFocus: () => app.focusNote(),
-  });
 }
 
 /** New meeting: on a hub (or a note in one) it goes in that hub; elsewhere (a person, the

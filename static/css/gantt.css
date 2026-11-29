@@ -275,3 +275,37 @@
 .gantt__note-line--late { color: var(--state-danger-fg); }
 .gantt__note-line--warn { color: var(--state-warning-fg); }
 .gantt__note-line--dim { color: var(--text-dim); }
+
+/* A plan template's block (spec 060): another template placed at a day, a dashed bar in the
+   warning tone; its own phases under it, indented and faint, read-only. */
+.gantt__bar--block {
+  background: var(--state-warning-bg);
+  border: 1px dashed var(--state-warning-solid);
+  color: var(--state-warning-fg);
+}
+
+.gantt__label--block .gantt__badge {
+  color: var(--state-warning-fg);
+}
+
+.gantt__label--inner {
+  padding-left: var(--sp-5);
+  cursor: default;
+}
+
+.gantt__label--inner .gantt__name {
+  color: var(--text-faint);
+}
+
+.gantt__bar--inner {
+  background: var(--chart-gantt-bar);
+  background-image: linear-gradient(
+    color-mix(in srgb, var(--surface-page) 60%, transparent),
+    color-mix(in srgb, var(--surface-page) 60%, transparent));
+  color: var(--text-dim);
+  cursor: default;
+}
+
+.gantt__track--inner .gantt__mark {
+  cursor: default;
+}

@@ -6,6 +6,10 @@
 //     each "- [ ]" box becomes a task instead of a line: tasks [{ title, done, parent }] in
 //     order, parent the index of the task it is nested under (one level deep, as tasks go),
 //     and its line leaves the text.
+//
+// The server fills a plan template's phase and milestone notes the same way
+// (paradigm/templates/fill.py, its twin): a change here is made there too, and the shared cases
+// in tests/js/test_templates_area.js are its tests' too.
 import { tasksIn } from "../notes/tasks.js";
 
 const CURSOR = "{{cursor}}";

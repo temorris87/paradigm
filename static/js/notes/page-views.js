@@ -1,6 +1,6 @@
 // The pages the main window draws in place of a dashboard (Home, People, Meetings, Trash, the
 // calendar, the timesheet, a plan template, a folder, a task, the Live note, Settings, the
-// landing pages: Inbox, Projects, Areas, Resources, Archive, Templates): which
+// landing pages: Inbox, Projects, Areas, Resources, Archive): which
 // one shows, if any, and its URL flag and history step. The dashboard stays open under them:
 // /?note=N&people, /?note=N&template=4, /?note=N&task=12.
 //
@@ -41,13 +41,14 @@ export const PAGE_VIEWS = [
   { key: "live", label: "Live note" },
   { key: "history", label: "History" },
   { key: "settings", label: "Settings" },
-  // The landing pages the sidebar links to (pages/landing-page.js), and Templates (the top bar).
+  // The landing pages the sidebar links to (pages/landing-page.js). Templates is no page now:
+  // the top bar's Templates opens the Templates area's dashboard (spec 060; NotesApp
+  // openTemplatesArea), and an old &templates address is sent there (mainFromUrl).
   { key: "inbox", label: "Inbox" },
   { key: "projects", label: "Projects" },
   { key: "areas", label: "Areas" },
   { key: "resources", label: "Resources" },
   { key: "archive", label: "Archive" },
-  { key: "templates", label: "Templates" },
 ];
 
 // Every page is a step of its own, so H walks back page by page, but Escape keeps the way it

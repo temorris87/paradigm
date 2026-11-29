@@ -24,10 +24,6 @@
   align-items: center;
 }
 
-.list-page--templates .list-page__row {
-  grid-template-columns: minmax(12rem, 1fr) minmax(0, 2fr);
-}
-
 /* The bar's button at the size of its search box (list-page.css), as on People. */
 .landing-view .list-page__add {
   font-size: var(--fs-sm);

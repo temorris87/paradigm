@@ -41,7 +41,7 @@ test("people: a person is a top-level note in the People group, not a hub", () =
   assertTrue(!isHub(tree, 10), "a person is not a hub");
   assertEqual(groupOf(tree, 10), PEOPLE_GROUP);
   assertEqual(groupOf(tree, 14), PEOPLE_GROUP, "a note under a person is in People too");
-  assertEqual(NAV_GROUPS.map((g) => g.key).join(), "inbox,project,area,resource,people,templates,archive");
+  assertEqual(NAV_GROUPS.map((g) => g.key).join(), "inbox,project,area,resource,people,archive");
   assertEqual(hubsIn(tree, PEOPLE_GROUP).map((n) => n.title).join(), "Bob Smith,Cy Young,Jane Doe", "the archived one is in the Archive");
   assertTrue(PEOPLE_GROUP.foldedByDefault);
 });

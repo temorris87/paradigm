@@ -71,7 +71,6 @@ const VIEW_TABLES = {
   resources: { name: "Resources", table: pageKeysFor("resources") },
   // Nothing is made in the Archive: archiving is a hub's own command.
   archive: { name: "Archive", table: pageKeysFor("archive"), without: ["add"] },
-  templates: { name: "Templates", table: pageKeysFor("templates") },
   // Not a page: the main window's sidebar links while they have the focus (main.js asks for it).
   sidebar: { name: "Sidebar", table: SIDEBAR_KEYS },
 };

@@ -8,10 +8,15 @@
 //                                               (done, or the slack before the due date) and
 //                                               the due date on the Milestones row
 //   areaRows(tree, plan, areaId, today)         a bar per live project: the span of its plan
-//   templateRows(template)                      a template's phases and milestones, in working
-//                                               days from 0 (the chart's "offsets" mode)
-// Row keys: "phase:ID", "milestones:ID", "project:ID", "item:ID", "items:ID".
+//   templateRows(template, templates)           a template's phases, blocks and milestones, in
+//                                               working days from 0 (the chart's "offsets"
+//                                               mode); a block (kind "block", badge "Block")
+//                                               is followed by its template's rows, shifted to
+//                                               its day, kind "inner" and readOnly
+// Row keys: "phase:ID", "milestones:ID", "project:ID", "item:ID", "items:ID"; a block's rows
+// "item:ID>TEMPLATE:ITEM" (deeper blocks add another ">TEMPLATE:ITEM").
 import { projectsIn } from "../hubs/hub-areas.js";
+import { templateDays } from "../templates/templates-model.js";
 import { dayNumber, daysBetween, milestonesOf, phasesOf, projectSpan, projectSlipping, shortDay, slipOf, slipText } from "./plan-model.js";
 
 function mark(plan, { note, milestone }, today, draggable) {
@@ -86,19 +91,48 @@ export function areaRows(tree, plan, areaId, today) {
   });
 }
 
-export function templateRows(template) {
-  const phases = template.items.filter((item) => item.kind === "phase");
+export function templateRows(template, templates = []) {
+  return [...itemRows(template, templates, { at: 0, inner: null, seen: new Set([template.id]) })];
+}
+
+/** A template's rows from day `at`: its own (inner null) can be dragged and opened; a block's
+ * (inner: the block's key) are drawn faint and read-only under it. */
+function* itemRows(template, templates, { at, inner, seen }) {
   const milestones = template.items.filter((item) => item.kind === "milestone");
-  const markOf = (item) => ({ key: `item:${item.id}`, id: item.id, label: item.title, at: item.start, done: false, draggable: true,
-    detail: `day ${item.start}` });
-  const rows = phases.map((item) => ({
-    key: `item:${item.id}`, id: item.id, kind: "phase", label: item.title, draggable: true, start: item.start, end: item.end,
-    detail: `days ${item.start}–${item.end}${item.tasks.length ? ` · ${item.tasks.length} tasks` : ""}`,
-    marks: milestones.filter((each) => each.phase_id === item.id).map(markOf),
-  }));
-  const loose = milestones.filter((each) => !phases.some((phase) => phase.id === each.phase_id));
-  if (loose.length) rows.push({ key: `items:${template.id}`, id: template.id, kind: "milestone", label: "Milestones", start: NaN, end: NaN, marks: loose.map(markOf) });
-  return rows;
+  const spans = template.items.filter((item) => item.kind === "phase" || item.kind === "block")
+    .sort((a, b) => a.start - b.start || a.id - b.id);
+  const own = inner === null;
+  const key = (item) => (own ? `item:${item.id}` : `${inner}:${item.id}`);
+  const markOf = (item) => ({ key: key(item), id: own ? item.id : null, label: item.title, at: at + item.start, done: false,
+    draggable: own, detail: [`day ${at + item.start}`, item.note_template_title ? `📄 ${item.note_template_title}` : ""].filter(Boolean).join(" · ") });
+  for (const item of spans) {
+    if (item.kind === "phase") {
+      yield {
+        key: key(item), id: own ? item.id : null, kind: own ? "phase" : "inner", label: item.title, draggable: own, readOnly: !own,
+        start: at + item.start, end: at + item.end,
+        detail: `days ${at + item.start}–${at + item.end}${item.tasks.length ? ` · ${item.tasks.length} tasks` : ""}`,
+        ...(item.note_template_title ? { note: `📄 ${item.note_template_title}`, noteTone: "dim" } : {}),
+        marks: milestones.filter((each) => each.phase_id === item.id).map(markOf),
+      };
+      continue;
+    }
+    const block = templates.find((each) => each.id === item.block_template_id) ?? null;
+    const length = Math.max(block && !seen.has(block.id) ? templateDays(block, templates, new Set([...seen, block.id])) : 0, 1);
+    const title = item.block_title ?? block?.title ?? "A missing template";
+    yield {
+      key: key(item), id: own ? item.id : null, kind: own ? "block" : "inner", block: true, label: title, badge: "Block",
+      draggable: own, readOnly: !own, start: at + item.start, end: at + item.start + length - 1,
+      detail: `Block · days ${at + item.start}–${at + item.start + length - 1} · ${title}`, marks: [],
+    };
+    if (block && !seen.has(block.id)) {
+      yield* itemRows(block, templates, { at: at + item.start, inner: `${key(item)}>${block.id}`, seen: new Set([...seen, block.id]) });
+    }
+  }
+  const loose = milestones.filter((each) => !spans.some((span) => span.kind === "phase" && span.id === each.phase_id));
+  if (loose.length) {
+    yield { key: own ? `items:${template.id}` : `${inner}:milestones`, id: own ? template.id : null, kind: own ? "milestone" : "inner",
+      readOnly: !own, label: "Milestones", start: NaN, end: NaN, marks: loose.map(markOf) };
+  }
 }
 
 /** Weekdays from one day to another, both counted (at least 1). */

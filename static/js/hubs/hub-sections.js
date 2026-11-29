@@ -8,14 +8,18 @@
 // counts (the Projects section).
 //
 //   sectionsFor(note)          the sections for a hub, person or meeting note, in page order
-//   dashboardFor(note)         the main window's lanes { wide: [...], cards: [...], act: [...],
-//                              know: [...], emptyLine }, or null; cards: a row of equal cards
-//                              over the lanes, each a column of its own (a person's)
+//   dashboardFor(note, ctx)    the main window's lanes { wide: [...], cards: [...], act: [...],
+//                              know: [...], emptyLine, foot }, or null; cards: a row of equal cards
+//                              over the lanes, each a column of its own (a person's); foot: a
+//                              line under the lanes (the Templates area's); the Templates
+//                              area (ctx.templatesAreaId) has a layout of its own
 //   section.rows(ctx, note)    [{ id, title, depth, detail, date?, cells?, muted?, late?, actions?,
 //                              snippet?, at?, task?, file?, template?, addSubtask?, next?,
 //                              health?, statusEntry?, statusHistory?, box?, bar?, pre?,
 //                              cellClasses?, folder?, tip?, chip?, chips?, bullet?, doc?,
-//                              reveal?, inert? }]
+//                              reveal?, inert?, under? }]
+//                              under: { text, mono? } a line under the row, plain text (faint
+//                              mono: a text template's first lines)
 //                              chips: [{ text, tone }] shared chips before the detail;
 //                              bullet: a mark before the title ("○" a topic); doc: Markdown
 //                              drawn as the whole row (a person's Notes); reveal: the row
@@ -30,7 +34,9 @@
 //                              date: its day, in a column of its own at the row's end;
 //                              cells: a table row's columns (an area's Projects)
 //                              ctx: { tree, people, meetings, records, links, mentions, tasks,
-//                              sessions, plan, files, planTemplates, expanded: Set of task ids
+//                              sessions, plan, files, planTemplates, templatesAreaId (the
+//                              Templates area's id), templateLines (Map id -> a text template's
+//                              first lines), expanded: Set of task ids
 //                              shown in place with their subtasks, today, captures: { source,
 //                              list }: the open note's captures (notes/capture-actions.js),
 //                              body: { id, text }: the open owner's own text (a person's
@@ -86,6 +92,7 @@ import { portfolioBars } from "../plan/plan-rows.js";
 import { firstName, lastTogether, meetingsThisMonth, owedTo, soonDay, toRaise } from "../people/one-on-one.js";
 import { historyCounts } from "../history/history-model.js";
 import { agreedRows } from "../notes/capture-model.js";
+import { noteTemplateUses, templateCounts, templateOutline, textTemplatesIn, usageText } from "../templates/templates-model.js";
 
 const REMOVE = Object.freeze({ key: "remove", label: "Remove" });
 const ROLE = Object.freeze({ key: "role", label: "Role…" });
@@ -105,7 +112,7 @@ const LATEST_DECISIONS = 3;
 // Which sections each kind shows, top to bottom ("note": a plain note).
 export const SECTION_ORDER = {
   project: ["plan", "tasks", "questions", "decisions", "meetings", "files", "notes", "people"],
-  area: ["projects", "tasks", "questions", "decisions", "meetings", "files", "templates", "notes", "people"],
+  area: ["projects", "tasks", "questions", "decisions", "meetings", "files", "notes", "people"],
   // A resource is a plain note (in a folder): its tasks and files, as any note.
   resource: ["tasks", "files"],
   // Agreed: what was captured from it (028), in place of its Questions and Decisions; its
@@ -131,7 +138,14 @@ export const DASHBOARD_LAYOUT = {
   area: {
     wide: ["projects"],
     act: ["portfolio", "tasks", "openQuestions", "where"],
-    know: ["digest", "meetings", "decisions", "answeredQuestions", "templates", "notes", "files", "people"],
+    know: ["digest", "meetings", "decisions", "answeredQuestions", "notes", "files", "people"],
+  },
+  // The Templates area (spec 060, Figma 66:1952): used in place of the area's for the one area
+  // the server keeps the templates in (ctx.templatesAreaId). foot: a line under both lanes.
+  templates: {
+    act: ["planTemplates"],
+    know: ["textTemplates"],
+    foot: "The area can't be trashed while it holds templates.",
   },
   // A person as 1:1 prep: three cards in a row, then their Notes (wide) and Together
   // (narrow) under them (person-cards.css). Backlinks and Archived unfold under Together.
@@ -352,20 +366,38 @@ export const HUB_SECTIONS = [
     limit: 8,
   },
   {
-    key: "templates",
-    label: "Plan templates",
-    // Plans to start a project from: phases, milestones and tasks in working days.
-    rows: (ctx, area) => (ctx.planTemplates ?? []).filter((template) => template.area_id === area.id).map((template) => ({
-      id: area.id,
-      title: template.title,
-      depth: 0,
-      detail: templateSummary(template),
-      template: template.id,
-      actions: [DELETE],
-    })),
+    key: "planTemplates",
+    label: "Plan Templates",
+    // Plans to start a project from: phases, milestones, tasks and blocks, in working days.
+    // Enter opens its page.
+    rows: (ctx, area) => [...(ctx.planTemplates ?? [])].sort((a, b) => a.title.localeCompare(b.title)).map((template) => {
+      const counts = templateCounts(template, ctx.planTemplates);
+      return {
+        id: area.id, title: template.title, depth: 0, template: template.id,
+        detail: [plural(counts.days, "working day"), plural(counts.phases, "phase"), plural(counts.blocks, "block"),
+          usageText(template, plan(ctx))].join(" · "),
+        under: { text: templateOutline(template, ctx.planTemplates) },
+      };
+    }),
     detail: (rows) => String(rows.length),
-    empty: () => "No plan templates yet. Make one here, or save a project's plan as one.",
-    add: { label: "New plan template" },
+    empty: () => "No plan templates yet. + Plan template, or save a project's plan as one.",
+    add: { label: "Plan template" },
+  },
+  {
+    key: "textTemplates",
+    label: "Text Templates",
+    // Text to put into other notes (:template), or to fill a plan's phase notes. Enter opens
+    // it in the note window; its first lines show as written, faint.
+    rows: (ctx) => textTemplatesIn(ctx.tree).map((note) => {
+      const uses = noteTemplateUses(ctx.planTemplates ?? [], note.id);
+      return {
+        id: note.id, title: note.title, depth: 0, detail: uses ? `used by ${uses} plan item${uses === 1 ? "" : "s"}` : "",
+        under: { text: ctx.templateLines?.get(note.id) ?? "", mono: true },
+      };
+    }),
+    detail: (rows) => String(rows.length),
+    empty: () => "No text templates yet. + Text template makes one to write.",
+    add: { label: "Text template" },
   },
   {
     key: "decisions",
@@ -581,12 +613,14 @@ export function sectionsFor(note) {
   return (SECTION_ORDER[note.kind ?? "note"] ?? []).map((key) => BY_KEY.get(key));
 }
 
-export function dashboardFor(note) {
-  const layout = note ? DASHBOARD_LAYOUT[note.kind] : null;
+/** ctx.templatesAreaId: the Templates area, whose dashboard is DASHBOARD_LAYOUT.templates. */
+export function dashboardFor(note, ctx = {}) {
+  const templates = Boolean(note) && note.kind === "area" && (ctx?.templatesAreaId ?? null) !== null && note.id === ctx.templatesAreaId;
+  const layout = note ? DASHBOARD_LAYOUT[templates ? "templates" : note.kind] : null;
   if (!layout) return null;
   const sections = (keys = []) => keys.map((key) => BY_KEY.get(key));
   return { wide: sections(layout.wide), cards: sections(layout.cards), act: sections(layout.act), know: sections(layout.know),
-    emptyLine: layout.emptyLine ?? "lane" };
+    emptyLine: layout.emptyLine ?? "lane", foot: layout.foot ?? "" };
 }
 
 function questionRows(ctx, owner) {
@@ -1045,13 +1079,8 @@ function projectLate(ctx, project) {
   return phasesOf(ctx.tree, plan(ctx), project.id).some(({ note }) => slipOf(plan(ctx), note.id).keepsSlipping);
 }
 
-function templateSummary(template) {
-  const phases = template.items.filter((item) => item.kind === "phase").length;
-  const milestones = template.items.length - phases;
-  const days = template.items.length ? Math.max(...template.items.map((item) => item.end)) + 1 : 0;
-  const tasks = template.items.reduce((sum, item) => sum + item.tasks.length, 0);
-  return [`${phases} phase${phases === 1 ? "" : "s"}`, `${milestones} milestone${milestones === 1 ? "" : "s"}`,
-    tasks ? `${tasks} tasks` : "", days ? `${days} working days` : ""].filter(Boolean).join(" · ");
+function plural(n, word) {
+  return `${n} ${word}${n === 1 ? "" : "s"}`;
 }
 
 function counted(n, word) {

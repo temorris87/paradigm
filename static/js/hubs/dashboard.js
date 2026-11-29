@@ -3,7 +3,8 @@
 // row), a project's Plan strip (plan-strip.js; gp opens the full chart, plan/plan-page.js),
 // and an area's or a person's text, rendered (the note window edits it: Edit ↗). An area's
 // text shows in full only past its first line, which the head already shows; a project's is
-// its Outcome section (hub-sections.js).
+// its Outcome section (hub-sections.js). The Templates area's head makes text and plan
+// templates (+ Text template, + Plan template).
 //
 //   const dashboard = new Dashboard({ head, strip, text });   text: { box, label, body, edit, more }
 //   dashboard.attach(app)      the NotesApp it works for (its plan, commands, renderer)
@@ -18,7 +19,8 @@ import { startOneOnOne } from "../people/topic-commands.js";
 import { DashHead } from "./dash-head.js";
 import { fieldsFor } from "./fields.js";
 import { PlanStrip } from "./plan-strip.js";
-import { applyTemplateDialog, newPhaseDialog } from "../plan/plan-commands.js";
+import { applyTemplateDialog, newPhaseDialog, newPlanTemplateDialog } from "../plan/plan-commands.js";
+import { newTemplateDialog } from "../templates/template-commands.js";
 import { hubLineControls } from "./hub-actions.js";
 import { openNoteMenu } from "../notes/note-actions.js";
 
@@ -52,6 +54,8 @@ export class Dashboard {
       onOneOnOne: (person) => fromHead(() => startOneOnOne(this.app, person)),
       onHistory: (project) => run(() => this.app.showHistory(project.id)),
       onMenu: (button) => run(() => openNoteMenu(this.app, button, { back: () => this.app.focusNote() })),
+      onNewText: () => fromHead(() => newTemplateDialog(this.app)),
+      onNewPlan: () => fromHead(() => newPlanTemplateDialog(this.app)),
       controls: () => this.headControls,
     });
     this.strip = new PlanStrip(strip, {

@@ -12,8 +12,9 @@ How the app behaves. Kept up to date by each feature that changes it.
   page (below). The main window has no tree since feature 045: its sidebar is links.
 - Landing pages (Tyson, 2026-11-28; feature 045; Figma `58:1016`; `static/js/pages/landing-page.js`,
   `landing-model.js`): the main window's sidebar links open Inbox (`&inbox`), Projects
-  (`&projects`), Areas (`&areas`), Resources (`&resources`) and Archive (`&archive`), and the
-  top bar's Templates icon opens Templates (`&templates`). Each is a list page in the People and
+  (`&projects`), Areas (`&areas`), Resources (`&resources`) and Archive (`&archive`); the
+  top bar's Templates icon opens the Templates area's dashboard since feature 060 (an old
+  `&templates` URL goes there). Each is a list page in the People and
   Meetings pattern (Tyson, 2026-11-28): a title, filters, "Filter by name /", a New button, a
   table with one focus stop and its rows as a listbox, and a footnote. `Enter` opens a row, `a`
   is New, `/` searches, `j`/`k`/`gg`/`G` move, `h` goes into the sidebar, and `Esc` goes back
@@ -36,11 +37,10 @@ How the app behaves. Kept up to date by each feature that changes it.
   - Archive: Name, Kind (Project / Area / Resource / Person chip), Archived on, by name; no New.
     An archived hub leaves Projects or Areas for Archive at the next draw, and `:restore` brings
     it back.
-  - Templates: Name, First line (drawn when the bodies arrive, even while the page is hidden
-    under Live), by name; Enter opens it in the note window; + New template.
   The palette lists them under Pages, and they have commands of their own, typed in full:
-  `:projects`, `:areas`, `:resources`, `:inboxed`, `:archived`, `:templates` (`:project`,
-  `:area`, `:resource`, `:inbox` and `:archive` still file or archive the open note).
+  `:projects`, `:areas`, `:resources`, `:inboxed`, `:archived` (`:project`,
+  `:area`, `:resource`, `:inbox` and `:archive` still file or archive the open note);
+  `:templates` opens the Templates area.
 - Resources (Tyson, 2026-11-22): plain notes sorted into folders, not hubs: no card, no
   sections but Tasks and Files, no meetings, records, people or OneDrive folders (a note
   holding those can't be filed as one). A folder is only a name (`resource_folders`); it
@@ -146,16 +146,53 @@ How the app behaves. Kept up to date by each feature that changes it.
     titles and details as you type (Esc or Enter back to the list; `/` again selects the old
     query, so typing starts afresh), Esc back to the project,
     `f` follow (navigation.md), `?` all keys.
-- Plan templates (kept on an area, its Plan templates section): phases and milestones in
+- Templates area (Tyson, 2026-11-28; feature 060; Figma `66:1952`): one Area, **Templates**,
+  holds every text template and every plan template. At start-up the app finds the top-level
+  area titled "Templates" or makes one ("Templates area" when a non-area note has the title),
+  records it (`special_hubs`) and gathers every plan template and top-level text template into
+  it. It can be renamed, but not trashed, archived or moved while it holds templates ("Templates
+  live here: move or delete them first"). The top-bar Templates icon and `:templates` open its
+  dashboard (the icon lit there and on a plan template's page):
+  - head: its name, "Area · every text and plan template lives here", **+ Text template**
+    (a name, then the new template opens in the note window) and **+ Plan template** (a name,
+    then its page);
+  - left lane, Plan Templates n, by name: the name, "n working days · n phases · n blocks ·
+    used by n projects" (or "used as a block in n"), and an outline line under it (its phases,
+    then "then the {block} block"); Enter opens its page, `a` is + Plan template;
+  - right lane, Text Templates n: the name, its first lines in faint mono, "used by n plan
+    items" when some use it; Enter opens it in the note window, `a` is + Text template;
+  - foot: "The area can't be trashed while it holds templates."
+  Other areas no longer have a Plan templates section, and the Templates landing page is gone.
+- Plan templates (in the Templates area): phases and milestones in
   working days from 0, each with standard tasks and subtasks; edited on their own page in
-  the main window (a chart in days: drag; + Phase, + Milestone, + Task). "Apply plan
+  the main window (a chart in days: drag; + Phase, + Milestone, + Block, + Task). "Apply plan
   template…" on a project's chart makes them from a start day, skipping weekends and the
   timesheet's holidays; the applied dates are the baseline; it never replaces anything.
-  "Save as plan template…" turns a project's plan into one on its area; templates keep one
+  "Save as plan template…" turns a project's plan into one in the Templates area; templates keep one
   level of subtasks, so a subtask's own subtasks are left out (2026-11-26).
-- Note templates: top-level notes in the Templates group (+ on its heading in the note window's
-  tree; the Templates page and its + New template in the main window, feature 045). "Insert
-  template…" (the note menu, `:template [name]`) puts one in below the cursor: `{{date}}`,
+  - Plan blocks (Tyson, 2026-11-28: template inside template; feature 060): + Block asks for a
+    Plan template (the others) and At day (a working day from 0); Enter adds, Esc cancels and
+    the focus goes back to the button. A block is drawn as a dashed bar in the warning tone,
+    kind "Block", its template's phases under it indented, faint and read-only; its card has
+    At day, Open the template ↗ and Remove. Its length is its template's, and a template's
+    length and counts include its blocks. On apply each block is expanded in place, shifted
+    by its day, recursively. A block that would contain its own template, at any depth, is
+    refused: "A template can't contain itself"; a plan template used as a block can't be
+    deleted ("Used as a block in {names}").
+  - Note from template (Tyson, 2026-11-28: fills the phase note; feature 060): a phase or
+    milestone's card has Note from template ▾ (the text templates, or none), shown on the chart
+    as "📄 {template}". On apply the new phase or milestone note's body is that template filled
+    (`paradigm/templates/fill.py`, the twin of `fillTemplate`): `{{date}}` the item's start
+    day as YYYY-MM-DD (Tyson, 2026-11-28: ISO everywhere), `{{title}}` the note's title,
+    `{{time}}` the time of applying, `{{cursor}}` removed, and its `- [ ]` lines tasks of that
+    note (indented ones subtasks). A trashed text template is skipped; deleting one clears it
+    from the items. The page then says "Applied: 3 phases, 2 milestones, 11 tasks, 2 notes
+    filled".
+- Note templates (text templates): notes under the Templates area since feature 060 (+ Text
+  template on its dashboard; the note window's tree shows them in that area, no Templates
+  group). "Insert
+  template…" (the note menu, `:template [name]`) puts one in below the cursor: `{{date}}`
+  (the day, ISO "2026-11-24"),
   `{{time}}`, `{{title}}` filled in, the cursor at `{{cursor}}`, and its `- [ ]` lines become
   tasks of the note (indented ones subtasks). New note… can start from a template.
 - Insert diagram… (Tyson, 2026-11-27; 038): `:diagram`, the note window's note menu and the
@@ -268,8 +305,10 @@ How the app behaves. Kept up to date by each feature that changes it.
   moved and why; its page has Tasks and Milestones side by side. The full plan: a second line
   under each label (done, or the slack left before due; a moved phase's slip is its badge only,
   "+7 d, moved 3×", never said twice, 2026-11-28), the due date as a
-  mark, a legend, and the chosen phase's date history beside it. A plan template's page: its
-  counts and how many projects use it, Apply to a project…, item cards in two columns. A
+  mark, a legend, and the chosen phase's date history beside it. A plan template's page: + Phase,
+  + Milestone, + Block, + Task, Apply to a project…; "Plan template · n working days · n
+  phases · n blocks · used by n projects"; item cards in two columns (Kind, Start, Length,
+  Note from template ▾ on phases and milestones, Standard tasks). A
   folder's page: its name large, what it holds, New note (`a`, `folder-keys.js`), New folder,
   ⋯ (Rename, Move, Move to trash), a filter and the sort, columns Title, Linked from (hubs,
   from the link index), Edited. Edit dates shows what the move does ("+4 d · 4th move later ·

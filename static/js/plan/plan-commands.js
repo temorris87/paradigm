@@ -10,12 +10,15 @@
 //   historyDialog(app, noteId)
 //   setMilestoneDone(app, noteId, done)
 //   makePhaseDialog(app, note) / unmakePhase(app, note)
-//   applyTemplateDialog(app, project) / saveTemplateDialog(app, project)
-//   newPlanTemplateDialog(app, area)
+//   applyTemplateDialog(app, project) / saveTemplateDialog(app, project)   (into the Templates area)
+//   applyToProjectDialog(app, template, { returnFocus, fallbackFocus })
+//   newPlanTemplateDialog(app)              made in the Templates area, its page opened
+//   addBlockDialog(app, template)           + Block: another plan template at a working day
 import { localDay } from "../meetings/meeting-days.js";
 import { confirmDialog, formDialog } from "../ui/dialog.js";
 import { addDays, changeText, moveImpact, phasesOf, slipOf, slipText } from "./plan-model.js";
 import { topNoteOf } from "../notes/hub-groups.js";
+import { appliedText, blockChoices, templateCounts } from "../templates/templates-model.js";
 
 const PHASE_DAYS = 14;
 
@@ -186,13 +189,10 @@ export function unmakePhase(app, note) {
   });
 }
 
-/** The templates a project may use: its area's first, then the rest (named with their area). */
-function templateChoices(app, project) {
-  const areaId = project.area_id ?? null;
-  const own = app.planTemplates.filter((template) => template.area_id === areaId);
-  const others = app.planTemplates.filter((template) => template.area_id !== areaId);
-  const label = (template) => `${template.title} (${app.tree.get(template.area_id)?.title ?? "area"}, ${template.items.length} items)`;
-  return [...own, ...others].map((template) => [String(template.id), label(template)]);
+/** Every plan template, by name, with its length: they all live in the Templates area. */
+function templateChoices(app) {
+  return [...app.planTemplates].sort((a, b) => a.title.localeCompare(b.title))
+    .map((template) => [String(template.id), `${template.title} (${templateCounts(template, app.planTemplates).days} working days)`]);
 }
 
 /** Next Monday, or today when it is one. */
@@ -203,11 +203,9 @@ function nextMonday(app) {
 }
 
 export function applyTemplateDialog(app, project) {
-  const options = templateChoices(app, project);
+  const options = templateChoices(app);
   if (!options.length) {
-    throw new Error(project.area_id
-      ? `E: "${app.tree.get(project.area_id)?.title}" has no plan templates yet: add one on the area, or save this project's plan as one`
-      : "E: no plan templates yet: they are kept on an area (its Plan templates section)");
+    throw new Error("E: no plan templates yet: make one on the Templates dashboard, or save this project's plan as one");
   }
   return formDialog({
     title: `Apply a plan template to "${project.title}"`,
@@ -220,14 +218,14 @@ export function applyTemplateDialog(app, project) {
     run: async ({ template, start }) => {
       const made = await app.planTemplatesApi.apply(Number(template), project.id, start);
       await changed(app);
-      app.say(`Made ${made.phases} phases, ${made.milestones} milestones and ${made.tasks} tasks in "${project.title}"`);
+      app.say(`${appliedText(made)} in "${project.title}"`);
     },
     fallbackFocus: () => app.focusNote(),
   });
 }
 
 /** A template's Apply to a project…: which project (live, with no plan yet first), from when. */
-export function applyToProjectDialog(app, template) {
+export function applyToProjectDialog(app, template, { returnFocus = null, fallbackFocus = () => app.focusNote() } = {}) {
   const projects = app.tree.children(null).filter((note) => note.kind === "project" && !note.archived_at)
     .sort((a, b) => Number(phasesOf(app.tree, app.plan, a.id).length > 0) - Number(phasesOf(app.tree, app.plan, b.id).length > 0)
       || a.title.localeCompare(b.title));
@@ -244,39 +242,65 @@ export function applyToProjectDialog(app, template) {
     run: async ({ project, start }) => {
       const made = await app.planTemplatesApi.apply(template.id, Number(project), start);
       await changed(app);
-      app.say(`Made ${made.phases} phases, ${made.milestones} milestones and ${made.tasks} tasks in "${app.tree.get(Number(project))?.title}"`);
+      app.say(`${appliedText(made)} in "${app.tree.get(Number(project))?.title}"`);
     },
-    fallbackFocus: () => app.focusNote(),
+    returnFocus,
+    fallbackFocus,
   });
 }
 
 export function saveTemplateDialog(app, project) {
-  const area = app.tree.get(project.area_id);
-  if (!area) throw new Error(`E: "${project.title}" is in no area: plan templates are kept on an area (set its area first)`);
   return formDialog({
     title: `Save "${project.title}"'s plan as a template`,
-    text: `Kept on ${area.title}. Its phases and milestones become working days from the first one, with their tasks.`,
+    text: "Kept in the Templates area. Its phases and milestones become working days from the first one, with their tasks.",
     fields: [{ key: "title", label: "Template name", value: project.title }],
     submit: "Save template",
     run: async ({ title }) => {
       await app.planTemplatesApi.saveFrom(project.id, title.trim());
       await changed(app);
-      app.say(`Plan template "${title.trim()}" saved on ${area.title}`);
+      app.say(`Plan template "${title.trim()}" saved in Templates`);
     },
     fallbackFocus: () => app.focusNote(),
   });
 }
 
-export function newPlanTemplateDialog(app, area) {
+/** + Plan template: made in the Templates area, then its page opens. */
+export function newPlanTemplateDialog(app) {
   return formDialog({
-    title: `New plan template in "${area.title}"`,
-    fields: [{ key: "title", label: "Template name", placeholder: "Substation upgrade" }],
+    title: "New plan template",
+    text: "Phases, milestones, tasks and blocks of other templates, in working days: applied to a project, they become its plan.",
+    fields: [{ key: "title", label: "Template name", placeholder: "Incident response, Deployment…" }],
     submit: "Make it",
     run: async ({ title }) => {
-      const template = await app.planTemplatesApi.create(area.id, title.trim());
+      const template = await app.planTemplatesApi.create(title.trim());
       await changed(app);
       app.showTemplate(template.id);
     },
     fallbackFocus: () => app.focusNote(),
+  });
+}
+
+/** + Block on a template's page: another plan template placed at a working day. The server
+ * refuses one that would contain itself ("A template can't contain itself"). */
+export function addBlockDialog(app, template, { fallbackFocus = () => app.focusNote() } = {}) {
+  const options = blockChoices(app.planTemplates, template.id).map((each) => [String(each.id),
+    `${each.title} (${templateCounts(each, app.planTemplates).days} working days)`]);
+  if (!options.length) throw new Error("E: no other plan template to add as a block: make one first");
+  return formDialog({
+    title: `Add a block to "${template.title}"`,
+    text: "Its phases, milestones and tasks come along, from the day it starts; a change to it shows here too.",
+    fields: [
+      { key: "block", label: "Plan template", type: "select", options },
+      { key: "start", label: "At day (working days from 0)", type: "number", value: String(templateCounts(template, app.planTemplates).days) },
+    ],
+    submit: "Add",
+    run: async ({ block, start }) => {
+      const day = Number(start);
+      if (!Number.isInteger(day) || day < 0) throw new Error("Days are whole numbers from 0");
+      await app.planTemplatesApi.addItem(template.id, { kind: "block", start: day, blockTemplateId: Number(block) });
+      await changed(app);
+      app.say(`Block "${app.planTemplates.find((each) => each.id === Number(block))?.title ?? ""}" added at day ${day}`);
+    },
+    fallbackFocus,
   });
 }

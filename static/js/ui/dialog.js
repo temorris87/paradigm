@@ -140,6 +140,9 @@ export function formDialog({ title, text = "", lines = [], fields = [], submit =
       } catch (failure) {
         show(error, failure?.message ?? String(failure));
         label();
+        // The disabled submit button dropped the focus to the page: put it back inside, on the
+        // first field to correct, or on Cancel when there is nothing to change (a refusal).
+        if (!dialog.contains(document.activeElement)) (inputs.values().next().value ?? cancel).focus();
       }
     });
     // A red confirm destroys something, so a reflex Enter must land on the safe button.
@@ -147,7 +150,8 @@ export function formDialog({ title, text = "", lines = [], fields = [], submit =
     if (anchor) dialog.classList.add("dialog--anchored");
     openModal(dialog, first);
     if (anchor) placeUnder(dialog, anchor);
-    if (first.select && first.type === "text") first.select();
+    // Typing replaces what a text or number field opened with ("4" -> "5", not "45").
+    if (first.select && (first.type === "text" || first.type === "number")) first.select();
   });
 }
 

@@ -1,6 +1,7 @@
 // The main window (/): dashboards, Home, People, Meetings, the calendar, the timesheet, plan
 // templates, folders, a task's page, a project's History, the Live note, Settings and the
-// landing pages (Inbox, Projects, Areas, Resources, Archive, Templates), wide. A note opens in the note window (windows/note-window.js),
+// landing pages (Inbox, Projects, Areas, Resources, Archive), wide; the top bar's Templates
+// opens the Templates area's dashboard. A note opens in the note window (windows/note-window.js),
 // and the Live page here shows it as it is typed there (live/live-page.js). Its sidebar is a
 // list of links to its pages (layout/sidebar-links.js); h past a page's left edge goes there.
 import { boot } from "./boot.js";
@@ -124,7 +125,7 @@ const app = boot({
     // Escape goes back to the page Settings was opened from (its own history step).
     const settings = new SettingsPage($(".settings-view"), { app, changes, timeApi, aboutApi,
       onLeave: () => app().history.whenSettled(() => (app().history.state?.view ? app().views.leave() : app().leaveView())) });
-    // The pages the sidebar's links (and the top bar's Templates) open: ListPages.
+    // The pages the sidebar's links open: ListPages.
     const landing = Object.fromEntries(LANDING_PAGES.map(({ key }) => [key,
       landingPage(key, $(`.landing-view--${key}`), { app, today: () => app()?.today() ?? new Date() })]));
     const sidebar = new SidebarLinks($(".navigator__links"), {
@@ -181,12 +182,20 @@ sidebarLinks.addEventListener("focusout", (event) => {
 drawHints();
 
 // The top bar's icons at its right end: People, Templates, Settings; each lit on its page.
-for (const [selector, view] of [[".topbar__people", "people"], [".topbar__templates", "templates"], [".topbar__gear", "settings"]]) {
+// Templates is the Templates area's dashboard (spec 060), lit there and on a plan template.
+for (const [selector, view] of [[".topbar__people", "people"], [".topbar__gear", "settings"]]) {
   $(selector).addEventListener("click", () => {
     app.navigator.hide({ refocus: false });
     app.showView(view, "push");
   });
 }
+$(".topbar__templates").addEventListener("click", () => app.guard(app.openTemplatesArea()));
+function litTemplates() {
+  const area = app.templatesArea?.id ?? null;
+  const lit = app.views.shown === "template" || (!app.views.shown && area !== null && app.currentId === area);
+  $(".topbar__templates").classList.toggle("topbar__icon--lit", lit);
+}
+app.events.addEventListener("redraw", litTemplates);
 
 // The sidebar's links: their counts and the lit one, on every redraw.
 function drawLinks() {

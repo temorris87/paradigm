@@ -1,27 +1,34 @@
-"""Plan templates kept on an area (019_templates.sql): phases and milestones placed in
-working days from the start, each phase with its standard tasks. The only code that knows the
+"""Plan templates (019_templates.sql), all kept on the templates area (034_templates_area.sql):
+phases and milestones placed in working days from the start, each with its standard tasks, and
+blocks: another template placed at a day (plan_blocks.py reads through them). A phase or a
+milestone may bring a note made from a text template. The only code that writes the
 plan_templates, plan_items, plan_item_tasks and project_plans tables.
 
 Applying one makes real phases, milestones and tasks in a project, counting working days
-(weekends and the timesheet's holidays skipped) from a start day. Saving one goes the other
-way: a project's phases, milestones and their tasks become a template on its area."""
+(weekends and the timesheet's holidays skipped) from a start day, every block expanded in
+place, and fills the notes from their text templates. Saving one goes the other way: a
+project's phases, milestones and their tasks become a template in the templates area."""
 import sqlite3
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from typing import Callable, Dict, List, Optional, Set
 
 from paradigm.db.connection import Database
 from paradigm.db.notes_repo import NoteError, NotFound, live_note_row, utc_now
+from paradigm.db.plan_blocks import TemplateLoop, block_end, expand, length, used_as_block, would_loop
 from paradigm.db.plan_repo import NotInAProject, insert_milestone, insert_phase
-from paradigm.db.tasks_repo import TaskRepository
+from paradigm.db.special_hubs_repo import area_in
+from paradigm.db.tasks_repo import TaskRepository, close_task
 from paradigm.db.time_repo import holiday_dates
-from paradigm.notes.days import add_working_days, working_days_between
+from paradigm.notes.days import add_working_days, local_today, working_days_between
 from paradigm.notes.meetings import BadWhen, clean_day
 from paradigm.notes.tasks import clean_task_title
 from paradigm.notes.titles import BadTitle, clean_title
+from paradigm.templates.fill import day_text, fill_template
 
 Clock = Callable[[], str]
 
-__all__ = ["PlanTemplateRepository", "NotAnArea", "BadPlan", "NotFound", "BadWhen", "BadTitle", "NotInAProject"]
+__all__ = ["PlanTemplateRepository", "NotAnArea", "BadPlan", "BlockInUse", "TemplateLoop", "NotFound", "BadWhen",
+           "BadTitle", "NotInAProject"]
 
 # The longest a template may run, in working days (about four years).
 MAX_OFFSET = 1000
@@ -35,11 +42,24 @@ class BadPlan(NoteError):
     pass
 
 
+class BlockInUse(NoteError):
+    """A template another one places as a block is not removed."""
+
+
+def _local_time() -> str:
+    return datetime.now().strftime("%H:%M")
+
+
 class PlanTemplateRepository:
-    def __init__(self, db: Database, tasks: TaskRepository, clock: Clock = utc_now):
+    def __init__(self, db: Database, tasks: TaskRepository, clock: Clock = utc_now,
+                 local_time: Callable[[], str] = _local_time, today: Callable[[], str] = local_today):
+        """local_time: what {{time}} becomes in a filled note ("14:30"); today: the day a
+        filled note's ticked boxes are done on."""
         self._db = db
         self._tasks = tasks
         self._clock = clock
+        self._local_time = local_time
+        self._today = today
 
     def list(self) -> List[Dict]:
         """Every template on a live area, with its items (in order) and their tasks."""
@@ -59,12 +79,14 @@ class PlanTemplateRepository:
         with self._db.reading() as conn:
             return _template(conn, _template_row(conn, template_id))
 
-    def create(self, area_id: int, title: object) -> Dict:
+    def create(self, title: object) -> Dict:
+        """A new, empty template in the templates area."""
         title = clean_title(title)
+        now = self._clock()
         with self._db.transaction() as conn:
-            _area_row(conn, area_id)
+            area_id = area_in(conn, now, for_new=True)
             template_id = conn.execute("INSERT INTO plan_templates (area_id, title, created_at) VALUES (?, ?, ?)",
-                                       (area_id, title, self._clock())).lastrowid
+                                       (area_id, title, now)).lastrowid
             return _template(conn, _template_row(conn, template_id))
 
     def rename(self, template_id: int, title: object) -> Dict:
@@ -72,11 +94,17 @@ class PlanTemplateRepository:
         with self._db.transaction() as conn:
             _template_row(conn, template_id)
             conn.execute("UPDATE plan_templates SET title = ? WHERE id = ?", (title, template_id))
+            # A block's own title follows its template's.
+            conn.execute("UPDATE plan_items SET title = ? WHERE kind = 'block' AND block_template_id = ?",
+                         (title, template_id))
             return _template(conn, _template_row(conn, template_id))
 
     def remove(self, template_id: int) -> None:
         with self._db.transaction() as conn:
             _template_row(conn, template_id)
+            users = used_as_block(conn, template_id)
+            if users:
+                raise BlockInUse("Used as a block in {}".format(", ".join(users)))
             items = "SELECT id FROM plan_items WHERE template_id = ?"
             conn.execute("UPDATE plan_item_tasks SET parent_id = NULL WHERE item_id IN ({})".format(items), (template_id,))
             conn.execute("DELETE FROM plan_item_tasks WHERE item_id IN ({})".format(items), (template_id,))
@@ -88,28 +116,63 @@ class PlanTemplateRepository:
     # ---- items ----
 
     def add_item(self, template_id: int, kind: object, title: object, start: object, end: object = None,
-                 phase_id: Optional[int] = None) -> Dict:
-        kind, title = _clean_kind(kind), clean_title(title)
+                 phase_id: Optional[int] = None, block_template_id: Optional[int] = None,
+                 note_template_id: Optional[int] = None) -> Dict:
+        """A phase, a milestone (both may bring a note from a text template) or a block:
+        block_template_id placed at start, refused when it would contain template_id."""
+        kind = _clean_kind(kind)
+        if kind == "block":
+            return self._add_block(template_id, block_template_id, start)
+        title = clean_title(title)
         start, end = _offsets(start, start if kind == "milestone" or end is None else end)
         with self._db.transaction() as conn:
             _template_row(conn, template_id)
             if phase_id is not None:
                 _check_phase_item(conn, template_id, phase_id, kind)
-            position = conn.execute("SELECT ifnull(max(position), 0) + 1 FROM plan_items WHERE template_id = ?",
-                                    (template_id,)).fetchone()[0]
-            conn.execute("INSERT INTO plan_items (template_id, kind, title, start, end, phase_id, position) "
-                         "VALUES (?, ?, ?, ?, ?, ?, ?)", (template_id, kind, title, start, end, phase_id, position))
+            if note_template_id is not None:
+                _text_template_row(conn, note_template_id)
+            conn.execute("INSERT INTO plan_items (template_id, kind, title, start, end, phase_id, position, "
+                         "note_template_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                         (template_id, kind, title, start, end, phase_id, _next_position(conn, template_id),
+                          note_template_id))
+            return _template(conn, _template_row(conn, template_id))
+
+    def _add_block(self, template_id: int, block_template_id: Optional[int], start: object) -> Dict:
+        if block_template_id is None:
+            raise BadPlan("A block needs the plan template it places")
+        start, _ = _offsets(start, start)
+        with self._db.transaction() as conn:
+            _template_row(conn, template_id)
+            block = _template_row(conn, block_template_id)
+            if would_loop(conn, template_id, block_template_id):
+                raise TemplateLoop()
+            conn.execute("INSERT INTO plan_items (template_id, kind, title, start, end, position, block_template_id) "
+                         "VALUES (?, 'block', ?, ?, ?, ?, ?)",
+                         (template_id, block["title"], start, start, _next_position(conn, template_id),
+                          block_template_id))
             return _template(conn, _template_row(conn, template_id))
 
     def update_item(self, item_id: int, values: Dict[str, object]) -> Dict:
-        """Changes an item's title, start or end (a milestone has one day: end follows start)."""
+        """Changes an item's title, start or end (a milestone has one day: end follows start;
+        a block has only its start), or its note_template_id (None: no note from a template)."""
         with self._db.transaction() as conn:
             row = _item_row(conn, item_id)
+            if row["kind"] == "block":
+                if "title" in values or "note_template_id" in values:
+                    raise BadPlan("A block takes its name from its template, and brings no note of its own")
+                start, _ = _offsets(values.get("start", row["start"]), values.get("start", row["start"]))
+                conn.execute("UPDATE plan_items SET start = ?, end = ? WHERE id = ?", (start, start, item_id))
+                return _template(conn, _template_row(conn, row["template_id"]))
             title = clean_title(values["title"]) if "title" in values else row["title"]
             start = values.get("start", row["start"])
             end = start if row["kind"] == "milestone" else values.get("end", row["end"])
             start, end = _offsets(start, end)
-            conn.execute("UPDATE plan_items SET title = ?, start = ?, end = ? WHERE id = ?", (title, start, end, item_id))
+            # Only a new choice is checked: the stored one may be in the trash (kept, skipped on apply).
+            note_template_id = values.get("note_template_id", row["note_template_id"])
+            if "note_template_id" in values and note_template_id is not None:
+                _text_template_row(conn, note_template_id)
+            conn.execute("UPDATE plan_items SET title = ?, start = ?, end = ?, note_template_id = ? WHERE id = ?",
+                         (title, start, end, note_template_id, item_id))
             return _template(conn, _template_row(conn, row["template_id"]))
 
     def remove_item(self, item_id: int) -> Dict:
@@ -125,6 +188,8 @@ class PlanTemplateRepository:
         title = clean_task_title(title)
         with self._db.transaction() as conn:
             row = _item_row(conn, item_id)
+            if row["kind"] == "block":
+                raise BadPlan("A block's tasks are its template's: add them there")
             if parent_id is not None:
                 parent = conn.execute("SELECT * FROM plan_item_tasks WHERE id = ?", (parent_id,)).fetchone()
                 if parent is None or parent["item_id"] != item_id or parent["parent_id"] is not None:
@@ -147,49 +212,70 @@ class PlanTemplateRepository:
     # ---- applying and saving ----
 
     def apply(self, template_id: int, project_id: int, start: object) -> Dict:
-        """Makes the template's phases, milestones and tasks in a project, counting working
-        days from start. Returns {phases, milestones, tasks}: how many of each were made."""
+        """Makes the template's phases, milestones and tasks in a project, its blocks expanded
+        in place, counting working days from start, and fills the notes that come from text
+        templates. Returns {phases, milestones, tasks}: how many of each were made, and notes:
+        the ids of the notes filled from a text template."""
         start = date.fromisoformat(clean_day(start))
         now = self._clock()
         with self._db.transaction() as conn:
-            template = _template(conn, _template_row(conn, template_id))
-            if not template["items"]:
+            template = _template_row(conn, template_id)
+            items = expand(conn, template_id)
+            if not items:
                 raise BadPlan('"{}" has nothing in it yet: add a phase or a milestone first'.format(template["title"]))
-            last = max(item["end"] for item in template["items"])
-            holidays = _holidays(conn, start, last)
-            day = lambda offset: add_working_days(start, offset, holidays).isoformat()  # noqa: E731
-            made_notes: Dict[int, int] = {}
+            holidays = _holidays(conn, start, max(item["end"] for item in items))
+            day = lambda offset: add_working_days(start, offset, holidays)  # noqa: E731
+            made_notes: Dict[tuple, int] = {}
             counts = {"phases": 0, "milestones": 0, "tasks": 0}
-            for item in [each for each in template["items"] if each["kind"] == "phase"]:
-                made_notes[item["id"]] = insert_phase(conn, project_id, _free_phase_title(conn, project_id, item["title"]),
-                                                      day(item["start"]), day(item["end"]), now)
+            for item in [each for each in items if each["kind"] == "phase"]:
+                title = _free_phase_title(conn, project_id, item["title"])
+                made_notes[item["key"]] = insert_phase(conn, project_id, title, day(item["start"]).isoformat(),
+                                                       day(item["end"]).isoformat(), now)
+                item["made_title"] = title
                 counts["phases"] += 1
-            for item in [each for each in template["items"] if each["kind"] == "milestone"]:
-                owner = made_notes.get(item["phase_id"], project_id)
-                made_notes[item["id"]] = insert_milestone(conn, owner, item["title"], day(item["start"]), now)
+            for item in [each for each in items if each["kind"] == "milestone"]:
+                owner = made_notes.get(item["phase_key"], project_id)
+                made_notes[item["key"]] = insert_milestone(conn, owner, item["title"], day(item["start"]).isoformat(), now)
+                item["made_title"] = item["title"]
                 counts["milestones"] += 1
-            for item in template["items"]:
+            filled = []
+            for item in items:
+                note_id = made_notes[item["key"]]
                 made: Dict[int, int] = {}
                 for task in item["tasks"]:
-                    made[task["id"]] = self._tasks.insert(conn, made_notes[item["id"]], task["title"],
-                                                          made.get(task["parent_id"]))
+                    made[task["id"]] = self._tasks.insert(conn, note_id, task["title"], made.get(task["parent_id"]))
                     counts["tasks"] += 1
+                body = _text_template_body(conn, item["note_template_id"])
+                if body is not None:
+                    counts["tasks"] += self._fill_note(conn, note_id, body, day(item["start"]), item["made_title"])
+                    filled.append(note_id)
             conn.execute("INSERT INTO project_plans (project_id, template_id, title, applied_at) VALUES (?, ?, ?, ?) "
                          "ON CONFLICT (project_id) DO UPDATE SET template_id = excluded.template_id, "
                          "title = excluded.title, applied_at = excluded.applied_at",
                          (project_id, template_id, template["title"], now))
-        return counts
+        return dict(counts, notes=filled)
+
+    def _fill_note(self, conn: sqlite3.Connection, note_id: int, body: str, start: date, title: str) -> int:
+        """A new phase's or milestone's text from a text template, its boxes made tasks on it.
+        Returns how many tasks were made."""
+        filled = fill_template(body, date=day_text(start), time=self._local_time(), title=title)
+        conn.execute("UPDATE notes SET body = ? WHERE id = ?", (filled.text, note_id))
+        made: List[int] = []
+        for task in filled.tasks:
+            parent = None if task.parent is None else made[task.parent]
+            made.append(self._tasks.insert(conn, note_id, clean_task_title(task.title), parent))
+            if task.done:
+                close_task(conn, made[-1], self._today())
+        return len(made)
 
     def save_from(self, project_id: int, title: object) -> Dict:
-        """A project's phases and milestones (with their tasks) as a new template on its area:
-        dates become working days from its first phase or milestone."""
+        """A project's phases and milestones (with their tasks) as a new template in the
+        templates area: dates become working days from its first phase or milestone."""
         title = clean_title(title)
         with self._db.transaction() as conn:
             project = live_note_row(conn, project_id)
             if project["kind"] != "project" or project["parent_id"] is not None:
                 raise NotInAProject('"{}" is not a project'.format(project["title"]))
-            if project["area_id"] is None:
-                raise NotAnArea('"{}" is in no area: plan templates are kept on an area'.format(project["title"]))
             phases = conn.execute(
                 "SELECT notes.id, notes.title, phases.start, phases.end FROM phases JOIN notes ON notes.id = phases.note_id "
                 "WHERE notes.parent_id = ? AND notes.deleted_at IS NULL ORDER BY phases.start, notes.id",
@@ -208,8 +294,9 @@ class PlanTemplateRepository:
             last = date.fromisoformat(max([row["end"] for row in phases] + days))
             holidays = _holidays(conn, first, working_days_between(first, last))
             offset = lambda text: working_days_between(first, date.fromisoformat(text), holidays)  # noqa: E731
+            now = self._clock()
             template_id = conn.execute("INSERT INTO plan_templates (area_id, title, created_at) VALUES (?, ?, ?)",
-                                       (project["area_id"], title, self._clock())).lastrowid
+                                       (area_in(conn, now, for_new=True), title, now)).lastrowid
             item_of: Dict[int, int] = {}
             position = 0
             for row in phases:
@@ -265,9 +352,34 @@ def _free_phase_title(conn: sqlite3.Connection, project_id: int, title: str) -> 
 
 
 def _clean_kind(kind: object) -> str:
-    if kind not in ("phase", "milestone"):
-        raise BadPlan("An item is a phase or a milestone")
+    if kind not in ("phase", "milestone", "block"):
+        raise BadPlan("An item is a phase, a milestone or a block")
     return kind
+
+
+def _next_position(conn: sqlite3.Connection, template_id: int) -> int:
+    return conn.execute("SELECT ifnull(max(position), 0) + 1 FROM plan_items WHERE template_id = ?",
+                        (template_id,)).fetchone()[0]
+
+
+def _text_template_row(conn: sqlite3.Connection, note_id: object) -> sqlite3.Row:
+    """A live text template, or NotFound."""
+    if not isinstance(note_id, int) or isinstance(note_id, bool):
+        raise BadPlan("note_template_id must be a whole number or null")
+    row = conn.execute("SELECT notes.* FROM notes JOIN note_templates ON note_templates.note_id = notes.id "
+                       "WHERE notes.id = ? AND notes.deleted_at IS NULL", (note_id,)).fetchone()
+    if row is None:
+        raise NotFound("No such text template: {}".format(note_id))
+    return row
+
+
+def _text_template_body(conn: sqlite3.Connection, note_id: Optional[int]) -> Optional[str]:
+    """A text template's body, or None when there is none or it is in the Trash (skipped)."""
+    if note_id is None:
+        return None
+    row = conn.execute("SELECT notes.body FROM notes JOIN note_templates ON note_templates.note_id = notes.id "
+                       "WHERE notes.id = ? AND notes.deleted_at IS NULL", (note_id,)).fetchone()
+    return None if row is None else row[0]
 
 
 def _offsets(start: object, end: object):
@@ -285,13 +397,6 @@ def _check_phase_item(conn: sqlite3.Connection, template_id: int, phase_id: int,
         raise BadPlan("Only a milestone goes in a phase of the same template")
 
 
-def _area_row(conn: sqlite3.Connection, area_id: int) -> sqlite3.Row:
-    row = live_note_row(conn, area_id)
-    if row["kind"] != "area" or row["parent_id"] is not None or row["is_person"] or row["is_template"]:
-        raise NotAnArea('"{}" is not an area: plan templates are kept on an area'.format(row["title"]))
-    return row
-
-
 def _template_row(conn: sqlite3.Connection, template_id: int) -> sqlite3.Row:
     row = conn.execute("SELECT * FROM plan_templates WHERE id = ?", (template_id,)).fetchone()
     if row is None:
@@ -307,8 +412,11 @@ def _item_row(conn: sqlite3.Connection, item_id: int) -> sqlite3.Row:
 
 
 def _template(conn: sqlite3.Connection, row: sqlite3.Row) -> Dict:
-    items = conn.execute("SELECT * FROM plan_items WHERE template_id = ? ORDER BY start, position, id",
-                         (row["id"],)).fetchall()
+    items = conn.execute(
+        "SELECT plan_items.*, blocks.title AS block_title, texts.title AS note_template_title FROM plan_items "
+        "LEFT JOIN plan_templates AS blocks ON blocks.id = plan_items.block_template_id "
+        "LEFT JOIN notes AS texts ON texts.id = plan_items.note_template_id AND texts.deleted_at IS NULL "
+        "WHERE template_id = ? ORDER BY start, position, id", (row["id"],)).fetchall()
     tasks: Dict[int, List[Dict]] = {}
     for task in conn.execute("SELECT plan_item_tasks.* FROM plan_item_tasks JOIN plan_items ON plan_items.id = item_id "
                              "WHERE template_id = ? ORDER BY plan_item_tasks.parent_id IS NOT NULL, "
@@ -316,6 +424,15 @@ def _template(conn: sqlite3.Connection, row: sqlite3.Row) -> Dict:
         tasks.setdefault(task["item_id"], []).append(
             {"id": task["id"], "parent_id": task["parent_id"], "title": task["title"]})
     return {"id": row["id"], "area_id": row["area_id"], "title": row["title"],
-            "items": [{"id": item["id"], "kind": item["kind"], "title": item["title"], "start": item["start"],
-                       "end": item["end"], "phase_id": item["phase_id"], "tasks": tasks.get(item["id"], [])}
-                      for item in items]}
+            "days": length(conn, row["id"]), "blocks": sum(1 for item in items if item["kind"] == "block"),
+            "used_as_block": len(used_as_block(conn, row["id"])),
+            "items": [_item(conn, item, tasks.get(item["id"], [])) for item in items]}
+
+
+def _item(conn: sqlite3.Connection, item: sqlite3.Row, tasks: List[Dict]) -> Dict:
+    block = item["kind"] == "block"
+    return {"id": item["id"], "kind": item["kind"], "title": item["block_title"] if block else item["title"],
+            "start": item["start"], "end": block_end(conn, item) if block else item["end"],
+            "phase_id": item["phase_id"], "tasks": tasks,
+            "block_template_id": item["block_template_id"], "block_title": item["block_title"],
+            "note_template_id": item["note_template_id"], "note_template_title": item["note_template_title"]}

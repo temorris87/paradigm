@@ -119,7 +119,8 @@ How the app behaves. Kept up to date by each feature that changes it.
   (Tyson, 2026-11-28; feature 045): the sidebar's links, `gt`, `gw` and the palette reach
   them. People (a person icon) and Templates (a document icon) sit left of the gear (Tyson,
   2026-11-28): 32 px, the gear's look and focus ring, tooltips "People" and "Templates", lit on
-  their page as the gear is on Settings. On a landing page the breadcrumb is its name. On Live
+  their page as the gear is on Settings (Templates: the Templates area's dashboard and a plan
+  template's page, feature 060). On a landing page the breadcrumb is its name. On Live
   it shows only a dim "Live · the note window's note as it is typed" (no ☰, breadcrumb,
   palette field, People, Templates or gear: Tyson, 2026-11-28); `:` still opens the palette.
   The note window's: ☰, the breadcrumb, Go to…, Dashboard ↗. The palette
@@ -335,7 +336,7 @@ How the app behaves. Kept up to date by each feature that changes it.
   (Tyson, 2026-11-22; `DASHBOARD_LAYOUT` in `hub-sections.js`, `wide` over both): Act on the
   left (Where I am, Tasks, Open questions; an area: Portfolio, Tasks, Open questions, Where I
   am) and Know on the right (Meetings, Decisions, Answered questions, Notes, Files, People; an
-  area: Weekly digest first, Plan templates); an area's Projects table spans both. No boxes: a heading with a rule; each row's date in a right-aligned column;
+  area: Weekly digest first; the Templates area has a layout of its own, hubs.md); an area's Projects table spans both. No boxes: a heading with a rule; each row's date in a right-aligned column;
   empty sections share one "Nothing yet:" line at the foot of their lane (in the note window
   too). `h`/`l` (and ←/→) cross between the lanes (below: Columns). Under 1400 px the lanes stack. A hub's linked folders
   are read again when its dashboard opens.

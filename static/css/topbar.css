@@ -158,7 +158,7 @@
 }
 
 .app__note[data-view="people"] .topbar__people,
-.app__note[data-view="templates"] .topbar__templates,
+.topbar__templates.topbar__icon--lit,
 .app__note[data-view="settings"] .topbar__gear {
   border-color: var(--border-focus);
   background: var(--surface-selected);

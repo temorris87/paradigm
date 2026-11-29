@@ -26,7 +26,7 @@ import { assertEqual, assertTrue, test } from "./harness.js";
 const TABLES = { MAIN_KEYS, TODAY_KEYS, HUB_KEYS, HISTORY_KEYS, CALENDAR_KEYS, TIME_KEYS, ONCALL_KEYS, PAGE_KEYS, TASK_PAGE_KEYS, GANTT_KEYS,
   FOLDER_KEYS, UI_KEYS, TRIAGE_KEYS, FOLDER_BROWSER_KEYS, CAPTURE_SHEET_KEYS, SETTINGS_KEYS, SIDEBAR_KEYS };
 const VIEWS = [null, "home", "people", "meetings", "trash", "template", "folder", "task", "plan", "live", "history", "settings",
-  "inbox", "projects", "areas", "resources", "archive", "templates"];
+  "inbox", "projects", "areas", "resources", "archive"];
 const WEEK_TABS = ["plan", "timesheet", "oncall"];
 const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
 
