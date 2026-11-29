@@ -1,6 +1,7 @@
 // The landing pages the top bar's icons open, each a ListPage (pages/list-page.js) in place of the
-// dashboard, as People and Meetings: a title, a filter where it has one, "Filter by name /",
-// its New button, the table and a footnote. What each lists is pages/landing-model.js.
+// dashboard, as People and Meetings: a title, a filter where it has one, "Filter by name", its
+// New button and the table, with no help line under it (spec 069). What each lists is
+// pages/landing-model.js.
 //
 //   const page = landingPage(key, sectionElement, { app, today? })   key: "projects" | "areas" |
 //                "resources" | "inbox" | "archive"; app() -> the NotesApp
@@ -40,7 +41,7 @@ function textCell(className, title, under = "") {
 const healthCell = (health) => ["landing__health", health.label ? chip(health.label, health.tone) : "—"];
 const dayCell = (className, day, today) => [className, day ? dayText(day, { today }) : "—"];
 
-/** Each page: its heading, columns, rows, cells, New and footnote. */
+/** Each page: its heading, columns, rows, cells and New. */
 function pageSpecs(app, today) {
   const day = () => today();
   return {
@@ -61,8 +62,6 @@ function pageSpecs(app, today) {
         ["landing__dim", dash(row.area)],
       ],
       add: { label: "New project", run: () => app().newInGroup(PROJECTS) },
-      footnote: (ctx, values) => (values.view === "archived" ? "Archived projects, by name: :restore on one brings it back"
-        : "Most at risk first, then by name"),
     },
     areas: {
       heading: "Areas",
@@ -76,7 +75,6 @@ function pageSpecs(app, today) {
         textCell("landing__status", dash(row.status), row.logged ? `logged ${row.logged}` : ""),
       ],
       add: { label: "New area", run: () => app().newInGroup(AREAS) },
-      footnote: () => "Most at risk first, then by name. Open tasks count its projects' too",
     },
     resources: {
       heading: "Resources",
@@ -90,7 +88,6 @@ function pageSpecs(app, today) {
       // Resources makes a note or a folder: the menu under the button. Escape or a choice gives
       // the focus back to the list, so the dialog it opens returns there too.
       add: { label: "New resource", run: (anchor, back) => app().newInGroup(RESOURCES, anchor, { back }) },
-      footnote: () => "Folders first, then the resources in no folder, by name",
     },
     inbox: {
       heading: "Inbox",
@@ -102,7 +99,6 @@ function pageSpecs(app, today) {
         ["landing__dim", dash(row.linksTo)],
       ],
       add: { label: "New note", run: () => app().newInGroup(INBOX) },
-      footnote: (ctx, values, rows) => (rows.length ? "Newest first. F: File all…, one note at a time" : ""),
       onAction: (action) => {
         if (action === "fileAll") app().guard(triageInbox(app()));
         return false;
@@ -117,7 +113,6 @@ function pageSpecs(app, today) {
         ["landing__kind", chip(row.kind, toneOf(row.kind))],
         dayCell("landing__dim", row.archived, day()),
       ],
-      footnote: () => "By name. :restore on its page brings one back to its group",
     },
   };
 }
@@ -145,14 +140,14 @@ export function landingPage(key, section, { app, today = () => new Date() }) {
     heading: spec.heading,
     pills: spec.pills,
     filters: [],
-    search: { key: "name", label: "Filter by name", cap: "/", inline: true },
+    // No "/" cap in the box (spec 069): "/" still reaches it, and the key-hint bar and ? list it.
+    search: { key: "name", label: "Filter by name", inline: true },
     options: () => ({}),
     rows: spec.rows,
     columns: spec.columns,
     cells: spec.cells,
     empty: EMPTY,
     add,
-    footnote: spec.footnote,
     onAction: spec.onAction,
     onOpen: (id) => openRow(app(), id),
     onLeave: () => app().leaveView(),

@@ -14,8 +14,10 @@ How the app behaves. Kept up to date by each feature that changes it.
   (`&projects`), Areas (`&areas`), Resources (`&resources`) and Archive (`&archive`); the
   top bar's Templates icon opens the Templates area's dashboard since feature 060 (an old
   `&templates` URL goes there). Each is a list page in the People and
-  Meetings pattern (Tyson, 2026-11-28): a title, filters, "Filter by name /", a New button, a
-  table with one focus stop and its rows as a listbox, and a footnote. `Enter` opens a row, `a`
+  Meetings pattern (Tyson, 2026-11-28): a title, filters, "Filter by name", a New button and a
+  table with one focus stop and its rows as a listbox. No help line under the list and no `/`
+  cap in the filter box (Tyson, 2026-11-28; feature 069): `/` still moves into the filter, and
+  the key-hint bar and `?` list it; an empty page's text stays. `Enter` opens a row, `a`
   is New, `/` searches, `j`/`k`/`gg`/`G` move, `h` does nothing (no sidebar since feature 054), and `Esc` goes back
   to the note (with no note in the main window, to Today). An empty page says "Nothing here
   yet" over its New button.

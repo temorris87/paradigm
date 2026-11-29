@@ -1,5 +1,5 @@
 // The landing pages the main window's top bar icons open (Projects, Areas, Resources, Inbox,
-// Archive): each page's rows, sort, filter counts and footnote, from what the app
+// Archive): each page's rows, sort and filter counts, from what the app
 // already reads (the notes tree, tasks, status logs, Resources' folders, linked files). Pure.
 //
 //   LANDING_PAGES                       [{ key, heading }] in the top bar's order
@@ -113,7 +113,7 @@ export function projectRows(ctx, { view = "active", name = "" } = {}, now = new 
       ...openWork(ctx, project),
       area: areaOf(ctx.tree, project.id)?.title ?? "",
     }))
-    // An archived project's health no longer matters: Archived is by name, as its footnote says.
+    // An archived project's health no longer matters: Archived is by name.
     .sort(archived ? byTitle : atRisk);
 }
 
