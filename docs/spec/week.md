@@ -46,8 +46,12 @@ How the app behaves. Kept up to date by each feature that changes it.
   the focus on the block; Remove from calendar leaves it on the calendar. A redraw keeps the
   focus on a focused block (on the calendar if the block is gone) and leaves focus elsewhere
   alone. An
-  empty slot makes a meeting there. A block that has passed is time worked. Plan's footer:
-  each code's hours so far, the week projected, Timesheet ↗. Its keys live in
+  empty slot makes a meeting there. A block that has passed is time worked. Plan has no
+  footer and the tray no standing hint (Tyson, 2026-11-28; feature 066, as in Figma): the
+  calendar reaches the bottom of the card, the Timesheet tab at the top is the way to the
+  hours by code (the "Time so far" row, "Projected week…" and Timesheet ↗ are gone), and the
+  tray's "Drag onto the week, or `s`…" line is gone (its list reads "Tasks to plan", a row's
+  grip "Open its note"); dragging, `s` and the hint bar's `s schedule` stay. Its keys live in
   `js/calendar/calendar-keys.js`: `[` `]` the week (`h` `l` no longer do, settled 2026-11-28; `h` does nothing, as on Timesheet
   and On call: no sidebar since feature 054), `t` this week, `w` the
   weekend, `g t` the tray (its focused row, else the first; on To file it shows To plan

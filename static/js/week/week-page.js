@@ -3,14 +3,12 @@
 // page, settings/settings-page.js). It owns the week shown (‹ This week › first in its bar so
 // they never move, then the range; the keys [ ] t), the switch, the week's totals in its bar
 // (focus planned, meetings, free),
-// who is on call that week (on every tab; a click opens On call), and the footer under
-// Plan: the hours so far by time code and the week projected, with Timesheet ↗. The calendar
+// who is on call that week (on every tab; a click opens On call). The calendar
 // (calendar/calendar-page.js), the timesheet (timesheet/time-page.js) and the rota
 // (oncall/oncall-page.js) draw the rest.
 //
-//   const page = new WeekPage({ root, bar, plan, time, oncall, foot, api: timeApi, changes, today, onView });
-//     plan, time, oncall: the bodies; foot: Plan's footer; onView(view): a tab came up (the
-//     key-hint bar follows it)
+//   const page = new WeekPage({ root, bar, plan, time, oncall, today, onView });
+//     plan, time, oncall: the bodies; onView(view): a tab came up (the key-hint bar follows it)
 //   page.hold(calendar, timesheet, onCallPage)
 //   page.show(view?)    view: "plan" | "timesheet" | "oncall" (the last one if none)
 //   page.redraw(ctx)    the app drew: its tree and rota (ctx.onCall) for the bar's On call line
@@ -30,26 +28,20 @@ export const WEEK_VIEWS = [
 ];
 
 export class WeekPage {
-  constructor({ root, bar, plan, time, oncall, foot, api, changes, today = () => new Date(), onView = () => {} }) {
+  constructor({ root, bar, plan, time, oncall, today = () => new Date(), onView = () => {} }) {
     this.root = root;
     this.planBody = plan;
     this.timeBody = time;
     this.onCallBody = oncall;
     this.onCall = null;
     this.ctx = null;
-    this.foot = foot;
-    this.api = api;
     this.today = today;
     this.onView = onView;
     this.monday = weekOf(localDay(today()));
     this.view = "plan";
     this.calendar = null;
     this.timesheet = null;
-    this.report = null;
     this.bar = this.makeBar(bar);
-    changes?.listen((message) => {
-      if (message.type === "changed" && !root.hidden) this.loadFoot();
-    });
   }
 
   /** The two pages it holds (made with onMove pointing here). */
@@ -117,7 +109,6 @@ export class WeekPage {
       this.onCall.focus();
     }
     else this.timesheet.show();
-    this.loadFoot();
     this.onView(view);
   }
 
@@ -127,7 +118,6 @@ export class WeekPage {
     this.timesheet.setMonday(this.monday);
     this.onCall?.setMonday(this.monday);
     this.drawRange();
-    this.loadFoot();
   }
 
   drawRange() {
@@ -157,41 +147,6 @@ export class WeekPage {
       " · ", part("free", total.freeMin, "free"));
   }
 
-  async loadFoot() {
-    if (this.view !== "plan" || this.root.hidden) return;
-    try {
-      this.report = await this.api.week(this.monday);
-    } catch {
-      this.report = null;
-    }
-    this.drawFoot();
-  }
-
-  /** Time so far: each code's hours up to today (the rest of the week is projected). */
-  drawFoot() {
-    const report = this.report;
-    if (!report) {
-      this.foot.replaceChildren();
-      return;
-    }
-    const today = localDay(this.today());
-    const sofar = report.rows.map((row) => ({ code: row.code,
-      hours: row.hours.reduce((sum, hours, index) => sum + (report.days[index] <= today ? hours : 0), 0) }));
-    const coded = report.rows.filter((row) => row.code !== report.default_code).reduce((sum, row) => sum + row.total, 0);
-    const parts = [element("span", "week-foot__label", "Time so far")];
-    for (const { code, hours } of sofar) {
-      const item = element("span", "week-foot__code");
-      item.append(element("span", "week-foot__name", code), ` ${formatHours(hours)} h`);
-      parts.push(item);
-    }
-    const open = element("button", "cal-button week-foot__open", "Timesheet ↗");
-    open.type = "button";
-    open.title = "The week's hours by code, to copy into the timesheet";
-    open.addEventListener("click", () => this.show("timesheet"));
-    parts.push(element("span", "week-foot__projected", `Projected week: ${formatHours(report.total)} h, ${formatHours(coded)} h coded`), open);
-    this.foot.replaceChildren(...parts);
-  }
-
   focus() {
     // On call takes its keys and Ctrl-V where the focus is: on its own body.
     if (this.view === "oncall") this.onCall.focus();
@@ -201,10 +156,6 @@ export class WeekPage {
     else if (this.timesheet) this.timesheet.focus();
     else this.root.focus({ preventScroll: true });
   }
-}
-
-function formatHours(hours) {
-  return Number.isInteger(hours) ? String(hours) : hours.toFixed(hours * 2 === Math.round(hours * 2) ? 1 : 2);
 }
 
 function element(tag, className, text) {
