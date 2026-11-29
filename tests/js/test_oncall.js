@@ -2,9 +2,9 @@
 // week, the Week bar's line and the paste's preview.
 import { NoteTree } from "../../static/js/notes/tree-model.js";
 import { headerDay, parseSheet } from "../../static/js/oncall/sheet.js";
-import { Rota, barText, cellPeople, changedTitle, nextOnCall, nextOnCallText, pasteReplaces, pasteSummary, personForName,
-  sheetName } from "../../static/js/oncall/oncall-model.js";
-import { onCallAction } from "../../static/js/oncall/oncall-keys.js";
+import { Rota, WINDOW_WEEKS, barText, cellPeople, changedTitle, nextOnCall, nextOnCallText, pasteReplaces, pasteSummary, personForName,
+  rotaWindow, sheetName, windowText } from "../../static/js/oncall/oncall-model.js";
+import { ONCALL_KEYS, onCallAction } from "../../static/js/oncall/oncall-keys.js";
 import { OnCallPage } from "../../static/js/oncall/oncall-page.js";
 import { WeekPage } from "../../static/js/week/week-page.js";
 import { NotesApp } from "../../static/js/notes/app.js";
@@ -300,6 +300,78 @@ test("oncall: an open On call tab redraws on a \"changed\" message from another 
     for (let i = 0; i < 5; i += 1) await tick();
     assertTrue(oncall.textContent.includes("Ana Kim"), "the new name is drawn without a reload");
     assertTrue(!oncall.textContent.includes("Tom Reyes changed"), "the old one is gone");
+  } finally {
+    root.remove();
+  }
+});
+
+// 20 weeks of rota from Mon 9 Nov 2026 (this week, 23 Nov, is the third).
+const TWENTY = Array.from({ length: 20 }, (_, index) => {
+  const day = new Date(Date.UTC(2026, 10, 9 + index * 7)).toISOString().slice(0, 10);
+  return { week: day, role: "Primary", name: `Person ${index}`, sheet_name: "", changed: false, position: 0 };
+});
+
+test("oncall: the window is 8 weeks from the week before the one shown; Earlier and Later stop at the rota's ends", () => {
+  const rota = new Rota(TWENTY);
+  assertEqual(WINDOW_WEEKS, 8);
+  const now = rotaWindow(rota, "2026-11-25");
+  assertEqual(`${now.first} ${now.last}`, "2026-11-16 2027-01-10");
+  assertEqual(now.weeks.length, 8, "8 columns");
+  assertEqual(now.weeks[1], "2026-11-23", "the week shown is second");
+  assertEqual(`${now.earlier} ${now.later}`, "true true");
+  assertEqual(windowText(now, "2026-11-25"), "16 Nov – 10 Jan");
+  const later = rotaWindow(rota, "2026-11-30");
+  assertEqual(later.weeks[later.weeks.length - 1], "2027-01-11", "Later adds the next week at the end");
+  assertEqual(later.weeks[0], "2026-11-23", "and drops the first");
+  const start = rotaWindow(rota, "2026-11-16");
+  assertEqual(start.weeks[0], "2026-11-09");
+  assertEqual(start.earlier, false, "Earlier is off at the rota's first week");
+  const end = rotaWindow(rota, "2027-03-15");
+  assertEqual(end.later, false, "Later is off at the rota's last week");
+  assertEqual(end.weeks.length, 3, "near the end: only the weeks the rota has");
+  const short = rotaWindow(new Rota(TWENTY.slice(2, 5)), "2026-11-25");
+  assertEqual(short.weeks.length, 3, "a short rota shows what it has");
+  assertEqual(`${short.earlier} ${short.later}`, "false false");
+  assertEqual(windowText(rotaWindow(rota, "2027-02-03"), "2026-11-25"), "25 Jan 2027 – 21 Mar 2027", "another year shows it");
+});
+
+test("oncall: no e key and no Earlier (n) fold", () => {
+  assertTrue(!ONCALL_KEYS.some((row) => row.keys.includes("e")), "e is gone from the table");
+  assertEqual(onCallAction({ key: "e", target: { matches: () => false, closest: () => null } }), null);
+});
+
+test("oncall page: 8 week columns, this week second, a pager whose Later and Earlier move the week", () => {
+  const app = { tree: tree(), onCall: new Rota(TWENTY), guard: (promise) => promise, say() {} };
+  const root = document.createElement("div");
+  document.body.append(root);
+  try {
+    const moves = [];
+    const page = new OnCallPage({ root, api: {}, app: () => app, today: () => TODAY, onMove: (days) => {
+      moves.push(days);
+      const [y, m, d] = page.monday.split("-").map(Number);
+      page.setMonday(days ? new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10) : "2026-11-23");
+    } });
+    page.show();
+    const heads = () => [...root.querySelectorAll("th.oncall__week")];
+    assertEqual(heads().length, 8);
+    assertTrue(heads()[1].classList.contains("oncall__week--shown"), "this week is lit");
+    assertTrue(heads()[1].querySelector(".oncall__now") !== null, "and marked");
+    assertEqual(root.querySelector(".oncall__range").textContent, "16 Nov – 10 Jan");
+    assertTrue(!root.textContent.includes("Earlier ("), "no fold");
+    const [earlier, later] = root.querySelectorAll(".oncall__page");
+    assertEqual(earlier.textContent, "‹ Earlier");
+    later.click();
+    assertEqual(moves.join(), "7");
+    assertEqual(root.querySelector(".oncall__range").textContent, "23 Nov – 17 Jan");
+    assertEqual(heads().length, 8);
+    assertTrue(heads()[1].classList.contains("oncall__week--shown"), "the lit week moved with it");
+    root.querySelectorAll(".oncall__page")[0].click();
+    root.querySelectorAll(".oncall__page")[0].click();
+    assertEqual(page.monday, "2026-11-16");
+    assertTrue(root.querySelectorAll(".oncall__page")[0].disabled, "Earlier is off at the rota's first week");
+    assertTrue(!root.querySelectorAll(".oncall__page")[1].disabled);
+    root.dispatchEvent(new KeyboardEvent("keydown", { key: "t", bubbles: true, cancelable: true }));
+    assertEqual(page.monday, "2026-11-23", "t goes back to this week");
   } finally {
     root.remove();
   }

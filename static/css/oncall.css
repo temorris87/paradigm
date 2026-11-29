@@ -1,5 +1,6 @@
-/* The Week page's On call tab (static/js/oncall/oncall-page.js): the rota, a row per role and a
-   column per week, the week shown lit; then how to paste the sheet. Also the bar's On call line. */
+/* The Week page's On call tab (static/js/oncall/oncall-page.js): centred, the pager over the rota
+   (a row per role and a column per week, the week shown lit), then how to paste the sheet. Also
+   the bar's On call line. */
 .week-oncall {
   flex: 1 1 auto;
   min-height: 0;
@@ -17,17 +18,36 @@
 
 .oncall__empty {
   max-width: 48rem;
-  margin: 0 0 var(--sp-4);
+  margin: 0 auto var(--sp-4);
   color: var(--text-dim);
+  text-align: center;
 }
 
-.oncall__earlier {
+/* ‹ Earlier · the range · Later ›, centred over the table. */
+.oncall__pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-3);
   margin-bottom: var(--sp-3);
+  font-size: var(--fs-sm);
+}
+
+.oncall__pager .cal-button {
   padding: var(--sp-0) var(--sp-3);
   font-size: var(--fs-sm);
 }
 
+.oncall__range {
+  min-width: 9rem;
+  color: var(--text-strong);
+  font-weight: 600;
+  text-align: center;
+}
+
+/* Auto margins centre the table; one wider than the tab still scrolls from its left edge. */
 .oncall__grid {
+  margin-inline: auto;
   border-collapse: collapse;
   font-size: var(--fs-sm);
 }
@@ -126,6 +146,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: center;
   gap: var(--sp-2) var(--sp-3);
   margin-top: var(--sp-4);
   font-size: var(--fs-sm);

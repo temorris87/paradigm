@@ -16,15 +16,20 @@
 //   barText(tree, entries)           { text, title } for the Week bar ("" when none)
 //   pasteSummary(parsed, rota, tree) the preview's line
 //   pasteReplaces(parsed, rota, today) "Replaces 1 changed name: Primary 30 Nov (A → B)" or ""
+//   rotaWindow(rota, shown)          the On call tab's 8 weeks from the week before shown:
+//                                    { first, last, weeks, earlier, later }
+//   windowText(window, today)        "16 Nov – 10 Jan", the pager's range
 import { weekOf } from "../calendar/week-model.js";
 import { localDay } from "../meetings/meeting-days.js";
 import { personForMention } from "../notes/mentions.js";
-import { dayText } from "../ui/dates.js";
+import { MONTHS, dayText } from "../ui/dates.js";
 
 // What separates two names in one cell: "Tom / Ana", "Tom & Ana", "Tom, Ana", "Tom and Ana".
 const SEPARATOR = /\s*(?:\/|&|;|,|\+|\band\b)\s*/i;
 // The bar names this many roles, then "+N".
 const BAR_ROLES = 2;
+// The On call tab shows this many weeks (Tyson, 2026-11-28), the week shown second.
+export const WINDOW_WEEKS = 8;
 
 export class Rota {
   constructor(rows = []) {
@@ -169,4 +174,39 @@ export function pasteSummary(parsed, rota, tree, today = null) {
   if (unknown.length) parts.push(`${plural(unknown.length, "name")} not in People: ${unknown.slice(0, 5).join(", ")}${unknown.length > 5 ? "…" : ""}`);
   if (parsed.skipped.length) parts.push(`${plural(parsed.skipped.length, "column")} left out (not a date or a week twice): ${parsed.skipped.slice(0, 3).join(", ")}`);
   return parts.join(" · ");
+}
+
+/** A "YYYY-MM-DD" day moved by days (calendar arithmetic in UTC, so no clock change shifts it). */
+function addDays(day, days) {
+  const [year, month, date] = day.split("-").map(Number);
+  return new Date(Date.UTC(year, month - 1, date + days)).toISOString().slice(0, 10);
+}
+
+/**
+ * The On call tab's window: WINDOW_WEEKS weeks from the Monday before shown's week to its last
+ * Sunday, and the rota's weeks inside it. Earlier is off once the rota's first week is in the
+ * window (nothing before it to page to), Later once its last week is.
+ */
+export function rotaWindow(rota, shown, size = WINDOW_WEEKS) {
+  const first = addDays(weekOf(shown), -7);
+  const last = addDays(first, size * 7 - 1);
+  const weeks = rota.weeks.filter((week) => week >= first && week <= last);
+  return {
+    first,
+    last,
+    weeks,
+    earlier: !rota.empty && rota.weeks[0] < first,
+    later: !rota.empty && rota.weeks[rota.weeks.length - 1] > last,
+  };
+}
+
+/** The pager's range, "16 Nov – 10 Jan": its years only when the window starts in another year. */
+export function windowText({ first, last }, today = null) {
+  const thisYear = (typeof today === "string" ? today : localDay(today ?? new Date())).slice(0, 4);
+  const year = first.slice(0, 4) !== thisYear;
+  const text = (day) => {
+    const [y, m, d] = day.split("-").map(Number);
+    return `${d} ${MONTHS[m - 1]}${year ? ` ${y}` : ""}`;
+  };
+  return `${text(first)} – ${text(last)}`;
 }

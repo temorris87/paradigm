@@ -430,9 +430,11 @@ static/
                          oncall-model.js (Rota, names to people: "First Last", "Last, First", a
                          unique first name; a person's next week; the Week bar's line; the
                          paste's preview and the changed names it replaces; changed cells by
-                         the row's changed flag; pure), oncall-page.js (the Week's On call
-                         tab; Change… a cell's name in a dialog under it; a redraw keeps the
-                         focused cell), oncall-keys.js (THE On call key table), api.js
+                         the row's changed flag; the tab's 8-week window and its range; pure),
+                         oncall-page.js (the Week's On call tab, centred: the pager ‹ Earlier ·
+                         range · Later ›, which moves the Week's week; Change… a cell's name
+                         in a dialog under it; a redraw keeps the focused cell),
+                         oncall-keys.js (THE On call key table), api.js
   js/timesheet/          api.js, hours.js (a cell's hours text; pure), time-page.js (the
                          week's grid: day heads Mon Tue …, each code alone), time-settings.js
                          (Codes and hours, Holidays, Time off: the Settings page's cards),
