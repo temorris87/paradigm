@@ -445,20 +445,20 @@ test("dashboard: two lanes; arrows cross between them; split sections act as the
     hub.focus();
     assertEqual(active(section), "Draft the plan");
     press("ArrowRight");
-    // The task sits under its group's subheading (No Due Date), so which note row is nearest
-    // in height depends on the line heights: either is the lane beside.
+    // The task sits under the task tabs and its group's subheading (No Due Date), so which
+    // note row is nearest in height depends on the line heights: any is the lane beside.
     const beside = active(section);
-    assertTrue(["Budget", "Kickoff"].includes(beside), "Notes' row nearest in height");
+    assertTrue(["Budget", "Kickoff", "Minutes"].includes(beside), `Notes' row nearest in height: ${beside}`);
     press("ArrowLeft");
-    assertTrue(lanes[0].contains(section.querySelector("[aria-selected=true]")), "back in the left lane");
+    assertTrue(lanes[0].contains(section.querySelector("[role=option][aria-selected=true]")), "back in the left lane");
     press("l");
     assertEqual(active(section), beside, "l as →");
     press("l");
     assertEqual(active(section), beside, "no wrap past the last lane");
     press("h");
-    assertTrue(lanes[0].contains(section.querySelector("[aria-selected=true]")), "h as ←");
+    assertTrue(lanes[0].contains(section.querySelector("[role=option][aria-selected=true]")), "h as ←");
     press("h");
-    assertTrue(lanes[0].contains(section.querySelector("[aria-selected=true]")), "no wrap past the first lane");
+    assertTrue(lanes[0].contains(section.querySelector("[role=option][aria-selected=true]")), "no wrap past the first lane");
     press("g");
     press("g");
     assertEqual(section.querySelector("[aria-selected=true] .hub__label")?.textContent, "Phases", "the Phases card first");
@@ -466,7 +466,7 @@ test("dashboard: two lanes; arrows cross between them; split sections act as the
     press("j");
     press("j");
     press("j");
-    assertEqual(section.querySelector("[aria-selected=true]").textContent, "Open and upcoming only · 0 doneHistory ↗");
+    assertEqual(section.querySelector("[role=option][aria-selected=true]").textContent, "Open and upcoming only · 0 doneHistory ↗");
     press("Enter");
     assertEqual(calls.pop(), "projectHistory 2 tasks", "History ↗ opens on the Done tasks tab");
     press("n");

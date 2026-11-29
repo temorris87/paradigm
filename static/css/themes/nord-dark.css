@@ -84,7 +84,9 @@
   --state-info-fg: var(--nord8);
   --state-info-bg: color-mix(in srgb, var(--nord8) 18%, var(--nord1));
   --state-info-solid: var(--nord8);
+  --state-info-fill: var(--nord10);
   --state-neutral-solid: var(--nord3);
+  --state-neutral-fill: var(--nord3);
 
   /* Kinds: tasks, decisions, questions, meetings */
   --kind-task-fg: var(--nord14);

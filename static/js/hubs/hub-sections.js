@@ -69,6 +69,8 @@
 //   section.pinned(row)        true for rows always shown, outside the limit and Show all's
 //                              count (the Files section's folder rows)
 //   section.folded             folded until opened (remembered per browser: hub-folds.js)
+//   section.tabs               a grouped task list (groupedTaskRows): tabs over it choose a group
+//                              (tasks/task-tabs.js; the choice remembered in hub-folds.js)
 //   section.base               the section whose add button and row buttons it shares
 //                              ("openQuestions" adds a question), or none
 //   section.footer(ctx, owner)  { text, tab, count } of the line under its rows, with History ↗
@@ -309,6 +311,7 @@ export const HUB_SECTIONS = [
     // Grouped under the task lists' subheadings (tasks/task-groups.js), done ones last.
     rows: (ctx, phase) => groupedTaskRows(ctx, phase, phaseTaskEntries(ctx.tree, ctx.tasks, plan(ctx), phase.id),
       (entry, key) => taskRows(ctx, phase, entry, { delegate: key !== "follow" })),
+    tabs: true,
     detail: (rows) => counted(rows.filter((row) => row.depth === 0 && row.task && !row.done).length, "open"),
     empty: () => "No tasks in this phase yet",
     add: { label: "Task" },
@@ -406,6 +409,7 @@ export const HUB_SECTIONS = [
     rows: (ctx, owner) => groupedTaskRows(ctx, owner,
       tasksOn(ctx.tree, ctx.tasks, owner).filter((entry) => owner.kind !== "meeting" || entry.task.source_id !== owner.id),
       (entry, key) => taskRows(ctx, owner, entry, { delegate: key !== "follow" })),
+    tabs: true,
     detail: (rows) => counted(rows.filter((row) => row.depth === 0 && row.task && !row.done).length, "open"),
     empty: (owner) => owner.kind === "meeting" ? "No action items from this meeting yet" : "No tasks yet",
     add: { label: "New task" },
@@ -609,6 +613,7 @@ export const HUB_SECTIONS = [
     // Open tasks only, grouped as every task list (no estimates: spec 057); done ones are on History.
     rows: (ctx, owner) => groupedTaskRows(ctx, owner, tasksOn(ctx.tree, ctx.tasks, owner).filter((entry) => !entry.task.done),
       (entry) => openTaskRows(ctx, owner, entry)),
+    tabs: true,
     detail: (rows) => counted(rows.filter((row) => row.depth === 0 && row.task && !row.done).length, "open"),
     empty: () => "No open tasks",
     add: { label: "Task" },

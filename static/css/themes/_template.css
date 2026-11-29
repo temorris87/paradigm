@@ -68,7 +68,9 @@
   --state-info-fg: ; /* information text */
   --state-info-bg: ; /* an information tint */
   --state-info-solid: ; /* information fills */
+  --state-info-fill: ; /* an information fill with --text-on-accent on it: the Follow Up badge, the Inbox badge */
   --state-neutral-solid: ; /* a dot with no state set (no health) */
+  --state-neutral-fill: ; /* a grey fill with --text-on-accent on it: a count badge with no state (Due This Week, All) */
 
   /* Kinds: tasks, decisions, questions, meetings */
   --kind-task-fg: ; /* a task's text label */

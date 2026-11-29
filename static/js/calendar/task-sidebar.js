@@ -10,6 +10,10 @@
 //                                           onOffDown?(kind, event) });   kind: "time_off" | "sick"
 //     after: the focus keys to land on once the rows are gone (side.focusPending(after))
 //   side.draw({ tree, tasks, sessions, pending, hubs, today, monday })   hubs: the live hubs
+//   Over the tasks, the task tabs (spec 065, tasks/task-tabs.js): All, Late Tasks, ... with
+//   their counts; a group's tab shows its tasks alone, under no subheading. The chosen tab is
+//   remembered in localStorage (TAB_STORE); a tab gone empty stays chosen.
+//   side.stepTab(step) -> the tab step (1, -1) away chosen (< >), wrapping round
 //   side.filter -> { hubId, text }; side.show("tasks" | "file")
 //     hubId: a hub's id, OTHER_NOTES or null (all); remembered in localStorage (HUB_STORE), the
 //     search box isn't
@@ -21,10 +25,13 @@ import { whenText } from "../meetings/meeting-days.js";
 import { groupForKind } from "../notes/hub-groups.js";
 import { hubChoices } from "../tasks/tasks-model.js";
 import { focusFirstKey, keysAfterRemoving } from "../ui/dom.js";
-import { OTHER_NOTES, trayGroups, weekEnd } from "../week/tray-model.js";
+import { OTHER_NOTES, trayCounts, trayGroups, trayTab, weekEnd } from "../week/tray-model.js";
 import { OFF_KINDS } from "../week/time-off-model.js";
+import { TASK_TABS, stepTab } from "../tasks/task-groups.js";
+import { taskTabs } from "../tasks/task-tabs.js";
 
 export const HUB_STORE = "paradigm.week.trayHub";
+export const TAB_STORE = "paradigm.week.trayTab";
 
 export class TaskSidebar {
   constructor(root, handlers) {
@@ -32,6 +39,8 @@ export class TaskSidebar {
     this.handlers = handlers;
     this.tab = "tasks";
     this.filter = { hubId: savedHub(), text: "" };
+    this.groupTab = savedTab();
+    this.last = null; // the last draw's { data, today, monday }, to draw the tasks again on a tab
     this.tabs = element("div", "cal-side__tabs");
     this.tabs.setAttribute("role", "tablist");
     this.tasksTab = tabButton("To plan", () => this.show("tasks"));
@@ -53,6 +62,7 @@ export class TaskSidebar {
     });
     this.filters = element("div", "cal-side__filters");
     this.filters.append(this.hubSelect, this.search);
+    this.groupTabs = element("div", "cal-side__group-tabs");
     this.list = element("ul", "cal-side__list");
     this.list.setAttribute("aria-label", "Tasks to plan: drag one onto the week, or s for the first free slot");
     this.fileList = element("ul", "cal-side__list cal-side__list--file");
@@ -60,7 +70,7 @@ export class TaskSidebar {
     this.hint = element("p", "cal-side__hint");
     this.hint.append("Drag onto the week, or ", element("kbd", "cal-side__key", "s"), " to drop into the first free slot before its due day.");
     this.daysOff = this.makeDaysOff();
-    root.replaceChildren(this.tabs, this.filters, this.list, this.fileList, this.hint, this.daysOff);
+    root.replaceChildren(this.tabs, this.filters, this.groupTabs, this.list, this.fileList, this.hint, this.daysOff);
     this.show("tasks");
   }
 
@@ -71,6 +81,7 @@ export class TaskSidebar {
     this.filters.hidden = tab !== "tasks";
     this.hint.hidden = tab !== "tasks";
     this.daysOff.hidden = tab !== "tasks";
+    this.groupTabs.hidden = tab !== "tasks";
     this.list.hidden = tab !== "tasks";
     this.fileList.hidden = tab !== "file";
   }
@@ -98,6 +109,23 @@ export class TaskSidebar {
     this.drawPending(pending, hubs);
     this.tasksTab.textContent = `To plan · ${count}`;
     this.fileTab.textContent = `To file · ${pending.length}`;
+  }
+
+  /** < >: the tab step (1, -1) away; a click on a tab: that one. With the focus in the tray,
+   * it goes to the first task shown. */
+  stepTab(step) {
+    this.chooseTab(stepTab(this.groupTab, step));
+  }
+
+  chooseTab(key, { focus = this.root.contains(document.activeElement) } = {}) {
+    this.groupTab = key;
+    saveTab(key);
+    if (this.last) this.drawTasks(this.last.data, this.last.today, this.last.monday);
+    if (!focus) return;
+    if (this.tab !== "tasks") this.show("tasks");
+    const first = this.list.querySelector(".cal-task");
+    if (first) first.focus();
+    else this.groupTabs.querySelector(`[data-tab="${key}"]`)?.focus();
   }
 
   focusedTask() {
@@ -133,7 +161,17 @@ export class TaskSidebar {
   }
 
   drawTasks(data, today, monday) {
-    const groups = trayGroups(data, today, monday, this.filter);
+    this.last = { data, today, monday };
+    const every = trayGroups(data, today, monday, this.filter);
+    const all = this.groupTab === "all";
+    const groups = trayTab(every, this.groupTab);
+    this.groupTabs.replaceChildren(taskTabs({ chosen: this.groupTab, counts: trayCounts(every), label: "Tasks to plan: task groups",
+      onChoose: (key) => this.chooseTab(key, { focus: true }) }));
+    const count = every.reduce((sum, group) => sum + group.items.length, 0);
+    if (!all && !groups.length) {
+      this.list.replaceChildren(element("li", "cal-side__empty", "Nothing here"));
+      return count;
+    }
     if (!groups.length) {
       this.list.replaceChildren(element("li", "cal-side__empty", this.filter.text || this.filter.hubId !== null
         ? "No open task matches" : "Nothing to plan: every task is done or delegated."));
@@ -142,8 +180,10 @@ export class TaskSidebar {
     const focused = this.focusedTask();
     this.list.replaceChildren(...groups.map((group) => {
       const item = element("li", `cal-group cal-group--${group.key}`);
+      // A group's own tab shows its tasks under no subheading: the tab names them.
       const label = element("h3", "cal-group__label", group.label);
       label.append(element("span", "cal-group__count", ` ${group.items.length}`));
+
       const rows = element("ul", "cal-group__rows");
       rows.append(...group.items.map(({ entry, meta, estimate }) => {
         const row = element("li", "cal-task");
@@ -163,11 +203,11 @@ export class TaskSidebar {
         row.append(grip, element("span", `cal-task__estimate${estimate ? "" : " cal-task__estimate--none"}`, estimate || "est?"));
         return row;
       }));
-      item.append(label, rows);
+      item.append(...(all ? [label] : []), rows);
       return item;
     }));
     if (focused !== null) this.list.querySelector(`[data-task="${focused}"]`)?.focus();
-    return groups.reduce((sum, group) => sum + group.items.length, 0);
+    return count;
   }
 
   drawPending(pending, hubs) {
@@ -249,6 +289,23 @@ function saveHub(hubId) {
     else localStorage.setItem(HUB_STORE, String(hubId));
   } catch {
     // Not remembered; the filter still works.
+  }
+}
+
+function savedTab() {
+  try {
+    const key = localStorage.getItem(TAB_STORE);
+    return TASK_TABS.some((tab) => tab.key === key) ? key : "all";
+  } catch {
+    return "all";
+  }
+}
+
+function saveTab(key) {
+  try {
+    localStorage.setItem(TAB_STORE, key);
+  } catch {
+    // Not remembered; the tab still shows.
   }
 }
 

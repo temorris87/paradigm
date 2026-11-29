@@ -1,7 +1,7 @@
 // The Week page's tray: every open task of mine in its group (Late Tasks, Follow Up, Due This
 // Week, Later, No Due Date), each once; the project/area filter with Other notes, and
 // the hub choice remembered.
-import { HUB_STORE, TaskSidebar } from "../../static/js/calendar/task-sidebar.js";
+import { HUB_STORE, TAB_STORE, TaskSidebar } from "../../static/js/calendar/task-sidebar.js";
 import { HUB_KEYS, keysFor } from "../../static/js/hubs/hub-keys.js";
 import { HUB_SECTIONS } from "../../static/js/hubs/hub-sections.js";
 import { NoteTree } from "../../static/js/notes/tree-model.js";
@@ -153,4 +153,51 @@ test("next action gone: a project's Tasks keep their order, offer no Make next, 
     "newTask/project,oneOnOne/person");
   assertEqual(keysFor("project").filter((entry) => entry.keys.includes("n")).map((entry) => entry.action).join(), "newTask");
   assertEqual(keysFor("person").filter((entry) => entry.keys.includes("n")).map((entry) => entry.action).join(), "oneOnOne");
+});
+
+// ---- the tray's task tabs (spec 065) -----------------------------------------------------
+
+test("tray sidebar: task tabs over the tasks: counts, a group alone with no subheading, < > wrap, remembered", () => {
+  localStorage.removeItem(HUB_STORE);
+  localStorage.removeItem(TAB_STORE);
+  const root = document.createElement("div");
+  document.body.append(root);
+  const shown = (side, tasks = TASKS) => side.draw({ ...data(tasks), pending: [], hubs: [], today: TODAY, monday: MONDAY });
+  try {
+    const side = new TaskSidebar(root, { onFilter: () => shown(side) });
+    shown(side);
+    const groups = trayGroups(data(), TODAY, MONDAY);
+    const tabs = () => [...root.querySelectorAll(".cal-side__group-tabs [role=tab]")];
+    const chosen = () => tabs().find((tab) => tab.getAttribute("aria-selected") === "true").dataset.tab;
+    const counts = Object.fromEntries(groups.map((group) => [group.key, group.items.length]));
+    assertEqual(tabs().map((tab) => tab.getAttribute("aria-label")).join("|"),
+      `All, 9|Late Tasks, ${counts.late ?? 0}|Follow Up, ${counts.follow ?? 0}|Due This Week, ${counts.week ?? 0}|Later, ${counts.later ?? 0}`
+      + `|No Due Date, ${counts.undated ?? 0}`);
+    assertEqual(root.querySelector(".cal-side__group-tabs [role=tablist]").getAttribute("role"), "tablist");
+    assertEqual(root.querySelectorAll(".cal-group__label").length, groups.length, "All: every subheading");
+    root.querySelector(".cal-task").focus();
+    side.stepTab(1);
+    assertEqual(chosen(), "late");
+    assertEqual(localStorage.getItem(TAB_STORE), "late");
+    assertEqual(root.querySelectorAll(".cal-group__label").length, 0, "no subheading");
+    assertEqual(root.querySelectorAll(".cal-task").length, counts.late);
+    assertEqual(document.activeElement, root.querySelector(".cal-task"), "the focus on the first task shown");
+    assertEqual(root.querySelector(".cal-side__tab").textContent, "To plan · 9", "To plan still counts them all");
+    side.stepTab(-1);
+    side.stepTab(-1);
+    assertEqual(chosen(), "undated", "All back to No Due Date");
+    side.stepTab(1);
+    assertEqual(chosen(), "all", "and round to All");
+    tabs()[2].click();
+    assertEqual(chosen(), "follow");
+    const reloaded = new TaskSidebar(root, { onFilter() {} });
+    shown(reloaded, TASKS.filter((each) => !each.delegate_id));
+    assertEqual(chosen(), "follow", "kept over a reload, even with none left");
+    assertEqual(root.querySelector(".cal-side__list .cal-side__empty").textContent, "Nothing here");
+    assertTrue(tabs()[2].classList.contains("task-tabs__tab--empty") && !tabs()[2].querySelector(".badge"));
+  } finally {
+    root.remove();
+    localStorage.removeItem(HUB_STORE);
+    localStorage.removeItem(TAB_STORE);
+  }
 });

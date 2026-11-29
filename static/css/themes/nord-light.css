@@ -88,7 +88,9 @@
   --state-info-fg: #2f7184;
   --state-info-bg: #e4eff3;
   --state-info-solid: var(--nord8);
+  --state-info-fill: #2f7184; /* white on it 5.5:1; on --state-info-solid only 1.9:1 */
   --state-neutral-solid: #a0a8b6;
+  --state-neutral-fill: #5c6575; /* white on it 5.9:1 */
 
   /* Kinds: tasks, decisions, questions, meetings */
   --kind-task-fg: #54703c;

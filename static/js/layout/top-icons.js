@@ -108,7 +108,8 @@ export function drawTopIcons(bar, { lit = null, badges = {} }) {
       mark.setAttribute("aria-hidden", "true");
       button.append(mark);
     }
-    mark.className = `topbar__badge topbar__badge--${badge.tone}`;
+    // The shared count badge (ui.css .badge), placed by topbar.css.
+    mark.className = `badge badge--${badge.tone} topbar__badge`;
     mark.textContent = String(badge.count);
   }
 }

@@ -683,6 +683,8 @@ export class CalendarPage {
       case "calendar": return this.focusCalendar();
       case "next": return this.move(1);
       case "previous": return this.move(-1);
+      case "nextTab": return this.side.stepTab(1);
+      case "previousTab": return this.side.stepTab(-1);
       case "import": return this.pickFiles();
       case "undo": return this.undo ? this.run(this.undoDrop()) : undefined;
       case "menu": return block ? this.blockMenu(block, this.grid.blockNodeFor(block.key)) : undefined;

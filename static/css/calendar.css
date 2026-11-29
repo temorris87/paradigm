@@ -118,6 +118,11 @@ body.is-dragging * {
   font-weight: 600;
 }
 
+/* The tray's task tabs (spec 065): in the narrow column they wrap onto two lines. */
+.cal-side__group-tabs {
+  border-bottom: 1px solid var(--border-divider);
+}
+
 .cal-side__filters {
   display: flex;
   flex-direction: column;

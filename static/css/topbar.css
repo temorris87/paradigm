@@ -133,31 +133,13 @@
   color: var(--text-strong);
 }
 
-/* Today's overdue count and the Inbox's: a small number over the icon's top right corner. */
+/* Today's overdue count and the Inbox's: a .badge (ui.css: its pill and colours) moved over
+   the icon's top right corner. */
 .topbar__badge {
   position: absolute;
   top: calc(-1 * var(--sp-1));
   right: calc(-1 * var(--sp-1));
-  min-width: 1rem;
-  height: 1rem;
-  padding: 0 var(--sp-1);
-  border-radius: 0.5rem;
-  font-size: var(--fs-xs);
-  font-weight: 600;
-  line-height: 1rem;
-  text-align: center;
   pointer-events: none;
-}
-
-.topbar__badge--danger {
-  background: var(--state-danger-fill);
-  color: var(--text-on-accent);
-}
-
-.topbar__badge--info {
-  background: var(--state-info-bg);
-  color: var(--state-info-fg);
-  box-shadow: inset 0 0 0 1px var(--state-info-fg);
 }
 
 /* The note window's Dashboard ↗. */

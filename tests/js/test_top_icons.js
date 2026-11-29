@@ -118,7 +118,7 @@ test("top icons: drawn on the bar's buttons, lit and badged, and drawn again as 
   assertEqual([...bar.querySelectorAll("[aria-current=page]")].map((node) => node.dataset.icon).join(), "projects");
   const badge = (key) => bar.querySelector(`[data-icon=${key}] .topbar__badge`);
   assertEqual(badge("today").textContent, "4");
-  assertTrue(badge("today").classList.contains("topbar__badge--danger"));
+  assertTrue(badge("today").classList.contains("badge--danger"));
   assertEqual(badge("inbox").textContent, "2");
   assertEqual(badge("week"), null);
   assertEqual(bar.querySelector("[data-icon=today]").title, "Today · 4 overdue  g t");

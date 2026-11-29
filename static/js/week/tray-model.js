@@ -12,6 +12,9 @@
 //                                     null; text: words in the title, note or hub
 //                                     item: { entry, meta: [[text, tone?]], estimate, est }
 //                                     tone: "placed" | "unplaced"
+//   trayCounts(groups)                the tray's tab counts (tasks/task-groups.js tabCounts)
+//   trayTab(groups, key)              the groups a tab shows: "all" every one, else that group's
+//                                     (none: [])
 //   OTHER_NOTES                       the filter's "Other notes" choice
 //   weekEnd(monday)                   the week's Sunday
 //   placedMinutes(sessions, taskId, from)   minutes of its blocks from a day on
@@ -23,7 +26,7 @@
 //                                     hours off its room: settings.off, week/capacity.js)
 import { hubScope } from "../people/people-model.js";
 import { milestonesOf } from "../plan/plan-model.js";
-import { groupLabel } from "../tasks/task-groups.js";
+import { groupLabel, tabCounts } from "../tasks/task-groups.js";
 import { estimateText, taskEntries } from "../tasks/tasks-model.js";
 import { dayText } from "../ui/dates.js";
 import { minutes } from "../calendar/week-model.js";
@@ -97,6 +100,14 @@ export function trayGroups({ tree, tasks, sessions = [] }, today, monday, { hubI
       (entry) => [[hubText(entry)], place(entry)]),
   ];
   return groups.filter((each) => each.items.length);
+}
+
+export function trayCounts(groups) {
+  return tabCounts(groups.map((group) => ({ key: group.key, count: group.items.length })));
+}
+
+export function trayTab(groups, key) {
+  return key === "all" ? groups : groups.filter((group) => group.key === key);
 }
 
 export function dueChips({ tree, tasks, sessions = [], plan = null }, days) {

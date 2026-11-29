@@ -283,3 +283,12 @@ test("key tables: no sidebar left (spec 054): no sidebar action, no help or hint
   for (const view of VIEWS) assertTrue(!viewHints(view).some(({ words }) => /sidebar/i.test(words)), String(view));
   assertTrue(!viewHints(null, "plan", { person: true }).some(({ words }) => /sidebar/i.test(words)), "a person's bar");
 });
+
+test("key hints: < > choose the previous or next task tab on a page's sections, Today and the Week's Plan (spec 065)", () => {
+  for (const [name, table] of Object.entries({ HUB_KEYS, TODAY_KEYS, CALENDAR_KEYS })) {
+    const action = (key) => table.find((entry) => entry.keys.includes(key))?.action;
+    assertEqual(`${action("<")} ${action(">")}`, "previousTab nextTab", name);
+  }
+  const listed = viewKeyGroups("home").flatMap((group) => group.rows.map((row) => row.keys.join()));
+  assertTrue(listed.includes("<") && listed.includes(">"), "Today's ? list names them");
+});

@@ -161,6 +161,28 @@ How the app behaves. Kept up to date by each feature that changes it.
   over the rows and pass the subheadings; `{` `}` still go section to section; Show all's
   limit counts rows, never subheadings. After a tick, a delegation or a new due date the list
   regroups and the cursor stays on the same task. `static/js/tasks/task-groups.js`.
+- Task tabs (Tyson, 2026-11-28; feature 065, Figma 73:2149, 73:2550, 74:2225; tabs, not a
+  dropdown): a grouped task list has a row of tabs under its heading, **All · Late Tasks ·
+  Follow Up · Due This Week · Later · No Due Date**, on a project's, a phase's, an area's, a
+  resource's, a meeting's and a plain note's Tasks (both windows), Today's Up next and the Week
+  tray's To plan (the row wraps onto two lines there; To plan / To file above it stay). All,
+  chosen at first, shows the list as before, subheadings, the Done fold and Up next's Open
+  questions included; a group's tab shows only its rows, under no subheading, and the limit and
+  Show all apply to what it shows. Each tab has a count badge (the shared `.badge` pill, white
+  text): Late Tasks red, Follow Up blue, the rest grey; All counts every open task. A group
+  with none has no badge and is dimmed, and can still be chosen: it shows "Nothing here". The
+  chosen tab is remembered per list, and a tab gone empty stays chosen: per hub and section in
+  the hub folds store (`paradigm.hub.folds`, `tab:<hub id>:<section>`; each choice or fold is
+  set on the store as it is then, so the two windows don't undo each other's),
+  `paradigm.today.upNextTab` for Today, `paradigm.week.trayTab` for the tray. A page's Tasks
+  shows its tabs while it has rows or a tab other than All is chosen; emptied on All, it shows
+  its empty line ("No open tasks") with no tabs. `>` chooses the next tab and `<` the previous
+  one, wrapping round, of the list the cursor is in (on Today, Up next; on the Week's Plan tab,
+  the tray); in a folded section they do nothing. A click chooses a tab too; either way the
+  cursor goes to the first row shown. The tabs are no focus stop: `j`/`k` pass them. The chosen
+  tab is underlined and bold, never drawn as the list's cursor row, and keeps its underline
+  while the list has the focus. `role="tablist"`, each tab `role="tab"` with `aria-selected`
+  and its count in its name ("Late Tasks, 2"). `static/js/tasks/task-tabs.js`.
 - No next action (Tyson, 2026-11-26; it replaced the NEXT flag): a Tasks section keeps its
   tasks in their own order within each task group, with no NEXT badge, no Make next and no `n`. A page opened shows
   its first task selected, even when the tasks load after the first draw, until you move, press
