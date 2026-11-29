@@ -6,7 +6,6 @@ export const TIME_KEYS = [
   { keys: ["["], action: "previousWeek", help: "the week before", hint: "week", label: "[ ]" },
   { keys: ["]"], action: "nextWeek", help: "the week after" },
   { keys: ["t"], action: "thisWeek", help: "this week", hint: "this week" },
-  { keys: ["c"], action: "copy", help: "copy the grid", hint: "copy the grid" },
 ];
 
 const BY_KEY = new Map(TIME_KEYS.flatMap(({ keys, action }) => keys.map((key) => [key, action])));

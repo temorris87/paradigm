@@ -433,10 +433,10 @@ static/
                          the row's changed flag; pure), oncall-page.js (the Week's On call
                          tab; Change… a cell's name in a dialog under it; a redraw keeps the
                          focused cell), oncall-keys.js (THE On call key table), api.js
-  js/timesheet/          api.js, copy.js (the grid as HTML and tab-separated text; pure),
-                         time-page.js (the week's grid), time-settings.js (Codes and hours,
-                         Holidays, Time off: the Settings page's cards), time-keys.js (THE
-                         timesheet key table)
+  js/timesheet/          api.js, hours.js (a cell's hours text; pure), time-page.js (the
+                         week's grid: day heads Mon Tue …, each code alone), time-settings.js
+                         (Codes and hours, Holidays, Time off: the Settings page's cards),
+                         time-keys.js (THE timesheet key table)
   js/settings/           the Settings page (&settings: the gear, g , and :settings):
                          settings-model.js (the sections, the index's lit entry, the note
                          window's choices, the Key hints card's words, the linked folders'
@@ -508,7 +508,7 @@ static/
 - Titles beat details: in a row the detail shrinks first (`flex-shrink: 100`). Red marks only the
   signal (a dot, a date), never a whole row.
 - Dates on screen go through `static/js/ui/dates.js` ("Wed 25 Nov", "14:00–15:00"); the API and
-  ex commands keep "YYYY-MM-DD"; the timesheet's clipboard copy keeps "Mon 11/23".
+  ex commands keep "YYYY-MM-DD".
 - Links are `--link`. Headings are all `--text-heading` (one colour, set apart from the
   body text), never `--link`: size, weight and a rule under H1 and H2 tell the levels apart
   (raw lines, one row high: an underline on H1 and H2).

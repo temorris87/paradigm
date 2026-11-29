@@ -83,11 +83,11 @@ test("key hints: a bar from a table: a cap and its words per hint, in table orde
   assertEqual(hintsOf(TODAY_KEYS).map(({ cap, words }) => `${cap}=${words}`).join(),
     "j k=move,h l=columns,Space=done,s=schedule into next free slot,d=delegate,z=snooze to tomorrow,o=open");
   assertEqual(hintsOf(PAGE_KEYS, { scope: "list" }).map(({ cap }) => cap).join(), "j k,Enter,/,o,n,F,a");
-  assertEqual(hintsOf(TIME_KEYS, { without: ["copy"] }).map(({ cap }) => cap).join(), "[ ],t");
+  assertEqual(hintsOf(TIME_KEYS).map(({ cap }) => cap).join(), "[ ],t");
   const bar = document.createElement("footer");
   drawKeyHints(bar, hintsOf(TIME_KEYS));
   assertEqual([...bar.querySelectorAll(".key-hints__hint")].map((hint) => `${hint.querySelector(".key").textContent}|${hint.querySelector(".key-hints__label").textContent}`).join(),
-    "[ ]|week,t|this week,c|copy the grid");
+    "[ ]|week,t|this week");
   const first = bar.firstChild;
   drawKeyHints(bar, hintsOf(TIME_KEYS));
   assertTrue(bar.firstChild === first, "the same hints leave the bar alone");
@@ -171,7 +171,7 @@ test("view keys: the ? list leaves out what the bar leaves out", () => {
   assertTrue(!helps("trash").includes("a"), "the Trash: no New");
   assertTrue(helps("people").includes("a"));
   assertTrue(helps("settings").includes("g ,"), "Settings: the window's keys in its ? list");
-  assertTrue(helps("week", "timesheet").includes("c"));
+  assertTrue(!helps("week", "timesheet").includes("c"), "the Timesheet: no c, its copy is gone");
   assertTrue(!helps(null).includes("S"), "a person's dashboard: no Log status");
   assertTrue(helps(null, "plan", { logStatus: true }).includes("S"));
 });

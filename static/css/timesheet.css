@@ -113,7 +113,7 @@
 }
 
 /* At 1600 px the grid sits beside the panel in about 800 px: day columns as wide as their
-   heading, and a code column that gives way (the hub wraps, a long code is cut).
+   heading, and a code column that gives way (a long code is cut).
    A code is one token ("NW-220"): never broken at its hyphen. A very long one is cut with an
    ellipsis; its span carries the full code as its title. */
 .time-grid__code .time-grid__code-name {
