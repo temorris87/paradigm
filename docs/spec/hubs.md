@@ -100,8 +100,10 @@ How the app behaves. Kept up to date by each feature that changes it.
     row gives the focus back to the page's list on Esc or Cancel, not to the button.
   - Facts row (small caps labels over values; empty "—"): DUE "Fri 11 Dec · in 15 days", NEXT
     MILESTONE "Pilot go-live · Mon 7 Dec" (a milestone past its day and not ticked done stays
-    next, with "· 2 days late", as Due says it), AREA, PEOPLE (initials avatars, + Add: the person
-    picker), TIME CODE. The card ("Project ▾ · Active ▾ · due … · Area") is not drawn here.
+    next, with "· 2 days late", as Due says it), AREA, TIME CODE. No PEOPLE there (Tyson,
+    2026-11-28): a project's people are in the People section of the right column, and its
+    + Person (`a` on it) is the page's way to add one. An area's head is unchanged. The card
+    ("Project ▾ · Active ▾ · due … · Area") is not drawn here.
   - The Plan strip in its own card ("Plan", the phases' summary, Gantt `g p`).
   - Two columns, about 3fr / 2fr, stacked under 1400 px. Left: Tasks ("n open", + Task; open
     tasks only, under the task groups' subheadings (tasks.md), with no late chip, no estimate

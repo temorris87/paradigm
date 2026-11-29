@@ -1,8 +1,8 @@
 // The head of a dashboard (the main window). A project (Figma's): its name; under it the
 // health chip, the last status log's text and its age ("No status yet · S to log" with none);
 // the buttons Log status S, Open in note window ↗, History g h and ··· (the note menu); then
-// the facts row: Due, Next milestone, Area, People, Time code ("—" when empty; each opens what
-// changes it). An area: its name, its health from the status log (a badge, "No update for
+// the facts row: Due, Next milestone, Area, Time code ("—" when empty; each opens what
+// changes it). Its people are in the People section of the right column, not here. An area: its name, its health from the status log (a badge, "No update for
 // 16 d" once stale), its Purpose on one line, Copy weekly digest / Log area status. A person:
 // their initials in a circle, name, "Role · Org" and email (a link); on the right NEXT 1:1
 // (still to come: people/one-on-one.js), "Before that: ..." when another meeting with them
@@ -24,13 +24,9 @@ import { chip } from "../ui/chip.js";
 import { toneOf } from "../ui/chip-tones.js";
 import { NO_CONTROLS } from "./hub-line-controls.js";
 import { areaOf } from "./hub-areas.js";
-import { HEAD_HEALTH, dueFact, headStatus, initials, milestoneFact, outcomeLine } from "./project-facts.js";
-import { peopleOn } from "../people/people-model.js";
+import { HEAD_HEALTH, dueFact, headStatus, milestoneFact, outcomeLine } from "./project-facts.js";
 
 export { outcomeLine };
-
-// Avatars shown in the facts row before "+ Add"; the rest are counted.
-const MAX_AVATARS = 5;
 
 export class DashHead {
   constructor(root, { onLog, onDigest, onEdit, onOneOnOne = () => {}, onHistory = () => {}, onMenu = () => {}, controls = () => NO_CONTROLS }) {
@@ -153,15 +149,14 @@ DashHead.prototype.showProject = function showProject(ctx, project) {
   this.root.replaceChildren(main, actions, this.facts(ctx, project, today));
 };
 
-/** DUE, NEXT MILESTONE, AREA, PEOPLE, TIME CODE: small caps over each value ("—" when empty). */
+/** DUE, NEXT MILESTONE, AREA, TIME CODE: small caps over each value ("—" when empty). */
 DashHead.prototype.facts = function facts(ctx, project, today) {
   const controls = this.controls();
   const row = element("dl", "dash-facts");
   const fact = (label, value, title, run) => {
     const box = element("div", "dash-facts__fact");
     const body = element("dd", "dash-facts__value");
-    if (value instanceof Node) body.append(value);
-    else if (run) body.append(factButton(value || "—", title, run));
+    if (run) body.append(factButton(value || "—", title, run));
     else body.textContent = value || "—";
     box.append(element("dt", "dash-facts__label", label), body);
     row.append(box);
@@ -170,23 +165,9 @@ DashHead.prototype.facts = function facts(ctx, project, today) {
   fact("Next milestone", milestoneFact(ctx.tree, ctx.plan, project, today));
   const area = areaOf(ctx.tree, project.id);
   fact("Area", area?.title ?? "", "Put this project in an area", () => controls.area(project));
-  fact("People", this.avatars(ctx, project, controls));
   const code = project.time_code || (area?.time_code ? `${area.time_code} (from area)` : "");
   fact("Time code", code, "The timesheet code its time is booked to", () => controls.timeCode(project));
   return row;
-};
-
-DashHead.prototype.avatars = function avatars(ctx, project, controls) {
-  const box = element("span", "dash-facts__people");
-  const people = ctx.people ? peopleOn(ctx.tree, ctx.people, project).filter((each) => !each.archived) : [];
-  for (const { person } of people.slice(0, MAX_AVATARS)) {
-    const avatar = element("span", "dash-facts__avatar", initials(person.title));
-    avatar.title = person.title;
-    box.append(avatar);
-  }
-  if (people.length > MAX_AVATARS) box.append(element("span", "dash-facts__more", `+${people.length - MAX_AVATARS}`));
-  box.append(factButton("+ Add", "Add a person to this project", () => controls.addPerson(project)));
-  return box;
 };
 
 function factButton(text, title, run) {
