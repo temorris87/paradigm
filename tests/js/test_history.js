@@ -105,14 +105,14 @@ test("project facts: due in n days, the next milestone, the head's status, initi
   assertEqual(milestoneFact(c.tree, c.plan, project(c), new Date(2026, 11, 9, 12)), "Go-live · Mon 7 Dec · 2 days late",
     "a past milestone not done says it is late");
   const status = headStatus(c.statusLogs, project(c), NOW);
-  assertEqual(`${status.label}|${status.tone}|${status.text}|${status.age}`, "At risk|caution|Vendor late.|7 d ago");
+  assertEqual(`${status.label}|${status.tone}|${status.text}|${status.age}`, "At Risk|caution|Vendor late.|7 d ago");
   assertEqual(headStatus(new StatusLogs([{ id: 3, note_id: 9, day: "2026-11-27", health: "blocked", text: "Stuck" }]), { id: 9 }, NOW).label,
-    "Off track", "Figma's word for blocked");
+    "Off Track", "Figma's word for blocked");
   assertEqual(headStatus(c.statusLogs, { id: 9 }, NOW), null);
   assertEqual([initials("Ben Ortiz"), initials("Cher"), initials("Mary Ann Lee")].join(), "BO,C,ML");
 });
 
-test("project head: name, status line, Log status S, Open in note window ↗, History g h, Archive, ···, then the facts row", () => {
+test("project head: name, status line, Log status S, Open in Note Window ↗, History g h, Archive, ···, then the facts row", () => {
   const root = document.createElement("header");
   const ran = [];
   const controls = { due: () => ran.push("due"), area: () => ran.push("area"), timeCode: () => ran.push("code"), addPerson: () => ran.push("person") };
@@ -122,14 +122,14 @@ test("project head: name, status line, Log status S, Open in note window ↗, Hi
   const c = ctx();
   head.show(c, project(c), "");
   assertEqual(root.querySelector(".dash-head__title").textContent, "Acme");
-  assertEqual(root.querySelector(".dash-head__status").textContent, "At riskVendor late.· 7 d ago");
+  assertEqual(root.querySelector(".dash-head__status").textContent, "At RiskVendor late.· 7 d ago");
   assertTrue(root.querySelector(".dash-head__status .chip--caution"), "At risk is caution");
   assertEqual([...root.querySelectorAll(".dash-head__button")].map((node) => node.textContent).join("|"),
-    "Log status S|Open in note window ↗|History g h|Archive|···");
+    "Log Status|Open in Note Window ↗|History|Archive|···");
   for (const button of root.querySelectorAll(".dash-head__button")) button.click();
   assertEqual(ran.splice(0).join(), "log,edit,history 2,archive 2,menu");
   const facts = [...root.querySelectorAll(".dash-facts__fact")].map((node) => `${node.querySelector("dt").textContent}=${node.querySelector("dd").textContent}`);
-  assertEqual(facts.join("|"), "Due=Fri 11 Dec · in 14 days|Next milestone=Go-live · Mon 7 Dec|Area=Operations|Time code=ACME-1",
+  assertEqual(facts.join("|"), "Due=Fri 11 Dec · in 14 days|Next Milestone=Go-live · Mon 7 Dec|Area=Operations|Time Code=ACME-1",
     "two people are on it, but they are in the People section, not the facts row");
   assertTrue(!root.querySelector(".dash-facts__avatar, .dash-facts__people"), "no avatars or + Add in the head");
   for (const button of root.querySelectorAll(".dash-facts__button")) button.click();
@@ -145,7 +145,7 @@ test("area head: unchanged by the project's facts row going (no facts row, no pe
   const c = ctx();
   head.show(c, c.tree.get(1), "");
   assertEqual(root.querySelector(".dash-head__title").textContent, "Operations");
-  assertEqual([...root.querySelectorAll(".dash-head__button")].map((node) => node.textContent).join("|"), "Copy weekly digest|Log area status S|Archive");
+  assertEqual([...root.querySelectorAll(".dash-head__button")].map((node) => node.textContent).join("|"), "Copy Weekly Digest|Log Area Status|Archive");
   assertTrue(!root.querySelector(".dash-facts"), "an area has no facts row");
   assertTrue(!root.classList.contains("dash-head--project"));
 });
@@ -188,10 +188,10 @@ test("project menu: in the main window, ··· also holds the area and the statu
   const tree = new NoteTree(NOTES);
   const keys = (id, window) => noteMenuItems(tree, id, { window }).filter((item) => item.key).map((item) => item.key);
   assertTrue(keys(2, "main").includes("area") && keys(2, "main").includes("status"));
-  assertTrue(keys(2, "main").includes("file"), "and its kind: File as");
+  assertTrue(keys(2, "main").includes("file"), "and its kind: File As");
   assertTrue(!keys(2, "note").includes("area"), "the note window keeps its card");
   assertTrue(!keys(1, "main").includes("status"), "an area has none");
-  assertEqual(noteMenuItems(tree, 2, { window: "main" }).find((item) => item.key === "status").label, "Put on hold");
+  assertEqual(noteMenuItems(tree, 2, { window: "main" }).find((item) => item.key === "status").label, "Put on Hold");
 });
 
 // ---- the project page: now and next ------------------------------------------------------
@@ -207,7 +207,7 @@ test("now and next: open tasks only, grouped, with no estimate; the footer count
   assertTrue(rows.every((row) => !row.late), "a late row is quiet");
   assertEqual(rows.map((row) => row.detail).join("|"), "1/1 subtask||", "no estimate and no placed text");
   assertEqual(section("openTasks").detail(all), "3 open");
-  assertEqual(section("openTasks").footer(c, project(c)).text, "Open and upcoming only · 2 done", "as History's Done tasks: subtasks too");
+  assertEqual(section("openTasks").footer(c, project(c)).text, "Open and upcoming only · 2 done", "as History's Done Tasks: subtasks too");
   assertEqual(section("openTasks").footer(c, project(c)).count, tabCounts(historyRows(c, project(c))).tasks);
   assertEqual(section("openTasks").footer(c, project(c)).tab, "tasks");
   assertEqual(section("openTasks").base, "tasks", "it adds and acts as Tasks");
@@ -226,10 +226,10 @@ test("now and next: a section with no rows keeps its footer while History has so
     addPlain: false, menu: null, more: 0, footer: null, history: null, ...more });
   panel.draw({ wide: [], emptyLine: "foot",
     act: [drawn("openTasks", "Tasks", { add: "Task", footer: { text: "Open and upcoming only · 5 done", tab: "tasks", count: 5 } })],
-    know: [drawn("notes", "Notes", { add: "Note" }), drawn("projectAnswered", "Answered questions", { history: "answered" })] });
+    know: [drawn("notes", "Notes", { add: "Note" }), drawn("projectAnswered", "Answered Questions", { history: "answered" })] });
   assertTrue(root.querySelector(".hub__section--openTasks .hub__footer"), "all done: Tasks stays, with its footer");
   const foot = [...root.querySelectorAll(".hub__empties--foot .hub__empty-label")];
-  assertEqual(foot.map((node) => node.textContent).join(","), "+ Notes,Answered questions");
+  assertEqual(foot.map((node) => node.textContent).join(","), "+ Notes,Answered Questions");
   foot[1].closest(".hub__empty-item").click();
   root.querySelector(".hub__section--openTasks .hub__footer").click();
   assertEqual(asked.join(), "history answered,history tasks");
@@ -282,17 +282,17 @@ test("history: every dated thing, newest first, each with its day, kind chip and
     "2026-11-26 Decision/decision Weekly demos · from Standup",
     "2026-11-25 Answered/question Which region? · EU first",
     "2026-11-24 Done/success Order kit · ",
-    "2026-11-20 At risk/caution Vendor late. · status log",
+    "2026-11-20 At Risk/caution Vendor late. · status log",
     "2026-11-20 Decision/decision One vendor · ",
     "2026-11-19 Done/success Draft outline · subtask of Write runbook",
     "2026-11-10 Milestone/info Kickoff done · ",
     "2026-11-10 Decision/decision Ship in March · ",
     "2026-11-02 Meeting/info Planning · 0 attending",
     "2026-11-01 Decision/decision Use Postgres · ",
-    "2026-10-15 On track/success Fine · status log",
+    "2026-10-15 On Track/success Fine · status log",
   ].join("\n"), "meetings still to come are left out; Go-live is still ahead");
   assertEqual(JSON.stringify(tabCounts(rows)), JSON.stringify({ everything: 12, meetings: 2, tasks: 2, decisions: 4, answered: 1 }));
-  assertEqual(HISTORY_TABS.map((tab) => tab.label).join(), "Everything,Meetings,Done tasks,Decisions,Answered");
+  assertEqual(HISTORY_TABS.map((tab) => tab.label).join(), "Everything,Meetings,Done Tasks,Decisions,Answered");
   const delegated = historyRows({ ...c, tasks: new Tasks([task(7, 2, "Book room", { delegate_id: 11, done: true, done_day: "2026-11-26" })]) }, project(c));
   assertEqual(delegated.find((row) => row.kind === "task").detail, "delegated to Cara Diaz");
 });
@@ -320,8 +320,8 @@ test("history: two status logs on one day, the later one first, as Off track whe
     { id: 4, note_id: 2, day: "2026-11-27", health: "blocked", text: "Site access blocked." }]);
   const rows = historyRows({ ...c, statusLogs: logs }, project(c)).filter((row) => row.day === "2026-11-27");
   assertEqual(rows.map((row) => `${row.chip.text} ${row.title}`).join("|"),
-    "Off track Site access blocked.|On track Contract signed with Acme.");
-  assertEqual(HEALTHS.map((health) => health.label).join(), "On track,At risk,Off track", "Log status uses the same words");
+    "Off Track Site access blocked.|On Track Contract signed with Acme.");
+  assertEqual(HEALTHS.map((health) => health.label).join(), "On Track,At Risk,Off Track", "Log status uses the same words");
 });
 
 test("history: weeks newest first, This week first; 4 weeks a page; tabs and search filter", () => {
@@ -329,7 +329,7 @@ test("history: weeks newest first, This week first; 4 weeks a page; tabs and sea
   const rows = historyRows(c, project(c));
   const groups = weekGroups(rows, NOW);
   assertEqual(groups.map((group) => `${group.label}:${group.rows.length}`).join(),
-    "This week · 23–29 Nov:4,16–22 Nov:3,9–15 Nov:2,2–8 Nov:1,26 Oct – 1 Nov:1,12–18 Oct:1");
+    "This Week · 23–29 Nov:4,16–22 Nov:3,9–15 Nov:2,2–8 Nov:1,26 Oct – 1 Nov:1,12–18 Oct:1");
   const page = pageOf(groups);
   assertEqual(`${page.groups.length} ${page.more}`, "4 true");
   assertEqual(pageOf(groups, 8).more, false);
@@ -386,9 +386,9 @@ test("history page: the bar, 4 weeks, tabs by number, search as you type, Enter 
     page.show(ctx());
     assertEqual(section.querySelector(".history__title").textContent, "Acme · History");
     assertEqual([...section.querySelectorAll(".history__tab")].map((node) => node.textContent).join(),
-      "Everything,Meetings 2,Done tasks 2,Decisions 4,Answered 1");
-    assertEqual(weeks(section), "This week · 23–29 Nov,16–22 Nov,9–15 Nov,2–8 Nov");
-    assertEqual(section.querySelector(".history__search").placeholder, "Search history /");
+      "Everything,Meetings 2,Done Tasks 2,Decisions 4,Answered 1");
+    assertEqual(weeks(section), "This Week · 23–29 Nov,16–22 Nov,9–15 Nov,2–8 Nov");
+    assertEqual(section.querySelector(".history__search").placeholder, "Search History");
     assertEqual(page.crumbs(ctx()).map((part) => part.label).join(" › "), "Projects › Acme › History");
     page.focus();
     press("Enter");

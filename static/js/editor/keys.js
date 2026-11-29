@@ -200,7 +200,7 @@ export const NORMAL_KEYS = [
   action("ZZ", "writeQuit", "save and quit (same as :x)"),
   action("ZQ", "quitForce", "quit without saving (same as :q!)"),
   ...CAPTURE_KEYS,
-  action("\\u", "uncapture", "remove what the line's capture made (the host's)", { words: "Take capture back" }),
+  action("\\u", "uncapture", "remove what the line's capture made (the host's)", { words: "Take Capture Back" }),
   ...SCROLL_KEYS,
 ];
 

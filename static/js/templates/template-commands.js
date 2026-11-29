@@ -23,11 +23,11 @@ export function templateChoices(tree) {
 
 export function newTemplateDialog(app) {
   return formDialog({
-    title: "New text template",
+    title: "New Text Template",
     // The server puts it under the Templates area.
     text: "Text to put into other notes: {{date}}, {{time}} and {{title}} are filled in, {{cursor}} is where the cursor goes, and each - [ ] line becomes a task.",
-    fields: [{ key: "title", label: "Template name", placeholder: "Site visit, 1:1, Kick-off…" }],
-    submit: "Make it",
+    fields: [{ key: "title", label: "Template Name", placeholder: "Site visit, 1:1, Kick-off…" }],
+    submit: "Make It",
     run: async ({ title }) => {
       const { note } = await app.templatesApi.create(title.trim(), `# {{title}}\n\n{{cursor}}\n`);
       await app.refreshTree();
@@ -42,7 +42,7 @@ export async function insertTemplateDialog(app, query = "") {
   const templates = templatesIn(app.tree);
   if (!templates.length) throw new Error("E: no templates yet: make one on the Templates dashboard (+ Text template)");
   const picked = await pickFrom({
-    title: "Insert a template",
+    title: "Insert a Template",
     placeholder: "part of the template's name",
     items: templates.map((note) => ({ id: note.id, title: note.title })),
     query,

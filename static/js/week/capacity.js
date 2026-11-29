@@ -172,7 +172,7 @@ export function dayOff(day, settings = {}) {
 }
 
 export function offChip(off) {
-  const name = off.kind === "holiday" ? off.name || "Holiday" : OFF_LABELS[off.kind] ?? "Time off";
+  const name = off.kind === "holiday" ? off.name || "Holiday" : OFF_LABELS[off.kind] ?? "Time Off";
   const label = off.whole ? name : `${name} · ${Number((off.offMin / 60).toFixed(2))} h`;
   const title = [label, off.note].filter(Boolean).join("\n");
   return { label, title };

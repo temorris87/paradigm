@@ -153,7 +153,7 @@ test("page history: H and L are the window's, never a text box's; S logs status 
   }
   assertEqual(hubAction({ key: "S", shiftKey: true }, "project"), "logStatus");
   assertEqual(hubAction({ key: "L", shiftKey: true }, "project"), null, "L is the window's forward now");
-  const anywhere = viewKeyGroups("people").find((group) => group.name === "Anywhere in this window").rows;
+  const anywhere = viewKeyGroups("people").find((group) => group.name === "Anywhere in This Window").rows;
   assertTrue(anywhere.some((row) => row.keys.join() === "H" && row.help === "back a page"));
   assertTrue(anywhere.some((row) => row.keys.join() === "L" && row.help === "forward a page"));
   assertEqual(MAIN_KEYS.find((entry) => entry.action === "back").label, "H L");

@@ -167,7 +167,7 @@ test("follow-ups: Followed up…: the line, Follow up again on two working days 
   const done = followUpDialog(app, 11);
   const dialog = document.querySelector(".follow-up-dialog");
   try {
-    assertEqual(dialog.querySelector(".dialog__title").textContent, "Followed up with Priya Shah");
+    assertEqual(dialog.querySelector(".dialog__title").textContent, "Followed Up with Priya Shah");
     assertEqual(dialog.querySelector(".follow-up-dialog__line").textContent, "Load-test numbers · Event bus · 3rd follow-up");
     const date = dialog.querySelector(".follow-up-dialog__date-input");
     assertEqual(date.value, "2026-12-01");
@@ -178,7 +178,7 @@ test("follow-ups: Followed up…: the line, Follow up again on two working days 
     again.focus();
     key(again, "j");
     assertEqual(checked(), "closed");
-    assertTrue(date.disabled, "the date box is off with Close it");
+    assertTrue(date.disabled, "the date box is off with Close It");
     key(document.activeElement, "k");
     assertEqual(checked(), "again");
     // Refused inside: the dialog stays.
@@ -214,7 +214,7 @@ test("follow-ups: Close it logs and closes; r asks only the date; c closes with 
   done = followUpDialog(app, 12, { dateOnly: true });
   dialog = document.querySelector(".follow-up-dialog");
   try {
-    assertEqual(dialog.querySelector(".dialog__title").textContent, "Follow up again with Priya Shah");
+    assertEqual(dialog.querySelector(".dialog__title").textContent, "Follow Up Again with Priya Shah");
     assertEqual(dialog.querySelectorAll(".dialog__input").length, 1, "only the date box");
     assertTrue(!dialog.querySelector('[role="radio"]'));
     key(document.activeElement, "Escape");

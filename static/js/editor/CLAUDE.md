@@ -70,8 +70,8 @@ Paths from the repo root. Update this layout when the structure here changes.
   the same undo step; never on undo or redo). Cells pasted from Excel, Word or a web page (2+
   rows, Tab-split) become a table, in insert mode or with `"+p`; not in a fence or a table.
   The right-click menu in the text: Sort by "Column" (again: the other way; empty cells last,
-  numbers by value), Align "Column" left / center / right, Copy table (HTML for Word, Outlook,
-  Teams + Tab text for Excel); outside a table, Insert table… (also the note menu). The
+  numbers by value), Align "Column" left / center / right, Copy Table (HTML for Word, Outlook,
+  Teams + Tab text for Excel); outside a table, Insert Table… (also the note menu). The
   editor's own commands `:table [cols [rows]]`, `:tsort[!] [col]`, `:talign {how}`, `:tcopy`.
   No normal-mode keys for them.
 - Blanks and context completion (Tyson, 2026-11-27; 038): the host may hand the editor a

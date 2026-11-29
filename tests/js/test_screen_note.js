@@ -80,7 +80,7 @@ test("screen note: on Live, :rename renames the Live note and leaves the hub's s
     session: { updateMeta: () => renamed.push("session") } };
   for (const name of ["screenNoteId", "updateMetaIfOpen", "noteChanged", "renameCommand"]) app[name] = NotesApp.prototype[name];
   await runNoteCommand(app, { name: "rename", arg: "Kickoff notes" });
-  assertEqual(renamed.join(), "7", "the Live note, and the hub's session not told it was renamed");
+  assertEqual(renamed.join(), "7", "the Live Note, and the hub's session not told it was renamed");
   assertEqual(sent.join(), "changed", "the note window is told, so Live shows the new title");
 });
 

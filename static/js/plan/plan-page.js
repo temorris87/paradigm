@@ -72,7 +72,7 @@ export class PlanPage {
     const app = this.app();
     const note = ctx.tree.get(app.currentId) ?? null;
     this.note = note && (note.kind === "project" || note.kind === "area") ? note : null;
-    this.title.textContent = this.note ? `${this.note.title} · plan` : "No plan here";
+    this.title.textContent = this.note ? `${this.note.title} · Plan` : "No plan here";
     this.scope.label.hidden = this.note?.kind !== "project";
     if (!this.note) {
       this.roles.hidden = true;
@@ -106,8 +106,8 @@ export class PlanPage {
       tool("Add Milestone", "A dated point to reach (m)", () => newMilestoneDialog(app, note)),
       tool("Add Task", "A task with a length and who does it: its dates are worked out (a)", () => this.addTask(app, note)),
       tool("Roles", "Placeholders such as Dev 1, filled with people later", () => rolesDialog(app, note)),
-      tool("Apply plan template…", "Make phases, milestones and tasks from a plan template", () => applyTemplateDialog(app, note)),
-      tool("Save as plan template…", "Keep this plan in the Templates area, to start other projects from", () => saveTemplateDialog(app, note)),
+      tool("Apply Plan Template…", "Make phases, milestones and tasks from a plan template", () => applyTemplateDialog(app, note)),
+      tool("Save as Plan Template…", "Keep this plan in the Templates area, to start other projects from", () => saveTemplateDialog(app, note)),
     ].map((button) => {
       button.addEventListener("click", () => app.guard(button.run()));
       return button;
@@ -115,7 +115,7 @@ export class PlanPage {
     const applied = ctx.plan.appliedTo(note.id);
     if (applied) tools.push(element("span", "gantt__note", `from “${applied.title}”`));
     this.chart.draw({ rows: projectChartRows(ctx.tree, ctx.plan, note, today, { archived }), today, tools,
-      empty: "No phases yet: Add Phase, or Apply plan template…" });
+      empty: "No phases yet: Add Phase, or Apply Plan Template…" });
     this.drawRoles(app, note, archived);
     this.drawScope(ctx, note, today, archived);
     const scheduled = ctx.plan.tasksOf(note.id).length > 0;

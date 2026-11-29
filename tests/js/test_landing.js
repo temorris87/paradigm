@@ -58,7 +58,7 @@ test("landing: Projects lists the active ones most at risk first, with phase, he
   assertEqual(rows.map((row) => row.title).join(), "Acme portal,Billing,Northwind rollout", "off track, never logged, on track");
   const northwind = rows[2];
   assertEqual(northwind.phase, "Pilot");
-  assertEqual(`${northwind.health.label}|${northwind.health.tone}`, "On track|success");
+  assertEqual(`${northwind.health.label}|${northwind.health.tone}`, "On Track|success");
   assertEqual(northwind.next, "2026-12-01", "the soonest due open task");
   assertEqual(northwind.open, 2, "done tasks don't count");
   assertEqual(northwind.status, "Pilot on track.");
@@ -74,7 +74,7 @@ test("landing: Projects lists the active ones most at risk first, with phase, he
 test("landing: Areas, Resources, Inbox, Archive and Templates", () => {
   const ctx = context();
   const areas = areaRows(ctx, {}, TODAY);
-  assertEqual(areas.map((row) => `${row.title}:${row.health.label}:${row.projects}:${row.open}`).join(), "Platform:At risk:2:3",
+  assertEqual(areas.map((row) => `${row.title}:${row.health.label}:${row.projects}:${row.open}`).join(), "Platform:At Risk:2:3",
     "an archived area isn't here; open tasks count its projects'");
   assertEqual(resourceRows(ctx).map((row) => `${row.title}:${row.notes}:${row.folderId ?? "-"}`).join(), "Design:1:1,Glossary:0:-",
     "folders first, then the resources in none");
@@ -148,7 +148,7 @@ test("landing page: h on its list does nothing; a page with no rows says Nothing
     const page = landingPage("resources", section, { app: () => app, today: () => new Date(2026, 10, 28) });
     page.show({ tree: new NoteTree([]), folders: new Folders([]) });
     assertEqual(section.querySelector(".list-page__empty")?.textContent, "Nothing here yet");
-    assertEqual(section.querySelector(".list-page__add")?.textContent, "+ New resource");
+    assertEqual(section.querySelector(".list-page__add")?.textContent, "+ New Resource");
     page.focus();
     const focused = document.activeElement;
     const event = new KeyboardEvent("keydown", { key: "h", bubbles: true, cancelable: true });
@@ -248,7 +248,7 @@ test("landing pages: no help line under the list, and no / cap in the Projects f
       assertEqual(section.querySelector(".list-page__foot"), null, `${key} draws no help line`);
       if (key === "projects") {
         [...section.querySelectorAll(".list-page__pills button")].find((each) => each.textContent.startsWith("Archived")).click();
-        assertEqual(section.querySelector(".list-page__foot"), null, "nor with Archived on");
+        assertEqual(section.querySelector(".list-page__foot"), null, "nor with Archived On");
         const box = section.querySelector(".list-page__label--search-inline input");
         assertEqual(box.getAttribute("aria-label"), "Filter by name");
         assertEqual(box.parentElement.querySelector(".key"), null, "no / cap in the filter");

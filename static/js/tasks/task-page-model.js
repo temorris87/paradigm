@@ -34,7 +34,7 @@ import { estimateText } from "./tasks-model.js";
 
 export const SIDE_CARDS = ["subtasks", "emails", "files", "source", "history"];
 export const NOTES_EMPTY = "No notes yet. e to write them.";
-export const FILES_HINT = "Add file… opens the file picker in the project's OneDrive folder";
+export const FILES_HINT = "Add File… opens the file picker in the project's OneDrive folder";
 
 // A day this many days away or nearer is named by its weekday alone: one a week away would
 // read as today's.
@@ -110,8 +110,8 @@ export function taskFacts(ctx, task, now) {
   return [
     { key: "hub", label: HUB_LABELS[hub?.kind] ?? "Project", text: hub?.title ?? "—", noteId: hub?.id },
     { key: "for", label: "For", text: forPerson?.title ?? "—" },
-    { key: "delegate", label: "Delegated to", text: delegate ? `${delegate.title}${follow}` : "—" },
-    { key: "next", label: "Next block", text: nextBlockText(ctx, task, now) },
+    { key: "delegate", label: "Delegated To", text: delegate ? `${delegate.title}${follow}` : "—" },
+    { key: "next", label: "Next Block", text: nextBlockText(ctx, task, now) },
   ];
 }
 

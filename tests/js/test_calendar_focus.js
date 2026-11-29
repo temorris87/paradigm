@@ -38,7 +38,7 @@ test("calendar focus: Esc in Edit time… puts the focus on the block", async ()
 test("calendar focus: Keep the meeting in Cancel the meeting puts the focus on the block", async () => {
   const { page, root, nodes } = calendarWith("m1");
   const closed = page.cancelMeeting(BLOCK, true);
-  same(document.activeElement?.textContent, "Keep the meeting", "opens on the safe button");
+  same(document.activeElement?.textContent, "Keep the Meeting", "opens on the safe button");
   // Enter on a focused button clicks it, as the browser does.
   document.activeElement.click();
   same(await closed, null, "nothing changed");
@@ -46,7 +46,7 @@ test("calendar focus: Keep the meeting in Cancel the meeting puts the focus on t
   root.remove();
 });
 
-test("calendar focus: Cancel the meeting, confirmed, cancels it and puts the focus on the block", async () => {
+test("calendar focus: Cancel the Meeting, confirmed, cancels it and puts the focus on the block", async () => {
   const { page, root, nodes } = calendarWith("m1");
   const calls = [];
   Object.assign(page, { api: { meetings: { cancel: async (...args) => { calls.push(args); } } }, changed: async () => {} });
@@ -58,7 +58,7 @@ test("calendar focus: Cancel the meeting, confirmed, cancels it and puts the foc
   root.remove();
 });
 
-test("calendar focus: Not cancelled, with no dialog, puts the focus on the block", async () => {
+test("calendar focus: Not Cancelled, with no dialog, puts the focus on the block", async () => {
   const { page, root, nodes } = calendarWith("m1");
   const calls = [];
   Object.assign(page, { api: { meetings: { cancel: async (...args) => { calls.push(args); } } }, changed: async () => {} });

@@ -22,8 +22,8 @@ const keys = (groups) => groups.map((group) => `${group.key}:${group.tasks.map((
 
 test("task groups: the names and order every list uses", () => {
   assertEqual(TASK_GROUPS.map((group) => group.label).join(), "Late Tasks,Follow Up,Due This Week,Later,No Due Date");
-  assertEqual(UP_NEXT_GROUPS.map((group) => group.label).join(), "Follow Up,Late Tasks,Due This Week,Later,Open questions",
-    "Today's Up next: follow-ups first, its open questions last");
+  assertEqual(UP_NEXT_GROUPS.map((group) => group.label).join(), "Follow Up,Late Tasks,Due This Week,Later,Open Questions",
+    "Today's Up Next: follow-ups first, its open questions last");
 });
 
 test("task groups: this week ends on Sunday; on a Sunday, today", () => {
@@ -129,7 +129,7 @@ test("task groups: an area's Tasks are grouped the same way, with done ones unde
   // Opened in place, a task's subtasks stay under it, not grouped.
   const open = section("tasks").rows({ ...ctx, expanded: new Set([12]) }, ctx.tree.get(1));
   const at = open.findIndex((row) => row.title === "Thursday");
-  assertEqual(open.slice(at, at + 3).map((row) => row.title).join(), "Thursday,Its subtask,+ Add subtask");
+  assertEqual(open.slice(at, at + 3).map((row) => row.title).join(), "Thursday,Its subtask,+ Add Subtask");
 });
 
 // ---- the panel: j k skip the subheadings, the cursor stays on its task -------------------
@@ -137,7 +137,7 @@ test("task groups: an area's Tasks are grouped the same way, with done ones unde
 const press = (node, key) => node.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
 
 function drawnTasks(rows) {
-  return [{ key: "tasks", label: "Tasks", detail: "", folded: false, rows, empty: "No tasks yet", add: "New task", more: 0 }];
+  return [{ key: "tasks", label: "Tasks", detail: "", folded: false, rows, empty: "No tasks yet", add: "New Task", more: 0 }];
 }
 
 test("task groups: j k move over task rows and skip the subheadings; a regroup keeps the cursor on its task", () => {

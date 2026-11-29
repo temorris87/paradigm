@@ -61,7 +61,7 @@ const MIN_GAP = 30;
 // Up next's groups: every task list's names (tasks/task-groups.js), its follow-ups first
 // (Figma 64:1813), then its open questions.
 export const UP_NEXT_GROUPS = Object.freeze(["follow", "late", "week", "later"].map((key) => Object.freeze({ key, label: groupLabel(key) }))
-  .concat(Object.freeze({ key: "questions", label: "Open questions" })));
+  .concat(Object.freeze({ key: "questions", label: "Open Questions" })));
 // Questions older than this many days join Up next.
 const ASKED_DAYS = 7;
 // "Due soon": within this many working days.
@@ -143,7 +143,7 @@ export function dayTimeline(ctx, now) {
   const stale = staleCount(ctx, now);
   if (stale) {
     const end = minutes(settings.day_end || "17:00") ?? 17 * 60;
-    rows.push({ key: "suggest:log", time: clock(end - 30), sort: end - 30, kind: "suggest", title: "Log status",
+    rows.push({ key: "suggest:log", time: clock(end - 30), sort: end - 30, kind: "suggest", title: "Log Status",
       detail: `${stale} project${stale === 1 ? "" : "s"} stale (suggested)`, id: null, past: false, done: false, current: false });
   }
   rows.sort((a, b) => a.sort - b.sort || kindOrder(a) - kindOrder(b));

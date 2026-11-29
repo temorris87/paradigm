@@ -21,7 +21,7 @@ import { hubOf, isDecisionOrQuestion, isHub, isMeeting } from "./hub-groups.js";
 export const LEADER_GROUPS = [
   { id: "capture", label: "Capture" },
   { id: "insert", label: "Insert", keys: ["D", "T", "p", "m"] },
-  { id: "note", label: "This note", keys: ["a", "w", "l", "s", "c", "e"] },
+  { id: "note", label: "This Note", keys: ["a", "w", "l", "s", "c", "e"] },
 ];
 
 // menu.when -> whether the line shows.

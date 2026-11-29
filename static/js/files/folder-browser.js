@@ -15,9 +15,9 @@ import { drawKeyHints } from "../ui/key-hints.js";
 import { entriesOf, filterEntries, moveActive, rootEntries, sizeText } from "./folder-browser-model.js";
 import { dayText } from "../ui/dates.js";
 
-const ROOTS_LABEL = "OneDrive folders";
+const ROOTS_LABEL = "OneDrive Folders";
 
-export function browseForFile({ api, start = null, title = "Add a file", fallbackFocus = () => {} }) {
+export function browseForFile({ api, start = null, title = "Add a File", fallbackFocus = () => {} }) {
   return new Promise((resolve) => {
     const before = document.activeElement;
     const dialog = element("dialog", "dialog picker folder-browser");

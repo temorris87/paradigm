@@ -69,7 +69,7 @@ export class TemplatePage {
     }
     const area = ctx.tree.get(template.area_id);
     const back = button("‹ " + (area?.title ?? "Templates"), "Back to the Templates dashboard", () => this.run(() => this.app().open(template.area_id)));
-    const apply = button("Apply to a project…", "Make its phases, milestones and tasks in a project",
+    const apply = button("Apply to a Project…", "Make its phases, milestones and tasks in a project",
       () => this.run(() => applyToProjectDialog(this.app(), template, { returnFocus: apply, fallbackFocus: () => this.focusApply() })));
     apply.classList.add("plan-template__button--primary");
     apply.dataset.focusKey = "apply";
@@ -109,7 +109,7 @@ export class TemplatePage {
     fact(facts, "Kind", item.kind === "phase" ? "Phase" : `Milestone${phase ? ` in ${phase.title}` : ""}`);
     fact(facts, "Start", `day ${item.start}`);
     fact(facts, "Length", item.kind === "phase" ? plural(item.end - item.start + 1, "working day") : "—");
-    fact(facts, "Note from template", this.noteChoice(item, notes));
+    fact(facts, "Note from Template", this.noteChoice(item, notes));
     node.append(head, facts, this.tasksList(item));
     return node;
   }
@@ -138,7 +138,7 @@ export class TemplatePage {
   tasksList(item) {
     const box = element("div", "plan-template__standard");
     const head = element("div", "plan-template__standard-head");
-    head.append(element("span", "plan-template__label", "Standard tasks"),
+    head.append(element("span", "plan-template__label", "Standard Tasks"),
       button("+ Task", "A task it brings to every project", () => this.run(() => this.addTask(item))));
     box.append(head);
     const tops = item.tasks.filter((task) => task.parent_id === null);
@@ -185,10 +185,10 @@ export class TemplatePage {
     head.append(element("span", "plan-template__kind", "Block"), element("span", "plan-template__item-title", title));
     const facts = element("dl", "plan-template__facts");
     fact(facts, "Kind", "Block");
-    fact(facts, "At day", button(`day ${item.start}`, "The working day it starts on", () => this.run(() => this.editBlock(item))));
+    fact(facts, "At Day", button(`day ${item.start}`, "The working day it starts on", () => this.run(() => this.editBlock(item))));
     fact(facts, "Length", plural(inner ? templateCounts(inner, this.templates).days : item.end - item.start + 1, "working day"));
     const actions = element("div", "plan-template__item-actions");
-    const open = button("Open the template ↗", "Its own page: change it there", () => this.app().showTemplate(item.block_template_id));
+    const open = button("Open the Template ↗", "Its own page: change it there", () => this.app().showTemplate(item.block_template_id));
     open.disabled = !inner;
     actions.append(open, button("Remove", "Take the block out of this template", () => this.run(() => this.removeItem(item, title))));
     node.append(head, facts, actions);
@@ -207,11 +207,11 @@ export class TemplatePage {
     const phases = template.items.filter((item) => item.kind === "phase");
     const end = templateCounts(template, this.templates).days;
     return formDialog({
-      title: kind === "phase" ? `New phase in "${template.title}"` : `New milestone in "${template.title}"`,
+      title: kind === "phase" ? `New Phase in "${template.title}"` : `New Milestone in "${template.title}"`,
       fields: [
         { key: "title", label: kind === "phase" ? "Phase" : "Milestone" },
-        { key: "start", label: kind === "phase" ? "Starts on working day" : "On working day", type: "number", value: String(kind === "phase" ? end : Math.max(end - 1, 0)) },
-        ...(kind === "phase" ? [{ key: "length", label: "How many working days", type: "number", value: "10" }] : []),
+        { key: "start", label: kind === "phase" ? "Starts on Working Day" : "On Working Day", type: "number", value: String(kind === "phase" ? end : Math.max(end - 1, 0)) },
+        ...(kind === "phase" ? [{ key: "length", label: "How Many Working Days", type: "number", value: "10" }] : []),
         ...(kind === "milestone" && phases.length ? [{ key: "phase", label: "In", type: "select", value: "",
           options: [["", "The project"], ...phases.map((phase) => [String(phase.id), phase.title])] }] : []),
       ],
@@ -235,7 +235,7 @@ export class TemplatePage {
     const items = this.template.items.filter((item) => item.kind !== "block");
     if (!items.length) throw new Error("E: add a phase or a milestone first: standard tasks belong to one");
     return formDialog({
-      title: `New task in "${this.template.title}"`,
+      title: `New Task in "${this.template.title}"`,
       fields: [
         { key: "item", label: "In", type: "select", options: items.map((item) => [String(item.id), `${item.title} (${item.kind})`]) },
         { key: "title", label: "Task" },
@@ -253,7 +253,7 @@ export class TemplatePage {
   /** A row (or a diamond) opened on the chart: its own edit dialog; a block's rows are read-only. */
   openRow(row, mark) {
     if (row.readOnly) {
-      this.app().say("Part of a block: Open the template ↗ on the block's card to change it");
+      this.app().say("Part of a block: Open the Template ↗ on the block's card to change it");
       return undefined;
     }
     return this.editItem(mark?.id ?? row.id);
@@ -267,8 +267,8 @@ export class TemplatePage {
       title: `"${item.title}"`,
       fields: [
         { key: "title", label: item.kind === "phase" ? "Phase" : "Milestone", value: item.title },
-        { key: "start", label: item.kind === "phase" ? "Starts on working day" : "On working day", type: "number", value: String(item.start) },
-        ...(item.kind === "phase" ? [{ key: "end", label: "Ends on working day", type: "number", value: String(item.end) }] : []),
+        { key: "start", label: item.kind === "phase" ? "Starts on Working Day" : "On Working Day", type: "number", value: String(item.start) },
+        ...(item.kind === "phase" ? [{ key: "end", label: "Ends on Working Day", type: "number", value: String(item.end) }] : []),
       ],
       submit: "Save",
       run: async ({ title, start, end }) => {
@@ -284,8 +284,8 @@ export class TemplatePage {
   editBlock(item) {
     const title = blockTitle(item, this.templates.find((each) => each.id === item.block_template_id));
     return formDialog({
-      title: `The "${title}" block`,
-      fields: [{ key: "start", label: "At day (working days from 0)", type: "number", value: String(item.start) }],
+      title: `The "${title}" Block`,
+      fields: [{ key: "start", label: "At Day (working days from 0)", type: "number", value: String(item.start) }],
       submit: "Save",
       run: async ({ start }) => {
         const day = wholeDay(start);
@@ -317,7 +317,7 @@ export class TemplatePage {
 
   removeItem(item, title = item.title) {
     return confirmDialog({
-      title: "Remove from the template",
+      title: "Remove from the Template",
       text: `Take "${title}" out of "${this.template.title}"${item.tasks?.length ? `, with its ${item.tasks.length} tasks` : ""}?`,
       confirm: "Remove",
       danger: true,
@@ -331,7 +331,7 @@ export class TemplatePage {
 
   addTask(item, parent = null) {
     return formDialog({
-      title: parent ? `New subtask of "${parent.title}"` : `New task in "${item.title}"`,
+      title: parent ? `New Subtask of "${parent.title}"` : `New Task in "${item.title}"`,
       // Only a top-level task goes on the chart when applied: a subtask has no length.
       fields: [{ key: "title", label: parent ? "Subtask" : "Task" }, ...(parent ? [] : this.scheduleFields(null))],
       submit: "Add",
@@ -362,7 +362,7 @@ export class TemplatePage {
   /** A template task's Length, Who (You or a role name) and After: blank length, not on the chart. */
   scheduleFields(task) {
     return [
-      { key: "days", label: "Length in working days (blank: not on the chart)", type: "number", optional: true,
+      { key: "days", label: "Length in Working Days (blank: not on the chart)", type: "number", optional: true,
         value: task?.plan_days ? String(task.plan_days) : "", placeholder: "1–260" },
       { key: "who", label: "Who", optional: true, value: task?.role_name || "You", placeholder: "You, or a role such as Dev 1",
         suggestions: ["You", ...templateRoleNames(this.template)] },
@@ -380,7 +380,7 @@ export class TemplatePage {
     const template = this.template;
     return formDialog({
       title: `Rename "${template.title}"`,
-      fields: [{ key: "title", label: "Template name", value: template.title }],
+      fields: [{ key: "title", label: "Template Name", value: template.title }],
       submit: "Rename",
       run: async ({ title }) => {
         await this.app().planTemplatesApi.rename(template.id, title.trim());
@@ -399,7 +399,7 @@ export class TemplatePage {
       throw new Error(refused);
     }
     return confirmDialog({
-      title: "Delete plan template",
+      title: "Delete Plan Template",
       text: `Delete "${template.title}"? Projects already made from it keep their plans.`,
       confirm: "Delete",
       danger: true,

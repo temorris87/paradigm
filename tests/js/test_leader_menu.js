@@ -35,7 +35,7 @@ test("\\ menu: a meeting's lines, outside a table: capture, insert, attendees an
   assertEqual(shape(groups), "CAPTURE t q d | INSERT D T p m | THIS NOTE a e");
   const words = menuLines(groups).map((line) => `${line.key} ${line.words} ${line.command}`);
   assertEqual(words.join(", "), "t Task… \\t, q Question… \\q, d Decision… \\d, D Diagram… :diagram, T Table… :table, "
-    + "p Template… :template, m Meeting… :meeting, a Attendees… :attendee, e Export as a web page :export");
+    + "p Template… :template, m Meeting… :meeting, a Attendees… :attendee, e Export as a Web Page :export");
 });
 
 test("\\ menu: lines that don't apply are left out, by kind and place", () => {
@@ -47,7 +47,7 @@ test("\\ menu: lines that don't apply are left out, by kind and place", () => {
   assertEqual(shape(menuFor(5)), "CAPTURE t q d | INSERT D T p | THIS NOTE e", "no hub: no meeting");
   assertEqual(shape(menuFor(6)), "CAPTURE t q d | INSERT D T p | THIS NOTE e", "a resource is no hub");
   assertEqual(shape(menuFor(2, { lineCaptured: true })), "CAPTURE t q d u | INSERT D T p m | THIS NOTE a e", "\\u on a captured line");
-  assertEqual(lineForKey(menuFor(2, { lineCaptured: true }), "u").words, "Take capture back");
+  assertEqual(lineForKey(menuFor(2, { lineCaptured: true }), "u").words, "Take Capture Back");
   assertEqual(shape(menuFor(2, { mode: "visual", lineCaptured: true })), "CAPTURE t q d | INSERT D T p m | THIS NOTE a e",
     "visual mode has no \\u");
   assertEqual(shape(menuFor(null)), "CAPTURE t q d | INSERT D T p", "no note: only what needs none");
@@ -154,7 +154,7 @@ test("\\ menu view: drawn under the rect; j j Enter runs the third line; Esc and
   open();
   const node = document.querySelector(".leader-menu");
   assertTrue(Boolean(node));
-  assertEqual([...node.querySelectorAll(".leader-menu__head")].map((head) => head.textContent).join(), "Capture,Insert,This note");
+  assertEqual([...node.querySelectorAll(".leader-menu__head")].map((head) => head.textContent).join(), "Capture,Insert,This Note");
   assertEqual(node.querySelector(".leader-menu__foot").textContent, "type a key · j k Enter · Esc closes");
   assertEqual(node.style.top, "82px");
   assertEqual(node.querySelector(".leader-menu__line .leader-menu__command").textContent, "\\t");
@@ -234,8 +234,8 @@ test("note window: \\ opens the menu at once; \\t typed fast captures; \\ Esc le
     assertEqual([editor.mode, editor.cursor.line, heard.length].join(), "normal,0,1");
     press(input, "j");
     press(input, "\\");
-    assertTrue(Boolean(document.querySelector('.leader-menu__line[data-key="s"]')), "in a table: Sort the table");
-    assertTrue(Boolean(document.querySelector('.leader-menu__line[data-key="c"]')), "and Copy table");
+    assertTrue(Boolean(document.querySelector('.leader-menu__line[data-key="s"]')), "in a table: Sort the Table");
+    assertTrue(Boolean(document.querySelector('.leader-menu__line[data-key="c"]')), "and Copy Table");
     assertTrue(!document.querySelector('.leader-menu__line[data-key="T"]'), "and no Table…");
     press(input, "\\");
     assertTrue(openedLeaderMenu() === null, "\\ again closes it");
@@ -302,32 +302,32 @@ test("note window: m a w l in the \\ menu open what their commands and cards ope
       return takeDialog();
     };
 
-    // l: Log status…, as :log (the palette's "Log status…" runs it too).
+    // l: Log Status…, as :log (the palette's "Log Status…" runs it too).
     const log = await viaMenu(3, "l");
     assertTrue(log.shown, "a project has l");
-    assertEqual(log.title, "Log status · Northwind launch");
+    assertEqual(log.title, "Log Status · Northwind launch");
     assertEqual(await viaOther(() => runNoteCommand(app, { name: "log" })), log.title, ":log opens the same dialog");
-    assertEqual((await viaMenu(1, "l")).title, "Log area status · Team", "an area's");
+    assertEqual((await viaMenu(1, "l")).title, "Log Area Status · Team", "an area's");
     for (const id of [2, 4, 5, 6]) assertTrue(!(await viaMenu(id, "l")).shown, `no l on note ${id}`);
 
     // m: New meeting in the hub, as the hub's + Meeting.
     const meeting = await viaMenu(2, "m");
     assertTrue(meeting.shown);
-    assertEqual(meeting.title, 'New meeting in "Team"');
+    assertEqual(meeting.title, 'New Meeting in "Team"');
     assertEqual(await viaOther(() => newMeetingDialog(app, hubOf(tree, 2))), meeting.title);
     assertTrue(!(await viaMenu(5, "m")).shown, "a note in no hub has no m");
 
     // a: Attendees… on a meeting, as its card's +.
     const attendees = await viaMenu(2, "a");
     assertTrue(attendees.shown);
-    assertEqual(attendees.title, 'Add an attendee to "1:1 Ada"');
+    assertEqual(attendees.title, 'Add an Attendee to "1:1 Ada"');
     assertEqual(await viaOther(() => hubLineControls(app).addAttendee(tree.get(2))), attendees.title);
     for (const id of [3, 4, 5]) assertTrue(!(await viaMenu(id, "a")).shown, `no a on note ${id}`);
 
     // w: With people… on a decision, as its card's +.
     const withPeople = await viaMenu(4, "w");
     assertTrue(withPeople.shown);
-    assertEqual(withPeople.title, 'Add a person to "Use the new API"');
+    assertEqual(withPeople.title, 'Add a Person to "Use the new API"');
     assertEqual(await viaOther(() => hubLineControls(app).addWith(tree.get(4))), withPeople.title);
     for (const id of [2, 3, 5]) assertTrue(!(await viaMenu(id, "w")).shown, `no w on note ${id}`);
 

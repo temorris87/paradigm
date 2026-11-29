@@ -70,15 +70,14 @@ test("import panel: draws its texts and buttons, greys the grid, reports the but
       "In Outlook: File › Save Calendar › Next 7 days, Full details. Then import that file.");
     assertEqual(node.querySelector(".import-panel__drop").textContent, "Drop the .ics hereor press i to pick it");
     const buttons = [...node.querySelectorAll("button")];
-    assertEqual(buttons.map((button) => button.textContent).join("|"), "Import a file… i|Plan without it Esc");
-    assertEqual(buttons[0].querySelector(".key")?.textContent, "i", "its key cap");
-    assertEqual(buttons[1].querySelector(".key")?.textContent, "Esc", "Plan without it shows its key");
+    assertEqual(buttons.map((button) => button.textContent).join("|"), "Import a File…|Plan Without It");
+    assertEqual(node.querySelectorAll("button kbd").length, 0, "no key caps inside the buttons: i and Esc still work");
     assertEqual(node.querySelector(".import-panel__last").textContent, "Never imported yet · the tray still works");
     buttons[0].click();
     buttons[1].click();
     assertEqual(calls.join(), "pick,without");
     panel.focus();
-    assertTrue(document.activeElement === buttons[0], "focus: Import a file…");
+    assertTrue(document.activeElement === buttons[0], "focus: Import a File…");
     panel.draw({ shown: false, lastText: "" });
     assertTrue(!panel.shown && !grid.inert, "gone, the grid live again");
   } finally {
@@ -86,7 +85,7 @@ test("import panel: draws its texts and buttons, greys the grid, reports the but
   }
 });
 
-test("import panel: Esc inside it is Plan without it, and goes no further; not from a text box", () => {
+test("import panel: Esc inside it is Plan Without It, and goes no further; not from a text box", () => {
   const cell = document.createElement("div");
   const grid = document.createElement("section");
   cell.append(grid);

@@ -113,8 +113,8 @@
   field-sizing: content;
 }
 
-/* A search box that names itself ("Filter by name /"): one line, level with the dropdowns,
-   its key cap inside at the right end, as in the top bar's box. It gives up width first. */
+/* A search box that names itself ("Filter by name"): one line, level with the dropdowns.
+   It gives up width first. */
 .list-page__label--search-inline {
   position: relative;
   /* Its width is its own (not the box's), so the box adds nothing to the bar's narrowest. */
@@ -126,15 +126,6 @@
 .list-page__label--search-inline .list-page__search {
   font-size: var(--fs-sm);
   max-width: none;
-  padding-right: calc(var(--sp-2) + 1.5em);
-}
-
-.list-page__label--search-inline .key {
-  position: absolute;
-  right: var(--sp-1);
-  bottom: 50%;
-  transform: translateY(50%);
-  pointer-events: none;
 }
 
 .list-page__filter:focus-visible,
@@ -285,6 +276,3 @@
   display: none;
 }
 
-.list-page__label-text .key {
-  margin-left: var(--sp-0);
-}

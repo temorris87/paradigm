@@ -21,7 +21,7 @@ const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 test("settings: the sections in order, as the index lists them", () => {
   assertEqual(SETTINGS_SECTIONS.map((section) => section.label).join(),
-    "Note window,Key hints,Codes and hours,Holidays,Time off and sick time,Linked folders,Data folder");
+    "Note Window,Key Hints,Codes and Hours,Holidays,Time Off and Sick Time,Linked Folders,Data Folder");
 });
 
 test("settings: the lit entry is the card at the top; at the foot, the one clicked", () => {
@@ -36,7 +36,7 @@ test("settings: the lit entry is the card at the top; at the foot, the one click
 
 test("settings: the note window's three choices, the saved one checked", () => {
   const choices = windowChoices(WINDOW_MODES, "split");
-  assertEqual(choices.map((choice) => choice.label).join(), "By screen,Right third,Whole screen");
+  assertEqual(choices.map((choice) => choice.label).join(), "By Screen,Right Third,Whole Screen");
   assertEqual(choices.filter((choice) => choice.checked).map((choice) => choice.key).join(), "split");
   assertTrue(choices.every((choice) => choice.help), "each with its help");
 });
@@ -80,7 +80,7 @@ test("settings: &settings and the old &week=settings open it, with its own histo
   views.show("settings", "push");
   assertEqual(steps.join(" | "), "push /?note=2&week | push /?note=2&settings", "Back from Settings returns to the Week");
   assertEqual(main.dataset.view, "settings");
-  assertEqual(WEEK_VIEWS.map((view) => view.label).join(), "Plan,Timesheet,On call", "the Week has no Settings tab");
+  assertEqual(WEEK_VIEWS.map((view) => view.label).join(), "Plan,Timesheet,On Call", "the Week has no Settings tab");
 });
 
 test("settings: Escape on the page is back; in a field it is the field's", () => {
@@ -94,9 +94,9 @@ test("settings: Escape on the page is back; in a field it is the field's", () =>
   assertEqual(settingsAction({ key: "Escape", target: box }), "leave");
 });
 
-test("settings: Key hints has its own card after Note window, with its words", () => {
+test("settings: Key hints has its own card after Note Window, with its words", () => {
   assertEqual(SETTINGS_SECTIONS[1].key, "keyhints");
-  assertEqual(sectionOf("keyhints").label, "Key hints");
+  assertEqual(sectionOf("keyhints").label, "Key Hints");
   assertEqual(KEY_HINTS_WORDS.about, "The bar of keys at the foot of each window. ? lists every key either way.");
   assertEqual(KEY_HINTS_WORDS.label, "Show the key-hint bar");
   assertEqual(KEY_HINTS_WORDS.help, "Off (the default): the page gets the room");
@@ -168,7 +168,7 @@ test("settings page: one card per section; the timesheet's fields; the data fold
     assertEqual(section.querySelector(".settings-data__path").textContent, "/tmp/sample-notes");
     assertTrue(section.textContent.includes("Version 1.2"));
     const form = section.querySelector("#settings-hours form");
-    const end = [...form.querySelectorAll("label")].find((label) => label.textContent.startsWith("Working day ends")).querySelector("input");
+    const end = [...form.querySelectorAll("label")].find((label) => label.textContent.startsWith("Working Day Ends")).querySelector("input");
     end.value = "17:00";
     form.requestSubmit();
     await tick();
@@ -286,5 +286,5 @@ test("settings: time-off dates show in words, as the holidays do", () => {
     { id: 3, kind: "time_off", first: "2027-01-04", last: "2027-01-04", hours: 0, note: "" },
   ] });
   assertEqual([...parts.nodes.timeOff.querySelectorAll(".time-list__main")].map((node) => node.textContent).join(" | "),
-    "Time off: Tue 1 Dec to Sat 5 Dec | Sick: Mon 7 Dec | Time off: Mon 4 Jan 2027");
+    "Time Off: Tue 1 Dec to Sat 5 Dec | Sick: Mon 7 Dec | Time Off: Mon 4 Jan 2027");
 });

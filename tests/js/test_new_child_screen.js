@@ -49,7 +49,7 @@ test("new/child: a top-level note on screen makes a top-level note with :new", a
   assertEqual(app.made.join(), "null:X");
 });
 
-test("new/child: on Live, beside and under the Live note, not the hub under the page", async () => {
+test("new/child: on Live, beside and under the Live Note, not the hub under the page", async () => {
   const app = fakeApp("live", { currentId: 1, live: 7 });
   assertEqual(await run(app, "child", "Y"), "");
   assertEqual(await run(app, "new", "Z"), "");

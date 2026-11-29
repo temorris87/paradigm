@@ -247,7 +247,7 @@ test("esc audit: the Import panel closes as its second button, the page behind n
     panel.draw({ shown: true, lastText: "" });
     panel.focus();
     pressEscape();
-    assertEqual(without, 1, "Plan without it, nothing imported");
+    assertEqual(without, 1, "Plan Without It, nothing imported");
   } finally {
     cell.remove();
   }

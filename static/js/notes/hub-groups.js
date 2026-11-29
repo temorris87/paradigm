@@ -21,12 +21,13 @@
 //
 // landing: the main window's page listing the group (pages/landing-page.js), whose icon on the
 // main window's top bar is lit on a dashboard in the group (layout/top-icons.js).
+// asWhat is for sentences ("is now a project"); asLabel, Title Case, for the File as command.
 export const HUB_GROUPS = [
   { key: "inbox", label: "Inbox", kind: null, heading: "Inbox", command: "inbox", asWhat: "in the Inbox", landing: "inbox" },
-  { key: "project", label: "Project", kind: "project", heading: "Projects", command: "project", asWhat: "a project",
+  { key: "project", label: "Project", kind: "project", heading: "Projects", command: "project", asWhat: "a project", asLabel: "a Project",
     landing: "projects" },
-  { key: "area", label: "Area", kind: "area", heading: "Areas", command: "area", asWhat: "an area", landing: "areas" },
-  { key: "resource", label: "Resource", kind: "resource", heading: "Resources", command: "resource", asWhat: "a resource",
+  { key: "area", label: "Area", kind: "area", heading: "Areas", command: "area", asWhat: "an area", asLabel: "an Area", landing: "areas" },
+  { key: "resource", label: "Resource", kind: "resource", heading: "Resources", command: "resource", asWhat: "a resource", asLabel: "a Resource",
     folders: true, landing: "resources" },
 ];
 
@@ -51,11 +52,11 @@ export const NAV_GROUPS = [...HUB_GROUPS, PEOPLE_GROUP, ARCHIVE_GROUP];
 const KIND_GROUPS = [...HUB_GROUPS, PEOPLE_GROUP, TEMPLATES_GROUP];
 const HUB_KINDS = new Set(["project", "area"]);
 
-/** A group's New: "New project", "New person", "New note" (the Inbox), "New note or folder"
+/** A group's New: "New Project", "New Person", "New Note" (the Inbox), "New Note or Folder"
  * (Resources). */
 export function addLabel(group) {
-  if (group.folders) return "New note or folder";
-  return group.kind ? `New ${group.label.toLowerCase()}` : "New note";
+  if (group.folders) return "New Note or Folder";
+  return group.kind ? `New ${group.label}` : "New Note";
 }
 
 export function groupForKind(kind) {

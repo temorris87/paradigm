@@ -6,7 +6,7 @@
 //     { label: "Project", checked: true, run() },     // a ticked choice (menuitemradio)
 //     { group: "File as" },                           // a label over the next items
 //     "separator",
-//     { label: "Move to trash…", danger: true, disabled: false, hint: "…", run() },
+//     { label: "Move to Trash…", danger: true, disabled: false, hint: "…", run() },
 //   ], { label: "Note actions", onClose(), fallbackFocus(), back() });
 //
 // Only one menu is open at a time. It closes on Escape (the focus goes back to the button, or

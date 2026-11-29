@@ -16,7 +16,7 @@ export class ContextColumn {
     this.title = element("h2", "live-context__title");
     this.hub = element("p", "live-context__hub");
     this.facts = element("div", "live-context__facts");
-    this.tocHead = element("h3", "live-context__toc-head", "On this note");
+    this.tocHead = element("h3", "live-context__toc-head", "On This Note");
     this.toc = element("ul", "live-context__toc");
     this.tocHead.id = "live-context-toc";
     this.toc.setAttribute("aria-labelledby", this.tocHead.id);

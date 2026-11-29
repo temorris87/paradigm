@@ -58,7 +58,7 @@ export function triageInbox(app) {
       options = triageOptions(suggested);
       active = 0;
       const head = element("div", "triage__head");
-      head.append(element("h2", "dialog__title", "Triage inbox"), element("span", "triage__count", `${at + 1} of ${total}`));
+      head.append(element("h2", "dialog__title", "Triage Inbox"), element("span", "triage__count", `${at + 1} of ${total}`));
       const ticks = element("div", "triage__ticks");
       for (let n = 0; n < total; n += 1) ticks.append(element("span", `triage__tick${n < at ? " triage__tick--done" : ""}`));
       const preview = element("div", "triage__preview");

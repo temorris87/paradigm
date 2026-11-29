@@ -4,12 +4,11 @@
 //
 //   card(key, title, count?, ...extras)   <section class="task-card task-card--key">: a head of
 //                                         the title, a count ("1 of 2 done") and its buttons
-//   actionButton(text, action, title)     a card's "+ Subtask", "+ Add file…" (data-action)
+//   actionButton(text, action, title)     a card's "+ Subtask", "+ Add File…" (data-action)
 //   subtasksCard({ ctx, subs, option, box, readOnly, today })   the Subtasks card; subs: taskTree
 //                                         rows; option(node, task) makes a row an option
 //   drawSide(cards)                       { key: node or null } -> the column, in SIDE_CARDS order
 //   element(tag, className, text?)
-import { keyCap } from "../ui/key-hints.js";
 import { SIDE_CARDS, subtaskCount, subtaskDetail } from "./task-page-model.js";
 
 // The deepest indent drawn: a task has at most 4 levels under it (MAX_TASK_DEPTH).
@@ -43,7 +42,6 @@ export function actionButton(text, action, title) {
 
 export function subtasksCard({ ctx, subs, option, box, readOnly = false, today = null }) {
   const add = readOnly ? null : actionButton("+ Subtask", "addDirect", "A subtask of this task (a adds one under the selected row)");
-  if (add) add.append(" ", keyCap("a"));
   const node = card("subtasks", "Subtasks", subs.length ? subtaskCount(subs.map((row) => row.task)) : "", add);
   if (!subs.length) {
     node.append(element("p", "task-card__hint", readOnly ? "No subtasks" : "No subtasks yet. a adds one."));

@@ -194,7 +194,7 @@ test("confirm dialog: safeFocus opens it on Cancel", async () => {
 
 test("confirm dialog: a red confirm opens on Cancel without safeFocus", async () => {
   let ran = false;
-  const result = confirmDialog({ title: "Trash?", text: "Really", confirm: "Move to trash", danger: true,
+  const result = confirmDialog({ title: "Trash?", text: "Really", confirm: "Move to Trash", danger: true,
     run: async () => { ran = true; } });
   const dialog = document.querySelector("dialog.dialog");
   assertEqual(document.activeElement?.textContent, "Cancel");
@@ -206,7 +206,7 @@ test("confirm dialog: a red confirm opens on Cancel without safeFocus", async ()
 
 test("confirm dialog: a red confirm still confirms with Ctrl-Enter", async () => {
   let ran = false;
-  const result = confirmDialog({ title: "Trash?", text: "Really", confirm: "Move to trash", danger: true,
+  const result = confirmDialog({ title: "Trash?", text: "Really", confirm: "Move to Trash", danger: true,
     run: async () => { ran = true; } });
   document.activeElement.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", ctrlKey: true, bubbles: true, cancelable: true }));
   assertEqual(await result, true);
@@ -214,12 +214,12 @@ test("confirm dialog: a red confirm still confirms with Ctrl-Enter", async () =>
 });
 
 test("confirm dialog: the safe button takes a label; a plain confirm opens on OK", async () => {
-  const kept = confirmDialog({ title: "Cancel?", text: "Really", confirm: "Cancel the meeting", cancel: "Keep the meeting", danger: true });
-  assertEqual(document.activeElement?.textContent, "Keep the meeting");
+  const kept = confirmDialog({ title: "Cancel?", text: "Really", confirm: "Cancel the Meeting", cancel: "Keep the Meeting", danger: true });
+  assertEqual(document.activeElement?.textContent, "Keep the Meeting");
   document.activeElement.click();
   assertEqual(await kept, null);
-  const plain = confirmDialog({ title: "Plain?", text: "Really", confirm: "Make it a plain note" });
-  assertEqual(document.activeElement?.textContent, "Make it a plain note");
+  const plain = confirmDialog({ title: "Plain?", text: "Really", confirm: "Make It a Plain Note" });
+  assertEqual(document.activeElement?.textContent, "Make It a Plain Note");
   document.activeElement.click();
   assertEqual(await plain, true);
 });

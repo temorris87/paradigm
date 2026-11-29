@@ -78,14 +78,14 @@ test("capture sheet: opens filled from the line, the focus in the Title with the
     assertEqual(root.querySelector(".capture-sheet__who").value, "Grace Liu");
     assertEqual(root.querySelector(".capture-sheet__row:nth-child(2) .capture-sheet__note").textContent, "found in the line");
     assertEqual(root.querySelector(".capture-sheet__role--on").textContent, "Grace does it");
-    assertEqual(visible(root, ".capture-sheet__label").map((label) => label.textContent).join(), "Title,Who,Role,Follow up,Goes to");
+    assertEqual(visible(root, ".capture-sheet__label").map((label) => label.textContent).join(), "Title,Who,Role,Follow Up,Goes To");
     assertEqual(root.querySelector(".capture-sheet__day").value, "Mon 30 Nov");
     assertEqual(root.querySelector(".capture-sheet__hub").textContent, "Team (this meeting's hub) ▾");
-    assertEqual(root.querySelector(".capture-sheet__save").textContent, "Save task");
+    assertEqual(root.querySelector(".capture-sheet__save").textContent, "Save Task");
     assertEqual([...root.querySelectorAll(".capture-sheet__keys .key")].map((cap) => cap.textContent).join(), "Enter,Tab,t q d,Esc");
   }));
 
-test("capture sheet: Tab walks Title, Who, role, day, Goes to; ←/→ picks I owe and the day row becomes Due", () => withSheet(
+test("capture sheet: Tab walks Title, Who, role, day, Goes To; ←/→ picks I owe and the day row becomes Due", () => withSheet(
   "Grace will share the dashboards", async ({ root, saved }) => {
     const order = [];
     for (let step = 0; step < 5; step += 1) {
@@ -99,7 +99,7 @@ test("capture sheet: Tab walks Title, Who, role, day, Goes to; ←/→ picks I o
     press("ArrowRight");
     assertEqual(root.querySelector(".capture-sheet__role--on").textContent, "I owe Grace");
     assertTrue(document.activeElement.classList.contains("capture-sheet__role--on"), "the focus stays on the role");
-    assertEqual(visible(root, ".capture-sheet__label").map((label) => label.textContent).join(), "Title,Who,Role,Due,Goes to");
+    assertEqual(visible(root, ".capture-sheet__label").map((label) => label.textContent).join(), "Title,Who,Role,Due,Goes To");
     press("Enter");
     await tick();
     assertEqual(JSON.stringify(saved), JSON.stringify([{ source_id: 2, kind: "task", title: "Grace will share the dashboards",
@@ -125,8 +125,8 @@ test("capture sheet: + and - move the day, typing sets it; t q d switch the kind
     root.querySelector(".capture-sheet__hub").focus();
     press("q");
     assertEqual(root.dataset.kind, "question");
-    assertEqual(root.querySelector(".capture-sheet__save").textContent, "Save question");
-    assertEqual(visible(root, ".capture-sheet__label").map((label) => label.textContent).join(), "Title,Who,Goes to");
+    assertEqual(root.querySelector(".capture-sheet__save").textContent, "Save Question");
+    assertEqual(visible(root, ".capture-sheet__label").map((label) => label.textContent).join(), "Title,Who,Goes To");
     root.querySelector(".capture-sheet__title").focus();
     press("t");
     assertEqual(root.dataset.kind, "question", "t types in the Title");

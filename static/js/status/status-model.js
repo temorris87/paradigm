@@ -24,11 +24,11 @@ import { taskEntries } from "../tasks/tasks-model.js";
 import { dayText } from "../ui/dates.js";
 
 export const HEALTHS = [
-  { key: "on_track", label: "On track", word: "on track" },
-  { key: "at_risk", label: "At risk", word: "at risk" },
-  { key: "blocked", label: "Off track", word: "off track" },
+  { key: "on_track", label: "On Track", word: "on track" },
+  { key: "at_risk", label: "At Risk", word: "at risk" },
+  { key: "blocked", label: "Off Track", word: "off track" },
 ];
-const LABELS = { on_track: "On track", at_risk: "At risk", blocked: "Off track", on_hold: "On hold", none: "—" };
+const LABELS = { on_track: "On Track", at_risk: "At Risk", blocked: "Off Track", on_hold: "On Hold", none: "—" };
 export const DEFAULT_STALE_DAYS = 14;
 
 export class StatusLogs {

@@ -166,10 +166,6 @@
   color: var(--text-on-accent);
 }
 
-.task-page__button--primary .key {
-  border-color: transparent;
-}
-
 /* The facts row: small caps labels over their values. */
 .task-page__facts {
   display: flex;

@@ -186,7 +186,7 @@ export class HubPage {
       // live: nothing is added to an archived owner (a project's Phases).
       add: section.live && hub.archived_at ? null : section.add?.label ?? null,
       addPlain: Boolean(section.add?.plain),
-      tools: section.tools ? section.tools(hub) : null,
+      tools: section.tools ? section.tools(hub, rows) : null,
       menu: section.menu?.label ?? null,
     };
   }

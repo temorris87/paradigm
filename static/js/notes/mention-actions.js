@@ -32,7 +32,7 @@ export function mentionCompletions(app) {
       return [
         ...matches.map(({ person }) => ({ label: person.title, detail: workText(app.people.get(person.id)),
           insert: `@${mentionName(person)} ` })),
-        { label: query ? `Add "${query}" to People…` : "Add new person…", run: (typed) => addPerson(app, typed) },
+        { label: query ? `Add "${query}" to People…` : "Add New Person…", run: (typed) => addPerson(app, typed) },
       ];
     },
   };
@@ -70,7 +70,7 @@ export async function rewriteMentionsOf(app, personId, before, after) {
     title: `Update the mentions of ${after}?`,
     text: `${count} mention${count === 1 ? "" : "s"} in ${notes.length} note${notes.length === 1 ? "" : "s"} `
       + `say @${names.join(", @")}. Make them @${mentionName({ title: after })}?`,
-    confirm: "Update mentions",
+    confirm: "Update Mentions",
     run: () => rewriteIn(app, notes, names, mentionName({ title: after })),
     fallbackFocus: () => app.focusNote(),
   });

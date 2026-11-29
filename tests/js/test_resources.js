@@ -52,7 +52,7 @@ test("folders: a resource's menu can move it to a folder; Resources' + makes a n
   assertTrue(keys(13).includes("moveToFolder"));
   assertTrue(!keys(12).includes("moveToFolder"), "a note under a resource moves with it");
   assertTrue(!keys(10).includes("moveToFolder"));
-  assertEqual(addLabel(HUB_GROUPS.find((group) => group.key === "resource")), "New note or folder");
+  assertEqual(addLabel(HUB_GROUPS.find((group) => group.key === "resource")), "New Note or Folder");
 });
 
 

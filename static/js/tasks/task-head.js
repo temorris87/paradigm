@@ -9,7 +9,6 @@
 //   drawFacts(ctx, task, now)                     the facts row (the project is a link:
 //                                                 data-note on its button)
 import { chip } from "../ui/chip.js";
-import { keyCap } from "../ui/key-hints.js";
 import { headChips, taskFacts } from "./task-page-model.js";
 import { element } from "./task-side.js";
 
@@ -36,7 +35,7 @@ function buttons(task) {
   for (const [text, key, action, title, primary] of [
     [task.done ? "Reopen" : "Done", "Space", "toggleTask", task.done ? "Open it again" : "Mark it done, with everything under it", true],
     ["Schedule", "s", "scheduleTask", "Its estimate (or 30 min) in the first free slot before it is due", false],
-    [delegated ? "Take back" : "Delegate", "d", "delegateTask", delegated ? "Make it yours again" : "Hand it to someone, and when to follow it up", false],
+    [delegated ? "Take Back" : "Delegate", "d", "delegateTask", delegated ? "Make it yours again" : "Hand it to someone, and when to follow it up", false],
     ["Edit…", "E", "editTask", "Title, due date, estimate, for whom", false],
   ]) {
     const node = element("button", `task-page__button${primary ? " task-page__button--primary" : ""}`, text);
@@ -44,7 +43,6 @@ function buttons(task) {
     node.tabIndex = -1;
     node.title = `${title} (${key})`;
     node.dataset.action = action;
-    node.append(" ", keyCap(key));
     box.append(node);
   }
   const more = element("button", "task-page__button task-page__more", "···");

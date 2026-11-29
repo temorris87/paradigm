@@ -51,8 +51,8 @@ test("mermaid types: every template's keyword line is detected as its own type",
 
 test("mermaid types: the picker's groups, Most used first; typing filters by name or keyword", () => {
   const [most, all] = diagramGroups("");
-  assertEqual(most.label, "Most used");
-  assertEqual(most.types.map((type) => type.name).join(), "Flowchart,Sequence,Gantt,State,Entity relationship,Mindmap,Timeline");
+  assertEqual(most.label, "Most Used");
+  assertEqual(most.types.map((type) => type.name).join(), "Flowchart,Sequence,Gantt,State,Entity Relationship,Mindmap,Timeline");
   assertEqual(most.types.length, MOST_USED.length);
   assertEqual(most.types.length + all.types.length, DIAGRAM_TYPES.length, "every type once");
   const seq = diagramGroups("seq");
@@ -266,13 +266,13 @@ test("completion: Ctrl-Space is named, insert mode's only, and sends complete", 
   assertEqual(vim.text, "a", "types nothing");
 });
 
-test("insert diagram: in the note menu and the text's menu beside Insert table…; its keys in ui-keys", () => {
+test("insert diagram: in the note menu and the text's menu beside Insert Table…; its keys in ui-keys", () => {
   const tree = new NoteTree([{ id: 1, parent_id: null, title: "Plain", updated_at: "2026-11-21T12:00:00.000Z" }]);
   const keys = noteMenuItems(tree, 1, { window: "note" }).map((item) => item.key);
   assertEqual(keys[keys.indexOf("insertTable") + 1], "insertDiagram");
   assertTrue(!noteMenuItems(tree, 1, { window: "main" }).some((item) => item.key === "insertDiagram"), "the note window's only");
-  assertEqual(tableMenuItems(null, { diagram: true }).map((item) => item.label).join(), "Insert table…,Insert diagram…");
-  assertEqual(tableMenuItems(null).map((item) => item.label).join(), "Insert table…", "not in the main window's or the agenda's");
+  assertEqual(tableMenuItems(null, { diagram: true }).map((item) => item.label).join(), "Insert Table…,Insert Diagram…");
+  assertEqual(tableMenuItems(null).map((item) => item.label).join(), "Insert Table…", "not in the main window's or the agenda's");
   const actions = UI_KEYS.filter((entry) => entry.scope === "diagram").map((entry) => entry.action).join();
   assertEqual(actions, "next,previous,choose,close");
 });
@@ -382,7 +382,7 @@ test("insert diagram: the picker lists every type; j k move while nothing is typ
   const chosen = () => dialog.querySelector("[aria-selected=true] .diagram-picker__name").textContent;
   assertEqual(dialog.querySelectorAll("[role=option]").length, DIAGRAM_TYPES.length);
   assertEqual(box.placeholder, `Type to filter · ${DIAGRAM_TYPES.length} types`);
-  assertEqual([...dialog.querySelectorAll(".diagram-picker__group")].map((group) => group.textContent).join(), "Most used,All");
+  assertEqual([...dialog.querySelectorAll(".diagram-picker__group")].map((group) => group.textContent).join(), "Most Used,All");
   key("j");
   assertEqual(chosen(), "Sequence");
   assertTrue(dialog.querySelector(".diagram-picker__code").textContent.startsWith("```mermaid\nsequenceDiagram"), "the exact text");

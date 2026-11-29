@@ -55,8 +55,8 @@ test("templates area: its dashboard has its own layout; other areas have no Plan
   const section = (key) => HUB_SECTIONS.find((each) => each.key === key);
   assertEqual(section("planTemplates").label, "Plan Templates");
   assertEqual(section("textTemplates").label, "Text Templates");
-  assertEqual(section("planTemplates").add.label, "Plan template");
-  assertEqual(section("textTemplates").add.label, "Text template");
+  assertEqual(section("planTemplates").add.label, "Plan Template");
+  assertEqual(section("textTemplates").add.label, "Text Template");
 });
 
 test("templates area: Plan Templates rows say their outline, length, counts and use", () => {

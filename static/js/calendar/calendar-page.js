@@ -34,7 +34,6 @@ import { Meetings } from "../meetings/meetings-model.js";
 import { Tasks } from "../tasks/tasks-model.js";
 import { addDays, dateOf, localDay, whenText } from "../meetings/meeting-days.js";
 import { weekRange } from "../ui/dates.js";
-import { keyCap } from "../ui/key-hints.js";
 import { groupForKind, isArchived, isHub } from "../notes/hub-groups.js";
 import { formDialog, confirmDialog } from "../ui/dialog.js";
 import { openMenu } from "../ui/menu.js";
@@ -219,7 +218,7 @@ export class CalendarPage {
     if (this.bar.week) this.bar.week.textContent = weekLabel(days);
     this.bar.weekend.setAttribute("aria-pressed", String(this.weekend));
     // Off, a weekend day still shows when something is on it; on, both always show.
-    this.bar.weekend.textContent = this.weekend ? "Hide weekend" : "Show weekend";
+    this.bar.weekend.textContent = this.weekend ? "Hide Weekend" : "Show Weekend";
     this.drawStatus();
     this.drawImport(days);
     this.drawSide();
@@ -266,9 +265,8 @@ export class CalendarPage {
     const text = message || this.undo?.text || (status?.imported_today ? "Calendar imported today" : "");
     this.bar.status.replaceChildren(text);
     if (!message && this.undo) {
-      const undo = element("button", "cal-button cal-bar__undo", "Undo ");
+      const undo = element("button", "cal-button cal-bar__undo", "Undo");
       Object.assign(undo, { type: "button", title: "Remove the day off just logged (u)" });
-      undo.append(keyCap("u"));
       undo.addEventListener("click", () => this.run(this.undoDrop()));
       this.bar.status.append(" ", undo);
     }
@@ -283,11 +281,10 @@ export class CalendarPage {
       return node;
     };
     const week = element("h1", "cal-bar__week");
-    const weekend = make("Show weekend", "Show or hide Saturday and Sunday (w)", () => this.toggleWeekend());
+    const weekend = make("Show Weekend", "Show or hide Saturday and Sunday (w)", () => this.toggleWeekend());
     const picker = calendarPicker((files) => this.run(this.uploadFiles(files)));
     this.picker = picker;
-    const importButton = make("Import ", "Import a calendar file (.ics) saved from Outlook (i)", () => this.pickFiles());
-    importButton.append(keyCap("i"));
+    const importButton = make("Import", "Import a calendar file (.ics) saved from Outlook (i)", () => this.pickFiles());
     const status = element("span", "cal-bar__status");
     status.setAttribute("role", "status");
     const note = element("span", "cal-bar__note");
@@ -414,22 +411,22 @@ export class CalendarPage {
     if (!node) return;
     this.select(block.key);
     const entries = block.kind === "task" ? [
-      { label: "Open its note", run: () => this.stayOn(block, this.openNote(block.noteId)) },
-      ...(this.openTask ? [{ label: "Open task", run: () => this.openTask(block.taskId) }] : []),
-      { label: block.done ? "Open it again" : "Mark done", run: () => this.stayOn(block, this.setDone(block.taskId, !block.done)) },
-      { label: "Edit time…", run: () => this.run(this.editTime(block)) },
+      { label: "Open Its Note", run: () => this.stayOn(block, this.openNote(block.noteId)) },
+      ...(this.openTask ? [{ label: "Open Task", run: () => this.openTask(block.taskId) }] : []),
+      { label: block.done ? "Open It Again" : "Mark Done", run: () => this.stayOn(block, this.setDone(block.taskId, !block.done)) },
+      { label: "Edit Time…", run: () => this.run(this.editTime(block)) },
       "separator",
-      { label: "Remove from calendar", danger: true, run: () => this.stayOn(block, this.removeBlock(block)) },
+      { label: "Remove from Calendar", danger: true, run: () => this.stayOn(block, this.removeBlock(block)) },
     ] : block.kind === "meeting" ? [
-      { label: "Open the meeting", run: () => this.stayOn(block, this.openNote(block.noteId)) },
+      { label: "Open the Meeting", run: () => this.stayOn(block, this.openNote(block.noteId)) },
       ...(this.data.meetings.get(block.id).join_url ? [{ label: "Join ↗", run: () => this.stayOn(block, window.open(this.data.meetings.get(block.id).join_url, "_blank", "noopener")) }] : []),
-      { label: "Edit time…", run: () => this.run(this.editTime(block)) },
+      { label: "Edit Time…", run: () => this.run(this.editTime(block)) },
       "separator",
-      block.cancelled ? { label: "Not cancelled", run: () => this.stayOn(block, this.cancelMeeting(block, false)) }
-        : { label: "Cancel the meeting", danger: true, run: () => this.run(this.cancelMeeting(block, true)) },
+      block.cancelled ? { label: "Not Cancelled", run: () => this.stayOn(block, this.cancelMeeting(block, false)) }
+        : { label: "Cancel the Meeting", danger: true, run: () => this.run(this.cancelMeeting(block, true)) },
     ] : [
-      { label: "File it…", run: () => this.side.show("file") },
-      { label: "Don't import", danger: true, run: () => this.stayOn(block, this.ignore([block.id])) },
+      { label: "File It…", run: () => this.side.show("file") },
+      { label: "Don't Import", danger: true, run: () => this.stayOn(block, this.ignore([block.id])) },
     ];
     // The week redraws when the window regains focus or another window changes something.
     openMenu(node, entries, { label: block.title, fallbackFocus: () => this.focusBlock(block) });
@@ -490,7 +487,7 @@ export class CalendarPage {
     // Not cancelled has no dialog to hand the focus back, and the menu that chose it is gone.
     if (!cancelled) return run().then(() => this.focusBlock(block));
     return confirmDialog({ title: `Cancel "${block.title}"?`, text: "It stays on the calendar, struck through, and is not counted as time worked.",
-      confirm: "Cancel the meeting", cancel: "Keep the meeting", danger: true, run, fallbackFocus: () => this.focusBlock(block) });
+      confirm: "Cancel the Meeting", cancel: "Keep the Meeting", danger: true, run, fallbackFocus: () => this.focusBlock(block) });
   }
 
   async setDone(taskId, done) {
@@ -519,7 +516,7 @@ export class CalendarPage {
         { key: "end", label: "Ends", type: "time", value: timed ? clock(start + DEFAULT_LENGTH) : "", optional: true, shown: meeting },
         ...offFields({ kind: "time_off", first: day, last: day, hours: timed ? hoursToDayEnd(start, this.settings) : 0, note: "" }, away),
       ],
-      submit: (values) => (meeting(values) ? "Make it" : "Save"),
+      submit: (values) => (meeting(values) ? "Make It" : "Save"),
       run: async (values) => {
         if (away(values)) return this.saveOff(values);
         if (!hubs.length) throw new Error("Make a project or an area first: a meeting goes in one");
@@ -713,7 +710,7 @@ function offFields({ first, last, hours, note }, shown = undefined) {
   return [
     { key: "first", label: "From", type: "date", value: first, shown },
     { key: "last", label: "To", type: "date", value: last && last !== first ? last : first, optional: true, shown },
-    { key: "hours", label: "Hours a day (empty: the whole day)", type: "number", value: hoursValue(hours), optional: true,
+    { key: "hours", label: "Hours a Day (empty: the whole day)", type: "number", value: hoursValue(hours), optional: true,
       min: "0.25", max: "24", step: "0.25", shown },
     { key: "note", label: "Note (optional)", value: note ?? "", optional: true, shown },
   ];

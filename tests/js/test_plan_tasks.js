@@ -227,7 +227,7 @@ test("plan tasks: Esc closes Add Task, Roles and Fill Role without saving", asyn
     await Promise.resolve();
     const add = openDialog();
     assertEqual(add.querySelector(".dialog__title").textContent, "Add Task to Build");
-    assertEqual([...add.querySelectorAll(".dialog__label")].map((node) => node.textContent), ["Task", "Length in working days", "Who", "After"]);
+    assertEqual([...add.querySelectorAll(".dialog__label")].map((node) => node.textContent), ["Task", "Length in Working Days", "Who", "After"]);
     escape(add.querySelector("input"));
     assertEqual(await adding, null);
     const roles = rolesDialog(app, app.tree.get(2));
@@ -380,7 +380,7 @@ test("plan scope: finalized or not, per project; an area's milestones always log
 test("plan scope: Edit Dates asks no why and the history says so until it is finalized", async () => {
   try {
     for (const [day, labels, text] of [["", ["Starts", "Ends"], "Scope not finalized: date moves aren't logged yet."],
-      ["2026-11-29", ["Starts", "Ends", "Why it moved (kept in its history)"], "First planned Mon 23 Nov → Fri 4 Dec, never moved"]]) {
+      ["2026-11-29", ["Starts", "Ends", "Why It Moved (kept in its history)"], "First planned Mon 23 Nov → Fri 4 Dec, never moved"]]) {
       const app = { ...fakeApp([]), plan: scoped(day) };
       const editing = editDatesDialog(app, 3);
       await Promise.resolve();

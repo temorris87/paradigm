@@ -9,7 +9,7 @@
 //                                 in a code fence is code, not a heading
 //   tocEntries(fields, { meeting })  [{ key, field, depth, text, line, id, index }]: a meeting's
 //                                 fields first as top-level entries (line -1, id null), their
-//                                 headings inside them, then "Agreed in this meeting" (key
+//                                 headings inside them, then "Agreed in This Meeting" (key
 //                                 AGREED_KEY, field null); a note's headings alone. depth 0
 //                                 for the shallowest heading listed, so H3 indents under H2;
 //                                 index: the heading's place among the field's listed ones
@@ -29,7 +29,7 @@ import { dayText, timeSpan } from "../ui/dates.js";
 
 export const TOC_MAX_LEVEL = 3;
 export const AGREED_KEY = "agreed";
-export const AGREED_TEXT = "Agreed in this meeting";
+export const AGREED_TEXT = "Agreed in This Meeting";
 
 const KIND_LABELS = {
   meeting: "Meeting", project: "Project", area: "Area", resource: "Resource", person: "Person",

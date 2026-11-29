@@ -233,7 +233,7 @@ export class SettingsPage {
     const folder = about?.data_folder ?? "";
     const line = element("div", "settings-data");
     const path = element("code", "settings-data__path", folder);
-    const copy = button("Copy path", "Copy the data folder's path", () => this.run(copyPath(folder).then(() => this.app().say("Data folder path copied"))),
+    const copy = button("Copy Path", "Copy the data folder's path", () => this.run(copyPath(folder).then(() => this.app().say("Data folder path copied"))),
       "time-button settings-data__copy");
     line.append(path, copy);
     const parts = [element("p", "time-note", "Where Paradigm keeps its notes."), line];

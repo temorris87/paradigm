@@ -63,7 +63,7 @@ export class Dashboard {
       onArchive: (note, restore) => fromHead(() => (restore ? this.app.restoreCommand() : this.app.archiveCommand())),
       controls: () => this.headControls,
     });
-    // Long text is folded under "Show more" (never a scroll box inside the scrolling page);
+    // Long text is folded under "Show More" (never a scroll box inside the scrolling page);
     // opened stays opened for that note until another note is shown.
     this.unfolded = null;
     text.more?.addEventListener("click", () => {
@@ -110,7 +110,7 @@ export class Dashboard {
     const tall = body.scrollHeight > FOLD_REM * parseFloat(getComputedStyle(document.documentElement).fontSize);
     body.classList.toggle("dash-text__body--folded", tall && !open);
     more.hidden = !tall;
-    more.textContent = open ? "Show less" : "Show more";
+    more.textContent = open ? "Show Less" : "Show More";
   }
 
   focus() {}

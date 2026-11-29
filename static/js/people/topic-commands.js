@@ -26,8 +26,8 @@ function changed(app) {
 
 export function addTopicDialog(app, person) {
   return formDialog({
-    title: `To raise with ${person.title}`,
-    fields: [{ key: "text", label: "What to raise next 1:1", placeholder: "a few words" }],
+    title: `To Raise with ${person.title}`,
+    fields: [{ key: "text", label: "What to Raise Next 1:1", placeholder: "a few words" }],
     submit: "Add",
     run: async ({ text }) => {
       await app.peopleApi.addTopic(person.id, text);
@@ -87,7 +87,7 @@ export function taskHubOptions(tree, people, person) {
 function hubField(app, person) {
   const options = taskHubOptions(app.tree, app.people, person);
   if (!options.length) throw new Error("E: no project or area to put the task on (:new adds one)");
-  return { key: "hub", label: "Goes to", type: "select", options, value: options[0][0] };
+  return { key: "hub", label: "Goes To", type: "select", options, value: options[0][0] };
 }
 
 export async function delegateNewDialog(app, person) {
@@ -96,7 +96,7 @@ export async function delegateNewDialog(app, person) {
     title: `Delegate to ${person.title}`,
     fields: [
       { key: "title", label: "Task", placeholder: "what they will do" },
-      { key: "follow", label: "Follow up on (optional)", type: "date", optional: true },
+      { key: "follow", label: "Follow Up on (optional)", type: "date", optional: true },
       hub,
     ],
     submit: "Delegate",
@@ -114,13 +114,13 @@ export async function delegateNewDialog(app, person) {
 export async function oweNewDialog(app, person) {
   const hub = hubField(app, person);
   return formDialog({
-    title: `A task for ${person.title}`,
+    title: `A Task for ${person.title}`,
     fields: [
       { key: "title", label: "Task", placeholder: "what you owe them" },
       { key: "due", label: "Due (optional)", type: "date", optional: true },
       hub,
     ],
-    submit: "Add task",
+    submit: "Add Task",
     run: async ({ title, due, hub }) => {
       if (!title.trim()) throw new Error("A task needs some text");
       const task = await app.tasksApi.create(Number(hub), title.trim(), { due: due || "" });

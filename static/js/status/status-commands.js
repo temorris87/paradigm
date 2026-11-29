@@ -42,14 +42,14 @@ export function logStatusDialog(app, hub) {
   const last = app.statusLogs.latest(hub.id);
   const since = sinceLastLog(ctxOf(app), hub, today).map((line) => line.text);
   return formDialog({
-    title: `Log ${hub.kind === "area" ? "area " : ""}status · ${hub.title}`,
+    title: `Log ${hub.kind === "area" ? "Area " : ""}Status · ${hub.title}`,
     fields: [
       { key: "health", label: "Health", type: "choice", value: last?.health ?? "on_track",
         options: HEALTHS.map(({ key, label }) => [key, label, HEALTH_KEYS[key]]) },
-      { key: "text", label: "Where it is", type: "textarea", rows: 4,
+      { key: "text", label: "Where It Is", type: "textarea", rows: 4,
         add: { label: last ? `Since last log (${dayText(last.day, { today })}) — click to add:` : "Lately — click to add:", lines: since } },
     ],
-    submit: "Log it (Ctrl-Enter)",
+    submit: "Log It",
     run: async ({ health, text }) => {
       await app.statusApi.create(hub.id, today, health, text);
       await changed(app);
@@ -65,8 +65,8 @@ export function statusHistoryDialog(app, hub) {
   const today = localDay(app.today());
   const entries = app.statusLogs.of(hub.id);
   return formDialog({
-    title: `Status history · ${hub.title}`,
-    text: entries.length ? "" : "Nothing logged yet: Log status… (S) makes the first entry.",
+    title: `Status History · ${hub.title}`,
+    text: entries.length ? "" : "Nothing logged yet: Log Status… (S) makes the first entry.",
     lines: entries.map((entry) => `${dayText(entry.day, { today })} · ${healthLabel(entry.health)} — ${entry.text}`),
     submit: "Close",
     run: async () => true,

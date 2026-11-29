@@ -1,6 +1,6 @@
 // The Week page, in the main window (&week): the calendar, the timesheet and the on-call rota
 // as one page with Plan / Timesheet / On call (the timesheet's settings are on the Settings
-// page, settings/settings-page.js). It owns the week shown (‹ This week › first in its bar so
+// page, settings/settings-page.js). It owns the week shown (‹ This Week › first in its bar so
 // they never move, then the range; the keys [ ] t), the switch, the week's totals in its bar
 // (focus planned, meetings, free),
 // who is on call that week (on every tab; a click opens On call). The calendar
@@ -24,7 +24,7 @@ import { barText } from "../oncall/oncall-model.js";
 export const WEEK_VIEWS = [
   { key: "plan", label: "Plan", title: "Meetings, blocks and the tasks to plan onto them" },
   { key: "timesheet", label: "Timesheet", title: "The week's hours by time code" },
-  { key: "oncall", label: "On call", title: "Who is on call each week: paste the Excel sheet here" },
+  { key: "oncall", label: "On Call", title: "Who is on call each week: paste the Excel sheet here" },
 ];
 
 export class WeekPage {
@@ -84,7 +84,7 @@ export class WeekPage {
     // The buttons first, at the bar's edge: the range's width changes with the week, and they
     // must stay under the pointer for click after click. The range has a fixed width (week.css).
     bar.replaceChildren(make("‹", "The week before ([)", () => this.moveWeek(-7), "cal-button week-bar__move"),
-      make("This week", "This week (t)", () => this.moveWeek(0), "cal-button week-bar__move"),
+      make("This Week", "This week (t)", () => this.moveWeek(0), "cal-button week-bar__move"),
       make("›", "The week after (])", () => this.moveWeek(7), "cal-button week-bar__move"),
       range, switcher, summary, onCall);
     return { range, tabs, summary, onCall };

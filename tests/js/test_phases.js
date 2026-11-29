@@ -151,8 +151,10 @@ test("phase dashboard: milestones with ◆, their day and was …; project tasks
   const rows = phases.rows(ctx, tree().get(1));
   assertEqual(rows.length, 1, "one row of cards");
   assertEqual(phases.detail(rows), "3 · Build is current");
-  assertEqual(phases.tools(tree().get(1)).map((tool) => tool.action).join(), "applyTemplate,plan");
-  assertEqual(phases.tools({ ...tree().get(1), archived_at: T }).map((tool) => tool.action).join(), "plan", "nothing applied to an archived project");
+  assertEqual(phases.tools(tree().get(1), rows).map((tool) => tool.action).join(), "applyTemplate,plan");
+  assertEqual(phases.tools({ ...tree().get(1), archived_at: T }, rows).map((tool) => tool.action).join(), "plan", "nothing applied to an archived project");
+  assertEqual(phases.tools(tree().get(1), [{ cards: [] }]).map((tool) => tool.action).join(), "applyTemplate",
+    "no Gantt tool on a project with no phases");
 });
 
 test("phase keys: [ ] and c only on a phase; its bar", () => {
@@ -181,7 +183,7 @@ test("phase cards row: j k reach it, h l cross its cards, Enter opens the card's
       onCommand: (action) => commands.push(action), onLeave() {} });
     const cards = phaseCards(tree(), plan(), 1, TODAY);
     panel.draw({ wide: [{ key: "phases", label: "Phases", detail: "3 · Build is current", folded: false, empty: "No phases yet", add: "Phase",
-      tools: [{ label: "Apply plan template…", title: "", action: "applyTemplate" }, { label: "Gantt", key: "g p", title: "", action: "plan", end: true }],
+      tools: [{ label: "Apply Plan Template…", title: "", action: "applyTemplate" }, { label: "Gantt", title: "", action: "plan", end: true }],
       rows: [{ id: 1, title: "Phases", depth: 0, cards }], more: 0 }],
     act: [], know: [], page: "project" });
     panel.focus();
@@ -202,7 +204,7 @@ test("phase cards row: j k reach it, h l cross its cards, Enter opens the card's
     assertEqual(opened.pop(), 4, "a click opens that card's phase");
     root.querySelector(".hub__tool--end").click();
     root.querySelector(".hub__tool:not(.hub__tool--end)").click();
-    assertEqual(commands.join(), "plan,applyTemplate", "the heading's Gantt and Apply plan template…");
+    assertEqual(commands.join(), "plan,applyTemplate", "the heading's Gantt and Apply Plan Template…");
   } finally {
     root.remove();
   }

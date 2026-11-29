@@ -48,7 +48,7 @@ test("live context: a meeting's Agenda and Notes come first, their headings insi
     { name: "body", label: "Notes", text: "notes\n\n## Decisions" },
   ], { meeting: true });
   assertEqual(json(entries.map((each) => [each.text, each.depth])),
-    json([["Agenda", 0], ["Status", 1], ["Risks", 2], ["Notes", 0], ["Decisions", 1], ["Agreed in this meeting", 0]]));
+    json([["Agenda", 0], ["Status", 1], ["Risks", 2], ["Notes", 0], ["Decisions", 1], ["Agreed in This Meeting", 0]]));
   assertEqual(entries.at(-1).key, AGREED_KEY);
 });
 
@@ -156,7 +156,7 @@ test("live page: the context column shows the kind, title, hub, facts and the he
   assertTrue(aside.querySelector(".live-context__hub").textContent.startsWith("Acme"));
   assertTrue(aside.querySelector(".live-context__facts").textContent.includes("Wed 2 Dec · 13:00–14:00"));
   const entries = [...aside.querySelectorAll(".live-context__entry")].map((each) => each.textContent);
-  assertEqual(json(entries), json(["Agenda", "Status", "Risks", "Notes", "Decisions", "Agreed in this meeting"]));
+  assertEqual(json(entries), json(["Agenda", "Status", "Risks", "Notes", "Decisions", "Agreed in This Meeting"]));
   assertEqual(aside.querySelector("[aria-current]").textContent, "Risks");
 }));
 

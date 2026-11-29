@@ -22,8 +22,8 @@ import { QUICK_PICKS, defaultNextDay, followUpLine, loggedText, parseNextDay } f
 const NOTE_MAX = 500;
 
 const CHOICES = [
-  { value: "again", title: "Follow up again", text: "" },
-  { value: "closed", title: "Close it", text: "done: they did it, or it no longer matters" },
+  { value: "again", title: "Follow Up Again", text: "" },
+  { value: "closed", title: "Close It", text: "done: they did it, or it no longer matters" },
 ];
 
 function followUpTask(app, taskId) {
@@ -67,7 +67,7 @@ export function followUpDialog(app, taskId, { dateOnly = false } = {}) {
     const form = element("form", "dialog__form");
     form.method = "dialog";
     const name = person?.title ?? "them";
-    const heading = element("h2", "dialog__title", dateOnly ? `Follow up again with ${name}` : `Followed up with ${name}`);
+    const heading = element("h2", "dialog__title", dateOnly ? `Follow Up Again with ${name}` : `Followed Up with ${name}`);
     heading.id = uniqueId("dialog-title");
     dialog.setAttribute("aria-labelledby", heading.id);
     form.append(heading, element("p", "dialog__text follow-up-dialog__line", followUpLine(task, hub, task.follow_up_count)));
@@ -84,10 +84,10 @@ export function followUpDialog(app, taskId, { dateOnly = false } = {}) {
     error.hidden = true;
     const ok = element("button", "dialog__button dialog__button--ok");
     ok.type = "submit";
-    ok.append("Log ", element("kbd", "dialog__button-key follow-up-dialog__key", "Enter"));
+    ok.append("Log");
     const cancel = element("button", "dialog__button");
     cancel.type = "button";
-    cancel.append("Cancel ", element("kbd", "dialog__button-key", "Esc"));
+    cancel.append("Cancel");
     const buttons = element("div", "dialog__buttons");
     buttons.append(cancel, ok);
     form.append(error, buttons);
@@ -156,7 +156,7 @@ function noteField() {
   input.autocomplete = "off";
   input.maxLength = NOTE_MAX;
   input.placeholder = "optional";
-  field.append(element("span", "dialog__label", "What happened"), input,
+  field.append(element("span", "dialog__label", "What Happened"), input,
     element("span", "follow-up-dialog__hint", "goes in the task's history"));
   return { field, input };
 }

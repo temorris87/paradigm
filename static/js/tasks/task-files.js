@@ -1,6 +1,6 @@
 // A task's Files card on its page (task-page.js): the files of the hubs' linked OneDrive folders
 // linked to this task, one row each (a file icon, the name as a link that opens it, "OneDrive ·
-// folder" on the right), + Add file… (file-commands.js addTaskFileDialog), and x unlinking one
+// folder" on the right), + Add File… (file-commands.js addTaskFileDialog), and x unlinking one
 // from the task (the file itself is left alone). The rows are options of the page's listbox;
 // the page owns the selection and the keys, and hands a file row's actions here.
 //
@@ -10,7 +10,7 @@
 //   files.rows()                    [{ file }], oldest added first
 //   files.draw(option, { readOnly, hubId })   the card; option(node, file) makes a row an option
 //   files.perform(action, file)     "open" | "openEmail" (o) | "remove"
-//   files.add(task)                 + Add file…
+//   files.add(task)                 + Add File…
 import { addTaskFileDialog } from "../files/file-commands.js";
 import { FILES_HINT, fileDetail } from "./task-page-model.js";
 import { actionButton, card, element } from "./task-side.js";
@@ -50,7 +50,7 @@ export class TaskFiles {
   }
 
   draw(option, { readOnly = false, hubId = null } = {}) {
-    const add = readOnly ? null : actionButton("+ Add file…", "addFile", "Pick a file in the project's OneDrive folder");
+    const add = readOnly ? null : actionButton("+ Add File…", "addFile", "Pick a file in the project's OneDrive folder");
     const node = card("files", "Files", this.list.length ? String(this.list.length) : "", add);
     if (!this.list.length) {
       node.append(element("p", "task-card__hint", readOnly ? "No files" : FILES_HINT));

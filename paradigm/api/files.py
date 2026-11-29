@@ -72,7 +72,7 @@ class FilesApi:
         hub = self._files.pick_start(int_field(read_json(req), "note_id"))
         start = hub["folder"] or str(self._roots()[0])
         # Looked up when used, so a test can stand in for the dialog.
-        result = (self._picker or native_pick.pick)(start, "Add a file to {}".format(hub["title"]))
+        result = (self._picker or native_pick.pick)(start, "Add a File to {}".format(hub["title"]))
         if result.fallback:
             return {"path": None, "fallback": "browser", "start": start}
         return {"path": result.path}

@@ -9,7 +9,7 @@ How the app behaves. Kept up to date by each feature that changes it.
   `:meeting [{date}] [{time}] {title}` on a hub or any note in it makes one (today if no date;
   dates also `today`, `tomorrow`, `yesterday`). `:date {date} [{time}]` changes the date;
   `:attendee[!] {name}, {name}...` and `:dropattendee`. Its page: the card (date ✎, hub,
-  Attendees × and + Add attendee), Agenda, Notes, then Agreed in this meeting (below; it took
+  Attendees × and + Add Attendee), Agenda, Notes, then Agreed in This Meeting (below; it took
   the place of the Questions and Decisions made from it, 2026-11-27).
   Hubs (an area: its projects' too) have a Meetings section, upcoming first; a person's are
   in Active / Archived. `:meetings` or the Meetings button opens the Meetings page (filters:
@@ -28,19 +28,20 @@ How the app behaves. Kept up to date by each feature that changes it.
   to the note's nearest hub: a meeting's parent, a note's project or area, or the person it is
   under; with none (or an archived one) `E: no hub to capture to`.
   - The sheet is docked at the foot of the editor, above the status line, and pushes the text
-    up. Kind tabs `Task t` / `Question q` / `Decision d`; Title (the line less its list mark,
+    up. Kind tabs Task / Question / Decision (no caps in them since feature 071; the
+    foot strip still shows `t` `q` `d`); Title (the line less its list mark,
     `- [ ]` and a trailing `!day`; the focus starts there); Who: the person the line names (an
     `@mention`, else a known full name, else a unique first name; default, Tyson, 2026-11-27)
     with "found in the line", else a "type a name" picker. A task also has the role: **{First}
     does it** (the name starts the line) / **I owe {First}** (it comes later) / **Mine** (the
     only one with no person). Follow up (does it: the next working day after the meeting, or
     after today) or Due (I owe, Mine: the line's `!day`, else none); in the day field `+`/`-`
-    move a day, `fri` or `2026-12-04` set it. Goes to: the hub, "(this meeting's hub)" or
+    move a day, `fri` or `2026-12-04` set it. Goes To: the hub, "(this meeting's hub)" or
     "(this note's hub)", ▾ picks another live project or area (or this note's person, for a
     task; a question or decision can't go to a person). The foot shows `Enter` save, `Tab`
     next field, `t q d` kind, `Esc` cancel and Save task / question / decision.
   - Keys (`static/js/notes/capture-sheet-keys.js`): Enter saves from any field; Tab / Shift+Tab
-    go Title, Who, the role, the day, Goes to; ←/→ move between roles; `t` `q` `d` switch the
+    go Title, Who, the role, the day, Goes To; ←/→ move between roles; `t` `q` `d` switch the
     kind outside a text box, Alt+T / Alt+Q / Alt+D inside one; Esc cancels back to the same line
     in normal mode. A failed save says why in the sheet (`E: not a day: "qt"`); the error goes
     as soon as anything in the sheet changes.
@@ -58,7 +59,7 @@ How the app behaves. Kept up to date by each feature that changes it.
   - Under the editor, in a note with captures: "From this {meeting|note}: Tasks n Questions n
     Decisions n · they live in {hub} · Tab opens". The note window's hint bar leads with `\ t`
     line → task, `\ q`, `\ d`, `v … \ t`, `\ u`, then `@` person, `:w` save (and `Tab` sheet).
-  - The meeting page (and the Live page showing a meeting) has **Agreed in this meeting n**
+  - The meeting page (and the Live page showing a meeting) has **Agreed in This Meeting n**
     beside Agenda and Notes (about 2fr / 1fr; stacked below 1400 px): a row per capture, a kind
     chip and the title, and a detail line ("Ben Ortiz · follow up Mon 30 Nov", "I owe Chloe ·
     due Fri 4 Dec", "open · in Customer portal v2"); "Everyone sees what was agreed as you
@@ -72,13 +73,13 @@ How the app behaves. Kept up to date by each feature that changes it.
   scrolling, never over the cursor's line). Lines: a key cap, the words, the command dim on the
   right, in three groups (the audit, approved by Tyson, 2026-11-28):
   - CAPTURE: `t` Task…, `q` Question…, `d` Decision… (`\t` `\q` `\d`; in visual mode on the
-    selection), `u` Take capture back (`\u`, only on a line with a capture).
+    selection), `u` Take Capture Back (`\u`, only on a line with a capture).
   - INSERT: `D` Diagram… (`:diagram`), `T` Table… (`:table`; not in a table or a fence), `p`
     Template… (`:template`), `m` Meeting… (`:meeting`; the note is in a hub).
   - THIS NOTE: `a` Attendees… (`:attendee`; a meeting), `w` With people… (`:with`; a decision
-    or question), `l` Log status… (`:log`; the note is itself a live project or area), `s` Sort
-    the table (`:tsort`) and `c` Copy table (`:tcopy`; the cursor in a table), `e` Export as a
-    web page (`:export`).
+    or question), `l` Log Status… (`:log`; the note is itself a live project or area), `s` Sort
+    the Table (`:tsort`) and `c` Copy Table (`:tcopy`; the cursor in a table), `e` Export as a
+    Web Page (`:export`).
   - Lines that don't apply are left out, never greyed. Meeting…, Attendees… and With people…
     open the dialog or picker their card opens; the others run as the command does.
   - Keys (`ui-keys.js` scope `leader`): a line's key runs it at once; `j`/`k` or ↓/↑ move the
@@ -91,18 +92,18 @@ How the app behaves. Kept up to date by each feature that changes it.
     leader table, so `:`, the palette and `\` agree. Not in the main window (Tyson, 2026-11-28).
 - A meeting's Prep box (under its card):
   open questions its attendees are on, what they owe (late first), last time (the same name in
-  the same hub before it); Add all to agenda. The Meetings page: Upcoming / Past / Needs notes
+  the same hub before it); Add all to agenda. The Meetings page: Upcoming / Past / Needs Notes
   pills, grouped by day, columns When, Meeting, Hub, With, Prep; `}` `{` jump days, `p` only
   those with something to prep.
 - Decisions and questions: each is a note directly under its hub (its title says it; its text
   is the Why, or the Answer) plus a row with its day, an answer day for a question, the people
   on it, and where it came from (`record_sources`: the source note or meeting and the quoted
   text). They are made from text: select it in any note inside a hub (drag with the mouse, or
-  visual mode) and right-click (or Shift-F10, the Menu key): Add question… / Add decision…
+  visual mode) and right-click (or Shift-F10, the Menu key): Add Question… / Add Decision…
   (`selection-menu.js`). The dialog has the text as the title, the meeting's day or today, and
   the people @mentioned in it. The note stays open; on the Live page the quoted text gets a
   muted underline and a badge (Question / Answered / Decision; a click opens it). Not in a hub, the items are
-  greyed with the reason. Each section's + New question / New decision, and `:decision
+  greyed with the reason. Each section's + New Question / New Decision, and `:decision
   [{date}] {title}` / `:question ...`, make one too (from the open note). `:answered [{date}]`,
   `:reopen`, `:date {date}`, `:with[!] {name}, ...`, `:dropwith {name}`. Answer… (the card's ▾,
   or a question row) writes the answer into the question's note and marks it answered. Hubs

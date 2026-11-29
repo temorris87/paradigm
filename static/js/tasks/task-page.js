@@ -22,7 +22,6 @@ import { renderMarkdown } from "../markdown/index.js";
 import { hubOf, isArchived } from "../notes/hub-groups.js";
 import { chip } from "../ui/chip.js";
 import { columnTarget, sideBySide } from "../ui/column-target.js";
-import { keyCap } from "../ui/key-hints.js";
 import { openMenu } from "../ui/menu.js";
 import { drawRendered, followNoteLinks } from "../ui/rendered-text.js";
 import { delegateDialog, editTaskDialog, editTaskNotes, newTaskDialog, removeTaskDialog, scheduleTask, setTaskDone, takeBack } from "./task-commands.js";
@@ -172,7 +171,6 @@ export class TaskPage {
       edit.tabIndex = -1;
       edit.title = "Write its notes in the note window (e)";
       edit.dataset.action = "editNotes";
-      edit.append(" ", keyCap("e"));
     }
     const node = card("notes", "Notes", "", edit);
     node.classList.add("task-page__main");
@@ -395,8 +393,8 @@ export class TaskPage {
     const sub = page.parent_id !== null && page.parent_id !== undefined;
     openMenu(button ?? this.body, [
       ...(sub ? [
-        { label: "Move up", hint: "among its sibling subtasks", disabled: !moveTarget(app.tasks, page.id, -1), run: () => this.run(this.move(page, -1)) },
-        { label: "Move down", hint: "among its sibling subtasks", disabled: !moveTarget(app.tasks, page.id, 1), run: () => this.run(this.move(page, 1)) },
+        { label: "Move Up", hint: "among its sibling subtasks", disabled: !moveTarget(app.tasks, page.id, -1), run: () => this.run(this.move(page, -1)) },
+        { label: "Move Down", hint: "among its sibling subtasks", disabled: !moveTarget(app.tasks, page.id, 1), run: () => this.run(this.move(page, 1)) },
         "separator",
       ] : []),
       { label: "Delete…", danger: true, hint: "with every subtask under it", run: () => this.removeTask(page, true) },

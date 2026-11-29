@@ -148,8 +148,8 @@ test("week time off: a slot's dialog opens on Meeting; Time Off swaps the fields
     assertEqual(input("Starts").value, "13:00");
     assertTrue([...dialog().querySelectorAll(".dialog__choice")].every((each) => each.tabIndex === 0), "Tab stops on each choice");
     choose("time_off");
-    assertEqual(shownLabels(), ["(choice)", "From", "To", "Hours a day (empty: the whole day)", "Note (optional)"]);
-    assertEqual([input("From").value, input("To").value, input("Hours a day (empty: the whole day)").value], ["2026-11-27", "2026-11-27", "4"]);
+    assertEqual(shownLabels(), ["(choice)", "From", "To", "Hours a Day (empty: the whole day)", "Note (optional)"]);
+    assertEqual([input("From").value, input("To").value, input("Hours a Day (empty: the whole day)").value], ["2026-11-27", "2026-11-27", "4"]);
     assertEqual(dialog().querySelector(".dialog__button--ok").textContent, "Save");
     // The hidden Title is empty, and still Save goes through.
     dialog().querySelector(".dialog__button--ok").click();
@@ -167,7 +167,7 @@ test("week time off: the all-day row's dialog, Sick with Hours empty, is a whole
   try {
     assertEqual(input("Starts").value, "", "a meeting with no time");
     choose("sick");
-    assertEqual(input("Hours a day (empty: the whole day)").value, "");
+    assertEqual(input("Hours a Day (empty: the whole day)").value, "");
     dialog().querySelector(".dialog__button--ok").click();
     await closed;
     assertEqual(calls[0], ["add", "sick", "2026-11-25", "2026-11-25", 0, ""]);
@@ -246,9 +246,9 @@ test("week time off: a day off's chip menu: Edit… replaces the entry, Remove t
   const closed = page.editOff(entry);
   try {
     assertEqual([...dialog().querySelectorAll(".dialog__choice")].map((each) => each.textContent), ["Time Off", "Sick"]);
-    assertEqual([input("From").value, input("To").value, input("Hours a day (empty: the whole day)").value, input("Note (optional)").value],
+    assertEqual([input("From").value, input("To").value, input("Hours a Day (empty: the whole day)").value, input("Note (optional)").value],
       ["2026-11-23", "2026-11-25", "", "Trip"]);
-    input("Hours a day (empty: the whole day)").value = "4";
+    input("Hours a Day (empty: the whole day)").value = "4";
     dialog().querySelector(".dialog__button--ok").click();
     await closed;
     assertEqual(calls, [["add", "time_off", "2026-11-23", "2026-11-25", 4, "Trip"], ["remove", 7], ["changed", "time"]]);

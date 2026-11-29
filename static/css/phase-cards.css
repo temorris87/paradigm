@@ -9,16 +9,10 @@
   margin-left: auto;
 }
 
-/* Gantt g p: a link, as the old Plan strip's was. */
+/* Gantt: a link, as the old Plan strip's was. */
 .hub__tool--end {
   border: none;
   white-space: nowrap;
-}
-
-.hub__tool-key {
-  color: var(--text-faint);
-  font-family: var(--font-mono);
-  font-size: var(--fs-xs);
 }
 
 /* The row holds the cards: the cursor is a card's, not the row's band. */

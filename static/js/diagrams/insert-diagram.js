@@ -1,5 +1,5 @@
 // The Insert diagram picker (:diagram, the note menu, the text's right-click menu): the diagram
-// types on the left, Most used first, the chosen one's line and the exact block it inserts on
+// types on the left, Most Used first, the chosen one's line and the exact block it inserts on
 // the right. Typing filters by name or keyword; Enter puts the block in below the cursor (with
 // the cursor in a mermaid block, fences included, after that block's closing fence and an
 // empty line; in one with no closing fence, above its opening fence and an empty line, since
@@ -27,7 +27,7 @@ export function insertDiagramDialog(editor, fallbackFocus = () => editor.focus()
   return new Promise((resolve) => {
     const before = document.activeElement;
     const dialog = element("dialog", "dialog diagram-picker");
-    const heading = element("h2", "dialog__title", "Insert diagram");
+    const heading = element("h2", "dialog__title", "Insert Diagram");
     heading.id = uniqueId("diagram-title");
     dialog.setAttribute("aria-labelledby", heading.id);
     const box = element("input", "dialog__input diagram-picker__box");

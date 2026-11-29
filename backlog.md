@@ -287,9 +287,9 @@ Features in build order. "build feature" takes the first unchecked item.
   where the backlinks are: switch their places. (Figma first) (done 2026-11-28)
 - [x] With the sidebar gone, there will be some more real estate on all of the pages. Look at
   reformatting layouts to take advantage of that space in a clean manner. (Figma first) (done 2026-11-28)
-- [ ] Look through all text on the site and use title case as much as possible. Examples on the
+- [x] Look through all text on the site and use title case as much as possible. Examples on the
   Week page: To plan → To Plan, To file → To File, etc. (Settled 2026-11-28: labels only:
-  headings, sections, tabs, buttons, menu items, column headers; sentences stay sentence case.)
+  headings, sections, tabs, buttons, menu items, column headers; sentences stay sentence case.) (done 2026-11-29)
 - [x] Bug: some modals can't be left without selecting something. All modals should let me hit
   Esc to cancel out of them. (done 2026-11-28)
 - [x] Tasks shouldn't have a late days card; instead they should be organized in subheadings:
@@ -307,8 +307,8 @@ Features in build order. "build feature" takes the first unchecked item.
   has a 3 day SLA and a 2 day deployment plan that I can reuse on any project. (Figma first)
   (Settled 2026-11-28: both: plans built from reusable plan blocks, and phases or milestones
   that bring a note made from a text template.) (done 2026-11-28)
-- [ ] Clean up links on all pages: no key hints inside link and button text (e.g. "Gantt gp" for
-  go to Gantt), just the label. (Figma first)
+- [x] Clean up links on all pages: no key hints inside link and button text (e.g. "Gantt gp" for
+  go to Gantt), just the label. (Figma first) (done 2026-11-29)
 - [x] Gantt scheduling from estimates: when building a Gantt chart, from scratch or from a plan, I
   can add tasks with an estimate and an assignee, including placeholders (Dev 1, Dev 2) that are
   filled in with real people later, and their dates are worked out automatically from each
@@ -361,11 +361,58 @@ Features in build order. "build feature" takes the first unchecked item.
 - [ ] Project page: the Outcome pushes vital information down, yet it's only a simple reminder of
   what the project is about that I don't always need to read. Find ways to resolve this, perhaps
   like the Purpose on the Area page. (Figma first)
-- [ ] Project page: the Gantt chart's title still shows "Gantt g p"; remove the key binding from
-  the title. (Figma first)
+- [x] Project page: the Gantt chart's title still shows "Gantt g p"; remove the key binding from
+  the title. (Figma first) (done 2026-11-29)
 - [ ] Decisions and questions sit in tabs side by side on the UI component, with icons like the
   task box uses. It shows Decisions when there are no open questions, otherwise the open
   questions. (Figma first)
-- [ ] Gantt redesign for planning a build with user stories: roleplay as a user planning one out
-  with the Gantt chart, then ask me questions based on the findings. There is so much friction
-  here that it needs working through and redesigning. (Figma first)
+- [ ] Gantt stories: a user story is the thing planned on the Gantt. It has an ID (US1), a title,
+  its story text ("As a … I want … so that …") and acceptance criteria (in its notes), and a
+  place in the project's priority order. Its steps come from the project's step list: Build →
+  Test by default, which a project setting can change (e.g. Design → Build → Review → Test). A
+  step with 0 days is skipped. Each step is a task with its days and who (you, a person or a
+  role), so it still shows in task lists and on the task page. A story's steps follow each
+  other, and a story can wait for one or more other stories. Today's scheduled tasks become
+  one-step stories, and Add Task becomes Add Story. (Figma first)
+  Figma: [Stories view](https://www.figma.com/design/WiWq1ftWbEclRLbUyhcwKi/Paradigm-UI?node-id=82-2682), [Edit Story](https://www.figma.com/design/WiWq1ftWbEclRLbUyhcwKi/Paradigm-UI?node-id=85-2849), [Plan Settings](https://www.figma.com/design/WiWq1ftWbEclRLbUyhcwKi/Paradigm-UI?node-id=85-2919).
+- [ ] Gantt queue and capacity: each person or role works one step at a time, taking stories in
+  priority order once the stories they wait for are done, so the end date is honest (in the
+  roleplay Ben ran four builds at once and the plan looked on time). Each person or role has a
+  capacity % for the project (100% by default), set on a Team strip (today's Roles strip,
+  people and roles together), and it stretches their steps. The strip shows what each one has
+  booked and when they are free: "Ben 50% · 14 d · free from Tue 5 Jan". (Figma first)
+  Figma: [Stories view](https://www.figma.com/design/WiWq1ftWbEclRLbUyhcwKi/Paradigm-UI?node-id=82-2682), [People view](https://www.figma.com/design/WiWq1ftWbEclRLbUyhcwKi/Paradigm-UI?node-id=83-2764), [Team member](https://www.figma.com/design/WiWq1ftWbEclRLbUyhcwKi/Paradigm-UI?node-id=85-2961), [Team role](https://www.figma.com/design/WiWq1ftWbEclRLbUyhcwKi/Paradigm-UI?node-id=85-2978).
+- [ ] Gantt phases and sprints are fixed boxes: a phase keeps the dates I give it and no longer
+  follows its tasks. Work past its end shows in red as overflow, and the phase says "+4 d over".
+  Sprints inside a phase are fixed boxes too, their length set in the project's settings (2
+  weeks by default), drawn as shaded columns named in the axis. The queue works out which sprint
+  each story falls in. A story that crosses a sprint's end is marked, and moving a story up or
+  down the priority moves it between sprints. (Figma first)
+  Figma: [Stories view](https://www.figma.com/design/WiWq1ftWbEclRLbUyhcwKi/Paradigm-UI?node-id=82-2682), [Plan Settings](https://www.figma.com/design/WiWq1ftWbEclRLbUyhcwKi/Paradigm-UI?node-id=85-2919).
+- [ ] Gantt forecast against target: the plan's head says "Work ends Tue 22 Dec · Go-live Fri 11
+  Dec · 7 working days late" (or "3 d spare"). A milestone stays a fixed target and is drawn
+  red when the work ends after it. With no Due set, the project's Due shows the forecast.
+  (Figma first)
+  Figma: [Stories view](https://www.figma.com/design/WiWq1ftWbEclRLbUyhcwKi/Paradigm-UI?node-id=82-2682), [People view](https://www.figma.com/design/WiWq1ftWbEclRLbUyhcwKi/Paradigm-UI?node-id=83-2764).
+- [ ] Gantt paste stories: paste a list of stories (`P`) into a project's plan, with a copyable AI
+  prompt that writes that list. Each story carries its ID, title, story text, acceptance
+  criteria, days and who per step, and the IDs it waits for; the list's order is the priority.
+  A second paste shows a preview first, matched by ID: "n new, n changed, n not in the paste".
+  Nothing changes until I confirm, and stories not in the paste stay unless I tick "remove
+  them". (Figma first)
+  Figma: [Paste Stories](https://www.figma.com/design/WiWq1ftWbEclRLbUyhcwKi/Paradigm-UI?node-id=84-2833), [AI Prompt](https://www.figma.com/design/WiWq1ftWbEclRLbUyhcwKi/Paradigm-UI?node-id=84-2860), [Paste preview](https://www.figma.com/design/WiWq1ftWbEclRLbUyhcwKi/Paradigm-UI?node-id=84-2874).
+- [ ] Gantt Edit Story: `e` on a story's row, or a click on its name, opens one form with the
+  whole story: ID, title, a row per step (days · who), what it waits for, its phase, story text
+  and acceptance criteria. I can delete a story there. On the chart, `J`/`K` move a story up or
+  down the priority. This is how I fix what the AI got wrong. (Figma first)
+  Figma: [Edit Story](https://www.figma.com/design/WiWq1ftWbEclRLbUyhcwKi/Paradigm-UI?node-id=85-2849), [Stories view](https://www.figma.com/design/WiWq1ftWbEclRLbUyhcwKi/Paradigm-UI?node-id=82-2682).
+- [ ] Gantt views: a Stories view (the default) shows each phase, then its stories in priority
+  order, one row each, the steps as segments of one bar ("Build · Ben" then "Test · QA"),
+  labels beside the bar and never clipped. A People view (`v` toggles it) has a lane per person or
+  role with their queued steps in order. In both, the date axis and the label column stay in
+  place when the chart scrolls either way, and the chart opens on the plan's start, not a week
+  before it. (Figma first)
+  Figma: [Stories view](https://www.figma.com/design/WiWq1ftWbEclRLbUyhcwKi/Paradigm-UI?node-id=82-2682), [People view](https://www.figma.com/design/WiWq1ftWbEclRLbUyhcwKi/Paradigm-UI?node-id=83-2764).
+- [ ] Gantt small fixes found in the roleplay: Add Story with no phase yet opens Add Phase
+  instead of showing an error. A new phase starts on the next working day, not on today when
+  today is a Sunday. Who doesn't say New role "Ben" while what's typed still begins a known name.

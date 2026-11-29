@@ -22,7 +22,6 @@ import {
 } from "./capture-model.js";
 import { sheetAction, sheetHints } from "./capture-sheet-keys.js";
 
-const KIND_KEYS = { task: "t", question: "q", decision: "d" };
 
 export class CaptureSheet {
   constructor(root, { tree, today = () => new Date(), onSave, onCancel, pickHub }) {
@@ -53,7 +52,7 @@ export class CaptureSheet {
       tab.type = "button";
       tab.tabIndex = -1;
       tab.setAttribute("role", "tab");
-      tab.append(element("span", "", KIND_LABELS[kind]), " ", keyCap(KIND_KEYS[kind]));
+      tab.append(element("span", "", KIND_LABELS[kind]));
       tab.addEventListener("click", () => this.update(withKind(this.state, kind)));
       this.tabs.append(tab);
       return [kind, tab];
@@ -80,7 +79,7 @@ export class CaptureSheet {
       who: row("Who", this.whoAvatar, this.who, this.whoNote),
       role: row("Role", this.roles),
       day: row("", this.day, this.dayNote),
-      hub: row("Goes to", this.hub),
+      hub: row("Goes To", this.hub),
     };
     this.rows.day.firstChild.replaceWith(this.dayLabel);
     this.error = element("p", "capture-sheet__error");
@@ -178,7 +177,7 @@ export class CaptureSheet {
     const nearest = state.hubId === state.nearestHubId ? ` (this ${state.meeting ? "meeting" : "note"}'s hub)` : "";
     this.hub.textContent = `${state.hubTitle}${nearest} ▾`;
     this.hub.title = "Pick another hub (Space)";
-    this.save.textContent = `Save ${state.kind}`;
+    this.save.textContent = `Save ${KIND_LABELS[state.kind]}`;
   }
 
   drawWho() {

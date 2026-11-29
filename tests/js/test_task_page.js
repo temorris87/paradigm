@@ -1,5 +1,5 @@
 // The task page (static/js/tasks/task-page.js and its parts): its rows (taskTree), J/K's
-// target, its key table, the head's chips, the facts row and Next block (task-page-model.js),
+// target, its key table, the head's chips, the facts row and Next Block (task-page-model.js),
 // the side column's cards and their order, Files and History with fake APIs, s,
 // the gone states, and the page drawn with a fake app. Also the section's Enter (the task page)
 // and z (in place), and the delete confirm's count.
@@ -131,11 +131,12 @@ test("task page: breadcrumb, head, Notes the main column, the side column's card
   assertEqual(section.querySelector(".task-page__head .task-page__title").textContent, "Book van");
   assertEqual([...section.querySelectorAll(".task-page__buttons button")].map((n) => n.dataset.action),
     ["toggleTask", "scheduleTask", "delegateTask", "editTask", "moreTask"]);
-  assertEqual([...section.querySelectorAll(".task-page__buttons .key")].map((n) => n.textContent), ["Space", "s", "d", "E"]);
+  assertEqual(section.querySelectorAll(".task-page__buttons kbd").length, 0, "no key caps inside the buttons");
+  assertEqual([...section.querySelectorAll(".task-page__buttons button")].map((n) => n.textContent).join("|"), "Done|Schedule|Delegate|Edit…|···");
   assertEqual(section.querySelector(".task-page__buttons [data-action=editTask]").firstChild.textContent, "Edit…", "Edit… opens the dialog");
   const notesEdit = section.querySelector(".task-card--notes .task-card__add");
-  assertEqual(`${notesEdit.dataset.action} ${notesEdit.querySelector(".key").textContent}`, "editNotes e", "the Notes card's Edit e: the note window");
-  assertEqual([...section.querySelectorAll(".task-page__fact-label")].map((n) => n.textContent), ["Project", "For", "Delegated to", "Next block"]);
+  assertEqual(`${notesEdit.dataset.action} ${notesEdit.textContent}`, "editNotes Edit", "the Notes card's Edit: the note window");
+  assertEqual([...section.querySelectorAll(".task-page__fact-label")].map((n) => n.textContent), ["Project", "For", "Delegated To", "Next Block"]);
   const columns = section.querySelector(".task-page__columns");
   assertTrue(columns.children[0].classList.contains("task-card--notes"), "Notes first, the main column");
   assertTrue(columns.querySelector(".task-card--notes .task-page__notes strong")?.textContent === "twice", "its notes, rendered");
@@ -150,7 +151,7 @@ test("task page: breadcrumb, head, Notes the main column, the side column's card
   assertEqual(section.querySelectorAll(".task-sub__row .md-doc").length, 0, "no Subtask | Notes table: a subtask's notes are on its page");
   assertTrue(rows[3].classList.contains("task-sub__row--done"), "a done one stays in place, struck through");
   assertTrue(section.querySelector("[data-action=addDirect]"), "+ Subtask");
-  assertEqual(section.querySelector(".task-card--files .task-card__hint").textContent, "Add file… opens the file picker in the project's OneDrive folder");
+  assertEqual(section.querySelector(".task-card--files .task-card__hint").textContent, "Add File… opens the file picker in the project's OneDrive folder");
   section.querySelector(".task-page__crumbs button").click();
   assertEqual(app.calls.at(-1), ["open", 1], "the hub opens its dashboard");
   section.querySelector(".task-page__fact--hub button").click();
@@ -287,7 +288,7 @@ test("sections: Enter on a task opens its page, z opens it in place", () => {
     assertEqual(asked.at(-1), ["openTask", 10]);
     key("z");
     const titles = [...section.querySelectorAll(".hub__section--tasks .hub__title")].map((n) => n.textContent);
-    assertEqual(titles.slice(0, 6), ["Book van", "Get quotes", "Call movers", "Ask Jo", "Pick a date", "+ Add subtask"]);
+    assertEqual(titles.slice(0, 6), ["Book van", "Get quotes", "Call movers", "Ask Jo", "Pick a date", "+ Add Subtask"]);
     const deep = [...section.querySelectorAll(".hub__row")].find((n) => n.textContent.includes("Call movers"));
     assertTrue(deep.classList.contains("hub__row--task") && deep.classList.contains("hub__row--depth-2"), deep.className);
     key("j");
@@ -410,11 +411,11 @@ test("task page model: the head's chips: late, estimate, each block placed", () 
     ["danger:2 d late · was due Tue 24 Nov", "neutral:2 h estimate", "success:2 h placed Mon · done", "success:1 h placed Thu"]);
 });
 
-test("task page model: the facts row and Next block", () => {
+test("task page model: the facts row and Next Block", () => {
   const ctx = { tree: tree(), tasks: tasks(), meetings: new Meetings(), timeSettings: SETTINGS,
     sessions: [session(1, 10, "2026-11-30", "10:00", "12:00"), session(2, 10, "2026-11-25", "10:00", "11:00")] };
   const facts = taskFacts(ctx, tasks().get(10), TODAY_AT);
-  assertEqual(facts.map((fact) => `${fact.label}=${fact.text}`), ["Project=Move", "For=—", "Delegated to=—", "Next block=Mon 30 Nov 10:00–12:00"]);
+  assertEqual(facts.map((fact) => `${fact.label}=${fact.text}`), ["Project=Move", "For=—", "Delegated To=—", "Next Block=Mon 30 Nov 10:00–12:00"]);
   assertEqual(facts[0].noteId, 1);
   const delegated = taskFacts(ctx, { ...tasks().get(12), for_person_id: 3 }, TODAY_AT);
   assertEqual(delegated.slice(1).map((fact) => fact.text).slice(0, 2), ["Priya Shah", "Priya Shah · follow up Fri"]);

@@ -67,12 +67,12 @@ export function newTaskDialog(app, owner, parent = null) {
   // too deep is refused inside it, before the request (the server refuses it too, with a 400).
   const tooDeep = parent !== null && app.tasks.ancestorsOf(parent.id).length + 1 >= MAX_TASK_DEPTH;
   return formDialog({
-    title: parent ? `New subtask of "${parent.title}"` : `New task in "${owner.title}"`,
+    title: parent ? `New Subtask of "${parent.title}"` : `New Task in "${owner.title}"`,
     fields: [
       { key: "title", label: parent ? "Subtask" : "Task", placeholder: "what to do" },
       { key: "due", label: "Due (optional)", type: "date", optional: true },
     ],
-    submit: parent ? "Add subtask" : "Add task",
+    submit: parent ? "Add Subtask" : "Add Task",
     run: ({ title, due }) => tooDeep ? Promise.reject(new Error(`Subtasks go ${MAX_TASK_DEPTH - 1} levels deep`)) : addTask(app, parent ? parent.note_id : owner.id, title, { parentId: parent?.id ?? null, due }),
     fallbackFocus: () => app.focusNote(),
   });
@@ -126,13 +126,13 @@ export function delegateDialog(app, taskId) {
   const names = allPeople(app.tree).map((person) => person.title);
   const tomorrow = localDay(addDays(app.today(), 1));
   return formDialog({
-    title: "Delegate task",
+    title: "Delegate Task",
     text: current ? `"${task.title}", with ${current.title} now.` : `"${task.title}"`,
     fields: [
       { key: "name", label: "To", value: current?.title ?? "", suggestions: names, placeholder: "a name in People, or a new one" },
-      { key: "when", label: "Follow up", type: "choice", value: task.follow_up ? "pick" : "tomorrow",
-        options: [["tomorrow", "Tomorrow"], ["meeting", "At our next meeting"], ["pick", "Pick…"], ["none", "No follow-up"]] },
-      { key: "follow", label: "Follow up on (with Pick…)", type: "date", value: task.follow_up || "", optional: true },
+      { key: "when", label: "Follow Up", type: "choice", value: task.follow_up ? "pick" : "tomorrow",
+        options: [["tomorrow", "Tomorrow"], ["meeting", "At Our Next Meeting"], ["pick", "Pick…"], ["none", "No Follow-Up"]] },
+      { key: "follow", label: "Follow Up on (with Pick…)", type: "date", value: task.follow_up || "", optional: true },
     ],
     live: ({ name, when }) => {
       if (when !== "meeting") return "";
@@ -142,7 +142,7 @@ export function delegateDialog(app, taskId) {
         : "No meeting with them coming: pick a day instead.";
     },
     submit: ({ name }) => personLabel(app.tree, name, { empty: "Delegate", one: (person) => `Delegate to ${person.title}`,
-      none: "Delegate to a new person" }),
+      none: "Delegate to a New Person" }),
     run: async ({ name, when, follow }) => {
       const { people: [person] } = await peopleNamed(app, [name.trim()], true, "");
       const next = when === "meeting" ? nextTogether(app.tree, app.meetings, person.id, app.today()) : null;
@@ -203,7 +203,7 @@ export async function takeBack(app, taskId) {
 export function removeTaskDialog(app, taskId) {
   const task = taskOf(app, taskId);
   return confirmDialog({
-    title: "Delete task",
+    title: "Delete Task",
     text: removeTaskText(task, app.tasks.descendantsOf(taskId).length),
     confirm: "Delete",
     danger: true,

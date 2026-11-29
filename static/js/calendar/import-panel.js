@@ -1,26 +1,25 @@
 // The Import panel over the Week Plan's grid (css/import-panel.css): while today's calendar
 // isn't imported (import-state.js showsPanel), the grid greys out under it and takes no
 // clicks, drags or focus; the tray beside it stays live. The panel holds the Outlook steps, a
-// drop zone (a drop anywhere on the Plan tab imports: CalendarPage listens), Import a file… (i)
-// and Plan without it (Esc, ui/ui-keys.js "import": a key pressed inside the panel, never from a
+// drop zone (a drop anywhere on the Plan tab imports: CalendarPage listens), Import a File… (i)
+// and Plan Without It (Esc, ui/ui-keys.js "import": a key pressed inside the panel, never from a
 // text box, and it goes no further, so the page behind doesn't take it as well). It draws and
 // reports; the page holding it (CalendarPage, TodayPage) decides.
 //
 //   const panel = new ImportPanel({ cell, grid, onPick(), onPlanWithout(), withoutLabel? })
 //     cell: where the panel goes (over grid, in the same grid cell); grid: the element it greys
 //     (panel.grid may be set again when the page redraws it); withoutLabel: the second button's
-//     words ("Plan without it" on the Week, "Not today" on Today), shown with its key, Esc
+//     words ("Plan Without It" on the Week, "Not Today" on Today); Esc presses it
 //   panel.draw({ shown, lastText })   shown: whether it shows; lastText: the "Last imported" line
 //   panel.shown -> boolean
-//   panel.focus()                     its Import a file… button
-import { keyCap, keyName } from "../ui/key-hints.js";
-import { UI_KEYS, uiAction } from "../ui/ui-keys.js";
+//   panel.focus()                     its Import a File… button
+import { uiAction } from "../ui/ui-keys.js";
 
 // What Esc is for in a text box there: the panel has none now, but one added keeps its own Esc.
 const TEXT_FIELDS = "input, textarea, select, [contenteditable]";
 
 export class ImportPanel {
-  constructor({ cell, grid, onPick, onPlanWithout, withoutLabel = "Plan without it" }) {
+  constructor({ cell, grid, onPick, onPlanWithout, withoutLabel = "Plan Without It" }) {
     this.grid = grid;
     this.node = element("div", "import-panel");
     this.node.hidden = true;
@@ -34,10 +33,8 @@ export class ImportPanel {
     const drop = element("div", "import-panel__drop");
     drop.append(element("strong", "import-panel__drop-title", "Drop the .ics here"),
       element("span", "import-panel__drop-hint", "or press i to pick it"));
-    this.pick = button("import-panel__button import-panel__button--primary", "Import a file… ", onPick);
-    this.pick.append(keyCap("i"));
-    const without = button("import-panel__button", `${withoutLabel} `, onPlanWithout);
-    without.append(keyCap(keyName(UI_KEYS.find((entry) => entry.scope === "import" && entry.action === "close").keys[0])));
+    this.pick = button("import-panel__button import-panel__button--primary", "Import a File…", onPick);
+    const without = button("import-panel__button", withoutLabel, onPlanWithout);
     const actions = element("div", "import-panel__actions");
     actions.append(this.pick, without);
     this.last = element("p", "import-panel__last");

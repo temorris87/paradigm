@@ -17,7 +17,7 @@ export class AgreedCard {
     this.root = element("aside", "live-agreed");
     this.root.setAttribute("aria-label", "Agreed in this meeting");
     this.count = element("span", "live-agreed__count");
-    const head = element("h2", "live-agreed__head", "Agreed in this meeting");
+    const head = element("h2", "live-agreed__head", "Agreed in This Meeting");
     head.append(" ", this.count);
     this.list = element("ul", "live-agreed__list");
     this.empty = element("p", "live-agreed__empty", "Nothing captured yet");

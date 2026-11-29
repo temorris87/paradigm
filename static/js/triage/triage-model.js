@@ -29,11 +29,11 @@ export function suggestHub({ tree, links, mentions = [], people }, noteId) {
 export function triageOptions(suggested) {
   return [
     ...(suggested ? [{ action: "underSuggested", label: `Under ${suggested.hub.title}`, detail: "the suggested hub" }] : []),
-    { action: "resource", label: "Into Resources › a folder" },
-    { action: "underNote", label: "Under another note…" },
-    { action: "project", label: "Make it a project" },
-    { action: "area", label: "Make it an area" },
-    { action: "task", label: "Turn into a task and trash the note" },
+    { action: "resource", label: "Into Resources › a Folder" },
+    { action: "underNote", label: "Under Another Note…" },
+    { action: "project", label: "Make It a Project" },
+    { action: "area", label: "Make It an Area" },
+    { action: "task", label: "Turn into a Task and Trash the Note" },
     { action: "trash", label: "Trash", danger: true },
   ];
 }

@@ -67,12 +67,12 @@ function projectDetails(ctx, project, onOpen, controls) {
     project.due
       ? factButton(`hub-line__when${isOverdue(project, today) ? " hub-line__when--late" : ""}`, dueText(project, today),
         "Change the due date", () => controls.due(project))
-      : factButton("hub-line__set", "Set due date", "When it is due", () => controls.due(project)),
+      : factButton("hub-line__set", "Set Due Date", "When it is due", () => controls.due(project)),
     separator(),
   ];
   const area = areaOf(tree, project.id);
   const choose = () => controls.area(project);
-  if (!area) first.push(span("hub-line__text hub-line__text--none", "no area"), factButton("hub-line__set", "Set area", "Put this project in an area", choose));
+  if (!area) first.push(span("hub-line__text hub-line__text--none", "no area"), factButton("hub-line__set", "Set Area", "Put this project in an area", choose));
   else {
     const archived = isArchived(tree, area.id);
     first.push(span("hub-line__text", "Area: "), linkTo(area, archived, onOpen));
@@ -97,19 +97,19 @@ function projectDetails(ctx, project, onOpen, controls) {
   return [first, second];
 }
 
-/** "Time code: X ✎", "Time code: X (from area) ✎" or "Set time code". */
+/** "Time Code: X ✎", "Time Code: X (from area) ✎" or "Set Time Code". */
 function timeCodeParts(tree, hub, controls) {
   const edit = () => controls.timeCode(hub);
   if (hub.time_code) {
-    return [span("hub-line__text", "Time code: "), span("hub-line__code", hub.time_code),
+    return [span("hub-line__text", "Time Code: "), span("hub-line__code", hub.time_code),
       miniButton("✎", "Change the time code its time is booked to", edit)];
   }
   const area = hub.kind === "project" ? areaOf(tree, hub.id) : null;
   if (area?.time_code) {
-    return [span("hub-line__text", "Time code: "), span("hub-line__code", area.time_code),
+    return [span("hub-line__text", "Time Code: "), span("hub-line__code", area.time_code),
       span("hub-line__text hub-line__text--none", " (from area)"), miniButton("✎", "Give it a time code of its own", edit)];
   }
-  return [factButton("hub-line__set", "Set time code", "The timesheet code its time is booked to", edit)];
+  return [factButton("hub-line__set", "Set Time Code", "The timesheet code its time is booked to", edit)];
 }
 
 function planDetails(ctx, note, onOpen, controls) {
@@ -220,7 +220,7 @@ function peopleRow(ctx, hub, onOpen, controls) {
     names.append(more);
   }
   return [span("hub-line__label", "People:"), on.length ? names : span("hub-line__text hub-line__text--none", "no one yet"),
-    factButton("hub-line__set", "+ Add person", "Put someone on it, with a role", () => controls.addPerson(hub))];
+    factButton("hub-line__set", "+ Add Person", "Put someone on it, with a role", () => controls.addPerson(hub))];
 }
 
 /** Items (each a list of nodes) in one span, comma-separated. */
@@ -250,7 +250,7 @@ function meetingDetails({ tree, meetings }, meeting, onOpen, controls) {
     miniButton("×", `Take ${person.title} off`, () => controls.dropAttendee(meeting, person))]));
   const second = [span("hub-line__label", "Attendees:"),
     attendees.length ? names : span("hub-line__text hub-line__text--none", "no one yet"),
-    factButton("hub-line__set", "+ Add attendee", "Someone who was there", () => controls.addAttendee(meeting))];
+    factButton("hub-line__set", "+ Add Attendee", "Someone who was there", () => controls.addAttendee(meeting))];
   return [first, second];
 }
 
@@ -277,7 +277,7 @@ function recordDetails({ tree, records, meetings, today: now }, note, onOpen, co
         miniButton("×", `Take ${person.title} off`, () => controls.dropWith(note, person)));
     });
   }
-  parts.push(factButton("hub-line__set", "+ Add person", "Add a person to it", () => controls.addWith(note)));
+  parts.push(factButton("hub-line__set", "+ Add Person", "Add a person to it", () => controls.addWith(note)));
   const source = tree.get(record.source_id);
   const second = [];
   if (source) {
@@ -291,15 +291,15 @@ function recordDetails({ tree, records, meetings, today: now }, note, onOpen, co
     const raise = meetings ? raiseAt(tree, meetings, record, hub, today) : null;
     const third = [];
     if (raise) {
-      third.push(span("hub-line__label", "Raise at:"), linkTo(raise.note, false, onOpen),
+      third.push(span("hub-line__label", "Raise At:"), linkTo(raise.note, false, onOpen),
         span("hub-line__text", ` ${dayText(raise.meeting.day, { today })}${raise.meeting.time ? ` ${raise.meeting.time}` : ""}`));
       if (String(raise.meeting.agenda ?? "").toLowerCase().includes(note.title.toLowerCase())) {
         third.push(span("hub-line__ok", " on agenda ✓"));
       }
     }
     third.push(factButton("hub-line__action hub-line__action--answer", "Answer…", "Write the answer and mark it answered", () => controls.answerNow(note)),
-      factButton("hub-line__action", "Turn into decision", "It was decided: a decision now, same note", () => controls.toDecision(note)),
-      factButton("hub-line__action", "Make a task to find out", "A task in its hub: find out the answer", () => controls.findOut(note)));
+      factButton("hub-line__action", "Turn into Decision", "It was decided: a decision now, same note", () => controls.toDecision(note)),
+      factButton("hub-line__action", "Make a Task to Find Out", "A task in its hub: find out the answer", () => controls.findOut(note)));
     rows.push(third);
   }
   return rows;
@@ -316,7 +316,7 @@ function raiseAt(tree, meetings, record, hub, today) {
 function personDetails(person, note, controls) {
   const edit = () => controls.details(note);
   const texts = [person.email, person.phone, person.org, person.job].filter(Boolean);
-  if (!texts.length) return [factButton("hub-line__set", "Add details", "Email, phone, organisation and job title", edit)];
+  if (!texts.length) return [factButton("hub-line__set", "Add Details", "Email, phone, organisation and job title", edit)];
   const parts = [];
   texts.forEach((text, index) => {
     if (index) parts.push(separator());

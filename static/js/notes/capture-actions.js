@@ -199,7 +199,7 @@ export class NoteCaptures {
   async pickHub(choices) {
     const tree = this.app.tree;
     const picked = await pickFrom({
-      title: "Goes to",
+      title: "Goes To",
       // Only the person this note sits under takes captures (POST /api/capture answers 400 for
       // any other), so the picker names a person only when it lists one.
       placeholder: choices.some((note) => note.kind === "person") ? "a project, an area or this note's person"

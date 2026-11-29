@@ -17,7 +17,7 @@ const groups = (query, more = {}) => paletteGroups({ query, recent: [NOTES[0]], 
 const show = (list) => list.map((group) => `${group.label}: ${group.items.map((item) => item.title).join(", ")}`).join(" | ");
 
 test("palette: with nothing typed, Recent then the Pages with their keys", () => {
-  assertEqual(show(groups("")), "Recent: Event bus migration | Pages: Today, Week, Timesheet, On call, Meetings, People, Templates, Inbox, Projects, Areas, Resources, Archive, Trash");
+  assertEqual(show(groups("")), "Recent: Event bus migration | Pages: Today, Week, Timesheet, On Call, Meetings, People, Templates, Inbox, Projects, Areas, Resources, Archive, Trash");
   assertEqual(groups("")[1].items.map((item) => item.hint).join(), "gt,gw,,,,,,,,,,,", "a page shows its key; no :command names on screen");
 });
 
@@ -27,7 +27,7 @@ test("palette: words find notes, then pages", () => {
 
 test("palette: a colon lists commands with their usage and key, then notes", () => {
   const list = groups(":log");
-  assertEqual(show(list), "Commands: Log status… | Notes: Logging conventions");
+  assertEqual(show(list), "Commands: Log Status… | Notes: Logging conventions");
   assertEqual(list[0].items[0].hint, ":log[!] S", "S is Log status in the sections' key table");
   const run = groups(":log! now")[0].items[0];
   assertEqual([run.command, run.bang, run.arg].join(), "log,true,now");
@@ -36,7 +36,7 @@ test("palette: a colon lists commands with their usage and key, then notes", () 
   assertTrue(groups(":", { window: "note" })[0].items.some((item) => item.command === "template"));
   assertEqual(PAGES.length, 13);
   const plan = groups(":plan")[0].items[0];
-  assertEqual([plan.title, plan.hint].join(), "Plan (Gantt chart),:plan gp", "the Plan command shows its key");
+  assertEqual([plan.title, plan.hint].join(), "Plan (Gantt Chart),:plan gp", "the Plan command shows its key");
 });
 
 test("palette: the command a name means is listed first, so Enter runs it", () => {
@@ -97,7 +97,7 @@ test("palette: the \"on\" label names the note on screen, none on a page with no
   assertEqual(label(null), "on Acme", "a bare dashboard: its hub");
   assertEqual(label("home"), "", "Today: no hidden hub named");
   assertEqual(label("task"), "");
-  assertEqual(label("live"), "on Kickoff", "Live: the Live note");
+  assertEqual(label("live"), "on Kickoff", "Live: the Live Note");
   assertEqual(label(null, "acme"), "", "no command typed: no label");
 });
 

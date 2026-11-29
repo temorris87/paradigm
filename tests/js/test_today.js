@@ -1,4 +1,4 @@
-// Today: the Now block, the day's timeline with free gaps, the ranked Up next, project status,
+// Today: the Now block, the day's timeline with free gaps, the ranked Up Next, project status,
 // capacity and the first free slot, and the page's keys.
 import { Meetings } from "../../static/js/meetings/meetings-model.js";
 import { prepFor, prepText } from "../../static/js/meetings/prep-model.js";
@@ -51,7 +51,7 @@ const ctx = (more = {}) => ({ tree: new NoteTree(NOTES), tasks: new Tasks(TASKS)
     { id: 1, note_id: 1, day: "2026-11-20", health: "at_risk", text: "Design slipped. ADR waits.", created_at: T },
     { id: 2, note_id: 2, day: "2026-11-01", health: "on_track", text: "Fine.", created_at: T }]), ...more });
 
-test("today: Up next: today's follow-ups first, then overdue, due today, due soon, old questions; no next actions", () => {
+test("today: Up Next: today's follow-ups first, then overdue, due today, due soon, old questions; no next actions", () => {
   const items = upNext(ctx(), NOW);
   assertEqual(items.map((item) => `${item.reason}:${item.title}`).join(" | "),
     "from Thu:Load-test numbers | was due Fri:Draft ADR | Due today:Rate-limit review | Due WED:Retry semantics"
@@ -78,7 +78,7 @@ test("today: the day's timeline: blocks, meetings with prep, free gaps, a Log st
   const { capacity, rows } = dayTimeline(ctx(), NOW);
   assertEqual(rows.map((row) => `${row.time} ${row.kind} ${row.title}${row.current ? " *" : ""}${row.past ? " (past)" : ""}`).join(" | "),
     "09:30 task Draft ADR * | 11:00 meeting Architecture review | 13:00 free 2 h free | 15:00 task Rate-limit review"
-    + " | 16:30 free 30 min free | 16:30 suggest Log status");
+    + " | 16:30 free 30 min free | 16:30 suggest Log Status");
   assertEqual(rows[1].detail, "prep: 1 question, 1 follow-up");
   assertEqual([capacity.workMin, capacity.meetingMin, capacity.focusMin, capacity.freeMin].join(), "480,60,180,240");
 });
@@ -161,7 +161,7 @@ test("today: h and l cross the columns (Now, Next, the side), ← → too; no wr
       const node = document.getElementById(page.list.getAttribute("aria-activedescendant"));
       return ["now", "next", "side"].find((name) => node.closest(`.today__col--${name}`));
     };
-    assertEqual(column(), "next", "it starts on Up next");
+    assertEqual(column(), "next", "it starts on Up Next");
     key("h");
     assertEqual(column(), "now");
     key("h");
@@ -192,7 +192,7 @@ test("today: File all… is F (f is the window's follow mode); the Inbox's butto
       actions: { fileAll: () => calls.push("file all") } });
     const loose = { id: 50, parent_id: null, title: "Loose note", kind: null, updated_at: T };
     page.show(ctx({ tree: new NoteTree([...NOTES, loose]) }));
-    assertEqual(section.querySelector(".today__file-all .key").textContent, "F");
+    assertEqual(section.querySelector(".today__file-all").textContent, "File All…", "no key cap inside");
     const key = (k, shiftKey = false) => page.list.dispatchEvent(new KeyboardEvent("keydown", { key: k, shiftKey, bubbles: true, cancelable: true }));
     key("f");
     assertEqual(calls.join(), "", "f does nothing on Today itself");
@@ -217,7 +217,7 @@ test("today: under 1400 px the columns stack in one; h and l do nothing rather t
     const start = at();
     for (const k of ["h", "l", "ArrowLeft", "ArrowRight"]) {
       key(k);
-      assertEqual(at(), start, `${k} stays on Up next's row`);
+      assertEqual(at(), start, `${k} stays on Up Next's row`);
     }
     key("j");
     assertTrue(at() !== start, "j still moves");
@@ -239,7 +239,7 @@ test("week: estimates parse and read back; the tray groups and the due strip", a
   assertEqual(groups.map((group) => `${group.key}:${group.items.map((item) => item.entry.task.title).join("+")}`).join(" | "),
     "late:Draft ADR+Snoozed | follow:Load-test numbers | week:Rate-limit review+Retry semantics | later:Sunset plan"
     + " | undated:Pick token store",
-    "snoozing only leaves Today's Up next");
+    "snoozing only leaves Today's Up Next");
   const meta = (item) => item.meta.map(([text]) => text).join(" · ");
   assertEqual(meta(groups[0].items[0]), "Event bus · was due Fri 20 Nov · placed Mon");
   assertEqual(meta(groups[2].items[1]) + ` [${groups[2].items[1].estimate}]`, "Event bus · due Wed · not placed [2 h]");
@@ -316,9 +316,9 @@ test("today: stacked (under 1100 px) h does nothing", () => {
   }
 });
 
-// ---- Up next's task tabs (spec 065) ------------------------------------------------------
+// ---- Up Next's task tabs (spec 065) ------------------------------------------------------
 
-test("today: Up next's tabs: counts, a group alone, < > wrap round, the tab remembered, Nothing here", () => {
+test("today: Up Next's tabs: counts, a group alone, < > wrap round, the tab remembered, Nothing here", () => {
   const stored = {};
   const storage = { getItem: (name) => stored[name] ?? null, setItem: (name, value) => { stored[name] = String(value); } };
   const section = document.createElement("section");

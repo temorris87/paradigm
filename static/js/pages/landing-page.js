@@ -53,7 +53,7 @@ function pageSpecs(app, today, restore) {
         return [["active", `Active · ${counts.active}`], ["archived", `Archived · ${counts.archived}`]];
       } },
       rows: (ctx, values) => projectRows(ctx, values, day()),
-      columns: ["Name", "Health", "Next due", "Open tasks", "Last status", "Area"],
+      columns: ["Name", "Health", "Next Due", "Open Tasks", "Last Status", "Area"],
       cells: (row) => [
         textCell("landing__cell-name", row.title, row.phase),
         healthCell(row.health),
@@ -62,12 +62,12 @@ function pageSpecs(app, today, restore) {
         textCell("landing__status", dash(row.status), row.logged ? `logged ${row.logged}` : ""),
         ["landing__dim", dash(row.area)],
       ],
-      add: { label: "New project", run: () => app().newInGroup(PROJECTS) },
+      add: { label: "New Project", run: () => app().newInGroup(PROJECTS) },
     },
     areas: {
       heading: "Areas",
       rows: (ctx, values) => areaRows(ctx, values, day()),
-      columns: ["Name", "Health", "Projects", "Open tasks", "Last status"],
+      columns: ["Name", "Health", "Projects", "Open Tasks", "Last Status"],
       cells: (row) => [
         textCell("landing__cell-name", row.title),
         healthCell(row.health),
@@ -75,12 +75,12 @@ function pageSpecs(app, today, restore) {
         ["landing__count", String(row.open)],
         textCell("landing__status", dash(row.status), row.logged ? `logged ${row.logged}` : ""),
       ],
-      add: { label: "New area", run: () => app().newInGroup(AREAS) },
+      add: { label: "New Area", run: () => app().newInGroup(AREAS) },
     },
     resources: {
       heading: "Resources",
       rows: (ctx, values) => resourceRows(ctx, values),
-      columns: ["Name", "Notes", "Linked folder"],
+      columns: ["Name", "Notes", "Linked Folder"],
       cells: (row) => [
         row.folderId !== undefined ? folderName(row.title) : textCell("landing__cell-name", row.title),
         ["landing__count", String(row.notes)],
@@ -88,18 +88,18 @@ function pageSpecs(app, today, restore) {
       ],
       // Resources makes a note or a folder: the menu under the button. Escape or a choice gives
       // the focus back to the list, so the dialog it opens returns there too.
-      add: { label: "New resource", run: (anchor, back) => app().newInGroup(RESOURCES, anchor, { back }) },
+      add: { label: "New Resource", run: (anchor, back) => app().newInGroup(RESOURCES, anchor, { back }) },
     },
     inbox: {
       heading: "Inbox",
       rows: (ctx, values) => inboxRows(ctx, values),
-      columns: ["Note", "Created", "Links to"],
+      columns: ["Note", "Created", "Links To"],
       cells: (row) => [
         textCell("landing__cell-name", row.title),
         dayCell("landing__dim", row.created, day()),
         ["landing__dim", dash(row.linksTo)],
       ],
-      add: { label: "New note", run: () => app().newInGroup(INBOX) },
+      add: { label: "New Note", run: () => app().newInGroup(INBOX) },
       onAction: (action) => {
         if (action === "fileAll") app().guard(triageInbox(app()));
         return false;
@@ -108,7 +108,7 @@ function pageSpecs(app, today, restore) {
     archive: {
       heading: "Archive",
       rows: (ctx, values) => archiveRows(ctx, values),
-      columns: ["Name", "Kind", "Archived on", ""],
+      columns: ["Name", "Kind", "Archived On", ""],
       cells: (row) => [
         textCell("landing__cell-name", row.title),
         ["landing__kind", chip(row.kind, toneOf(row.kind))],

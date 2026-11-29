@@ -41,14 +41,14 @@ export function newPhaseDialog(app, project) {
   const last = phasesOf(app.tree, app.plan, project.id).at(-1)?.phase;
   const start = last ? addDays(last.end, 1) : today(app);
   return formDialog({
-    title: `New phase in "${project.title}"`,
+    title: `New Phase in "${project.title}"`,
     text: "A stretch of the work, with its own tasks and notes. Its first dates are its baseline: later moves are recorded.",
     fields: [
       { key: "title", label: "Phase", placeholder: "Design, Procurement, Install…" },
       { key: "start", label: "Starts", type: "date", value: start },
       { key: "end", label: "Ends", type: "date", value: addDays(start, PHASE_DAYS - 1) },
     ],
-    submit: "Add phase",
+    submit: "Add Phase",
     run: async ({ title, start: from, end }) => {
       const { note } = await app.planApi.createPhase(project.id, title.trim(), from, end);
       await changed(app);
@@ -62,7 +62,7 @@ export function newPhaseDialog(app, project) {
 export function newMilestoneDialog(app, owner) {
   const phases = owner.kind === "project" ? phasesOf(app.tree, app.plan, owner.id) : [];
   return formDialog({
-    title: `New milestone in "${owner.title}"`,
+    title: `New Milestone in "${owner.title}"`,
     text: "A dated point that has to be reached. Its first day is its baseline.",
     fields: [
       { key: "title", label: "Milestone", placeholder: "PO signed, Go-live…" },
@@ -70,7 +70,7 @@ export function newMilestoneDialog(app, owner) {
       ...(phases.length ? [{ key: "in", label: "In", type: "select", value: String(owner.id),
         options: [[String(owner.id), `${owner.title} (the project)`], ...phases.map(({ note }) => [String(note.id), `${note.title} (phase)`])] }] : []),
     ],
-    submit: "Add milestone",
+    submit: "Add Milestone",
     run: async ({ title, day, in: place }) => {
       const { note } = await app.planApi.createMilestone(place ? Number(place) : owner.id, title.trim(), day);
       await changed(app);
@@ -107,9 +107,9 @@ export function editDatesDialog(app, noteId) {
     // Before the scope is finalized the baseline only follows the dates: no "first planned" yet.
     text: movesLogged(app.tree, app.plan, noteId)
       ? [firstPlanned(app, phase, milestone) + ".", slip ? `Now ${slip}.` : ""].filter(Boolean).join(" ") : SCOPE_NOT_FINAL,
-    fields: movesLogged(app.tree, app.plan, noteId) ? [...fields, { key: "reason", label: "Why it moved (kept in its history)",
+    fields: movesLogged(app.tree, app.plan, noteId) ? [...fields, { key: "reason", label: "Why It Moved (kept in its history)",
       optional: true, placeholder: "vendor late, scope added…" }] : fields,
-    submit: "Save dates",
+    submit: "Save Dates",
     // What the move does to the rest of the plan, as the dates change.
     live: (values) => moveImpact(app.tree, app.plan, noteId, values, topNoteOf(app.tree, noteId)?.due ?? ""),
     run: async (values) => {
@@ -138,8 +138,8 @@ export async function dropDates(app, noteId, values) {
   return formDialog({
     title: `"${note.title}" moves later, to ${dayText(moved, { today: today(app) })}`,
     text: "Why? It is kept in its history, so a plan that keeps slipping shows.",
-    fields: [{ key: "reason", label: "Why it moved (optional)", optional: true, placeholder: "vendor late, scope added…" }],
-    submit: "Move it",
+    fields: [{ key: "reason", label: "Why It Moved (optional)", optional: true, placeholder: "vendor late, scope added…" }],
+    submit: "Move It",
     run: ({ reason }) => saveDates(app, noteId, values, reason.trim()),
     fallbackFocus: () => app.focusNote(),
   }).then((result) => {
@@ -154,7 +154,7 @@ export function historyDialog(app, noteId) {
   const slip = slipOf(app.plan, noteId);
   const first = firstPlanned(app, phase, milestone);
   return confirmDialog({
-    title: `Date history of "${note.title}"`,
+    title: `Date History of "${note.title}"`,
     text: movesLogged(app.tree, app.plan, noteId) ? [first, slipText(slip)
       ? `now ${slipText(slip)}${slip.keepsSlipping ? " (keeps slipping)" : ""}` : "never moved"].join(", ") : SCOPE_NOT_FINAL,
     lines: changes.map((change) => changeText(change, today(app))).reverse(),
@@ -176,7 +176,7 @@ export async function setScopeFinal(app, project, final) {
     const sure = await confirmDialog({
       title: "Back to planning?",
       text: "Date moves stop being logged until you finalize again; the history so far is kept.",
-      confirm: "Back to planning",
+      confirm: "Back to Planning",
       // Like Remove role or Delete task: a reflex Enter changes nothing.
       safeFocus: true,
       fallbackFocus: () => app.focusNote(),
@@ -218,13 +218,13 @@ export async function openNeighbourPhase(app, noteId, step) {
 
 export function makePhaseDialog(app, note) {
   return formDialog({
-    title: `Make "${note.title}" a phase`,
+    title: `Make "${note.title}" a Phase`,
     text: "It goes on the project's Gantt chart, with its own Tasks. Its first dates are its baseline.",
     fields: [
       { key: "start", label: "Starts", type: "date", value: today(app) },
       { key: "end", label: "Ends", type: "date", value: addDays(today(app), PHASE_DAYS - 1) },
     ],
-    submit: "Make it a phase",
+    submit: "Make It a Phase",
     run: async ({ start, end }) => {
       await app.planApi.makePhase(note.id, start, end);
       await changed(app);
@@ -236,9 +236,9 @@ export function makePhaseDialog(app, note) {
 
 export function unmakePhase(app, note) {
   return confirmDialog({
-    title: `Make "${note.title}" a plain note`,
+    title: `Make "${note.title}" a Plain Note`,
     text: "It leaves the Gantt chart, and its date history goes. Its text, notes and tasks stay.",
-    confirm: "Make it a plain note",
+    confirm: "Make It a Plain Note",
     run: async () => {
       await app.planApi.unmakePhase(note.id);
       await changed(app);
@@ -272,11 +272,11 @@ export function applyTemplateDialog(app, project) {
     throw new Error("E: no plan templates yet: make one on the Templates dashboard, or save this project's plan as one");
   }
   return formDialog({
-    title: `Apply a plan template to "${project.title}"`,
+    title: `Apply a Plan Template to "${project.title}"`,
     text: "Its phases, milestones and tasks are made here, counting working days (weekends and holidays skipped) from the start. Nothing here is replaced.",
     fields: [
       { key: "template", label: "Template", type: "select", options },
-      { key: "start", label: "Starts on", type: "date", value: nextMonday(app) },
+      { key: "start", label: "Starts On", type: "date", value: nextMonday(app) },
     ],
     submit: "Apply",
     run: async ({ template, start }) => {
@@ -295,12 +295,12 @@ export function applyToProjectDialog(app, template, { returnFocus = null, fallba
       || a.title.localeCompare(b.title));
   if (!projects.length) throw new Error("E: no live project to apply it to");
   return formDialog({
-    title: `Apply "${template.title}" to a project`,
+    title: `Apply "${template.title}" to a Project`,
     text: "Its phases, milestones and tasks are made in the project, counting working days from the start. Nothing there is replaced.",
     fields: [
       { key: "project", label: "Project", type: "select", options: projects.map((project) => [String(project.id),
         `${project.title}${phasesOf(app.tree, app.plan, project.id).length ? " (has a plan)" : ""}`]) },
-      { key: "start", label: "Starts on", type: "date", value: nextMonday(app) },
+      { key: "start", label: "Starts On", type: "date", value: nextMonday(app) },
     ],
     submit: "Apply",
     run: async ({ project, start }) => {
@@ -315,10 +315,10 @@ export function applyToProjectDialog(app, template, { returnFocus = null, fallba
 
 export function saveTemplateDialog(app, project) {
   return formDialog({
-    title: `Save "${project.title}"'s plan as a template`,
+    title: `Save "${project.title}"'s Plan as a Template`,
     text: "Kept in the Templates area. Its phases and milestones become working days from the first one, with their tasks.",
-    fields: [{ key: "title", label: "Template name", value: project.title }],
-    submit: "Save template",
+    fields: [{ key: "title", label: "Template Name", value: project.title }],
+    submit: "Save Template",
     run: async ({ title }) => {
       await app.planTemplatesApi.saveFrom(project.id, title.trim());
       await changed(app);
@@ -331,10 +331,10 @@ export function saveTemplateDialog(app, project) {
 /** + Plan template: made in the Templates area, then its page opens. */
 export function newPlanTemplateDialog(app) {
   return formDialog({
-    title: "New plan template",
+    title: "New Plan Template",
     text: "Phases, milestones, tasks and blocks of other templates, in working days: applied to a project, they become its plan.",
-    fields: [{ key: "title", label: "Template name", placeholder: "Incident response, Deployment…" }],
-    submit: "Make it",
+    fields: [{ key: "title", label: "Template Name", placeholder: "Incident response, Deployment…" }],
+    submit: "Make It",
     run: async ({ title }) => {
       const template = await app.planTemplatesApi.create(title.trim());
       await changed(app);
@@ -351,11 +351,11 @@ export function addBlockDialog(app, template, { fallbackFocus = () => app.focusN
     `${each.title} (${templateCounts(each, app.planTemplates).days} working days)`]);
   if (!options.length) throw new Error("E: no other plan template to add as a block: make one first");
   return formDialog({
-    title: `Add a block to "${template.title}"`,
+    title: `Add a Block to "${template.title}"`,
     text: "Its phases, milestones and tasks come along, from the day it starts; a change to it shows here too.",
     fields: [
-      { key: "block", label: "Plan template", type: "select", options },
-      { key: "start", label: "At day (working days from 0)", type: "number", value: String(templateCounts(template, app.planTemplates).days) },
+      { key: "block", label: "Plan Template", type: "select", options },
+      { key: "start", label: "At Day (working days from 0)", type: "number", value: String(templateCounts(template, app.planTemplates).days) },
     ],
     submit: "Add",
     run: async ({ block, start }) => {

@@ -236,7 +236,7 @@ test("live page: an old T: line is plain text; a meeting shows Agreed in this me
   page.receive(live("Ben to check", { kind: "meeting", captures }));
   const card = section.querySelector(".live-agreed");
   assertTrue(!card.hidden && section.querySelector(".live__body--meeting") !== null);
-  assertEqual(card.querySelector(".live-agreed__head").textContent, "Agreed in this meeting 2");
+  assertEqual(card.querySelector(".live-agreed__head").textContent, "Agreed in This Meeting 2");
   assertEqual([...card.querySelectorAll(".live-agreed__row")].map((row) => row.textContent).join(" / "),
     "TaskCheck the numbersBen Ortiz · follow up Mon 30 Nov / QuestionWho owns it?open · in Customer portal v2");
   assertEqual(card.querySelector(".live-agreed__foot").textContent, "Everyone sees what was agreed as you capture it.");

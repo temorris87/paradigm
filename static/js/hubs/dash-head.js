@@ -1,17 +1,17 @@
 // The head of a dashboard (the main window). A project (Figma's): its name; under it the
 // health chip, the last status log's text and its age ("No status yet · S to log" with none);
-// the buttons Log status S, Open in note window ↗, History g h and ··· (the note menu); then
-// the facts row: Due, Next milestone, Area, Time code ("—" when empty; each opens what
+// the buttons Log Status, Open in Note Window ↗, History and ··· (the note menu); then
+// the facts row: Due, Next Milestone, Area, Time Code ("—" when empty; each opens what
 // changes it). Its people are in the People section of the right column, not here. An area: its name, its health from the status log (a badge, "No update for
-// 16 d" once stale), its Purpose on one line, Copy weekly digest / Log area status. A person:
+// 16 d" once stale), its Purpose on one line, Copy Weekly Digest / Log Area Status. A person:
 // their initials in a circle, name, "Role · Org" and email (a link); on the right NEXT 1:1
 // (still to come: people/one-on-one.js), "Before that: ..." when another meeting with them
-// comes first, their next on-call week (oncall/) and Start 1:1 notes. The Templates area
+// comes first, their next on-call week (oncall/) and Start 1:1 Notes. The Templates area
 // (ctx.templatesAreaId; Figma 66:1952): its name, "Area · every text and plan template lives
-// here", + Text template and + Plan template. The card under it (hub-line.js) holds the rest.
+// here", + Text Template and + Plan Template. The card under it (hub-line.js) holds the rest.
 // A phase (Figma 65:1903): its name, state chip, "dates · Tasks done/total done" and its
-// slip; Mark phase done c (Reopen phase c), Open in note window ↗, ‹ previous [ and next › ];
-// then its facts: Project (a link), Start, End ("(was …)" when it moved), Next milestone.
+// slip; Mark Phase Done (Reopen Phase), Open in Note Window ↗, ‹ previous and next ›;
+// then its facts: Project (a link), Start, End ("(was …)" when it moved), Next Milestone.
 // A project's, an area's and a person's head end in Archive (Restore once archived; spec 070,
 // archive-control.js), just before ··· on a project's; the Templates area's has none.
 //
@@ -82,13 +82,13 @@ export class DashHead {
     main.append(meta);
     const actions = element("div", "dash-head__actions");
     const project = note.kind === "project";
-    const log = button(project ? "Log status" : "Log area status", "S", "Say where it stands: health and a few words (S in the sections)",
+    const log = button(project ? "Log Status" : "Log Area Status", "Say where it stands: health and a few words (S in the sections)",
       () => this.handlers.onLog(note));
     if (project) {
       log.classList.add("dash-head__button--primary");
-      actions.append(log, button("Open in note window ↗", "", "Write its text in the note window", () => this.handlers.onEdit(note)));
+      actions.append(log, button("Open in Note Window ↗", "Write its text in the note window", () => this.handlers.onEdit(note)));
     } else {
-      const copy = button("Copy weekly digest", "", "The projects' status this week, ready to paste", () => this.handlers.onDigest(note));
+      const copy = button("Copy Weekly Digest", "The projects' status this week, ready to paste", () => this.handlers.onDigest(note));
       copy.classList.add("dash-head__button--primary");
       actions.append(copy, log);
     }
@@ -106,9 +106,9 @@ DashHead.prototype.showTemplates = function showTemplates(area) {
   meta.append(element("span", "dash-head__outcome", "Area · every text and plan template lives here"));
   main.append(meta);
   const actions = element("div", "dash-head__actions");
-  const text = button("+ Text template", "", "Text to put into other notes, or to fill a plan's phase notes: opens in the note window",
+  const text = button("+ Text Template", "Text to put into other notes, or to fill a plan's phase notes: opens in the note window",
     () => this.handlers.onNewText());
-  const plan = button("+ Plan template", "", "Phases, milestones, tasks and blocks in working days: opens its page",
+  const plan = button("+ Plan Template", "Phases, milestones, tasks and blocks in working days: opens its page",
     () => this.handlers.onNewPlan());
   plan.classList.add("dash-head__button--primary");
   actions.append(text, plan);
@@ -152,7 +152,7 @@ DashHead.prototype.showPerson = function showPerson(ctx, person) {
     line.title = "From the on-call rota (Week › On call)";
     actions.append(line);
   }
-  const start = button("Start 1:1 notes", "", "The next 1:1 with them, its agenda filled from To raise (n)", () => this.handlers.onOneOnOne(person));
+  const start = button("Start 1:1 Notes", "The next 1:1 with them, its agenda filled from To raise (n)", () => this.handlers.onOneOnOne(person));
   start.classList.add("dash-head__button--primary");
   actions.append(start, ...this.archiveButton(ctx, person));
   this.root.replaceChildren(main, actions);
@@ -174,14 +174,14 @@ DashHead.prototype.showProject = function showProject(ctx, project) {
   }
   main.append(meta);
   const actions = element("div", "dash-head__actions");
-  const log = button("Log status", "S", "Say where it stands: health and a few words", () => this.handlers.onLog(project));
+  const log = button("Log Status", "Say where it stands: health and a few words (S)", () => this.handlers.onLog(project));
   log.classList.add("dash-head__button--primary");
   if (project.archived_at) log.disabled = true;
-  const menu = button("···", "", "What you can do with this project", (event) => this.handlers.onMenu(event.currentTarget));
+  const menu = button("···", "What you can do with this project", (event) => this.handlers.onMenu(event.currentTarget));
   menu.setAttribute("aria-haspopup", "menu");
   menu.setAttribute("aria-label", "Project actions");
-  actions.append(log, button("Open in note window ↗", "", "Write its text in the note window", () => this.handlers.onEdit(project)),
-    button("History", "g h", "Done tasks, earlier meetings, every decision and answer, by week", () => this.handlers.onHistory(project)),
+  actions.append(log, button("Open in Note Window ↗", "Write its text in the note window", () => this.handlers.onEdit(project)),
+    button("History", "Done tasks, earlier meetings, every decision and answer, by week (g h)", () => this.handlers.onHistory(project)),
     ...this.archiveButton(ctx, project), menu);
   this.root.replaceChildren(main, actions, this.facts(ctx, project, today));
 };
@@ -204,14 +204,14 @@ DashHead.prototype.showPhase = function showPhase(ctx, note) {
     element("span", `dash-head__slip${slip.later ? " dash-head__slip--later" : ""}`, `· ${slip.text}`));
   main.append(meta);
   const actions = element("div", "dash-head__actions");
-  const done = button(phase.done_day ? "Reopen phase" : "Mark phase done", "c",
-    phase.done_day ? "It is not done after all: open it again" : "This phase is done (today)", () => this.handlers.onPhaseDone(note));
+  const done = button(phase.done_day ? "Reopen Phase" : "Mark Phase Done",
+    phase.done_day ? "It is not done after all: open it again (c)" : "This phase is done (today) (c)", () => this.handlers.onPhaseDone(note));
   done.classList.add("dash-head__button--primary");
   const { project, previous, next } = neighbourPhases(ctx.tree, ctx.plan, note.id);
   if (project?.archived_at) done.disabled = true;
-  actions.append(done, button("Open in note window ↗", "", "Write its text in the note window", () => this.handlers.onEdit(note)));
-  if (previous) actions.append(button(`‹ ${previous.title}`, "[", "The phase before this one", () => this.handlers.onNeighbour(note, -1)));
-  if (next) actions.append(button(`${next.title} ›`, "]", "The phase after this one", () => this.handlers.onNeighbour(note, 1)));
+  actions.append(done, button("Open in Note Window ↗", "Write its text in the note window", () => this.handlers.onEdit(note)));
+  if (previous) actions.append(button(`‹ ${previous.title}`, "The phase before this one ([)", () => this.handlers.onNeighbour(note, -1)));
+  if (next) actions.append(button(`${next.title} ›`, "The phase after this one (])", () => this.handlers.onNeighbour(note, 1)));
   this.root.replaceChildren(main, actions, this.phaseFacts(ctx, note, phase, project, today));
 };
 
@@ -219,7 +219,7 @@ DashHead.prototype.showPhase = function showPhase(ctx, note) {
 DashHead.prototype.archiveButton = function archiveButton(ctx, note) {
   const control = archiveControl(ctx.tree, note.id, { templatesAreaId: ctx.templatesAreaId ?? null });
   if (!control) return [];
-  const node = button(control.label, "", control.title, () => this.handlers.onArchive(note, control.restore));
+  const node = button(control.label, control.title, () => this.handlers.onArchive(note, control.restore));
   node.classList.add("dash-head__archive");
   return [node];
 };
@@ -240,7 +240,7 @@ DashHead.prototype.phaseFacts = function phaseFacts(ctx, note, phase, project, t
   const was = phase.baseline_end && phase.baseline_end !== phase.end ? ` (was ${dayText(phase.baseline_end, { today })})` : "";
   fact("End", `${dayText(phase.end, { today })}${was}`);
   const milestone = phaseMilestone(ctx.tree, ctx.plan, note.id, today);
-  fact("Next milestone", milestone && !milestone.done ? milestone.text.replace(/^Next: /, "") : "");
+  fact("Next Milestone", milestone && !milestone.done ? milestone.text.replace(/^Next: /, "") : "");
   return row;
 };
 
@@ -257,11 +257,11 @@ DashHead.prototype.facts = function facts(ctx, project, today) {
     row.append(box);
   };
   fact("Due", dueFact(project, today), "Change the due date", () => controls.due(project));
-  fact("Next milestone", milestoneFact(ctx.tree, ctx.plan, project, today));
+  fact("Next Milestone", milestoneFact(ctx.tree, ctx.plan, project, today));
   const area = areaOf(ctx.tree, project.id);
   fact("Area", area?.title ?? "", "Put this project in an area", () => controls.area(project));
   const code = project.time_code || (area?.time_code ? `${area.time_code} (from area)` : "");
-  fact("Time code", code, "The timesheet code its time is booked to", () => controls.timeCode(project));
+  fact("Time Code", code, "The timesheet code its time is booked to", () => controls.timeCode(project));
   return row;
 };
 
@@ -284,11 +284,10 @@ function meetingWhen(meeting, today) {
   return [dayText(meeting.day, { today }), time].filter(Boolean).join(" · ");
 }
 
-function button(text, key, title, run) {
+function button(text, title, run) {
   const node = element("button", "dash-head__button", text);
   node.type = "button";
   node.title = title;
-  if (key) node.append(" ", element("kbd", "dash-head__key", key));
   node.addEventListener("click", run);
   return node;
 }

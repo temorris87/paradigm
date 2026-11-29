@@ -13,7 +13,7 @@ static/
                          docs/security/katex-0.19.1.sha256 by tests/python/test_vendor.py)
   vendor/mermaid-12.3.0/ Mermaid exactly as audited (same check, mermaid-12.3.0.sha256)
   css/                   dashboard.css (the main window's dashboard: sections flowing down
-                         columns, long text folded under Show more),
+                         columns, long text folded under Show More),
                          phase-cards.css (a project's Phases row: a card per phase,
                          wrapping; the current one lit),
                          person-cards.css (a person's dashboard: the three cards in a
@@ -28,7 +28,7 @@ static/
                          sheet.css (the note window's sections sheet and its bar),
                          capture-sheet.css (the capture sheet and the strip under the editor),
                          leader-menu.css (the note window's \ menu),
-                         diagram-picker.css (Insert diagram…: the types beside the block),
+                         diagram-picker.css (Insert Diagram…: the types beside the block),
                          live.css (the Live page: its head, the caret, the cursor's band,
                          the context column),
                          settings.css (the Settings page: its index and cards),
@@ -87,7 +87,7 @@ static/
                          note window closes; pure),
                          highlights.js (a record's source text underlined with its badge, a
                          captured line's chip after it), agreed-card.js (a meeting's "Agreed in
-                         this meeting" beside its Agenda and Notes, from the live message's
+                         This Meeting" beside its Agenda and Notes, from the live message's
                          captures), live-context.js (the context column's model: kind, title,
                          hub and health, a meeting's facts, ON THIS NOTE's headings with the
                          renderer's ids, the cursor's heading; pure), context-column.js (the
@@ -125,7 +125,7 @@ static/
                          the cursor's line, its keys: ui-keys.js "leader"),
                          mention-actions.js (@ completion, opening a mention, the rename
                          rewrite), selection-menu.js (THE right-click menu in the text: Add
-                         question… / Add decision… from the selection), link-index.js (the
+                         Question… / Add Decision… from the selection), link-index.js (the
                          page's copy: saves send links and mentions, stale notes caught
                          up after load), tasks.js (tasksIn: a text's "- [ ]" boxes: only
                          Markdown now, a template's become tasks; boxState/setBox; pure),
@@ -165,14 +165,14 @@ static/
                          meeting's Attendees; a person's details; a record's state, people
                          and From), hub-line-controls.js (the card's buttons: ▾ ✎ + ×, they
                          only report), dash-head.js (the dashboard head: an area's name,
-                         health badge, Outcome, Log status; a project's name, health chip,
-                         last status and its age, Log status S, Open in note window ↗,
-                         History g h, ···, then its facts row: Due, Next milestone, Area,
-                         Time code (its people: the People section); a person's: avatar,
+                         health badge, Outcome, Log Status; a project's name, health chip,
+                         last status and its age, Log Status, Open in Note Window ↗,
+                         History, ··· (no key caps: their keys are in the tooltips), then its facts row: Due, Next Milestone, Area,
+                         Time Code (its people: the People section); a person's: avatar,
                          Role · Org, email, NEXT 1:1, Before that; a phase's: state chip,
-                         dates, tasks, slip, Mark phase done c, Open in note window ↗,
-                         ‹ previous [ / next › ], then Project, Start, End (was …), Next
-                         milestone; Archive / Restore on a project's, an area's and a
+                         dates, tasks, slip, Mark Phase Done, Open in Note Window ↗,
+                         ‹ previous / next ›, then Project, Start, End (was …), Next
+                         Milestone; Archive / Restore on a project's, an area's and a
                          person's), archive-control.js (which notes have Archive / Restore,
                          in a head or the note window's bar, and the Archive page's word
                          after a restore; pure),
@@ -183,17 +183,17 @@ static/
                          answerDialog, newMeetingDialog, newRecordDialog), fields.js (THE field
                          table: the label over each text box per kind: Outcome, Purpose,
                          Agenda + Notes, Why, Answer, Notes), hub-panel.js (the sections: one
-                         focus stop, headings fold, Show all), section-sheet.js (the note
+                         focus stop, headings fold, Show All), section-sheet.js (the note
                          window's sheet: the bar of counts, open / close, its focus rules),
                          section-summary.js (the bar's counts: "Tasks 3 (1 late)"; pure),
                          hub-sections.js (THE section
                          table and each kind's order: Plan, Phases (a project's dashboard),
                          a phase's dashboard (DASHBOARD_LAYOUT.phase), Projects, Tasks, Questions,
-                         Decisions, Meetings, Files, Notes, People, Linked from; the Templates
+                         Decisions, Meetings, Files, Notes, People, Linked From; the Templates
                          area's dashboard (DASHBOARD_LAYOUT.templates, by ctx.templatesAreaId):
-                         Plan Templates and Text Templates, a foot line; a meeting's Agreed in this meeting (its captures, in place of
+                         Plan Templates and Text Templates, a foot line; a meeting's Agreed in This Meeting (its captures, in place of
                          its Questions and Decisions); a phase's Milestones; a plain note's Tasks and Files; a
-                         person's They owe me, I owe, To raise (three cards in a row on the
+                         person's They Owe Me, I Owe, To Raise (three cards in a row on the
                          dashboard), Backlinks (wide, with each note's context line), Notes
                          and Together beside it (Archived unfolds under Together); pure), dashboard.js (the main window: a hub's text
                          rendered with Edit ↗, a project's or an area's Gantt chart),
@@ -211,7 +211,7 @@ static/
   js/today/              the Today page (the start page, &home): today-facts.js (today's
                          meetings, open questions, live projects by area, the Inbox; pure),
                          today-model.js (the Now block, the day's timeline with free gaps
-                         and To file events, the free time left, Up next: today's follow-ups
+                         and To File events, the free time left, Up Next: today's follow-ups
                          first, then ranked; projects' status; pure), today-page.js (three
                          columns, one listbox, the Import panel over the day; the key-hint
                          bar follows its cursor), today-actions.js (what its keys run, the
@@ -232,12 +232,12 @@ static/
                          landing-model.js (the landing pages' rows, sort, counts: Projects and
                          Areas most at risk first, Resources' folders then notes, Inbox newest
                          first, Archive; pure), landing-page.js (each a ListPage:
-                         Enter opens, a is New, F on the Inbox is File all…, r and each
+                         Enter opens, a is New, F on the Inbox is File All…, r and each
                          row's Restore on the Archive)
-  js/people/             one-on-one.js (I owe them, to raise; still to come by the clock:
+  js/people/             one-on-one.js (I Owe Them, to raise; still to come by the clock:
                          next together, the next 1:1, Before that, last together, this
                          month's meetings; pure),
-                         topic-commands.js (+ Add, Raised, Start 1:1 notes), api.js, people-model.js (who is on a hub, an area with its projects;
+                         topic-commands.js (+ Add, Raised, Start 1:1 Notes), api.js, people-model.js (who is on a hub, an area with its projects;
                          the People page filters, Sort and footnote; matchPerson, who a typed
                          name means; pure), people-page.js (the People page, a ListPage),
                          people-commands.js
@@ -278,7 +278,7 @@ static/
                          words; pure), mermaid-syntax-tables.js (its rows, one table per
                          type, and the names a block uses; pure), mermaid-help.js (wires
                          both into the note window's editor), insert-diagram.js (the
-                         Insert diagram picker, :diagram)
+                         Insert Diagram picker, :diagram)
   js/theme/themes.js     THE theme table (id, label, file, colorScheme), DEFAULT_THEME,
                          themeOf, currentTheme (<html data-theme>), applyTheme; no switcher yet
   js/export/             :export, one self-contained .html file: scope.js (which linked notes
@@ -288,16 +288,16 @@ static/
                          images as data: URLs, in an inert document), download.js, export.js
                          (inlines tokens.css, the current theme's file, markdown.css and
                          export.css; the file's <html> carries the same data-theme)
-  js/status/             api.js, status-model.js (health and its labels: On track,
-                         At risk, Off track (stored blocked), stale, since last log, the weekly
-                         digest; pure), status-commands.js (Log status…, history, :log,
-                         Copy weekly digest)
+  js/status/             api.js, status-model.js (health and its labels: On Track,
+                         At Risk, Off Track (stored blocked), stale, since last log, the weekly
+                         digest; pure), status-commands.js (Log Status…, history, :log,
+                         Copy Weekly Digest)
   js/ui/                 shared pieces that know nothing about notes: chip.js (THE status
                          chip), chip-tones.js (a state or kind -> its tone; pure), avatar.js
                          (a person's initials in a circle),
                          key-hints.js (the key-hint bar from a table's hint:/label:; key
                          caps; pure apart from drawing), key-hints-pref.js (Settings > Key
-                         hints: the bar off unless localStorage paradigm.keyHints is "on";
+                         Hints: the bar off unless localStorage paradigm.keyHints is "on";
                          <html data-key-hints>, both windows following a change),
                          keys-dialog.js (the ? list),
                          follow-hints.js (f's follow mode: labels for n targets, reading
@@ -322,8 +322,8 @@ static/
                          "23–29 Nov" (weekRange), 24-hour, the year only when not this year;
                          pure), menu.js (a popup menu
                          under a button), dialog.js (formDialog, confirmDialog on <dialog>:
-                         errors show inside and keep it open; a blocked submit; key caps on
-                         the buttons; anchor: opens under an element; extra: a third button
+                         errors show inside and keep it open; a blocked submit; no key caps
+                         on the buttons or choices; anchor: opens under an element; extra: a third button
                          on the left; a field's shown: there only while it holds), picker.js
                          (a text box over a
                          filtered list; filterItems is pure), ui-keys.js (THE key table of
@@ -397,10 +397,10 @@ static/
                          open list of mine and its filter; today's blocks; pure),
                          task-groups.js (THE grouping of every task list: Late Tasks,
                          Follow Up, Due This Week, Later, No Due Date; the rows' "was due
-                         Tue" / "due Thu" / "Name · Fri"; Show all's limit past the
+                         Tue" / "due Thu" / "Name · Fri"; Show All's limit past the
                          subheadings; the tabs' counts, filter and wrap; pure),
                          task-tabs.js (the All · Late Tasks · ... tab row with count
-                         badges over a page's Tasks, Up next and the Week tray),
+                         badges over a page's Tasks, Up Next and the Week tray),
                          task-commands.js, task-page.js (a task's page
                          in the main window, &task=ID: breadcrumb, head, Notes | the side
                          column; one listbox,
@@ -424,13 +424,13 @@ static/
                          folder), week-model.js (days shown, the weekend rule,
                          blocks, side-by-side layout, 15-minute snap; pure), grid-view.js
                          (the week grid), drag.js (pointer drags: drop, move, resize),
-                         task-sidebar.js (Tasks and To file), calendar-page.js (the page:
+                         task-sidebar.js (Tasks and To File), calendar-page.js (the page:
                          loading, menus, dialogs, the import), import-panel.js (the Import
                          panel greying the grid while today isn't imported; Today's too;
                          Esc is its second button), import-state.js
-                         (when it shows, Plan without it by day, its texts; pure),
+                         (when it shows, Plan Without It by day, its texts; pure),
                          import-upload.js (the import's browser side, Today's too: the .ics
-                         picker, one upload per file, the stored Plan without it / Not today day),
+                         picker, one upload per file, the stored Plan Without It / Not Today day),
                          calendar-keys.js (THE Plan tab's key table; its gt, the tray,
                          shadows the window's gt there)
   js/oncall/             the on-call rota: sheet.js (the Excel sheet: header dates in many
@@ -445,13 +445,13 @@ static/
                          oncall-keys.js (THE On call key table), api.js
   js/timesheet/          api.js, hours.js (a cell's hours text; pure), time-page.js (the
                          week's grid: day heads Mon Tue …, each code alone), time-settings.js
-                         (Codes and hours, Holidays, Time off: the Settings page's cards),
+                         (Codes and Hours, Holidays, Time Off: the Settings page's cards),
                          time-keys.js (THE timesheet key table)
   js/settings/           the Settings page (&settings: the gear, g , and :settings):
                          settings-model.js (the sections, the index's lit entry, the note
-                         window's choices, the Key hints card's words, the linked folders'
+                         window's choices, the Key Hints card's words, the linked folders'
                          rows; pure), settings-page.js (the index and the cards, the Key
-                         hints switch), settings-keys.js (THE Settings key table; Enter
+                         Hints switch), settings-keys.js (THE Settings key table; Enter
                          toggles a switch),
                          about-api.js (/api/about: the data folder)
   js/markdown/           the Markdown renderer: pure, Markdown in, HTML string out, no DOM
@@ -486,7 +486,7 @@ static/
   words); `label:` is the key cap when the first key alone would mislead (`"j k"`). Every
   cap must name keys its table binds (`tests/js/test_key_hints.js`). `?` in the main window
   lists the view's whole table (`layout/view-keys.js` says which table a view reads). The bar
-  is off unless Settings > Key hints switches it on (`ui/key-hints-pref.js`; the CSS keys off
+  is off unless Settings > Key Hints switches it on (`ui/key-hints-pref.js`; the CSS keys off
   `<html data-key-hints="on">`, so a new footer needs no wiring of its own).
 - Status (overdue, blocked, on track...) and kinds (task, decision...) show as the shared chip
   (`ui/chip.js`), toned by `ui/chip-tones.js`; never a page's own badge. A count is the shared
@@ -514,7 +514,15 @@ static/
   first); sizes only `--fs-xs` 12, `--fs-sm` 13, `--fs-md` 15 (body), `--fs-lg` 18, `--fs-xl` 22;
   weights 400 and 600; spacing only `--sp-0`..`--sp-6` (2, 4, 8, 12, 16, 24, 32 px). Muted text
   uses `--text-dim` / `--text-faint`, never opacity. The theme's `color-scheme` keeps native
-  controls and scrollbars in step. Section headings are one style everywhere (sentence case, `--fs-sm`, 600).
+  controls and scrollbars in step. Section headings are one style everywhere (Title Case, `--fs-sm`, 600).
+- Labels are Title Case and carry no key caps (Tyson, 2026-11-29; feature 071; the rule and its
+  exceptions: `docs/spec/navigation.md`, Labels). Headings, tabs, buttons, menu items, column
+  headers, dialog titles and palette names: "To Plan", "Move to Trash…"; sentences, chips,
+  dropdown values and tooltips stay sentence case. A `keyCap()` or `kbd` goes only in the hint
+  surfaces (ui/key-hints.js, ui/keys-dialog.js, palette/palette.js, triage/triage.js,
+  notes/leader-menu-view.js, the capture sheet's foot strip, ui/follow-overlay.js,
+  files/folder-browser.js); a label's key goes in its tooltip ("History (g h)"). Checked by
+  tests/python/test_ui_labels.py and tests/js/test_ui_labels.js.
 - Titles beat details: in a row the detail shrinks first (`flex-shrink: 100`). Red marks only the
   signal (a dot, a date), never a whole row.
 - Dates on screen go through `static/js/ui/dates.js` ("Wed 25 Nov", "14:00–15:00"); the API and

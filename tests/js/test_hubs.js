@@ -202,17 +202,17 @@ test("hub page: shows only on a hub, a person or a meeting; labels the text box"
   assertEqual(main.querySelector(".field-label__name").textContent, "Outcome");
   assertEqual(headings(section), "Notes");
   assertEqual(empties(section), "Tasks,Questions,Decisions,Meetings,People", "the empty ones, in their order, on one line");
-  assertEqual(rows(line)[0], "Project▾·Active▾·Set due date·Area: Operations✎·Set time code");
-  assertEqual(rows(line)[1], "People:no one yet+ Add person");
+  assertEqual(rows(line)[0], "Project▾·Active▾·Set Due Date·Area: Operations✎·Set Time Code");
+  assertEqual(rows(line)[1], "People:no one yet+ Add Person");
   hub.show({ tree: tree() }, 1);
-  assertEqual(rows(line)[0], "Area▾·1 live project·1 on hold·0 people·Set time code");
+  assertEqual(rows(line)[0], "Area▾·1 live project·1 on hold·0 people·Set Time Code");
   hub.show({ tree: tree() }, 7);
   assertTrue(line.hidden, "a resource has no card: it is a plain note");
   hub.show({ tree: tree(), today: TODAY }, 6);
-  assertEqual(rows(line)[0], "Project▾·On hold▾·overdue since Sun 1 Nov·Area: Operations✎·Set time code");
+  assertEqual(rows(line)[0], "Project▾·On Hold▾·overdue since Sun 1 Nov·Area: Operations✎·Set Time Code");
   assertTrue(line.querySelector(".hub-line__when--late") !== null);
   hub.show({ tree: tree() }, 9);
-  assertEqual(rows(line)[0], "Project▾·Active▾·Set due date·no areaSet area·Set time code");
+  assertEqual(rows(line)[0], "Project▾·Active▾·Set Due Date·no areaSet Area·Set Time Code");
 }));
 
 test("hub page: the area on the card opens it", () => withPage(({ line, hub, opened }) => {
@@ -281,7 +281,7 @@ test("hub page: a Files section's folders sit outside its limit; heading and Sho
   assertEqual(shownRows().filter((t) => !t.startsWith("📁")).length, 8, "the limit's 8 files, not 8 rows");
   assertEqual(filesSection().querySelector(".hub__count").textContent, "10");
   const more = filesSection().querySelector(".hub__more");
-  assertEqual(more.textContent, "Show all (10)", "the same count as the heading");
+  assertEqual(more.textContent, "Show All (10)", "the same count as the heading");
   more.click();
   assertEqual(shownRows().length, 13);
 }, { hideSections: ["plan"] }));
@@ -293,7 +293,7 @@ test("hub page: a section past its limit shows Show all", () => withPage(({ sect
   hub.show({ tree: t, records }, 2);
   assertEqual(section.querySelectorAll(".hub__section--questions .hub__row").length, 5);
   const more = section.querySelector(".hub__more");
-  assertEqual(more.textContent, "Show all (7)");
+  assertEqual(more.textContent, "Show All (7)");
   more.click();
   assertEqual(section.querySelectorAll(".hub__section--questions .hub__row").length, 7);
   assertEqual(section.querySelector(".hub__section--questions .hub__count").textContent, "7 open");
@@ -340,7 +340,7 @@ test("hub page: an archived hub says so; an archived area is muted on its projec
   assertTrue(rows(line)[0].startsWith("Archived·Project▾"));
   const archivedArea = new NoteTree(NOTES.map((n) => (n.id === 1 ? { ...n, archived_at: A } : n)));
   hub.show({ tree: archivedArea }, 2);
-  assertTrue(rows(line)[0].endsWith("Area: Operations(archived)✎·Set time code"));
+  assertTrue(rows(line)[0].endsWith("Area: Operations(archived)✎·Set Time Code"));
   assertTrue(line.querySelector(".hub-line__link--archived") !== null);
 }));
 
@@ -353,8 +353,8 @@ test("hub card: its buttons call the controls with the hub", () => {
   line.querySelector(".hub-line__kind").click();
   line.querySelector(".hub-line__state").click();
   line.querySelector("[aria-label='Change the area']").click();
-  [...line.querySelectorAll(".hub-line__set")].find((b) => b.textContent === "Set due date").click();
-  [...line.querySelectorAll(".hub-line__set")].find((b) => b.textContent === "+ Add person").click();
+  [...line.querySelectorAll(".hub-line__set")].find((b) => b.textContent === "Set Due Date").click();
+  [...line.querySelectorAll(".hub-line__set")].find((b) => b.textContent === "+ Add Person").click();
   assertEqual(calls.map((call) => call.join(":")).join(), "file:2,status:2,area:2,due:2,addPerson:2");
 });
 
@@ -411,10 +411,10 @@ test("dashboard: every lane's section is in the table; a project's and an area's
 
 test("dashboard: an area's Projects as a table: health, latest status, updated, milestone, open", () => {
   const rows = section("projects").rows({ tree: tree(), today: TODAY }, tree().get(1));
-  assertEqual(rows.map((row) => row.cells.join("|")).join(" / "), "—|log one||| / On hold|log one|||");
+  assertEqual(rows.map((row) => row.cells.join("|")).join(" / "), "—|log one||| / On Hold|log one|||");
   assertEqual(rows[0].cellClasses.slice(0, 2).join(), "health health--none,hub__cell--action");
   assertEqual(section("projects").columns.length, rows[0].cells.length);
-  assertEqual(section("projects").columns.join(), "Health,Latest status,Updated,Next milestone,Open");
+  assertEqual(section("projects").columns.join(), "Health,Latest Status,Updated,Next Milestone,Open");
   assertEqual(rows[0].cellClasses.length, 5);
 });
 
@@ -441,7 +441,7 @@ test("dashboard: two lanes; arrows cross between them; split sections act as the
     assertEqual(headings(lanes[1]), "Notes", "Notes has rows");
     const foot = section.querySelector(".hub__empties--foot");
     assertTrue(foot && !lanes.some((lane) => lane.contains(foot)), "one Nothing yet line, under both lanes");
-    assertEqual(empties(foot), "+ Open questions,+ Outcome,+ Meetings,+ Decisions,+ People,+ Files,Answered questions");
+    assertEqual(empties(foot), "+ Open Questions,+ Outcome,+ Meetings,+ Decisions,+ People,+ Files,Answered Questions");
     hub.focus();
     assertEqual(active(section), "Draft the plan");
     press("ArrowRight");
@@ -472,7 +472,7 @@ test("dashboard: two lanes; arrows cross between them; split sections act as the
     press("n");
     assertEqual(calls.pop(), "newTask 2");
     press("G");
-    assertEqual(active(section), "Answered questions");
+    assertEqual(active(section), "Answered Questions");
     press("Enter");
     assertEqual(calls.pop(), "projectHistory 2 answered", "it opens History on the Answered tab");
     press("k");

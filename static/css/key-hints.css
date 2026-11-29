@@ -1,5 +1,6 @@
 /* The key-hint bar at the foot of each view (static/js/ui/key-hints.js), THE key cap (.key:
-   the bar, the palette, triage, the top bar, Today's buttons, the ? list) and the ? list
+   only the hint surfaces: the bar, the palette, triage, the \ menu, the capture sheet's foot,
+   the ? list; never inside a label) and the ? list
    (static/js/ui/keys-dialog.js). The bar is the .app grid's last row under the page, so it
    stays at the foot while the page scrolls. */
 :root {

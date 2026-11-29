@@ -43,8 +43,8 @@ export class TaskSidebar {
     this.last = null; // the last draw's { data, today, monday }, to draw the tasks again on a tab
     this.tabs = element("div", "cal-side__tabs");
     this.tabs.setAttribute("role", "tablist");
-    this.tasksTab = tabButton("To plan", () => this.show("tasks"));
-    this.fileTab = tabButton("To file", () => this.show("file"));
+    this.tasksTab = tabButton("To Plan", () => this.show("tasks"));
+    this.fileTab = tabButton("To File", () => this.show("file"));
     this.tabs.append(this.tasksTab, this.fileTab);
     this.hubSelect = element("select", "cal-side__hub");
     this.hubSelect.setAttribute("aria-label", "Project or area");
@@ -104,8 +104,8 @@ export class TaskSidebar {
     this.drawHubFilter({ tree, tasks, sessions }, today, monday);
     const count = this.drawTasks({ tree, tasks, sessions }, today, monday);
     this.drawPending(pending, hubs);
-    this.tasksTab.textContent = `To plan · ${count}`;
-    this.fileTab.textContent = `To file · ${pending.length}`;
+    this.tasksTab.textContent = `To Plan · ${count}`;
+    this.fileTab.textContent = `To File · ${pending.length}`;
   }
 
   /** < >: the tab step (1, -1) away; a click on a tab: that one. With the focus in the tray,
@@ -153,7 +153,7 @@ export class TaskSidebar {
     }
     this.hubSelect.replaceChildren(option("", "All projects and areas"),
       ...choices.map((hub) => option(String(hub.id), `${hub.title} (${groupForKind(hub.kind).label})`)),
-      ...(other ? [option(OTHER_NOTES, "Other notes")] : []));
+      ...(other ? [option(OTHER_NOTES, "Other Notes")] : []));
     this.hubSelect.value = this.filter.hubId === null ? "" : String(this.filter.hubId);
   }
 
@@ -231,10 +231,10 @@ export class TaskSidebar {
       const actions = element("div", "cal-file__actions");
       actions.append(select, file);
       if (twins.length > 1) {
-        actions.append(button(`File all ${twins.length}`, `Every waiting "${event.title}" into that hub`,
+        actions.append(button(`File All ${twins.length}`, `Every waiting "${event.title}" into that hub`,
           () => this.fileWith(select, twins.map((each) => each.id), after(twins.map((each) => each.id), "file"))));
       }
-      const ignore = button("Don't import", "Leave it out; later exports won't bring it back",
+      const ignore = button("Don't Import", "Leave it out; later exports won't bring it back",
         () => this.handlers.onIgnore([event.id], after([event.id], "ignore")));
       ignore.dataset.focusKey = `file-ignore-${event.id}`;
       actions.append(ignore);

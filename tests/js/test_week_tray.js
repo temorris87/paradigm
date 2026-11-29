@@ -1,5 +1,5 @@
 // The Week page's tray: every open task of mine in its group (Late Tasks, Follow Up, Due This
-// Week, Later, No Due Date), each once; the project/area filter with Other notes, and
+// Week, Later, No Due Date), each once; the project/area filter with Other Notes, and
 // the hub choice remembered.
 import { HUB_STORE, TAB_STORE, TaskSidebar } from "../../static/js/calendar/task-sidebar.js";
 import { HUB_KEYS, keysFor } from "../../static/js/hubs/hub-keys.js";
@@ -83,7 +83,7 @@ test("tray: a block placed shows on a No due date row", () => {
   assertEqual(row.meta.map(([text, tone]) => `${text}/${tone ?? ""}`).join(), "Move/,placed Mon/placed");
 });
 
-test("tray: an area with its projects, a project alone, Other notes; search narrows inside", () => {
+test("tray: an area with its projects, a project alone, Other Notes; search narrows inside", () => {
   assertEqual(titles(trayGroups(data(), TODAY, MONDAY, { hubId: 1 })), "Overdue one,Area own,Later,Undated move,Phase undated");
   assertEqual(titles(trayGroups(data(), TODAY, MONDAY, { hubId: 2 })), "Overdue one,Later,Undated move,Phase undated");
   assertEqual(titles(trayGroups(data(), TODAY, MONDAY, { hubId: OTHER_NOTES })), "Loose");
@@ -109,8 +109,8 @@ test("tray sidebar: Other notes last, the hub remembered, a gone hub falls back 
     shown(side);
     const select = root.querySelector(".cal-side__hub");
     assertEqual([...select.options].map((each) => each.textContent).join(),
-      "All projects and areas,Billing (Project),Move (Project),Ops (Area),Vendors (Project),Other notes");
-    assertEqual(root.querySelector(".cal-side__tab").textContent, "To plan · 9", "every row counts");
+      "All projects and areas,Billing (Project),Move (Project),Ops (Area),Vendors (Project),Other Notes");
+    assertEqual(root.querySelector(".cal-side__tab").textContent, "To Plan · 9", "every row counts");
     select.value = OTHER_NOTES;
     select.dispatchEvent(new Event("change"));
     assertEqual(localStorage.getItem(HUB_STORE), OTHER_NOTES);
@@ -182,7 +182,7 @@ test("tray sidebar: task tabs over the tasks: counts, a group alone with no subh
     assertEqual(root.querySelectorAll(".cal-group__label").length, 0, "no subheading");
     assertEqual(root.querySelectorAll(".cal-task").length, counts.late);
     assertEqual(document.activeElement, root.querySelector(".cal-task"), "the focus on the first task shown");
-    assertEqual(root.querySelector(".cal-side__tab").textContent, "To plan · 9", "To plan still counts them all");
+    assertEqual(root.querySelector(".cal-side__tab").textContent, "To Plan · 9", "To plan still counts them all");
     side.stepTab(-1);
     side.stepTab(-1);
     assertEqual(chosen(), "undated", "All back to No Due Date");

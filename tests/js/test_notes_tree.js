@@ -123,7 +123,7 @@ test("note commands: :arch[ive] and :resto[re]", () => {
 
 
 test("hub groups: a group's New is named for its kind", () => {
-  assertEqual(addLabel(NAV_GROUPS[1]), "New project");
-  assertEqual(addLabel(NAV_GROUPS[0]), "New note");
-  assertEqual(addLabel(HUB_GROUPS.find((group) => group.key === "resource")), "New note or folder");
+  assertEqual(addLabel(NAV_GROUPS[1]), "New Project");
+  assertEqual(addLabel(NAV_GROUPS[0]), "New Note");
+  assertEqual(addLabel(HUB_GROUPS.find((group) => group.key === "resource")), "New Note or Folder");
 });

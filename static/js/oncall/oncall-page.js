@@ -1,7 +1,7 @@
 // The Week page's On call tab (&week=oncall): the rota pasted from the Excel sheet, a row per
 // role and a column per week, the week shown lit; 8 weeks from the one before the week shown,
 // centred under a pager (‹ Earlier · the range · Later ›) that moves the Week page's week, as [ ] do.
-// Ctrl-V on the tab, or Paste sheet…, reads the sheet (sheet.js) and asks before it saves;
+// Ctrl-V on the tab, or Paste Sheet…, reads the sheet (sheet.js) and asks before it saves;
 // Clear rota… empties it. A name that is a person opens their dashboard. Each cell's Change…
 // (or Enter on the cell) opens a dialog under it to put another name in that week and role (a
 // replacement); a changed cell wears a "changed" chip, and an empty name puts the sheet's back.
@@ -79,7 +79,7 @@ export class OnCallPage {
     const today = localDay(this.today());
     const parts = [];
     if (rota.empty) {
-      parts.push(element("p", "oncall__empty", "No rota yet. In Excel, copy the on-call sheet (Role, then one column per week) and paste it here with Ctrl-V, or use Paste sheet…"));
+      parts.push(element("p", "oncall__empty", "No rota yet. In Excel, copy the on-call sheet (Role, then one column per week) and paste it here with Ctrl-V, or use Paste Sheet…"));
     } else {
       const window = rotaWindow(rota, this.monday);
       parts.push(this.pager(window, today));
@@ -88,8 +88,8 @@ export class OnCallPage {
     }
     const foot = element("div", "oncall__foot");
     foot.append(element("span", "oncall__hint", "Paste the sheet here (Ctrl-V): a paste replaces the weeks it holds and keeps the rest."),
-      button("Paste sheet…", "Paste the Excel sheet into a box, then save it (p)", () => this.paste(""), "cal-button oncall__paste"));
-    if (!rota.empty) foot.append(button("Clear rota…", "Remove every week of the rota", () => this.clear(), "cal-button"));
+      button("Paste Sheet…", "Paste the Excel sheet into a box, then save it (p)", () => this.paste(""), "cal-button oncall__paste"));
+    if (!rota.empty) foot.append(button("Clear Rota…", "Remove every week of the rota", () => this.clear(), "cal-button"));
     parts.push(foot);
     const focused = this.focusedCell();
     this.root.replaceChildren(...parts);
@@ -192,8 +192,6 @@ export class OnCallPage {
         suggestions: allPeople(app.tree).map((person) => person.title), placeholder: "a name in People, or any name" }],
       live: () => ({ text: "Only this week and role change. Empty puts the sheet's name back.", plain: true }),
       submit: "Save",
-      submitKey: "Enter",
-      cancelKey: "Esc",
       anchor,
       returnFocus: anchor ?? this.root,
       run: async ({ name }) => {
@@ -212,11 +210,11 @@ export class OnCallPage {
     const app = this.app();
     const today = this.today();
     const saved = await formDialog({
-      title: "Paste the on-call sheet",
+      title: "Paste the On-Call Sheet",
       text: "Copy the sheet in Excel: Role, then one column per week (a date in the header row). Each column is the week holding its date.",
       fields: [{ key: "sheet", label: "Sheet", type: "textarea", value: text, rows: 10,
         placeholder: "Role\t11/23\t11/30\nPrimary\tTom Reyes\tAna Kim" }],
-      submit: "Save rota",
+      submit: "Save Rota",
       live: ({ sheet }) => {
         if (!sheet.trim()) return "";
         const parsed = parseSheet(sheet, today);
@@ -242,7 +240,7 @@ export class OnCallPage {
   async clear() {
     const done = await confirmDialog({ title: "Clear the rota?", text: "Every week of the on-call rota goes. Paste the sheet again to bring it back.",
       // Cancelled, the focus goes back to Clear rota…; cleared, that button is gone, so the tab.
-      confirm: "Clear rota", danger: true, fallbackFocus: () => this.root.focus({ preventScroll: true }), run: async () => {
+      confirm: "Clear Rota", danger: true, fallbackFocus: () => this.root.focus({ preventScroll: true }), run: async () => {
         await this.api.clear();
         return true;
       } });

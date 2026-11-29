@@ -1,4 +1,4 @@
-// Settings > Key hints (spec 048): the bar is off unless "on" is stored, storage that throws
+// Settings > Key Hints (spec 048): the bar is off unless "on" is stored, storage that throws
 // leaves it off, and both windows follow a change at once.
 import { KEY_HINTS_KEY, applyKeyHints, followKeyHints, keyHintsOn, setKeyHints } from "../../static/js/ui/key-hints-pref.js";
 import { assertEqual, test } from "./harness.js";

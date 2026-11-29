@@ -470,11 +470,6 @@
   cursor: default;
 }
 
-/* The Log button's key cap reads on the accent. */
-.follow-up-dialog__key {
-  color: inherit;
-}
-
 /* ---- Projects, Inbox, the import ---- */
 .today-projects,
 .today-inbox {

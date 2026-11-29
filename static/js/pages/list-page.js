@@ -11,16 +11,15 @@
 //                                          a short fixed list such as Sort; inline: true:
 //                                          one line, "Hub: any ▾", the label inside the
 //                                          control as each option's prefix, not over it)
-//     search: { key, label, placeholder?, cap?, inline? },  the text box ("/" reaches it; cap: a
-//                                          key cap after its label; inline: true: one line, the
-//                                          label as the box's name and placeholder, the cap
-//                                          inside the box at its right, as in the top bar)
+//     search: { key, label, placeholder?, inline? },  the text box ("/" reaches it; inline:
+//                                          true: one line, the label as the box's name and
+//                                          placeholder)
 //     options(ctx) -> { [filter key]: [[value, text]] }
 //     rows(ctx, filters) -> [{ id, ... }]   what matches, in the order shown
 //     cells(row, ctx) -> [[className, text | Node | [Node]]]
 //     columns: ["Name", ...]               optional: a heading over each cell's column
 //     empty: "No one matches",
-//     add: { label: "New person", run(), key? },  optional: a button in the bar (and the a key;
+//     add: { label: "New Person", run(), key? },  optional: a button in the bar (and the a key;
 //                                          key: the one its tooltip names)
 //     pills: { key, choices(ctx) -> [[value, text]] }   optional: quick filters as pills, one
 //                                          on (the first unless chosen); the value is in filters
@@ -44,7 +43,6 @@
 // the filters are ordinary form fields, so Tab goes through them like on any web page.
 import { pageAction } from "./page-keys.js";
 import { chip } from "../ui/chip.js";
-import { keyCap } from "../ui/key-hints.js";
 
 export class ListPage {
   constructor(section, spec) {
@@ -124,17 +122,15 @@ export class ListPage {
     this.message.hidden = !text;
   }
 
-  // Inline, the box names itself (its placeholder) and holds its key cap, so a bar with three
-  // dropdowns, the pills and the New button still fits on one line.
-  searchField({ label, cap, inline = false }) {
+  // Inline, the box names itself (its placeholder), so a bar with three dropdowns, the pills
+  // and the New button still fits on one line.
+  searchField({ label, inline = false }) {
     if (inline) {
       this.searchBox.setAttribute("aria-label", label);
       this.searchBox.placeholder = label;
     }
     const wrap = labelled(inline ? null : label, this.searchBox);
     wrap.classList.toggle("list-page__label--search-inline", inline);
-    if (cap && inline) wrap.append(keyCap(cap));
-    else if (cap) wrap.querySelector(".list-page__label-text").append(" ", keyCap(cap));
     return wrap;
   }
 

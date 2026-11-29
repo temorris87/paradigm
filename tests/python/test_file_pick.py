@@ -219,7 +219,7 @@ class FilePickApiTest(unittest.TestCase):
         with mock.patch.object(native_pick, "run_child", fake_runner(answer, seen)):
             body = self.post("/api/file/pick", {"note_id": pilot, "path": "/etc/passwd"})
         self.assertEqual(body, {"path": picked})
-        self.assertEqual(seen[0][-2:], [str(self.folder), "Add a file to Pilot"])
+        self.assertEqual(seen[0][-2:], [str(self.folder), "Add a File to Pilot"])
         made = self.post("/api/file/attach_path", {"note_id": pilot, "path": body["path"]})
         self.assertEqual(set(made["file"]), {"id", "folder_id", "rel_path", "name", "size", "modified", "missing"})
         self.assertEqual(set(made["link"]), {"file_id", "note_id", "added_at"})

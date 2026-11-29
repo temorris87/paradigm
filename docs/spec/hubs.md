@@ -5,7 +5,7 @@ How the app behaves. Kept up to date by each feature that changes it.
 - PARA hubs: only top-level notes are hubs, and only projects and areas (`notes.kind`:
   project, area; NULL is the Inbox). `:project` etc. on a nested note moves it to the top;
   moving a hub under a note unfiles it. Groups never appear in paths or links, and top-level titles stay unique.
-  The People and Meetings pages have New person / New meeting buttons (`a` too), and so does
+  The People and Meetings pages have New Person / New Meeting buttons (`a` too), and so does
   each landing page (below): a new project, area, resource, ... or person. Neither window has a
   tree since feature 054 (Tyson, 2026-11-28): the main window's top bar has an icon per group
   (`navigation.md`: Top bar and palette), and the palette finds notes.
@@ -23,19 +23,19 @@ How the app behaves. Kept up to date by each feature that changes it.
   yet" over its New button.
   - Projects: Active · N / Archived · N (the top bar's Projects icon, `:projects` and the palette always
     open Active, Tyson 2026-11-28; Back keeps the segment it had); Name (phase under it),
-    Health (chip), Next due, Open tasks, Last status (logged … ago under it), Area; most at
+    Health (chip), Next Due, Open Tasks, Last Status (logged … ago under it), Area; most at
     risk first (off track, at risk, nothing logged, on track, on hold), then by name; Archived
-    by name only; Enter the dashboard; + New project.
-  - Areas: Name, Health, Projects (count), Open tasks (its projects' too), Last status; sorted as
+    by name only; Enter the dashboard; + New Project.
+  - Areas: Name, Health, Projects (count), Open Tasks (its projects' too), Last Status; sorted as
     Projects; + New area.
   - Resources: its folders first (a folder glyph; Enter opens the folder's page), then the
     resources in no folder, each by name: Name, Notes (count), Linked folder; + New resource
-    offers New note… / New folder…, and the focus comes back to the list when its menu or
+    offers New Note… / New Folder…, and the focus comes back to the list when its menu or
     dialog closes.
   - Inbox: Note, Created, Links to (the hub its links point to most, `triage/triage-model.js`),
-    newest first; Enter opens the note in the note window and Live; + New note; `F` File all….
+    newest first; Enter opens the note in the note window and Live; + New Note; `F` File All….
     Created is the note's `created_at`, which `/api/notes` gives each note since feature 045.
-  - Archive: Name, Kind (Project / Area / Resource / Person chip), Archived on, by name; no New.
+  - Archive: Name, Kind (Project / Area / Resource / Person chip), Archived On, by name; no New.
     An archived hub leaves Projects or Areas for Archive at the next draw, and `:restore` brings
     it back.
   The palette lists them under Pages, and they have commands of their own, typed in full:
@@ -47,9 +47,9 @@ How the app behaves. Kept up to date by each feature that changes it.
   holding those can't be filed as one). A folder is only a name (`resource_folders`); it
   nests, and holds top-level resource notes (`notes.folder_id`). Folders never appear in
   paths or links. The Resources landing page lists its folders, then the notes in none; Enter
-  on a folder opens its page in the main window (New note…, New folder…, Rename…, Move…, Move to trash…, then its contents). The
-  Resources + and `a` on a folder offer New note… / New folder…. A resource's note menu has
-  Move to folder…. Trashing a folder trashes its folders and their notes; restoring a note
+  on a folder opens its page in the main window (New Note…, New Folder…, Rename…, Move…, Move to Trash…, then its contents). The
+  Resources + and `a` on a folder offer New Note… / New Folder…. A resource's note menu has
+  Move to Folder…. Trashing a folder trashes its folders and their notes; restoring a note
   brings its folders back.
 - Archive: `:archive` on a top-level note archives it with everything under it (only
   `archived_at` on the top-level note; a note is archived when its top note is). It moves to
@@ -71,7 +71,7 @@ How the app behaves. Kept up to date by each feature that changes it.
   Inbox). The page has no footnote (feature 069 took the landing pages' help lines away):
   the rows' Restore buttons and the hint bar's `r` show the way back.
 - Pages: the open note is laid out as a page (`static/js/hubs/`). A card under the breadcrumb
-  shows what it is and changes it (a project: kind ▾, status ▾ Active / On hold, due date ✎,
+  shows what it is and changes it (a project: kind ▾, status ▾ Active / On Hold, due date ✎,
   area ✎, People, Next meeting; an area: live / on hold projects, people; a meeting: date,
   hub, Attendees; a person: details ✎; a record: state, date, people, From). Every text box
   has a label (`fields.js`: a project's Outcome, an area's Purpose, a meeting's Agenda over
@@ -86,31 +86,32 @@ How the app behaves. Kept up to date by each feature that changes it.
   Escape, the bar, its ✕ or the focus back in the text close it; it stays open under its
   dialogs, menus and pickers; another note opens with it closed. The main window's dashboard
   is unchanged. Tab or `:hub` reaches the sections: one focus stop, headings fold (Enter or `z`, remembered per kind), long
-  sections end in "Show all (n)"; its keys live in `static/js/hubs/hub-keys.js`. Each
+  sections end in "Show All (n)"; its keys live in `static/js/hubs/hub-keys.js`. Each
   section that can grow has an add button (`add` in its row, and the `a` key); rows that are
   links have Role… / Remove (`r`, `x`); an open question has Answer… (`r`). New record types
   become new rows in `hub-sections.js`. `:inarea {area}` puts a project in an area; a note
   that stops being a project or area loses the link.
 - Card controls: what the card shows can be changed there: a hub's kind (▾), a project's
   status (▾) and due date (✎; red once overdue) and area (✎, a picker) and people (+ Add
-  person), a person's details (✎), a meeting's date and time and attendees, a record's date,
+  Person), a person's details (✎), a meeting's date and time and attendees, a record's date,
   a question's state (▾: Answer…, answered today / on a day, reopen), and the people on a
-  record (× and + Add person). The person dialog adds someone new to People only when its
-  button says "Add new person".
+  record (× and + Add Person). The person dialog adds someone new to People only when its
+  button says "Add New Person".
 - Dashboards (2026-11-22): a project's or area's head (name at `--fs-2xl`, health, Outcome or
   Purpose on one line, buttons), the card under it as its meta row, a project's Plan strip
   (the Phases row since 2026-11-28, next bullets; always there on a project: with no phases,
-  "No phases yet", + Phase and Apply plan template…);
+  "No phases yet", + Phase and Apply Plan Template…);
   the text box only when the text runs past its first line. The full Gantt is its own page,
   `&plan` (`gp`, or Gantt on the Phases row; Escape back). A project's dashboard is laid out as in
   Figma since 2026-11-27 (next bullet): an area's keeps this one.
 - Project page (Tyson, 2026-11-27; Figma "Project"; where Figma and the old page differ, Figma
   wins): a project's dashboard in the main window shows now and next, this week on.
-  - Head: the name (`--fs-xl`), under it the health chip ("On track" success, "At risk"
-    caution, "Off track" danger), the last status log's text and "· 7 d ago" (none: "No status
-    yet · S to log"); on the right Log status `S`, Open in note window ↗, History `g h` and
-    ··· (the note menu, which on a project in the main window also has Area… and Put on hold /
-    Make it active, since the card is gone). A dialog or menu opened from the head or the facts
+  - Head: the name (`--fs-xl`), under it the health chip ("On Track" success, "At Risk"
+    caution, "Off Track" danger), the last status log's text and "· 7 d ago" (none: "No status
+    yet · S to log"); on the right Log Status, Open in Note Window ↗, History and
+    ··· (no key caps in them since feature 071, Tyson, 2026-11-29: `S` and `g h` still work,
+    and the tooltips name them; the note menu, which on a project in the main window also has Area… and Put on Hold /
+    Make It Active, since the card is gone). A dialog or menu opened from the head or the facts
     row gives the focus back to the page's list on Esc or Cancel, not to the button.
   - Facts row (small caps labels over values; empty "—"): DUE "Fri 11 Dec · in 15 days", NEXT
     MILESTONE "Pilot go-live · Mon 7 Dec" (a milestone past its day and not ticked done stays
@@ -120,35 +121,37 @@ How the app behaves. Kept up to date by each feature that changes it.
     ("Project ▾ · Active ▾ · due … · Area") is not drawn here.
   - Phases row (Tyson, 2026-11-28: phase cards row; Figma `64:1117`; it replaced the Plan
     strip): a Phases card across both columns under the facts. Head "Phases n · {current} is
-    current", + Phase, Apply plan template… and Gantt `g p` on the right. One card per phase in
+    current", + Phase, Apply Plan Template… and Gantt on the right ("Gantt g p" until feature
+    071; the tooltip keeps "(g p)" and `g p` still opens it). One card per phase in
     date order, wrapping when narrow: the name and a state chip (Done success, "Current · week
     n of m" info, Upcoming neutral, Late danger), its dates ("Mon 23 Nov – Fri 4 Dec"), "Tasks
     done/total" (tasks on the phase note and its milestones, subtasks not counted), the next
     milestone ("Next: API frozen · Wed 2 Dec") or the last one reached ("… ✓"), and its slip
     (faint "on time" / "+2 d, moved 1×", danger when it moved later). The current card is lit.
     `j`/`k` reach the row as one row of the section, `h`/`l` cross its cards, Enter opens the
-    phase's dashboard. With no phases: "No phases yet", + Phase, Apply plan template….
+    phase's dashboard. With no phases: "No phases yet", + Phase, Apply Plan Template…, and no Gantt tool
+    (feature 071; `g p` still opens the chart).
     Project Tasks stay project-wide; a task in a phase starts its meta text with the phase's
     name ("Build · …").
   - Two columns, about 3fr / 2fr, stacked under 1100 px (feature 054). Left: Tasks ("n open", + Task; open
     tasks only, under the task groups' subheadings and tabs (tasks.md), with no late chip, no estimate
     and no "placed" (Tyson, 2026-11-28; feature 057): the detail is "1/2 subtasks", an archived
     note's task says "archived"), Open
-    questions ("asked 22 Nov · 4 d"). Right: Outcome (the text's first line, the rest under it;
+    Questions ("asked 22 Nov · 4 d"). Right: Outcome (the text's first line, the rest under it;
     `e` or Edit edits it in the note window; the text box is not drawn), Meetings (two rows:
     Next, the next still to come, and Last, the last that has ended; each a day chip, the title
     and "n attending"), Decisions (the latest 3, each a day chip and its title; same-day ones
     the later note first, the order History uses, Tyson, 2026-11-27), People (role ·
-    n waiting / n owed), then Notes and Files when they have items. "Where I am" folds into the
+    n waiting / n owed), then Notes and Files when they have items. "Where I Am" folds into the
     head; its entries are History's Status rows.
   - Footers, each with History ↗ opening History on that section's tab: Tasks "Open and
-    upcoming only · n done", Open questions "n answered", Meetings "n earlier", Decisions
+    upcoming only · n done", Open Questions "n answered", Meetings "n earlier", Decisions
     "Latest 3 shown · n in all". The counts are History's own tab counts (done subtasks
     count). A section with no rows but a footer count (every task done) stays in its column.
   - Sections with neither share one quiet line at the foot: "Nothing yet: + Notes + Files
-    Answered questions"; each adds one, and Answered questions (always there) opens History on
+    Answered Questions"; each adds one, and Answered Questions (always there) opens History on
     its tab.
-  - Keys (HUB_KEYS): `n` a new task (project only), `S` Log status (`L` until 2026-11-28, when
+  - Keys (HUB_KEYS): `n` a new task (project only), `S` Log Status (`L` until 2026-11-28, when
     `L` became forward a page: navigation.md; Tyson, 2026-11-28), `e` on Outcome edits it,
     `g h` History (project only), `g p` Gantt, `t` a phase or milestone's date history
     ("timeline"; it was `h`, 2026-11-28; feature 039). Hint bar: `j k` move, `h l` columns, `Space` done, `n` new
@@ -156,14 +159,15 @@ How the app behaves. Kept up to date by each feature that changes it.
 - Phase dashboard (Tyson, 2026-11-28: project-like; Figma `65:1903`): a phase opens in the main
   window as a dashboard, as a project does (`isDashboard`, `DASHBOARD_LAYOUT.phase`).
   - Crumb Projects › {project} › {phase}. Head: the name, its state chip, "dates · Tasks
-    done/total done", the slip; Mark phase done `c` (Reopen phase `c` when done), Open in note
-    window ↗, ‹ {previous} `[` and {next} › `]` (the project's phases before and after). Facts:
+    done/total done", the slip; Mark Phase Done (Reopen Phase when done), Open in Note
+    Window ↗, ‹ {previous} and {next} › (the project's phases before and after; the first phase
+    has no ‹, the last no ›). No key caps in them since feature 071: `c`, `[` and `]` still work. Facts:
     PROJECT (a link), START, END ("(was …)" when it moved), NEXT MILESTONE.
   - Left: Tasks (the tasks on the phase note and its milestones, under the task groups'
     subheadings and tabs as every task list (tasks.md; features 057, 065); + Task / `n` adds one on the
     phase), Milestones (◆, the day, "was …" when moved; Space
     reached, `t` date history, + Milestone). Right: Outcome (the first lines of the phase note's
-    text, Edit ↗ / `e` in the note window), then Meetings, Decisions, Open questions and Files
+    text, Edit ↗ / `e` in the note window), then Meetings, Decisions, Open Questions and Files
     under the phase note, whose + buttons make them under the phase (meetings, decisions and
     questions in one request with `phase_id`); empty ones share the "Nothing yet:" line.
   - Esc and the crumb go back to the project. Hint bar: move, done, new task, delegate, phase
@@ -177,8 +181,9 @@ How the app behaves. Kept up to date by each feature that changes it.
   opened by `g h` on a project's page, the head's History button or a section's History ↗ (on
   that section's tab); `g h` anywhere else says `E: History is a project's`. The crumb reads
   "Projects › {Project} › History".
-  - Bar: "{Project} · History", the tabs Everything, Meetings n, Done tasks n, Decisions n,
-    Answered n, and "Search history /" on the right.
+  - Bar: "{Project} · History", the tabs Everything, Meetings n, Done Tasks n, Decisions n,
+    Answered n, and the search box "Search History" on the right (it read "Search history /"
+    until feature 071; `/` still reaches it).
   - Rows grouped by week, newest first ("THIS WEEK · 23–29 NOV", then "16–22 NOV"; the year
     only when not this year's): the day ("Thu 26"), a kind chip, the title and a detail. Task
     done (success: "subtask of {parent}" or who it was delegated to), Meeting (info: "n
@@ -213,17 +218,17 @@ How the app behaves. Kept up to date by each feature that changes it.
   Other areas no longer have a Plan templates section, and the Templates landing page is gone.
 - Plan templates (in the Templates area): phases and milestones in
   working days from 0, each with standard tasks and subtasks; edited on their own page in
-  the main window (a chart in days: drag; + Phase, + Milestone, + Block, + Task). "Apply plan
-  template…" on a project's chart makes them from a start day, skipping weekends and the
+  the main window (a chart in days: drag; + Phase, + Milestone, + Block, + Task). "Apply Plan
+  Template…" on a project's chart makes them from a start day, skipping weekends and the
   timesheet's holidays; the applied dates are the baseline; it never replaces anything.
-  "Save as plan template…" turns a project's plan into one in the Templates area; templates keep one
+  "Save as Plan Template…" turns a project's plan into one in the Templates area; templates keep one
   level of subtasks, so a subtask's own subtasks are left out (2026-11-26).
   - Scheduled template tasks (feature 061; Tyson, 2026-11-28): a template task can have a
     length in working days, a role name ('' = You) and an After (another task of the
     template); its line reads "· 3 d · Dev 1 · after X" and its dialog's Who offers You or a
     role name, not people. Apply makes each role by name in the project (reusing one of the
     same name), maps the Afters and works the dates out (tasks.md, Gantt scheduling); Save as
-    plan template writes a role's name back, and a person's task as You. A role that is already
+    Plan Template writes a role's name back, and a person's task as You. A role that is already
     filled in the project gives the task to its person, as Fill Role does (Tyson, 2026-11-29);
     an unfilled one keeps it on the role. Before the project's scope is finalized, the applied
     dates are its baseline and nothing is logged (tasks.md, Scope Finalized).
@@ -247,18 +252,18 @@ How the app behaves. Kept up to date by each feature that changes it.
     filled".
 - Note templates (text templates): notes under the Templates area since feature 060 (+ Text
   template on its dashboard; no Templates group). "Insert
-  template…" (the note menu, `:template [name]`) puts one in below the cursor: `{{date}}`
+  Template…" (the note menu, `:template [name]`) puts one in below the cursor: `{{date}}`
   (the day, ISO "2026-11-24"),
   `{{time}}`, `{{title}}` filled in, the cursor at `{{cursor}}`, and its `- [ ]` lines become
-  tasks of the note (indented ones subtasks). New note… can start from a template.
-- Insert diagram… (Tyson, 2026-11-27; 038): `:diagram`, the note window's note menu and the
-  right-click menu in its note text (beside Insert table…; not in the main window or an agenda
+  tasks of the note (indented ones subtasks). New Note… can start from a template.
+- Insert Diagram… (Tyson, 2026-11-27; 038): `:diagram`, the note window's note menu and the
+  right-click menu in its note text (beside Insert Table…; not in the main window or an agenda
   editor) open a picker: a filter box ("Type to filter · 36 types"), the types on the left
-  (Most used: Flowchart, Sequence, Gantt, State, Entity relationship, Mindmap, Timeline; then
+  (Most Used: Flowchart, Sequence, Gantt, State, Entity Relationship, Mindmap, Timeline; then
   All, every other type the vendored Mermaid draws, beta ones under their `-beta` keywords),
   each with its keyword; on the right the type's line and the exact block it inserts. `j`/`k`
   or Up/Down move while the box is empty (a `j`/`k` followed by a letter that starts a match
-  types instead: "kan" finds Kanban, "jou" User journey); typing filters by name or keyword;
+  types instead: "kan" finds Kanban, "jou" User Journey); typing filters by name or keyword;
   Enter inserts (with no match it stays open); Esc closes. The ```` ```mermaid ```` block goes
   in below the cursor line as one undo step (with the cursor on any line of a mermaid block,
   its fences included, after that block's closing fence and one empty line instead, or above
@@ -342,7 +347,7 @@ How the app behaves. Kept up to date by each feature that changes it.
   linked folders' files), Link a folder…, Unlink a folder…. In the main window and the note
   window's sheet; Esc, or a dialog from it closing, puts the focus back on the list, so the
   sheet stays open.
-- Linked folders (Tyson, 2026-11-25): a project or area's own Files section lists its linked
+- Linked Folders (Tyson, 2026-11-25): a project or area's own Files section lists its linked
   folders first, above the files (in Files, not a section of their own): `📁 Contracts`,
   `OneDrive folder · 12 files · 3 on notes`, the path on hover. Pages inside the hub show
   only files; the section's count and the sheet bar count files, not folders. Enter on a
@@ -360,8 +365,8 @@ How the app behaves. Kept up to date by each feature that changes it.
   project books to its area's, else Set time code; `:timecode`). A resource or Inbox note has
   none: its time is listed as not counted.
 - Page refresh (2026-11-22): a question's card: its kind as a badge, "open · 21 days", Raise
-  at (the next meeting with its people, "on agenda ✓"), Answer…, Turn into decision (the
-  question becomes a decision, same note: `/api/record/convert`), Make a task to find out. A
+  At (the next meeting with its people, "on agenda ✓"), Answer…, Turn into Decision (the
+  question becomes a decision, same note: `/api/record/convert`), Make a Task to Find Out. A
   phase's card says its slip in words with a mini bar over its baseline, and where it last
   moved and why; its page has Tasks and Milestones side by side. The full plan: a second line
   under each label (done, or the slack left before due; a moved phase's slip is its badge only,
@@ -371,16 +376,16 @@ How the app behaves. Kept up to date by each feature that changes it.
   + Milestone, + Block, + Task, Apply to a project…; "Plan template · n working days · n
   phases · n blocks · used by n projects"; item cards in two columns (Kind, Start, Length,
   Note from template ▾ on phases and milestones, Standard tasks). A
-  folder's page: its name large, what it holds, New note (`a`, `folder-keys.js`), New folder,
-  ⋯ (Rename, Move, Move to trash), a filter and the sort, columns Title, Linked from (hubs,
+  folder's page: its name large, what it holds, New Note (`a`, `folder-keys.js`), New Folder,
+  ⋯ (Rename, Move, Move to Trash), a filter and the sort, columns Title, Linked From (hubs,
   from the link index), Edited. Edit dates shows what the move does ("+4 d · 4th move later ·
   pushes Cutover; 2 d slack left before due"; formDialog's `live`). Delegate: To, then Follow
   up: Tomorrow / At our next meeting (also on their To raise) / Pick… / none. Inbox triage
-  (File all… under the Inbox, on Today, or `F` there: it was `f` until follow mode took `f`, Tyson, 2026-11-28): one note at a time with its start and
+  (File All… under the Inbox, on Today, or `F` there: it was `f` until follow mode took `f`, Tyson, 2026-11-28): one note at a time with its start and
   the suggested hub; `1` under it, `r` a Resources folder, `m` under another note, `p` / `a`
   a project or area, `t` a task (and the note to the Trash), `x` Trash; Space skips, `o`
   opens it, `u` undoes the last, Escape stops. The Trash page: "Kept for 7 days…", columns
-  Note (+ the notes under it), Was in, Gone in (orange at a day or less). The banner, with
+  Note (+ the notes under it), Was In, Gone In (orange at a day or less). The banner, with
   unsaved changes: "changes since HH:MM are kept in this window and will save when it’s back".
 - The Gantt chart (Tyson, 2026-11-28; feature 062; Figma Gantt `76:2610`, Date History
   `77:2713`): on the Plan page (`&plan`) the chart spans the page's full width, with the legend

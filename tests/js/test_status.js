@@ -29,7 +29,7 @@ const LOGS = new StatusLogs([log(1, 2, "2026-11-13", "on_track", "Picked JetStre
 test("status: the newest entry is the health; on hold wins; stale at 14 days", () => {
   const today = "2026-11-23";
   const bus = healthOf(LOGS, tree().get(2), today);
-  assertEqual([bus.key, bus.label, bus.age, bus.stale].join(), "at_risk,At risk,3,false");
+  assertEqual([bus.key, bus.label, bus.age, bus.stale].join(), "at_risk,At Risk,3,false");
   const gateway = healthOf(LOGS, tree().get(3), today);
   assertEqual([gateway.key, gateway.stale, gateway.age].join(), "on_track,true,22");
   assertEqual(healthOf(LOGS, tree().get(4), today).key, "on_hold");

@@ -66,7 +66,7 @@ export class TimePage {
     const week = element("h1", "time-bar__week");
     const status = element("span", "time-bar__status");
     status.setAttribute("role", "status");
-    const weekControls = [make("‹", "The week before ([)", () => this.moveWeek(-7)), make("This week", "This week (t)", () => this.thisWeek()),
+    const weekControls = [make("‹", "The week before ([)", () => this.moveWeek(-7)), make("This Week", "This week (t)", () => this.thisWeek()),
       make("›", "The week after (])", () => this.moveWeek(7)), week];
     if (this.onMove) bar.replaceChildren(status);
     else bar.replaceChildren(...weekControls, status);
@@ -139,13 +139,13 @@ export class TimePage {
     const side = element("div", "time-week__side");
     const checks = [...report.warnings];
     if (heavy) checks.push(`${report.default_code} is over 30% of the week: book more of it to projects`);
-    side.append(listSection("Check before you submit", checks.length ? checks.map((text) => [text])
+    side.append(listSection("Check Before You Submit", checks.length ? checks.map((text) => [text])
       : [["Nothing to check", "every day adds up to the working day"]], checks.length ? "time-warnings" : ""));
-    side.append(listSection("This week off", report.pto.length
+    side.append(listSection("This Week Off", report.pto.length
       ? report.pto.map((entry) => [`${screenDay(entry.day)}: ${entry.name}`, `${KIND_LABELS[entry.kind]} · ${entry.hours.toFixed(2)} h`])
       : [["Nothing", "Add time off… in Settings"]]));
     if (report.not_counted.length) {
-      side.append(listSection("Not counted", report.not_counted.map((entry) => [`${screenDay(entry.day)}: ${entry.label}`,
+      side.append(listSection("Not Counted", report.not_counted.map((entry) => [`${screenDay(entry.day)}: ${entry.label}`,
         [entry.hub, entry.reason, entry.minutes ? `${entry.minutes} min` : ""].filter(Boolean).join(" · ")])));
     }
     side.append(element("p", "time-explainer", "Each day is exactly the working day, in quarter hours: holidays and time off "
@@ -163,7 +163,7 @@ export class TimePage {
       part.append(element("p", "time-note", "Nothing on the calendar this week counts yet."));
       return part;
     }
-    const heading = element("h2", "time-heading", "What made ");
+    const heading = element("h2", "time-heading", "What Made ");
     heading.append(element("span", "time-grid__code-name", this.code));
     part.append(heading);
     const later = new Set(report.days.filter((day, index) => projected[index]));

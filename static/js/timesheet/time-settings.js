@@ -11,11 +11,11 @@ import { confirmDialog } from "../ui/dialog.js";
 import { dayText } from "../ui/dates.js";
 import { focusFirstKey, focusedKey, keysAfterRemoving } from "../ui/dom.js";
 
-export const KIND_LABELS = { holiday: "Holiday", time_off: "Time off", sick: "Sick" };
-const CODE_FIELDS = [["default_code", "Default code", "the hours nothing is booked to"],
-  ["holiday_code", "Holiday code", ""], ["time_off_code", "Time off code", ""], ["sick_code", "Sick code", ""]];
-const HOUR_FIELDS = [["day_start", "Working day starts"], ["day_end", "Working day ends"],
-  ["lunch_start", "Lunch starts"], ["lunch_end", "Lunch ends"]];
+export const KIND_LABELS = { holiday: "Holiday", time_off: "Time Off", sick: "Sick" };
+const CODE_FIELDS = [["default_code", "Default Code", "the hours nothing is booked to"],
+  ["holiday_code", "Holiday Code", ""], ["time_off_code", "Time Off Code", ""], ["sick_code", "Sick Code", ""]];
+const HOUR_FIELDS = [["day_start", "Working Day Starts"], ["day_end", "Working Day Ends"],
+  ["lunch_start", "Lunch Starts"], ["lunch_end", "Lunch Ends"]];
 
 export class TimeSettings {
   constructor({ api, today = () => new Date(), run, say = () => {}, onChanged = () => {} }) {
@@ -97,7 +97,7 @@ export class TimeSettings {
     const add = element("form", "time-inline");
     const name = field(add, "Name", "text", "", "", "holiday-name");
     const rule = field(add, "Rule", "text", "", "Jul 4", "holiday-rule");
-    const button = element("button", "time-button", "Add holiday");
+    const button = element("button", "time-button", "Add Holiday");
     button.type = "submit";
     button.dataset.focusKey = "holiday-add";
     add.append(button);
@@ -121,7 +121,7 @@ export class TimeSettings {
         .map((day) => dayText(day, { today })).join(" to ");
       row.append(element("span", "time-list__main", `${KIND_LABELS[entry.kind]}: ${days}`),
         element("span", "time-list__meta", [entry.hours ? `${entry.hours} h a day` : "whole days", entry.note].filter(Boolean).join(" · ")),
-        removeButton("Remove it", rowKeys[index], () => this.run(this.api.removeTimeOff(entry.id)
+        removeButton("Remove It", rowKeys[index], () => this.run(this.api.removeTimeOff(entry.id)
           .then((all) => this.changed(all, "", keysAfterRemoving(rowKeys, index, ["timeoff-kind"]))))));
       return row;
     }));
@@ -129,13 +129,13 @@ export class TimeSettings {
     const add = element("form", "time-inline time-inline--off");
     const kind = element("select", "time-input");
     kind.dataset.focusKey = "timeoff-kind";
-    kind.append(option("time_off", "Time off"), option("sick", "Sick"));
+    kind.append(option("time_off", "Time Off"), option("sick", "Sick"));
     const kindLabel = element("label", "time-field time-field--kind");
     kindLabel.append(element("span", "time-field__label", "Kind"), kind);
     add.append(kindLabel);
     const first = field(add, "From", "date", localDay(this.today()), "", "timeoff-first", "time-field--date");
     const last = field(add, "To (optional)", "date", "", "", "timeoff-last", "time-field--date");
-    const hours = field(add, "Hours a day (empty: whole day)", "number", "", "", "timeoff-hours", "time-field--hours");
+    const hours = field(add, "Hours a Day (empty: whole day)", "number", "", "", "timeoff-hours", "time-field--hours");
     Object.assign(hours, { min: "0", max: "24", step: "0.25" });
     const note = field(add, "Note (optional)", "text", "", "", "timeoff-note", "time-field--note");
     const button = element("button", "time-button", "Add");

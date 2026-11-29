@@ -128,10 +128,10 @@ test("meeting page: the card and its sections", () => {
     const hub = new HubPage({ page, line, section, onOpen: (id) => opened.push(id), onLeave: () => {} });
     hub.show(ctx(), 20);
     const rows = [...line.querySelectorAll(".hub-line__row")].map((row) => row.textContent);
-    assertEqual(rows.join("|"), "Meeting·Tue 24 Nov 14:00·in Rollout|Attendees:Bob Lee×, Jane Doe×+ Add attendee");
+    assertEqual(rows.join("|"), "Meeting·Tue 24 Nov 14:00·in Rollout|Attendees:Bob Lee×, Jane Doe×+ Add Attendee");
     line.querySelector(".hub-line__link").click();
     assertEqual(opened.join(), "2");
-    assertEqual([...section.querySelectorAll(".hub__label, .hub__empty-label")].map((t) => t.textContent).join(), "Agreed in this meeting,Tasks,Files");
+    assertEqual([...section.querySelectorAll(".hub__label, .hub__empty-label")].map((t) => t.textContent).join(), "Agreed in This Meeting,Tasks,Files");
     assertEqual(page.dataset.page, "meeting");
     // What was captured from it, each row with its kind chip; a task's opens its page.
     const captures = [{ kind: "task", id: 41, title: "Check the numbers", quote: "q", hub_id: 2, hub_title: "Rollout", person_id: null,
@@ -150,7 +150,7 @@ test("meeting page: the card and its sections", () => {
   }
 });
 
-test("meetings page: Upcoming, Past and Needs notes, grouped by day, with prep", () => {
+test("meetings page: Upcoming, Past and Needs Notes, grouped by day, with prep", () => {
   const section = document.createElement("section");
   document.body.append(section);
   try {
@@ -163,7 +163,7 @@ test("meetings page: Upcoming, Past and Needs notes, grouped by day, with prep",
     const first = section.querySelector("[role=option]");
     assertEqual([...first.children].map((n) => n.textContent).slice(0, 3).join("|"), "09:30|Review|Operations");
     const pills = [...section.querySelectorAll(".list-page__pills .chip")];
-    assertEqual(pills.map((pill) => pill.textContent).join(), "Upcoming,Past,Needs notes · 0", "notes here are not marked empty");
+    assertEqual(pills.map((pill) => pill.textContent).join(), "Upcoming,Past,Needs Notes · 0", "notes here are not marked empty");
     pills[1].click();
     assertEqual(shown(), "Planning", "past: latest first; an archived hub's left out");
     page.list.dispatchEvent(new KeyboardEvent("keydown", { key: "p", bubbles: true }));

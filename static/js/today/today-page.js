@@ -79,7 +79,7 @@ export class TodayPage {
     // The day and the panel over it share one grid cell (css/today.css), kept across redraws.
     this.dayCell = element("div", "today-daycell");
     this.panel = new ImportPanel({ cell: this.dayCell, grid: this.dayCell, onPick: () => this.pickFiles(),
-      onPlanWithout: () => this.notToday(), withoutLabel: "Not today" });
+      onPlanWithout: () => this.notToday(), withoutLabel: "Not Today" });
     section.replaceChildren(this.list, this.picker);
     for (const type of ["dragover", "drop"]) {
       section.addEventListener(type, (event) => {
@@ -175,9 +175,9 @@ export class TodayPage {
     }
     const buttons = element("div", "today-now__buttons");
     buttons.append(
-      cardButton("Done", "Space", "today-now__button--done", () => this.actions.done?.(task.id, !task.done)),
-      cardButton("Open note", "o", "", () => this.onOpen(note.id)),
-      cardButton("+15 min", "", "", () => this.actions.extend?.(block.session.id)),
+      cardButton("Done", "today-now__button--done", () => this.actions.done?.(task.id, !task.done)),
+      cardButton("Open Note", "", () => this.onOpen(note.id)),
+      cardButton("+15 min", "", () => this.actions.extend?.(block.session.id)),
     );
     card.append(head, bar, element("h2", `today-now__title${task.done ? " today-now__title--done" : ""}`, task.title), meta, buttons);
     return card;
@@ -262,7 +262,7 @@ export class TodayPage {
     const items = chosen === "all" ? allItems : allItems.filter((item) => item.group === chosen);
     const part = element("section", "today-next");
     part.setAttribute("role", "group");
-    const heading = element("h2", "today-next__heading", "Up next");
+    const heading = element("h2", "today-next__heading", "Up Next");
     heading.id = "today-heading-next";
     part.setAttribute("aria-labelledby", heading.id);
     const ranked = allItems.filter((item) => item.group !== "follow");
@@ -315,7 +315,7 @@ export class TodayPage {
     part.hidden = !entries.length;
     if (!entries.length) return part;
     part.setAttribute("role", "group");
-    const heading = element("h2", "today__heading", "On call this week");
+    const heading = element("h2", "today__heading", "On Call This Week");
     heading.id = "today-heading-oncall";
     part.setAttribute("aria-labelledby", heading.id);
     part.append(heading);
@@ -366,11 +366,10 @@ export class TodayPage {
     part.setAttribute("aria-labelledby", heading.id);
     heading.append(element("span", "today__detail", String(notes.length)));
     if (notes.length && this.actions.fileAll) {
-      const file = element("button", "today__file-all", "File all… ");
+      const file = element("button", "today__file-all", "File All…");
       file.type = "button";
       file.tabIndex = -1;
       file.title = "Go through the Inbox one note at a time (F)";
-      file.append(element("kbd", "key", "F"));
       file.addEventListener("click", (event) => {
         event.stopPropagation();
         this.actions.fileAll();
@@ -538,11 +537,10 @@ function weekdayName(now) {
   return ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][now.getDay()];
 }
 
-function cardButton(text, key, className, run) {
+function cardButton(text, className, run) {
   const node = element("button", `today-now__button ${className}`.trim(), text);
   node.type = "button";
   node.tabIndex = -1;
-  if (key) node.append(" ", element("kbd", "key", key));
   node.addEventListener("click", (event) => {
     event.stopPropagation();
     run();

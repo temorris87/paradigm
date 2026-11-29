@@ -40,7 +40,7 @@ function hubFor(app, owner) {
 
 export async function addFileDialog(app, owner) {
   const hub = hubFor(app, owner);
-  const path = await pickPath(app, hub, `Add a file to ${hub.title}`);
+  const path = await pickPath(app, hub, `Add a File to ${hub.title}`);
   // A cancelled dialog changes nothing and says nothing.
   if (!path) return null;
   return attachPicked(app, owner, hub, path);
@@ -63,7 +63,7 @@ export function attachPicked(app, owner, hub, path) {
  * server's /api/task/file/attach_path). The { file } attached, or null. */
 export async function addTaskFileDialog(app, task) {
   const hub = hubFor(app, app.tree.get(task.note_id) ?? { id: task.note_id, title: task.title });
-  const path = await pickPath(app, hub, `Add a file to "${task.title}"`);
+  const path = await pickPath(app, hub, `Add a File to "${task.title}"`);
   if (!path) return null;
   return attachOffering(app, hub, () => app.tasksApi.attachFilePath(task.id, path), ` to "${task.title}"`);
 }
@@ -76,7 +76,7 @@ async function attachOffering(app, hub, attach, where = "") {
     const folder = result.folder;
     let linked = false;
     result = await confirmDialog({
-      title: "Link folder",
+      title: "Link Folder",
       text: `Link "${folder}" to ${hub.title}? Its files show under Files.`,
       confirm: "Link",
       run: async () => {
@@ -113,7 +113,7 @@ export async function searchFilesDialog(app, owner, { folderId = null } = {}) {
     muted: file.missing,
   }));
   const picked = await pickFrom({
-    title: one ? `Add a file from "${one.name}" to "${owner.title}"` : `Add a file to "${owner.title}"`,
+    title: one ? `Add a File from "${one.name}" to "${owner.title}"` : `Add a File to "${owner.title}"`,
     placeholder: folders.length ? "part of the file's name or folder" : "no folder linked yet: link one first",
     items,
     empty: "No file matches",
@@ -138,7 +138,7 @@ export async function linkFolderDialog(app, hub) {
     return root ? path.slice(root.length).replace(/^[\\/]/, "") || path : path;
   };
   const picked = await pickFrom({
-    title: `Link a OneDrive folder to "${hub.title}"`,
+    title: `Link a OneDrive Folder to "${hub.title}"`,
     placeholder: "part of the folder's name, or paste its full path",
     items: (browse.folders ?? []).map((path) => ({ id: path, title: short(path), detail: path })),
     create: (text) => `Link the folder ${text}`,
@@ -156,7 +156,7 @@ export async function pickFolderToUnlink(app, hub) {
   const folders = foldersOf(app.files, hub.id);
   if (!folders.length) throw new Error(`E: "${hub.title}" has no folder linked`);
   const picked = await pickFrom({
-    title: `Unlink a folder from "${hub.title}"`,
+    title: `Unlink a Folder from "${hub.title}"`,
     placeholder: "part of the folder's name or path",
     items: folders.map((folder) => ({ id: folder.id, title: folder.name, detail: folder.path })),
     empty: "No folder matches",
@@ -172,7 +172,7 @@ export async function unlinkFolderDialog(app, folderId) {
   if (!folder) throw new Error("E: that folder is no longer linked");
   const hubTitle = app.tree.get(folder.note_id)?.title ?? "its hub";
   return confirmDialog({
-    title: "Unlink folder",
+    title: "Unlink Folder",
     text: unlinkText(folder.name, hubTitle, folderSummary(app.files, folderId),
       (id) => app.tree.get(id)?.title ?? null),
     confirm: "Unlink",

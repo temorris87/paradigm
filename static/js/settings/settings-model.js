@@ -12,13 +12,13 @@
 //   linkedFolderRows(folders, tree)    [{ id, hubId, hubTitle, name, path }]: every linked folder
 //                                      by its hub's title, then its path
 export const SETTINGS_SECTIONS = [
-  { key: "window", label: "Note window" },
-  { key: "keyhints", label: "Key hints" },
-  { key: "hours", label: "Codes and hours" },
+  { key: "window", label: "Note Window" },
+  { key: "keyhints", label: "Key Hints" },
+  { key: "hours", label: "Codes and Hours" },
   { key: "holidays", label: "Holidays" },
-  { key: "timeoff", label: "Time off and sick time" },
-  { key: "folders", label: "Linked folders" },
-  { key: "data", label: "Data folder" },
+  { key: "timeoff", label: "Time Off and Sick Time" },
+  { key: "folders", label: "Linked Folders" },
+  { key: "data", label: "Data Folder" },
 ];
 
 export const NO_FOLDERS = "No folders linked yet. Link one from a project's Files section.";

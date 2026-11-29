@@ -14,14 +14,14 @@
 //                                 known person's full name, then a unique first name; or null
 //   captureHub(tree, id)          the note a capture from note id goes to (a meeting's parent;
 //                                 a note's project, area or person), or null
-//   hubChoices(tree, sourceId)    what "Goes to" can pick: the live projects and areas, and the
+//   hubChoices(tree, sourceId)    what "Goes To" can pick: the live projects and areas, and the
 //                                 person the note sits under
 //   nextWorkingDay(day)           the next Monday to Friday after a day
 //   sheetState({ kind, text, line, sourceId, tree, meetingDay, today })
 //                                 the sheet's first state, or { error } (no hub, empty line)
 //   withKind / withPerson / withRole / withDay / withHub (state, value)   a new state
 //   roleChoices(state)            [{ role, label }]: "{First} does it", "I owe {First}", "Mine"
-//   dayRow(state)                 null, or { label: "Follow up" | "Due", day, note }
+//   dayRow(state)                 null, or { label: "Follow Up" | "Due", day, note }
 //   fieldsOf(state)               the sheet's Tab order: title, who, role?, day?, hub
 //   stepDay(day, n, today)        a day n days on (from today when there is none)
 //   readDay(text, today)          "fri", "2026-12-04", "" -> a day or null; undefined: not a day
@@ -214,7 +214,7 @@ export function roleChoices(state) {
 export function dayRow(state) {
   if (state.kind !== "task") return null;
   if (state.role === "delegate" && state.person) {
-    return { label: "Follow up", day: state.followUp, note: `default: next working day after ${state.meeting ? "the meeting" : "today"}` };
+    return { label: "Follow Up", day: state.followUp, note: `default: next working day after ${state.meeting ? "the meeting" : "today"}` };
   }
   const fromLine = state.due && state.due === state.lineDue;
   return { label: "Due", day: state.due, note: fromLine ? "from the line's !day" : state.due ? "" : "none" };

@@ -195,10 +195,10 @@ test("table paste: insert mode and \"+p make a table; inside a fence or a table 
 });
 
 test("table menu: sort, align and copy name the column; Insert table… outside one", () => {
-  assertEqual(tableMenuItems(null)[0].label, "Insert table…");
+  assertEqual(tableMenuItems(null)[0].label, "Insert Table…");
   const items = tableMenuItems({ column: 1, columns: 2, title: "Qty", align: "right" });
   assertEqual(items.filter((item) => item.label).map((item) => item.label).join(" / "),
-    'Sort by "Qty" / Align "Qty" left / Align "Qty" center / Align "Qty" right / Copy table');
-  assertTrue(items.find((item) => item.label === 'Align "Qty" right').checked);
+    'Sort by "Qty" / Align "Qty" Left / Align "Qty" Center / Align "Qty" Right / Copy Table');
+  assertTrue(items.find((item) => item.label === 'Align "Qty" Right').checked);
   assertTrue(tableMenuItems(null, { readOnly: true })[0].disabled);
 });

@@ -82,7 +82,7 @@ test("dash head: an area's and a person's head end in Archive (Restore when arch
   assertEqual(headButtons(6).labels.at(-1), "Archive", "a person");
   assertEqual(headButtons(10).labels.at(-1), "Restore", "an archived person");
   const templates = headButtons(7);
-  assertEqual(templates.labels.join("|"), "+ Text template|+ Plan template");
+  assertEqual(templates.labels.join("|"), "+ Text Template|+ Plan Template");
   assertTrue(!templates.root.querySelector(".dash-head__archive"), "no Archive on the Templates area");
 });
 

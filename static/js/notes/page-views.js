@@ -34,11 +34,11 @@ export const PAGE_VIEWS = [
   { key: "meetings", label: "Meetings" },
   { key: "trash", label: "Trash" },
   { key: "week", label: "Week" },
-  { key: "template", label: "Plan template" },
+  { key: "template", label: "Plan Template" },
   { key: "folder", label: "Folder" },
   { key: "task", label: "Task" },
   { key: "plan", label: "Plan" },
-  { key: "live", label: "Live note" },
+  { key: "live", label: "Live Note" },
   { key: "history", label: "History" },
   { key: "settings", label: "Settings" },
   // The landing pages the top bar's icons open (pages/landing-page.js). Templates is no page

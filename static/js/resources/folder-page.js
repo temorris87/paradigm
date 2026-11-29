@@ -49,7 +49,7 @@ export class FolderPage {
     this.tools.append(box, sort);
     const columns = element("div", "folder-page__columns");
     columns.setAttribute("aria-hidden", "true");
-    columns.append(element("span", "", "Title"), element("span", "", "Linked from"), element("span", "", "Edited"));
+    columns.append(element("span", "", "Title"), element("span", "", "Linked From"), element("span", "", "Edited"));
     section.replaceChildren(this.head, this.tools, columns, this.list);
     section.addEventListener("keydown", (event) => {
       if (event.target.closest("dialog, input, select")) return;
@@ -86,17 +86,16 @@ export class FolderPage {
       { label: "Rename…", run: () => run(renameFolderDialog(app, folder.id)) },
       { label: "Move…", run: () => run(moveFolderDialog(app, folder.id)) },
       "separator",
-      { label: "Move to trash…", danger: true, run: () => run(trashFolderDialog(app, folder.id)) },
+      { label: "Move to Trash…", danger: true, run: () => run(trashFolderDialog(app, folder.id)) },
     ], { label: folder.title }), "folder-page__button folder-page__more");
-    const newNote = button("New note ", "A note in this folder (a)", () => run(newResourceDialog(app, folder.id)),
+    const newNote = button("New Note", "A note in this folder (a)", () => run(newResourceDialog(app, folder.id)),
       "folder-page__button folder-page__button--primary");
-    newNote.append(element("kbd", "folder-page__key", "a"));
     const titleLine = element("div", "folder-page__titles");
     titleLine.append(element("h2", "folder-page__title", folder.title), element("p", "folder-page__summary",
       [countText(notesHere.length), kidsOf.length ? `${kidsOf.length} folder${kidsOf.length === 1 ? "" : "s"}` : "", "reference material, not tracked work"]
         .filter(Boolean).join(" · ")));
     this.head.replaceChildren(path, titleLine, element("div", "folder-page__buttons", null, [newNote,
-      button("New folder…", "A folder inside this one", () => run(newFolderDialog(app, folder.id))), more]));
+      button("New Folder…", "A folder inside this one", () => run(newFolderDialog(app, folder.id))), more]));
     const words = this.filter.toLowerCase().split(/\s+/).filter(Boolean);
     const shown = (title) => words.every((word) => title.toLowerCase().includes(word));
     const kids = kidsOf.filter((each) => shown(each.title)).map((each) => row(`${each.title} /`, "", countText(countIn(tree, folders, each.id)),
@@ -109,7 +108,7 @@ export class FolderPage {
     if (!kids.length && !notes.length) {
       const empty = element("li", "folder-page__empty");
       if (words.length) empty.append("Nothing matches");
-      else empty.append("Nothing in it yet: ", button("+ New note", "A note in this folder", () => run(newResourceDialog(app, folder.id))));
+      else empty.append("Nothing in it yet: ", button("+ New Note", "A note in this folder", () => run(newResourceDialog(app, folder.id))));
       this.list.append(empty);
     }
   }

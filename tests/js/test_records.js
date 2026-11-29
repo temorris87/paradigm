@@ -199,14 +199,14 @@ test("hub page: a decision has a card and no sections", () => {
     hub.show(ctx(), 30);
     assertTrue(!line.hidden && section.hidden && !hub.hasPanel && !hub.editorHidden);
     assertEqual(page.dataset.page, "decision");
-    assertEqual(line.textContent, "Decision·Fri 20 Nov·in Rollout·with Bob Lee×, Jane Doe×+ Add person");
+    assertEqual(line.textContent, "Decision·Fri 20 Nov·in Rollout·with Bob Lee×, Jane Doe×+ Add Person");
     hub.show(ctx(), 31);
     const rows = [...line.querySelectorAll(".hub-line__row")].map((row) => row.textContent);
     assertEqual(rows[1], "From:2026-11-24 Kickoff “We ship in **March**”");
     hub.show(ctx(), 45);
     assertEqual([...line.querySelectorAll(".hub-line__row")][1].textContent, "From:Plan “Who pays?” (that text has changed since)");
     hub.show(ctx(), 42);
-    assertEqual(line.querySelector(".hub-line__row").textContent, "Question·answered 25 Nov▾·asked Tue 24 Nov·in Rollout·no one yet+ Add person");
+    assertEqual(line.querySelector(".hub-line__row").textContent, "Question·answered 25 Nov▾·asked Tue 24 Nov·in Rollout·no one yet+ Add Person");
     hub.show(ctx(), 2);
     assertTrue(!section.hidden && hub.hasPanel);
   } finally {

@@ -163,7 +163,7 @@ test("phase dashboard: Tasks over Milestones in the left lane; t on a moved mile
     press("j");
     assertEqual(active(), "◆ Sign-off", "its milestone, under its Tasks");
     press("t");
-    assertEqual(dialog()?.querySelector("h2, .dialog__title")?.textContent, 'Date history of "Sign-off"');
+    assertEqual(dialog()?.querySelector("h2, .dialog__title")?.textContent, 'Date History of "Sign-off"');
     assertTrue(dialog().textContent.includes("+7 d, moved 1×"), dialog().textContent);
   });
 });
@@ -178,7 +178,7 @@ test("project page: t on a moved phase row opens its date history; h does not", 
     assertTrue(!dialog(), "h is no longer the date history");
     assertEqual(active(), "Design", "one lane: h has no column to go to");
     press("t");
-    assertEqual(dialog()?.querySelector("h2, .dialog__title")?.textContent, 'Date history of "Design"');
+    assertEqual(dialog()?.querySelector("h2, .dialog__title")?.textContent, 'Date History of "Design"');
   });
 });
 

@@ -87,8 +87,8 @@
 //   section.reveal             shown only once its lane's reveal row is opened
 //   section.caption(owner)     a quiet line under its rows (a person's Backlinks), or none
 //   section.live               nothing is added while its owner is archived (no add button, no tools)
-//   section.tools(owner)       [{ label, key?, title, action, end? }] more heading buttons (hub-panel.js):
-//                              a click runs that command (a project's Phases: Apply plan template…, Gantt)
+//   section.tools(owner, rows) [{ label, title, action, end? }] more heading buttons (hub-panel.js):
+//                              a click runs that command (a project's Phases: Apply Plan Template…, Gantt)
 // A project's Phases: one row with cards (plan/phase-state.js phaseCards), drawn by
 // hubs/phase-cards.js. A phase's dashboard (DASHBOARD_LAYOUT.phase): its Tasks and Milestones,
 // then its Outcome and the meetings, decisions, open questions and files under the phase note.
@@ -123,7 +123,7 @@ const DONE = Object.freeze({ key: "done", label: "Done" });
 const UNDONE = Object.freeze({ key: "done", label: "Reopen" });
 const EDIT = Object.freeze({ key: "edit", label: "Edit…" });
 const DELEGATE = Object.freeze({ key: "delegate", label: "Delegate…" });
-const TAKE_BACK = Object.freeze({ key: "takeBack", label: "Take back" });
+const TAKE_BACK = Object.freeze({ key: "takeBack", label: "Take Back" });
 const DELETE = Object.freeze({ key: "remove", label: "Delete" });
 const HISTORY = Object.freeze({ key: "history", label: "History" });
 const RAISED = Object.freeze({ key: "done", label: "Raised" });
@@ -187,17 +187,17 @@ export const DASHBOARD_LAYOUT = {
 };
 
 // A project's columns in an area's Projects table ("Open": tasks · questions, "4 · 1?").
-export const PROJECT_CELLS = ["Health", "Latest status", "Updated", "Next milestone", "Open"];
+export const PROJECT_CELLS = ["Health", "Latest Status", "Updated", "Next Milestone", "Open"];
 
 export const HUB_SECTIONS = [
   {
     key: "where",
-    label: "Where I am",
+    label: "Where I Am",
     // Its status log: the newest entry in full, two older ones on a line each, then History.
     rows: (ctx, hub) => statusRows(ctx, hub),
     detail: () => "status log",
     empty: () => "Nothing logged yet: Log status (S) says where it stands",
-    add: { label: "Log status" },
+    add: { label: "Log Status" },
   },
   {
     key: "portfolio",
@@ -213,7 +213,7 @@ export const HUB_SECTIONS = [
   },
   {
     key: "digest",
-    label: "Weekly digest",
+    label: "Weekly Digest",
     // The week in a few lines from the projects' status logs, to paste in an update.
     rows: (ctx, area) => [{ id: area.id, title: "", depth: 0, pre: digest(ctx, area, ctx.today ?? new Date()), digest: true }],
     detail: () => "from status logs",
@@ -232,7 +232,7 @@ export const HUB_SECTIONS = [
         cellClasses: projectCellClasses(ctx, project),
         muted: project.status === "on_hold",
         late: projectLate(ctx, project),
-        actions: [{ key: "remove", label: "Take out" }],
+        actions: [{ key: "remove", label: "Take Out" }],
       })),
       ...archivedProjectsIn(ctx.tree, area.id).map((project) => ({
         id: project.id, title: project.title, depth: 0, detail: "archived",
@@ -241,7 +241,7 @@ export const HUB_SECTIONS = [
     ],
     detail: (rows) => counted(rows.filter((row) => !row.muted).length, "live"),
     empty: () => "No projects in this area yet",
-    add: { label: "Add project" },
+    add: { label: "Add Project" },
     columns: PROJECT_CELLS,
   },
   {
@@ -253,22 +253,22 @@ export const HUB_SECTIONS = [
     empty: (owner) => owner.kind === "meeting"
       ? "No questions from this meeting yet. Select text in the notes and right-click to add one."
       : "No questions yet. Select text in a note and right-click to add one.",
-    add: { label: "New question" },
+    add: { label: "New Question" },
     limit: LIMIT,
   },
   {
     key: "openQuestions",
-    label: "Open questions",
+    label: "Open Questions",
     base: "questions",
     rows: (ctx, owner) => questionRows(ctx, owner).filter((row) => row.open),
     detail: (rows) => String(rows.length),
     empty: () => "No open questions. Select text in a note and right-click to add one.",
-    add: { label: "New question" },
+    add: { label: "New Question" },
     limit: LIMIT,
   },
   {
     key: "answeredQuestions",
-    label: "Answered questions",
+    label: "Answered Questions",
     base: "questions",
     rows: (ctx, owner) => questionRows(ctx, owner).filter((row) => !row.open),
     detail: (rows) => String(rows.length),
@@ -285,7 +285,7 @@ export const HUB_SECTIONS = [
     rows: (ctx, project) => planRows(ctx, project),
     detail: (rows) => counted(rows.filter((row) => row.kind === "phase").length, "phases"),
     empty: () => "No phases yet. Add one, or apply a plan template on the dashboard.",
-    add: { label: "New phase" },
+    add: { label: "New Phase" },
   },
   {
     key: "phases",
@@ -297,10 +297,12 @@ export const HUB_SECTIONS = [
     detail: (rows) => phasesSummary(rows[0]?.cards ?? []),
     empty: () => "No phases yet",
     add: { label: "Phase" },
-    tools: (project) => [
-      ...(project.archived_at ? [] : [{ label: "Apply plan template…", title: "Make phases, milestones and tasks from a plan template",
+    // No Gantt tool until there is a phase to chart (spec 071 check 17); g p still opens it.
+    tools: (project, rows) => [
+      ...(project.archived_at ? [] : [{ label: "Apply Plan Template…", title: "Make phases, milestones and tasks from a plan template",
         action: "applyTemplate" }]),
-      { label: "Gantt", key: "g p", title: "The full plan: drag phases and milestones (g p)", action: "plan", end: true },
+      ...(rows && !rows[0]?.cards?.length ? []
+        : [{ label: "Gantt", title: "The full plan: drag phases and milestones (g p)", action: "plan", end: true }]),
     ],
   },
   {
@@ -363,7 +365,7 @@ export const HUB_SECTIONS = [
   },
   {
     key: "phaseQuestions",
-    label: "Open questions",
+    label: "Open Questions",
     base: "questions",
     rows: (ctx, phase) => openQuestionRows(ctx, phase),
     detail: (rows) => String(rows.length),
@@ -388,11 +390,11 @@ export const HUB_SECTIONS = [
     rows: (ctx, phase) => milestonesOf(ctx.tree, plan(ctx), phase.id).map((entry) => milestoneRow(ctx, entry)),
     detail: (rows) => counted(rows.filter((row) => !row.done).length, "to come"),
     empty: () => "No milestones in this phase yet",
-    add: { label: "New milestone" },
+    add: { label: "New Milestone" },
   },
   {
     key: "agreed",
-    label: "Agreed in this meeting",
+    label: "Agreed in This Meeting",
     // The tasks, questions and decisions captured from it (\t \q \d), in the order made.
     rows: (ctx, owner) => agreedRows(ctx.captures?.source === owner.id ? ctx.captures.list : [], ctx.today ?? new Date()),
     detail: (rows) => String(rows.length),
@@ -412,12 +414,12 @@ export const HUB_SECTIONS = [
     tabs: true,
     detail: (rows) => counted(rows.filter((row) => row.depth === 0 && row.task && !row.done).length, "open"),
     empty: (owner) => owner.kind === "meeting" ? "No action items from this meeting yet" : "No tasks yet",
-    add: { label: "New task" },
+    add: { label: "New Task" },
     limit: 12,
   },
   {
     key: "owe",
-    label: (person) => `I owe ${firstName(person)}`,
+    label: (person) => `I Owe ${firstName(person)}`,
     // Open tasks of mine done for them, with where each is on the calendar.
     rows: (ctx, person) => owedTo(ctx.tree, ctx.tasks, person.id).map((entry) => {
       const today = localDay(ctx.today ?? new Date());
@@ -434,7 +436,7 @@ export const HUB_SECTIONS = [
   },
   {
     key: "raise",
-    label: "To raise next 1:1",
+    label: "To Raise Next 1:1",
     // Topics not raised yet ("@Name ?" lines, or + Add), then open questions they are on.
     rows: (ctx, person) => toRaise(ctx, person.id).map((item) => ({
       id: item.id, title: item.title, depth: 0, detail: item.detail, topic: item.topic, bullet: "○",
@@ -446,7 +448,7 @@ export const HUB_SECTIONS = [
   },
   {
     key: "waiting",
-    label: (person) => (person?.kind === "person" ? "They owe me" : "Waiting on"),
+    label: (person) => (person?.kind === "person" ? "They Owe Me" : "Waiting On"),
     // What they are doing for me: open tasks delegated to them, soonest follow-up first.
     rows: (ctx, person) => waitingOn(ctx.tree, ctx.tasks, person.id).map((entry) => {
       const today = localDay(ctx.today ?? new Date());
@@ -475,7 +477,7 @@ export const HUB_SECTIONS = [
     rows: (ctx, person) => togetherRows(ctx, person),
     detail: () => "",
     empty: () => "",
-    add: { label: "Add to a hub" },
+    add: { label: "Add to a Hub" },
   },
   {
     key: "files",
@@ -488,7 +490,7 @@ export const HUB_SECTIONS = [
     // Folder rows are always shown and sit outside the limit, so they never push files out of view.
     pinned: (row) => row.folder !== undefined,
     empty: () => "No files yet. Link a OneDrive folder, then add its files here.",
-    add: { label: "Add file" },
+    add: { label: "Add File" },
     // Search linked files…, Link a folder…, Unlink a folder…
     menu: { label: "More file actions" },
     limit: 8,
@@ -509,7 +511,7 @@ export const HUB_SECTIONS = [
     }),
     detail: (rows) => String(rows.length),
     empty: () => "No plan templates yet. + Plan template, or save a project's plan as one.",
-    add: { label: "Plan template" },
+    add: { label: "Plan Template" },
   },
   {
     key: "textTemplates",
@@ -525,7 +527,7 @@ export const HUB_SECTIONS = [
     }),
     detail: (rows) => String(rows.length),
     empty: () => "No text templates yet. + Text template makes one to write.",
-    add: { label: "Text template" },
+    add: { label: "Text Template" },
   },
   {
     key: "decisions",
@@ -543,7 +545,7 @@ export const HUB_SECTIONS = [
     empty: (owner) => owner.kind === "meeting"
       ? "No decisions from this meeting yet. Select text in the notes and right-click to add one."
       : "No decisions yet. Select text in a note and right-click to add one.",
-    add: { label: "New decision" },
+    add: { label: "New Decision" },
     limit: LIMIT,
   },
   {
@@ -561,7 +563,7 @@ export const HUB_SECTIONS = [
     })),
     detail: (rows) => String(rows.length),
     empty: (hub) => `No notes in this ${hub.kind} yet`,
-    add: { label: "New note" },
+    add: { label: "New Note" },
   },
   {
     key: "meetings",
@@ -571,23 +573,23 @@ export const HUB_SECTIONS = [
     rows: (ctx, owner) => meetingRows(ctx, owner, upcomingFirst(meetingsOn(ctx.tree, ctx.meetings, owner), ctx.today)),
     detail: (rows) => String(rows.length),
     empty: (owner) => `No meetings in this ${owner.kind} yet`,
-    add: { label: "New meeting" },
+    add: { label: "New Meeting" },
     limit: LIMIT,
   },
   {
     key: "upcomingMeetings",
-    label: "Upcoming meetings",
+    label: "Upcoming Meetings",
     base: "meetings",
     // Soonest first, from today on.
     rows: (ctx, owner) => meetingRows(ctx, owner, upcomingOnly(meetingsOn(ctx.tree, ctx.meetings, owner), ctx.today)),
     detail: (rows) => String(rows.length),
     empty: () => "No meetings coming up",
-    add: { label: "New meeting" },
+    add: { label: "New Meeting" },
     limit: LIMIT,
   },
   {
     key: "pastMeetings",
-    label: "Past meetings",
+    label: "Past Meetings",
     base: "meetings",
     // Newest first; archived hubs' last, muted.
     rows: (ctx, owner) => meetingRows(ctx, owner, pastOnly(meetingsOn(ctx.tree, ctx.meetings, owner), ctx.today)),
@@ -622,7 +624,7 @@ export const HUB_SECTIONS = [
   },
   {
     key: "projectQuestions",
-    label: "Open questions",
+    label: "Open Questions",
     base: "questions",
     rows: (ctx, owner) => openQuestionRows(ctx, owner),
     detail: (rows) => String(rows.length),
@@ -661,7 +663,7 @@ export const HUB_SECTIONS = [
   {
     // Only a link on the Nothing yet line: its answered questions are on the History page.
     key: "projectAnswered",
-    label: "Answered questions",
+    label: "Answered Questions",
     rows: () => [],
     detail: () => "",
     empty: () => "Answered questions are on the History page",
@@ -696,7 +698,7 @@ export const HUB_SECTIONS = [
     }),
     detail: (rows) => String(rows.length),
     empty: (hub) => `No people on this ${hub.kind} yet`,
-    add: { label: "Add person" },
+    add: { label: "Add Person" },
   },
   {
     key: "active",
@@ -706,7 +708,7 @@ export const HUB_SECTIONS = [
     rows: (ctx, person) => referencedIn(ctx, person).filter((row) => !row.archived),
     detail: (rows) => String(rows.length),
     empty: (person) => `${person.title} is on nothing live yet`,
-    add: { label: "Add to a hub" },
+    add: { label: "Add to a Hub" },
   },
   {
     key: "archived",
@@ -1013,7 +1015,7 @@ function taskRows(ctx, owner, entry, { delegate = true } = {}) {
     actions: archived ? [] : [sub.done ? UNDONE : DONE, EDIT, sub.delegate_id === null ? DELEGATE : TAKE_BACK, DELETE],
   }));
   // Deeper subtasks are added on the task page (a on a row).
-  const add = archived ? [] : [{ id: note.id, title: "+ Add subtask", depth: 1, detail: "", addSubtask: task.id, muted: true }];
+  const add = archived ? [] : [{ id: note.id, title: "+ Add Subtask", depth: 1, detail: "", addSubtask: task.id, muted: true }];
   return [row, ...subs, ...add];
 }
 
@@ -1134,7 +1136,7 @@ function projectPeopleRows(ctx, hub) {
   });
 }
 
-/** A follow-up's chip on They owe me: "Follow up Mon", "Follow up · 4 d late" (info either way). */
+/** A follow-up's chip on They Owe Me: "Follow up Mon", "Follow up · 4 d late" (info either way). */
 function followChips(day, today) {
   if (!day) return [];
   const late = daysBetweenDays(day, today);
@@ -1170,7 +1172,7 @@ function placedText(ctx, taskId) {
   return `${length >= 0 ? `${length} min ` : ""}placed ${soonDay(next.day, today)}`;
 }
 
-/** A person's Together card: hubs, Last together, Meetings this month, Archived. */
+/** A person's Together card: hubs, Last Together, Meetings This Month, Archived. */
 function togetherRows(ctx, person) {
   const { tree, people, meetings } = ctx;
   const now = ctx.today ?? new Date();
@@ -1180,12 +1182,12 @@ function togetherRows(ctx, person) {
     actions: [ROLE, REMOVE],
   }));
   const last = meetings ? lastTogether(tree, meetings, person.id, now) : null;
-  const lastRow = last ? [{ id: last.note.id, title: "Last together", depth: 0,
+  const lastRow = last ? [{ id: last.note.id, title: "Last Together", depth: 0,
     detail: `${shortTitle(last.note, last.meeting)} · ${dayText(last.meeting.day, { today: localDay(now) })}` }] : [];
   const month = meetings ? meetingsThisMonth(tree, meetings, person.id, now) : 0;
   const archived = referencedIn(ctx, person).filter((row) => row.archived).length;
   return [...hubs, ...lastRow,
-    { id: person.id, title: "Meetings this month", depth: 0, detail: String(month), inert: true },
+    { id: person.id, title: "Meetings This Month", depth: 0, detail: String(month), inert: true },
     { id: person.id, title: `Archived ${archived}`, depth: 0, muted: true, reveal: true }];
 }
 

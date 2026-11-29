@@ -8,7 +8,7 @@ export const ONCALL_KEYS = [
   { keys: ["["], action: "previousWeek", help: "the week before", hint: "week", label: "[ ]" },
   { keys: ["]"], action: "nextWeek", help: "the week after" },
   { keys: ["t"], action: "thisWeek", help: "this week", hint: "this week" },
-  { keys: ["p"], action: "paste", help: "Paste sheet…: paste the Excel on-call sheet into a box", hint: "paste sheet" },
+  { keys: ["p"], action: "paste", help: "Paste Sheet…: paste the Excel on-call sheet into a box", hint: "paste sheet" },
   { keys: ["Enter"], action: "change", help: "change the name in this cell", hint: "change name" },
 ];
 

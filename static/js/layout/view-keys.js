@@ -43,7 +43,7 @@ const WEEK_TABLES = {
   // Its gt is the tray's (Figma, Tyson 2026-11-27): it shadows the window's gt (Today) here only.
   plan: { name: "Week: Plan", table: CALENDAR_KEYS, shadows: true },
   timesheet: { name: "Week: Timesheet", table: TIME_KEYS },
-  oncall: { name: "Week: On call", table: ONCALL_KEYS },
+  oncall: { name: "Week: On Call", table: ONCALL_KEYS },
 };
 
 // Today with the cursor on a follow-up: Space is Followed up…, c and r show (Figma 54:953).
@@ -57,11 +57,11 @@ const VIEW_TABLES = {
   // The Trash has no New button, and Enter there restores the note before it opens it.
   trash: { name: "Trash", table: pageKeysFor("trash"), without: ["add"], words: { open: "restore" } },
   // A template has no date history, so its list leaves out t.
-  template: { name: "Plan template", table: GANTT_KEYS.filter((key) => key.action !== "history") },
+  template: { name: "Plan Template", table: GANTT_KEYS.filter((key) => key.action !== "history") },
   folder: { name: "Folder", table: FOLDER_KEYS },
   task: { name: "Task", table: TASK_PAGE_KEYS },
   plan: { name: "Plan", table: GANTT_KEYS },
-  live: { name: "Live note", table: [] },
+  live: { name: "Live Note", table: [] },
   history: { name: "History", table: HISTORY_KEYS },
   settings: { name: "Settings", table: SETTINGS_KEYS },
   // The landing pages (pages/landing-page.js): the list pages' table, each page's own rows.
@@ -102,7 +102,7 @@ const PERSON = {
 // Entries of a scoped table the bar shows: the list's, not the search box's.
 const barScope = (table) => (table.some((entry) => entry.scope) ? "list" : undefined);
 
-const SCOPE_NAMES = { list: "The list", search: "The search box" };
+const SCOPE_NAMES = { list: "The List", search: "The Search Box" };
 
 // The window's keys every view's bar ends with.
 const EVERY_BAR = ["follow", "keys"];
@@ -135,7 +135,7 @@ export function viewKeyGroups(view, weekTab, options) {
   const listed = new Set(kept.flatMap((entry) => entry.keys));
   const shadowed = shadowedMainActions(view, weekTab, options);
   const main = MAIN_KEYS.filter((entry) => !shadowed.includes(entry.action) && !entry.keys.some((key) => listed.has(key)));
-  return [...own, ...keyGroups(main).map((group) => ({ ...group, name: "Anywhere in this window" }))];
+  return [...own, ...keyGroups(main).map((group) => ({ ...group, name: "Anywhere in This Window" }))];
 }
 
 export function shadowedMainActions(view, weekTab = "plan", options) {

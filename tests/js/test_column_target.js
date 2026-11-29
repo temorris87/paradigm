@@ -74,7 +74,7 @@ test("column target: on a person's page l stops at the last card; h and l cross 
     panel.perform("nextLane");
     assertTrue(title().startsWith("R"), "l on To raise stays: Notes is below");
     panel.perform("previousLane");
-    assertTrue(title().startsWith("O"), "h on To raise: I owe");
+    assertTrue(title().startsWith("O"), "h on To Raise: I owe");
     panel.moveTo(at("N"));
     panel.perform("nextLane");
     assertTrue(title().startsWith("T"), "l on Notes: Together");

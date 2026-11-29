@@ -12,7 +12,7 @@ import { localDay } from "./meeting-days.js";
 import { attendeesOf, filterMeetings, meetingFilterHubs, shortTitle } from "./meetings-model.js";
 import { prepFor } from "./prep-model.js";
 
-const VIEWS = [["upcoming", "Upcoming"], ["past", "Past"], ["needs", "Needs notes"]];
+const VIEWS = [["upcoming", "Upcoming"], ["past", "Past"], ["needs", "Needs Notes"]];
 
 /** The meetings a view shows, in its order (pure). */
 export function meetingsInView(ctx, { view = "upcoming", hubId = null, title = "", prepOnly = false }, now) {
@@ -79,7 +79,7 @@ export function meetingsPage(section, { onOpen, onLeave, onAdd = () => {}, today
       ];
     },
     empty: "No meetings here",
-    add: { label: "New meeting", run: onAdd },
+    add: { label: "New Meeting", run: onAdd },
     onAction: (action) => {
       if (action !== "prepOnly") return false;
       prepOnly = !prepOnly;

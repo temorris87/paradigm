@@ -81,5 +81,5 @@ test("time off form: Kind keeps its native arrow and its text whole", () => with
   const longest = Math.max(...[...kind.options].map((option) => context.measureText(option.text).width));
   // Room for the text: the box less its padding and about 24 px for the arrow.
   const room = kind.getBoundingClientRect().width - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight) - 24;
-  assertTrue(longest <= room, `"Time off" fits: ${longest} px in ${room} px`);
+  assertTrue(longest <= room, `"Time Off" fits: ${longest} px in ${room} px`);
 }));

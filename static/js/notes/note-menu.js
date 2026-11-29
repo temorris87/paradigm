@@ -23,31 +23,31 @@ export function noteMenuItems(tree, id, { window = "note" } = {}) {
   const nested = tree.parentId(id) !== null;
   const items = [];
   if (!nested && (note.kind === "project" || note.kind === "area") && !note.archived_at) {
-    items.push({ group: note.title }, { key: "logStatus", label: note.kind === "area" ? "Log area status…" : "Log status…", hint: "S" });
+    items.push({ group: note.title }, { key: "logStatus", label: note.kind === "area" ? "Log Area Status…" : "Log Status…" });
     // A project's page in the main window has its facts row instead of the card: what only
     // the card changed stays here.
     if (note.kind === "project" && window === "main") {
-      items.push({ key: "area", label: "Area…" }, { key: "status", label: note.status === "on_hold" ? "Make it active" : "Put on hold" });
+      items.push({ key: "area", label: "Area…" }, { key: "status", label: note.status === "on_hold" ? "Make It Active" : "Put on Hold" });
     }
     items.push("separator");
   }
   items.push({ key: "rename", label: "Rename…", hint: ":rename" });
-  if (person) items.push({ key: "editDetails", label: "Edit details…" });
+  if (person) items.push({ key: "editDetails", label: "Edit Details…" });
   if (!person && !template) items.push({ key: "move", label: "Move…" });
-  if (note.kind === "resource" && !nested) items.push({ key: "moveToFolder", label: "Move to folder…" });
+  if (note.kind === "resource" && !nested) items.push({ key: "moveToFolder", label: "Move to Folder…" });
   // A meeting, decision or question has no notes under it: its page holds its text.
-  if (isRecordKind(note.kind)) items.push({ key: "newBeside", label: "New note in the hub…" });
-  else if (!template) items.push({ key: "newBeside", label: "New note beside…" }, { key: "newUnder", label: "New note under…" });
-  if (window === "note" && !template) items.push({ key: "insertTemplate", label: "Insert template…" });
-  if (window === "note") items.push({ key: "insertTable", label: "Insert table…" }, { key: "insertDiagram", label: "Insert diagram…", hint: ":diagram" });
+  if (isRecordKind(note.kind)) items.push({ key: "newBeside", label: "New Note in the Hub…" });
+  else if (!template) items.push({ key: "newBeside", label: "New Note Beside…" }, { key: "newUnder", label: "New Note Under…" });
+  if (window === "note" && !template) items.push({ key: "insertTemplate", label: "Insert Template…" });
+  if (window === "note") items.push({ key: "insertTable", label: "Insert Table…" }, { key: "insertDiagram", label: "Insert Diagram…", hint: ":diagram" });
   const parent = tree.get(tree.parentId(id));
   if (!note.kind && parent?.kind === "project" && tree.parentId(parent.id) === null) {
-    items.push({ key: "makePhase", label: "Make it a phase…" });
+    items.push({ key: "makePhase", label: "Make It a Phase…" });
   }
-  if (note.kind === "phase") items.push({ key: "unmakePhase", label: "Make it a plain note" });
-  if (window === "note" && !template) items.push({ key: "dashboard", label: "Show on the dashboard" });
+  if (note.kind === "phase") items.push({ key: "unmakePhase", label: "Make It a Plain Note" });
+  if (window === "note" && !template) items.push({ key: "dashboard", label: "Show on the Dashboard" });
   if (!person && !template && !isRecordKind(note.kind) && note.kind !== "phase") {
-    items.push("separator", { group: "File as" });
+    items.push("separator", { group: "File As" });
     const current = nested ? null : groupForKind(note.kind);
     for (const group of HUB_GROUPS) {
       items.push({ key: "file", filing: group, label: group.label, checked: group === current,
@@ -57,11 +57,11 @@ export function noteMenuItems(tree, id, { window = "note" } = {}) {
   const top = topNoteOf(tree, id);
   items.push("separator");
   if (top.archived_at) items.push({ key: "restore", label: top.id === id ? "Restore" : `Restore "${top.title}"`, top });
-  else if (!nested && !template) items.push({ key: "archive", label: inside(tree, id) ? "Archive with the notes in it" : "Archive" });
-  items.push({ key: "export", label: "Export as a web page" });
+  else if (!nested && !template) items.push({ key: "archive", label: inside(tree, id) ? "Archive with the Notes in It" : "Archive" });
+  items.push({ key: "export", label: "Export as a Web Page" });
   const going = inside(tree, id);
   const last = tree.size <= going + 1;
-  items.push("separator", { key: "trash", label: "Move to trash…", danger: true, inside: going, disabled: last,
+  items.push("separator", { key: "trash", label: "Move to Trash…", danger: true, inside: going, disabled: last,
     hint: last ? "the last note stays" : undefined });
   return items;
 }

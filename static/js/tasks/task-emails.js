@@ -128,7 +128,7 @@ export class TaskEmails {
 
   remove(email) {
     return confirmDialog({
-      title: "Remove email",
+      title: "Remove Email",
       text: removeEmailText(email),
       confirm: "Remove",
       danger: true,

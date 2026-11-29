@@ -137,11 +137,7 @@
   outline-offset: 1px;
 }
 
-/* The bar's Import button carries its key cap; once planned without, a quiet note on the right. */
-.cal-bar .cal-button .key {
-  margin-left: var(--sp-1);
-}
-
+/* Once planned without, a quiet note on the right of the bar. */
 .cal-bar__note {
   margin-left: auto;
   color: var(--text-dim);

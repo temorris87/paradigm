@@ -53,10 +53,10 @@ export function owedChips(summary, tone, today) {
 
 export function newPersonDialog(app, { first = "", last = "", open = true } = {}) {
   return formDialog({
-    title: "New person",
+    title: "New Person",
     fields: [
-      { key: "first", label: "First name", value: first },
-      { key: "last", label: "Last name", value: last, optional: true },
+      { key: "first", label: "First Name", value: first },
+      { key: "last", label: "Last Name", value: last, optional: true },
     ],
     submit: "Add to People",
     run: ({ first: given, last: family }) => makePerson(app, { first: given.trim(), last: family.trim() }, { strict: true, open }),
@@ -117,7 +117,7 @@ export function peoplePage(section, { onOpen, onLeave, onAdd = () => {}, today =
       key: "view",
       choices: (ctx) => {
         const all = filterPeople(ctx.tree, ctx.people);
-        return [["open", `Something open · ${all.filter((note) => isOpenFor(countsOf(ctx, note))).length}`],
+        return [["open", `Something Open · ${all.filter((note) => isOpenFor(countsOf(ctx, note))).length}`],
           ["everyone", `Everyone · ${all.length}`]];
       },
     },
@@ -126,7 +126,7 @@ export function peoplePage(section, { onOpen, onLeave, onAdd = () => {}, today =
       { key: "org", label: "Organisation", inline: true },
       { key: "sort", label: "Sort", any: null, fit: true, inline: true },
     ],
-    search: { key: "name", label: "Filter by name", cap: "/", inline: true },
+    search: { key: "name", label: "Filter by name", inline: true },
     options: ({ tree, people }) => {
       const { hubs, orgs } = filterOptions(tree, people);
       return {
@@ -143,7 +143,7 @@ export function peoplePage(section, { onOpen, onLeave, onAdd = () => {}, today =
         return { note, lateDays: Math.max(counts.theyOwe.lateDays, counts.iOwe.lateDays), earliest, next: startKey(counts.next) };
       }), values.sort || "overdue").map((entry) => entry.note);
     },
-    columns: ["Name", "They owe me", "I owe them", "To raise", "Next together", "On"],
+    columns: ["Name", "They Owe Me", "I Owe Them", "To Raise", "Next Together", "On"],
     cells: (note, ctx) => {
       const { tree, people } = ctx;
       const now = today();
@@ -169,7 +169,7 @@ export function peoplePage(section, { onOpen, onLeave, onAdd = () => {}, today =
       return true;
     },
     empty: "No one matches",
-    add: { label: "New person", run: onAdd, key: "n" },
+    add: { label: "New Person", run: onAdd, key: "n" },
     onOpen,
     onLeave,
   });

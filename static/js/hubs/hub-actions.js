@@ -37,8 +37,8 @@ import { newTemplateDialog } from "../templates/template-commands.js";
 import { confirmDialog } from "../ui/dialog.js";
 
 // The person dialog's fields, in order (paradigm/notes/people.py PERSON_FIELDS).
-const FIELDS = [["first", "First name"], ["last", "Last name"], ["email", "Email"], ["phone", "Phone"],
-  ["org", "Organisation"], ["job", "Job title"]];
+const FIELDS = [["first", "First Name"], ["last", "Last Name"], ["email", "Email"], ["phone", "Phone"],
+  ["org", "Organisation"], ["job", "Job Title"]];
 const FIELD_TYPES = { email: "email", phone: "tel" };
 
 export function hubLineControls(app) {
@@ -48,7 +48,7 @@ export function hubLineControls(app) {
       label: group.label,
       checked: groupForKind(hub.kind) === group,
       run: () => app.guard(app.kindCommand(group).then(() => app.focusNote())),
-    })), { label: "File as" }),
+    })), { label: "File As" }),
 
     area: async (project) => {
       const areas = app.tree.children(null).filter((note) => note.kind === "area" && !isArchived(app.tree, note.id));
@@ -56,7 +56,7 @@ export function hubLineControls(app) {
         { id: null, title: "No area", detail: "take it out of its area" },
         ...areas.map((area) => ({ id: area.id, title: area.title, detail: countProjects(app.tree, area.id) })),
       ];
-      const picked = await pickFrom({ title: `Put "${project.title}" in an area`, placeholder: "part of the area's name", items,
+      const picked = await pickFrom({ title: `Put "${project.title}" in an Area`, placeholder: "part of the area's name", items,
         empty: "No area matches", ...back });
       if (picked?.item) app.guard(app.setAreaOf(project.id, picked.item.id));
     },
@@ -71,7 +71,7 @@ export function hubLineControls(app) {
 
     due: (project) => formDialog({
       title: `When is "${project.title}" due?`,
-      fields: [{ key: "due", label: "Due date (leave it empty for none)", type: "date", value: project.due ?? "", optional: true }],
+      fields: [{ key: "due", label: "Due Date (leave it empty for none)", type: "date", value: project.due ?? "", optional: true }],
       submit: "Save",
       run: ({ due }) => app.setProjectDue(project.id, due),
       ...back,
@@ -80,8 +80,8 @@ export function hubLineControls(app) {
     addPerson: (hub) => addPersonTo(app, hub),
 
     timeCode: (hub) => formDialog({
-      title: `Time code of "${hub.title}"`,
-      fields: [{ key: "code", label: hub.kind === "project" ? "Time code (leave it empty to use its area's)" : "Time code (leave it empty for none)",
+      title: `Time Code of "${hub.title}"`,
+      fields: [{ key: "code", label: hub.kind === "project" ? "Time Code (leave it empty to use its area's)" : "Time Code (leave it empty for none)",
         value: hub.time_code ?? "", optional: true, placeholder: "the code on the timesheet" }],
       submit: "Save",
       run: ({ code }) => app.setTimeCode(hub.id, code.trim()),
@@ -89,7 +89,7 @@ export function hubLineControls(app) {
     }),
 
     addAttendee: (meeting) => personDialog(app, {
-      title: `Add an attendee to "${meeting.title}"`,
+      title: `Add an Attendee to "${meeting.title}"`,
       run: (found) => addAttendees(app, meeting.id, found),
     }),
 
@@ -102,7 +102,7 @@ export function hubLineControls(app) {
         fields: [
           { key: "day", label: "Date", type: "date", value: record.day || localDay(app.today()) },
           { key: "time", label: "Time (leave it empty for none)", type: "time", value: record.time, optional: true },
-          { key: "end", label: "Ends at (leave it empty for 30 minutes)", type: "time", value: record.end_time ?? "", optional: true },
+          { key: "end", label: "Ends At (leave it empty for 30 minutes)", type: "time", value: record.end_time ?? "", optional: true },
         ],
         submit: "Save",
         run: ({ day, time, end }) => setMeetingWhen(app, meeting.id, day, time, time ? end : ""),
@@ -118,9 +118,9 @@ export function hubLineControls(app) {
 
     answerNow: (question) => app.guard(answerDialog(app, question)),
     toDecision: (question) => app.guard(confirmDialog({
-      title: "Turn into decision",
+      title: "Turn into Decision",
       text: `"${question.title}" was decided: make it a decision, today? Its note, people and where it came from stay; its answer is now its why.`,
-      confirm: "Make it a decision",
+      confirm: "Make It a Decision",
       run: async () => {
         await app.recordsApi.convert(question.id, localDay(app.today()));
         app.changes.send({ type: "changed", what: ["records"] });
@@ -136,15 +136,15 @@ export function hubLineControls(app) {
       const answerOn = (title, value) => dateDialog(app, { title, value, run: (day) => answerQuestion(app, question.id, day) });
       const entries = isOpen(record)
         ? [{ label: "Answer…", run: () => app.guard(answerDialog(app, question)) },
-          { label: "Answered today", run: () => app.guard(answerQuestion(app, question.id, today).then(() => app.focusNote())) },
-          { label: "Answered on…", run: () => app.guard(answerOn(`When was "${question.title}" answered?`, today)) }]
+          { label: "Answered Today", run: () => app.guard(answerQuestion(app, question.id, today).then(() => app.focusNote())) },
+          { label: "Answered On…", run: () => app.guard(answerOn(`When was "${question.title}" answered?`, today)) }]
         : [{ label: "Reopen", run: () => app.guard(reopenQuestion(app, question.id).then(() => app.focusNote())) },
-          { label: "Change the answer date…", run: () => app.guard(answerOn(`When was "${question.title}" answered?`, record.answered)) }];
+          { label: "Change the Answer Date…", run: () => app.guard(answerOn(`When was "${question.title}" answered?`, record.answered)) }];
       openMenu(button, entries, { label: "Question" });
     },
 
     addWith: (note) => personDialog(app, {
-      title: `Add a person to "${note.title}"`,
+      title: `Add a Person to "${note.title}"`,
       run: (found) => addPeopleTo(app, note.id, found),
     }),
 
@@ -158,7 +158,7 @@ export function hubLineControls(app) {
       const done = Boolean(app.plan.milestone(note.id)?.done_day);
       openMenu(button, [
         { label: "Reached", checked: done, run: () => app.guard(setMilestoneDone(app, note.id, true)) },
-        { label: "To come", checked: !done, run: () => app.guard(setMilestoneDone(app, note.id, false)) },
+        { label: "To Come", checked: !done, run: () => app.guard(setMilestoneDone(app, note.id, false)) },
       ], { label: "Milestone" });
     },
   };
@@ -217,9 +217,9 @@ export function answerDialog(app, question) {
     title: `Answer "${question.title}"`,
     fields: [
       { key: "answer", label: "Answer", type: "textarea", optional: true, placeholder: "what was decided or found out" },
-      { key: "day", label: "Answered on", type: "date", value: localDay(app.today()) },
+      { key: "day", label: "Answered On", type: "date", value: localDay(app.today()) },
     ],
-    submit: "Save answer",
+    submit: "Save Answer",
     run: ({ answer, day }) => answerQuestion(app, question.id, day, answer),
     fallbackFocus: () => app.focusNote(),
   });
@@ -227,7 +227,7 @@ export function answerDialog(app, question) {
 
 function addPersonTo(app, hub) {
   return personDialog(app, {
-    title: `Add a person to "${hub.title}"`,
+    title: `Add a Person to "${hub.title}"`,
     fields: [roleField(app, "")],
     run: ({ people: [person], made }, { role }) => linkPerson(app, hub, person, role.trim(), made),
   });
@@ -261,18 +261,18 @@ export function hubTabActions(app) {
     owe: (person) => oweNewDialog(app, person),
     personNotes: (person) => app.openInNoteWindow(person.id),
     digest: (area) => copyDigest(app, area),
-    notes: (owner) => newNoteDialog(app, owner.id, { heading: `New note in "${owner.title}"` }),
+    notes: (owner) => newNoteDialog(app, owner.id, { heading: `New Note in "${owner.title}"` }),
     people: (hub) => addPersonTo(app, hub),
     projects: (area) => addProject(app, area, back),
     active: (person) => formDialog({
-      title: `Put ${person.title} on a hub`,
+      title: `Put ${person.title} on a Hub`,
       fields: [hubField(app), roleField(app, "")],
       submit: "Add",
       run: ({ hub, role }) => linkPerson(app, app.tree.get(Number(hub)), person, role.trim()),
       ...back,
     }),
     attendees: (meeting) => personDialog(app, {
-      title: `Add an attendee to "${meeting.title}"`,
+      title: `Add an Attendee to "${meeting.title}"`,
       run: (found) => addAttendees(app, meeting.id, found),
     }),
     meetings: (owner) => newMeetingDialog(app, owner),
@@ -298,7 +298,7 @@ export function hubTabActions(app) {
     raise: (person, row) => removeTopic(app, row.topic),
   };
   const roleOn = (hub, person, role) => formDialog({
-    title: `${person.title}'s role on ${hub.title}`,
+    title: `${person.title}'s Role on ${hub.title}`,
     fields: [{ ...roleField(app, role), optional: true }],
     submit: "Save",
     run: (values) => linkPerson(app, hub, person, values.role.trim()),
@@ -356,9 +356,9 @@ function filesMenu(app, owner) {
   const noHub = `"${owner.title}" is in no hub: file it in a project or an area first`;
   const hasFolders = Boolean(hub && foldersOf(app.files, hub.id).length);
   return [
-    { label: "Search linked files…", run: () => app.guard(searchFilesDialog(app, owner)) },
-    { label: "Link a folder…", disabled: !hub, hint: hub ? "" : noHub, run: () => app.guard(linkFolderDialog(app, hub)) },
-    { label: "Unlink a folder…", disabled: !hasFolders, hint: hasFolders ? "" : hub ? `"${hub.title}" has no folder linked` : noHub,
+    { label: "Search Linked Files…", run: () => app.guard(searchFilesDialog(app, owner)) },
+    { label: "Link a Folder…", disabled: !hub, hint: hub ? "" : noHub, run: () => app.guard(linkFolderDialog(app, hub)) },
+    { label: "Unlink a Folder…", disabled: !hasFolders, hint: hasFolders ? "" : hub ? `"${hub.title}" has no folder linked` : noHub,
       run: () => app.guard(pickFolderToUnlink(app, hub)) },
   ];
 }
@@ -371,14 +371,14 @@ export function newMeetingDialog(app, owner = null, { title = "" } = {}) {
   const hub = owner && isHub(app.tree, owner.id) ? owner : phase ? hubOf(app.tree, phase.id) : null;
   const person = owner?.kind === "person" ? owner : null;
   return formDialog({
-    title: phase ? `New meeting in "${phase.title}"` : hub ? `New meeting in "${hub.title}"` : person ? `New meeting with ${person.title}` : "New meeting",
+    title: phase ? `New Meeting in "${phase.title}"` : hub ? `New Meeting in "${hub.title}"` : person ? `New Meeting with ${person.title}` : "New Meeting",
     fields: [
       ...(hub ? [] : [hubField(app)]),
       { key: "title", label: "Title", value: title },
       { key: "day", label: "Date", type: "date", value: localDay(app.today()) },
       { key: "time", label: "Time (leave it empty for none)", type: "time", optional: true },
     ],
-    submit: "Make it",
+    submit: "Make It",
     run: (values) => makeMeeting(app, hub ?? chosenHub(app, values), values.title.trim(), values.day, values.time,
       { attendeeIds: person ? [person.id] : [], strict: true, under: phase?.id ?? null }),
     fallbackFocus: () => app.focusNote(),
@@ -393,13 +393,13 @@ export function newRecordDialog(app, kind, owner) {
   const hub = meeting || isHub(app.tree, owner.id) || isPhase(app.tree, owner.id) ? owner : null;
   const person = owner.kind === "person" ? owner : null;
   return formDialog({
-    title: `New ${kind} ${meeting ? "from" : person ? "with" : "in"} ${person ? person.title : `"${owner.title}"`}`,
+    title: `New ${kind === "decision" ? "Decision" : "Question"} ${meeting ? "from" : person ? "with" : "in"} ${person ? person.title : `"${owner.title}"`}`,
     fields: [
       ...(hub ? [] : [hubField(app)]),
-      { key: "title", label: kind === "decision" ? "What was decided" : "The question" },
-      { key: "day", label: kind === "decision" ? "Decided on" : "Asked on", type: "date", value: defaultDay(app, meeting) },
+      { key: "title", label: kind === "decision" ? "What Was Decided" : "The Question" },
+      { key: "day", label: kind === "decision" ? "Decided On" : "Asked On", type: "date", value: defaultDay(app, meeting) },
     ],
-    submit: "Make it",
+    submit: "Make It",
     run: (values) => makeRecord(app, kind, hub ?? chosenHub(app, values), values.title.trim(), values.day,
       { peopleIds: person ? [person.id] : [], strict: true, under: isPhase(app.tree, owner.id) ? owner.id : null }),
     fallbackFocus: () => app.focusNote(),
@@ -410,7 +410,7 @@ async function addProject(app, area, back) {
   const projects = app.tree.children(null).filter((note) => note.kind === "project" && !isArchived(app.tree, note.id)
     && areaOf(app.tree, note.id)?.id !== area.id);
   const picked = await pickFrom({
-    title: `Add a project to "${area.title}"`,
+    title: `Add a Project to "${area.title}"`,
     placeholder: "a project's name, or a new one",
     items: projects.map((project) => ({ id: project.id, title: project.title,
       detail: areaOf(app.tree, project.id) ? `now in ${areaOf(app.tree, project.id).title}` : "in no area" })),

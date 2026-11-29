@@ -83,7 +83,7 @@ test("tasks: a project's list hides subtasks behind a count; done ones last", ()
   assertEqual(rows[4].actions[0].label, "Reopen");
   // Opened, a task shows its subtasks and + Add subtask under it.
   const open = section.rows({ ...ctx, expanded: new Set([10]) }, tree().get(2)).filter((row) => row.subheading === undefined);
-  assertEqual(open.slice(1, 5).map((row) => [row.title, row.depth]), [["Book van", 0], ["Get quotes", 1], ["Pick a date", 1], ["+ Add subtask", 1]]);
+  assertEqual(open.slice(1, 5).map((row) => [row.title, row.depth]), [["Book van", 0], ["Get quotes", 1], ["Pick a date", 1], ["+ Add Subtask", 1]]);
 });
 
 test("tasks: nested subtasks walk every level; counts read all of them", () => {
@@ -101,7 +101,7 @@ test("tasks: nested subtasks walk every level; counts read all of them", () => {
   const rows = section.rows({ tree: tree(), tasks: nested, sessions: [], today: new Date(2026, 10, 24), expanded: new Set([10]) }, tree().get(2))
     .filter((row) => row.subheading === undefined && row.task !== 17);
   assertEqual(rows.slice(0, 7).map((row) => [row.title, row.depth]), [["Book van", 0], ["Get quotes", 1], ["Pick a date", 1],
-    ["Call movers", 2], ["Find numbers", 3], ["Ask Jo", 3], ["+ Add subtask", 1]]);
+    ["Call movers", 2], ["Find numbers", 3], ["Ask Jo", 3], ["+ Add Subtask", 1]]);
   assertEqual(rows[0].expanded, true);
   assertEqual(rows[3].expanded, undefined, "only the top row opens in place");
   // The calendar's list: a grandchild of mine shows under its open parents.

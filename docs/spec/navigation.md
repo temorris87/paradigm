@@ -18,7 +18,7 @@ How the app behaves. Kept up to date by each feature that changes it.
   sides; columns keep their proportions (a dashboard's lanes, a person's cards, Today's three
   columns, the Week's tray and grid, the task page's main and side). Under 1100 px
   (`--page-stack`) the columns stack: dashboards, person cards, Today, the Week's Plan (the To
-  plan tray above the day grid, at most 16rem tall, its list scrolling), the Timesheet, On
+  Plan tray above the day grid, at most 16rem tall, its list scrolling), the Timesheet, On
   call, the task page and the plan template page. No page caps itself at 60rem any more.
   `static/css/tokens.css`.
 - Backlinks: the server keeps each note's `[[link]]` texts as written; the page reads them with
@@ -29,34 +29,34 @@ How the app behaves. Kept up to date by each feature that changes it.
 - Today (Tyson, 2026-11-22; replaced Home): a page in place of the note (`&home` still), and
   the start page: a URL with no `?note=` opens on it. `:home` reaches it. Three columns
   (`static/js/today/`): the Now card (the task block on now: time left, a bar moving each
-  minute, Done / Open note / +15 min; else the next block; else "<Day> is clear.") over the
+  minute, Done / Open Note / +15 min; else the next block; else "<Day> is clear.") over the
   day (meetings with their prep, blocks, free gaps of 30 min or more in the working hours,
-  "Log status" when projects are stale; imported events still in the Week's To file show
+  "Log Status" when projects are stale; imported events still in the Week's To File show
   muted, "to file on the Week (g w)", and open the Week; one the Week files or Don't imports
-  leaves them without a reload, 2026-11-28); Up next, one list ranked across every project
+  leaves them without a reload, 2026-11-28); Up Next, one list ranked across every project
   (overdue, due today, due within 5 working days, questions waiting over
   7 days; never done, on-hold, archived or snoozed; next actions left it with the flag,
   2026-11-26, and an empty list reads "Nothing urgent: nothing overdue, due soon or waiting on
-  you."); Projects with their latest status and the Inbox. One focus stop, starting on Up next; `j k gg G`, `}` `{`, Space done (a
+  you."); Projects with their latest status and the Inbox. One focus stop, starting on Up Next; `j k gg G`, `}` `{`, Space done (a
   question: Answer…), `s` into the first free slot before it is due (its estimate or 30 min,
   working days only, the timesheet's holidays skipped), `d` delegate, `z` snooze to tomorrow,
   `i` import today's calendar, `o`/Enter open, `h`/`l` and ←/→ across Now, Next and the side
   column (below: Columns) (`static/js/today/today-keys.js`, also the
   key-hint bar at the foot; `i` has no hint there, the panel shows it).
 - Today's Import panel (Figma Today 15:105, Tyson, 2026-11-27; feature 030): while nothing was
-  imported today and Not today (or the Week's Plan without it) wasn't chosen today, the Week's
+  imported today and Not Today (or the Week's Plan Without It) wasn't chosen today, the Week's
   Import panel sits centred over the day column, which greys out and takes no clicks; the Now
-  card, Up next and the side column stay live. "Today's calendar isn't imported", the Outlook
-  steps, the drop zone ("Drop the .ics here" / "or press i to pick it"), Import a file… `i` and
-  Not today, and the "Last imported" line ("Last imported: Wed 25 Nov 08:12" or "Never imported
-  yet": no tray clause, as Today has no tray; 2026-11-28). `i`, Import a file… or a drop of `.ics` files
+  card, Up Next and the side column stay live. "Today's calendar isn't imported", the Outlook
+  steps, the drop zone ("Drop the .ics here" / "or press i to pick it"), Import a File… and
+  Not Today (no caps in either since feature 071), and the "Last imported" line ("Last imported: Wed 25 Nov 08:12" or "Never imported
+  yet": no tray clause, as Today has no tray; 2026-11-28). `i`, Import a File… or a drop of `.ics` files
   anywhere on Today uploads them as the Week does (`calendar/import-upload.js`): the panel goes,
   Today redraws, the status line says "Imported n meetings from {file}"; a file that won't
-  parse says `E: not a calendar file: {name}` and the panel stays. Not today sets the Week's
+  parse says `E: not a calendar file: {name}` and the panel stays. Not Today sets the Week's
   `paradigm.planWithout` day, so it hides both pages' panels until tomorrow. Once imported,
-  nothing is said (the side column's import chip is gone). Esc does what Not today does, from
-  the panel or the list beside it, never leaving Today as well, and the button reads "Not today
-  `Esc`"; the panel takes the focus when it comes up with the focus nowhere (2026-11-28;
+  nothing is said (the side column's import chip is gone). Esc does what Not Today does, from
+  the panel or the list beside it, never leaving Today as well (the button read "Not Today
+  `Esc`" until feature 071, now "Not Today"); the panel takes the focus when it comes up with the focus nowhere (2026-11-28;
   feature 056).
 - Today's free time left (Tyson, 2026-11-27): the day column's head says what is left from
   now, not the day's sum: "2.5 h free left today · 1.5 h meetings · 1 h focus" (free working
@@ -65,11 +65,11 @@ How the app behaves. Kept up to date by each feature that changes it.
   card says "The rest of today is free" when nothing else is on.
 - Today's follow-ups (Tyson, 2026-11-27; feature 033: "There should never be any follow ups at
   the end of a day"): a follow-up (a delegated, open task with a follow-up day) shows on Today
-  only once its day is today or past. Up next starts with **Follow Up · n**, oldest first
+  only once its day is today or past. Up Next starts with **Follow Up · n**, oldest first
   (Tyson, 2026-11-28; feature 057, Figma 64:1813: it replaced "Follow up today" and "Then ·
   ranked"), then **Late Tasks** (oldest due first, a quiet "was due Tue", no red chip),
   **Due This Week** (due today, then by day up to this week's Sunday), **Later** and **Open
-  questions**, each with its count and its ranking kept; a group with none hides. Task tabs over
+  Questions**, each with its count and its ranking kept; a group with none hides. Task tabs over
   it (feature 065, tasks.md; `<` `>` or a click) show one group alone; All shows every group
   and the open questions. Follow-ups due later stay on the Week's tray and the
   person page only. One not dealt with carries to the next day: its chip is **Today** (info),
@@ -79,7 +79,7 @@ How the app behaves. Kept up to date by each feature that changes it.
   follow up again on…, `j k` move, `o` open.
   - Space (or a click on the row's →) opens **Followed up with {person}**: "{title} · {hub} ·
     {n}th follow-up" (the logs so far plus this one), What happened (one line, optional, at
-    most 500 characters: it goes in the task's History), then **Follow up again** (chosen) with
+    most 500 characters: it goes in the task's History), then **Follow Up Again** (chosen) with
     a date box, or **Close it** ("done: they did it, or it no longer matters"). The date box
     starts two working days after today (default, approved by Tyson, 2026-11-27), reads
     YYYY-MM-DD, tomorrow, a weekday (the next one after today) or +3, shows the day it reads
@@ -88,30 +88,30 @@ How the app behaves. Kept up to date by each feature that changes it.
     a server refusal shows inside the dialog, which stays open; a task done meanwhile is
     refused with 409 "task is done" and nothing is logged (default, approved by Tyson,
     2026-11-28). Once the log is stored the dialog closes and it is never sent again: a redraw
-    that fails after it only shows its error (`c` alike). Follow up again moves the
+    that fails after it only shows its error (`c` alike). Follow Up Again moves the
     task's follow-up day (the row leaves the group); Close it ticks the task done today, as
     Space on a task does. The status line says "Logged: follow up again Tue 1 Dec" or "Logged
     and closed: {title}".
-  - `c` closes it with no dialog (logged with no note); `r` opens **Follow up again with
+  - `c` closes it with no dialog (logged with no note); `r` opens **Follow Up Again with
     {person}** with only the date box (logged with no note). Off a follow-up row, Space still
     ticks the task done and `c` `r` do nothing. Logging is only on Today, not on the task or
     person page (`POST /api/task/followed_up`, `static/js/tasks/follow-up-dialog.js`).
 - Note menu: clicking the open note's name (the last crumb, with ▾) opens its menu: rename,
   move (a picker), new note beside / under, file as, archive or restore, export, move to
-  trash (with a confirm); a project's or area's starts with Log status…; a person's has Edit
-  details… after rename (the person details dialog: names, email, org, role). The table is
+  trash (with a confirm); a project's or area's starts with Log Status…; a person's has Edit
+  Details… after rename (the person details dialog: names, email, org, role). The table is
   `static/js/notes/note-menu.js`. Menus, pickers and dialogs share `static/js/ui/` and its
   keys (`ui-keys.js`).
 - Every overlay closes on Esc with nothing chosen (Tyson, 2026-11-28; feature 056): form
   dialogs and confirms, pickers, popup menus, the `?` list, the follow-up dialog, Insert
-  diagram, triage, the folder browser, the palette, the image viewer, the capture sheet, the
+  Diagram, triage, the folder browser, the palette, the image viewer, the capture sheet, the
   `\` menu, follow mode and the Import panel. The focus goes back where it was, and the Esc
   stops there: it never also closes the page behind. `tests/js/test_overlay_esc.js` checks
   each one; a new overlay is added to it.
-- A red confirm (Cancel the meeting, Move to trash, Clear rota, Remove a holiday, Unlink
+- A red confirm (Cancel the Meeting, Move to Trash, Clear Rota, Remove a holiday, Unlink
   folder, Remove from the template, Delete plan template, Delete task) opens on its safe
   button, so Enter straight away closes it and changes nothing; Tab then Enter, a click or
-  Ctrl-Enter confirms. Non-red confirms (Make it a plain note, Make it a decision) still open
+  Ctrl-Enter confirms. Non-red confirms (Make It a Plain Note, Make It a Decision) still open
   on OK, and a dialog with fields starts in its first field (Tyson, 2026-11-26).
 - Top bar and palette (Tyson, 2026-11-22; rebuilt by feature 054, Tyson, 2026-11-28; Figma
   `63:1142`): the main window's bar is, left to right, "Paradigm", the breadcrumb (it takes the
@@ -120,7 +120,7 @@ How the app behaves. Kept up to date by each feature that changes it.
   Tyson, 2026-11-28), then three groups of icons with a divider before each (feature 064,
   Tyson, 2026-11-28; Figma `73:2084`): Today and Week (days); Inbox, Projects, Areas, Resources
   and Archive (PARA); People, Templates, Trash and the Settings gear (it replaced
-  Window ▾, 2026-11-27; its Live note is `gn` or `:live`). All are 32 px icon buttons with the
+  Window ▾, 2026-11-27; its Live Note is `gn` or `:live`). All are 32 px icon buttons with the
   gear's look and focus ring. Each opens its page: Today, the Week, a landing page (`hubs.md`:
   Landing pages), People, Templates (the Templates area's dashboard, feature 060), Trash,
   Settings. The page shown lights its icon
@@ -162,13 +162,13 @@ How the app behaves. Kept up to date by each feature that changes it.
   on the right one card each, scrolling as one page: clicking an entry scrolls its card to the
   top, and the entry of the card at the top is lit (at the foot, the entry clicked stays lit).
   The cards: **Note window** (radios By screen, Right third, Whole screen; saved at once, and
-  Right third moves an open note window there now), **Key hints** (one switch, Show the
-  key-hint bar, off by default; see Key-hint bar, 2026-11-28), **Codes and hours**, **Holidays** and
-  **Time off and sick time** (the Week's old Settings tab, its fields, lists and Save), **Linked
-  folders** (each folder linked to a hub: the hub's title, which opens it, the path, and
+  Right third moves an open note window there now), **Key Hints** (one switch, Show the
+  key-hint bar, off by default; see Key-hint bar, 2026-11-28), **Codes and Hours**, **Holidays** and
+  **Time Off and Sick Time** (the Week's old Settings tab, its fields, lists and Save), **Linked
+  Folders** (each folder linked to a hub: the hub's title, which opens it, the path, and
   Unlink… with the Files section's confirm; "No folders linked yet. Link one from a project's
-  Files section." when none), **Data folder** (the folder the notes are kept in, read only,
-  with Copy path, and the version). No theme switcher yet: Nord Light is the only theme.
+  Files section." when none), **Data Folder** (the folder the notes are kept in, read only,
+  with Copy Path, and the version). No theme switcher yet: Nord Light is the only theme.
   Time off lists its days in words, as holidays do ("Time off: Mon 1 Dec to Fri 5 Dec").
   Time off's add row (Tyson, 2026-11-28): Kind, From, To, Hours and Note have one look, the
   height (33 px), font, border and radius of the other Settings fields, labels above, the fields
@@ -178,10 +178,10 @@ How the app behaves. Kept up to date by each feature that changes it.
   line up the same way.
   Keys: the window's own, `Escape` back (on the Note window radios and the Observed checkbox
   too: they are not text fields, 2026-11-28), `Space` or `Enter` on a switch toggles it
-  (2026-11-28), `?` all keys. After Save, Add holiday, a Remove or an
+  (2026-11-28), `?` all keys. After Save, Add Holiday, a Remove or an
   Unlink the card is drawn again with the focus where it was; a removed row's focus goes to
   the next row's button, else the previous one's, else the card's first field (or the Linked
-  folders card when no folder is left).
+  Folders card when no folder is left).
 - Note commands act on the note on screen (Tyson, 2026-11-27). In the main window a page is
   drawn over the dashboard, which stays open under it, so every "this note" command (`:trash`,
   `:rename`, `:parent`, the kind commands, `:inarea`, `:archive`, `:restore`, `:export`,
@@ -254,7 +254,7 @@ How the app behaves. Kept up to date by each feature that changes it.
   labels are drawn again for what is now in view, keeping the letters typed while they still
   start a label (else it ends); a label never clicks something no longer on the page. Every bar shows `f follow` before
   `? all keys`, and the `?` list has it under "Anywhere in this window". No view binds `f`
-  (Today's File all… is `F`). The note window has none: `f` is Vim's find-character there.
+  (Today's File All… is `F`). The note window has none: `f` is Vim's find-character there.
   `static/js/ui/follow-hints.js` (pure), `follow-overlay.js`, `static/css/follow-hints.css`.
 - Back and forward (Tyson, 2026-11-28; feature 041): `H` goes back a page and `L` forward one,
   anywhere in the main window outside text boxes, the editor and dialogs (there `H` types an
@@ -299,23 +299,41 @@ How the app behaves. Kept up to date by each feature that changes it.
   inside instead, so the box can't clip it (Tyson, 2026-11-27). List rows keep their inset ring. `tests/js/test_focus_ring.js`
   fails on any other ring.
 - Shared look (2026-11-27; feature 019): status shows as one chip everywhere, a short label on
-  its tone's tint (a dashboard's and Today's health with a dot, Today's Up next reasons, the
+  its tone's tint (a dashboard's and Today's health with a dot, Today's Up Next reasons, the
   hub-line question and decision badges, Live's highlights, the Gantt's late badge, the list
   pages' filter pills: the one on is info). Missed due dates, late and blocked are danger;
   at risk warning; due today or soon caution; on track success; follow-ups and waiting on info,
   however late (the text says how late: Tyson, 2026-11-27), but for Today's carried follow-up
   ("from Wed": warning, feature 033); on hold neutral; tasks, decisions,
   questions and meetings their kind's colour (`static/js/ui/chip-tones.js`). Calendar chips and
-  the tree's count pills are not status and keep their look. One key cap (mono, boxed) is used
-  by the bar, the palette, triage, the top bar and Today. Menus, dialogs, the palette, the
+  the tree's count pills are not status and keep their look. One key cap (mono, boxed) is used,
+  and only where keys are the point (feature 071, Tyson, 2026-11-29): the hint bar, the `?`
+  list, the palette's key column and foot, the `\` menu's key column, triage's key column, the
+  capture sheet's foot strip, the folder browser's hints and the `f` labels. Menus, dialogs, the palette, the
   picker, triage, the `?` list, the editor's completion list and the status line all float on
   the overlay surface with a thin border and a strong shadow; a dialog also dims the page.
+- Labels (Tyson, 2026-11-29; feature 071): every label is in Title Case: headings, section
+  titles, tabs, buttons, menu items (note menu, right-click menu, `\` menu, ▾ menus, block
+  menu), column headers, dialog titles and the label part of dialog fields, Settings card
+  titles, picker names (the Mermaid types too) and palette command names. Every word is
+  capitalised but a, an, the, and, or, but, nor, of, in, on, to, for, by, at, with, from, into
+  and as, unless one comes first or last ("It", "Off" and "Up" are capitalised): To Plan, Agreed
+  in This Meeting, Move to Trash…, Week: On Call, Codes and Hours. A bracketed note after a field
+  label stays lowercase ("Due Date (leave it empty for none)"). Sentence case stays for
+  sentences (help, empty lines, errors, confirmations, the "…is gone" headings, the Week bar's
+  stat line), dialog titles phrased as questions ("Back to planning?", `When is "X" due?`; their
+  buttons convert), status chips ("Due today"), dropdown values ("Hub: any ▾"), tooltips,
+  aria-only text and the hint bar's words ("move", "all keys"). No label carries a key cap or a
+  literal key ("Gantt", not "Gantt g p"; "Log It", not "Log it (Ctrl-Enter)"): keys show in the
+  hint surfaces above, in tooltips ("History (g h)") and in prose hints ("No status yet · S to
+  log"). `tests/python/test_ui_labels.py` fails on a key cap drawn outside the hint surfaces, and
+  `tests/js/test_ui_labels.js` checks the label tables' Title Case.
 - Key-hint bar (Tyson, 2026-11-27): a 35 px bar at the foot of the page shows the main keys of
   the view on screen, each as a key cap and a word or two, and changes with the view (Today,
   each Week tab, People, Meetings, a dashboard, a task page, Plan, a template, a folder, Live,
   Trash). It shows only keys the view's key table binds (the entries with `hint:`), and in the
   main window ends with `f follow` and `? all keys` (2026-11-28). A dashboard that isn't a project's or an area's leaves out
-  `S` (Log status, `L` until 2026-11-28); the Trash leaves out New and calls Enter "restore".
+  `S` (Log Status, `L` until 2026-11-28); the Trash leaves out New and calls Enter "restore".
   Live has no keys of its own; its bar (`g t` Today, `g w` Week, `:` command,
   `H L back / forward`, `f follow`, `? all keys`) is hidden while Live shows (2026-11-28),
   and `?` still lists them. `?` (outside text boxes, the editor
@@ -328,7 +346,7 @@ How the app behaves. Kept up to date by each feature that changes it.
   sections sheet (capture by key, 2026-11-27; it had `i`, `Esc` and `/` before). The status line
   sits just above the bar. `static/js/ui/key-hints.js`,
   `static/js/layout/view-keys.js`.
-  Off unless switched on (Tyson, 2026-11-28): Settings' **Key hints** card ("The bar of keys at
+  Off unless switched on (Tyson, 2026-11-28): Settings' **Key Hints** card ("The bar of keys at
   the foot of each window. ? lists every key either way.") has one switch, **Show the key-hint
   bar**, dim beside it "Off (the default): the page gets the room". A checkbox drawn as a switch
   (role `switch`), with the one focus ring; `Space` or `Enter` toggles it. Off, the bar is hidden
@@ -362,9 +380,9 @@ How the app behaves. Kept up to date by each feature that changes it.
   A hub's dashboard: its head and card, a project's Phases row, its text rendered
   (Edit ↗ opens it in the note window), full width, then its sections in two fixed lanes
   (Tyson, 2026-11-22; `DASHBOARD_LAYOUT` in `hub-sections.js`, `wide` over both): Act on the
-  left (Where I am, Tasks, Open questions; an area: Portfolio, Tasks, Open questions, Where I
-  am) and Know on the right (Meetings, Decisions, Answered questions, Notes, Files, People; an
-  area: Weekly digest first; the Templates area has a layout of its own, hubs.md); an area's Projects table spans both. No boxes: a heading with a rule; each row's date in a right-aligned column;
+  left (Where I Am, Tasks, Open Questions; an area: Portfolio, Tasks, Open Questions, Where I
+  Am) and Know on the right (Meetings, Decisions, Answered Questions, Notes, Files, People; an
+  area: Weekly Digest first; the Templates area has a layout of its own, hubs.md); an area's Projects table spans both. No boxes: a heading with a rule; each row's date in a right-aligned column;
   empty sections share one "Nothing yet:" line at the foot of their lane (in the note window
   too). `h`/`l` (and ←/→) cross between the lanes (below: Columns). Under 1100 px the lanes stack. A hub's linked folders
   are read again when its dashboard opens.
@@ -422,7 +440,7 @@ How the app behaves. Kept up to date by each feature that changes it.
   `gn` or `:live`. Links open as on a dashboard, an image click opens the
   image viewer, and the page has no keys of its own. A main window opened after the note
   window asks it what it shows. No note open: "No note open in the note window." with an
-  Open note window button; the note window closed: the last view stays, with "The note window
+  Open Note window button; the note window closed: the last view stays, with "The note window
   is closed"; trashed: "Moved to trash"; empty: "Empty note". Unchanged blocks are not drawn
   again, so math and diagrams don't redraw on each keystroke. A task's notes in the note window
   (tasks.md) are not shown here: their `live` messages carry `task` and go to the task page.
@@ -441,7 +459,7 @@ How the app behaves. Kept up to date by each feature that changes it.
   hub); for a meeting its day and time ("Wed 2 Dec · 13:00–14:00") and "With" its attendees.
   Then ON THIS NOTE: the note's H1 to H3 headings (default approved by Tyson, 2026-11-28),
   indented by level, a `#` line in a code fence left out; a meeting lists Agenda and Notes
-  first with their headings inside, then "Agreed in this meeting". The heading the note
+  first with their headings inside, then "Agreed in This Meeting". The heading the note
   window's cursor is under is marked (selected fill, accent bar, 600 weight) and follows the
   typing; a click on one scrolls Live to it, and the next caret move scrolls back as before. A
   note with no headings (or empty, or trashed) has no ON THIS NOTE list. At its foot, dim,

@@ -23,8 +23,8 @@ import { formDialog } from "../ui/dialog.js";
 import { openMenu } from "../ui/menu.js";
 
 const KINDS = [
-  { kind: "question", label: "Add question…", heading: "New question", field: "The question" },
-  { kind: "decision", label: "Add decision…", heading: "New decision", field: "What was decided" },
+  { kind: "question", label: "Add Question…", heading: "New Question", field: "The Question" },
+  { kind: "decision", label: "Add Decision…", heading: "New Decision", field: "What Was Decided" },
 ];
 const MAX_TITLE = 200;
 
@@ -52,27 +52,27 @@ export function openSelectionMenu(app, { text, table = null, x, y }, editor) {
  * diagram… after it when diagram is set). */
 export function tableMenuItems(table, { readOnly = false, diagram = false } = {}) {
   const locked = readOnly ? { disabled: true, hint: "This text is read-only" } : {};
-  const diagrams = diagram ? [{ label: "Insert diagram…", command: ["diagram", ""], ...locked }] : [];
-  if (!table) return [{ label: "Insert table…", command: ["table", ""], ...locked }, ...diagrams];
+  const diagrams = diagram ? [{ label: "Insert Diagram…", command: ["diagram", ""], ...locked }] : [];
+  if (!table) return [{ label: "Insert Table…", command: ["table", ""], ...locked }, ...diagrams];
   const column = table.title ? `"${table.title}"` : `column ${table.column + 1}`;
   return [
     { group: "Table" },
     { label: `Sort by ${column}`, command: ["tsort", ""], hint: "again: the other way", ...locked },
     ...["left", "center", "right"].map((how) => ({
-      label: `Align ${column} ${how}`, checked: table.align === how, command: ["talign", how], ...locked })),
-    { label: "Copy table", command: ["tcopy", ""], hint: "for Word, Outlook or Excel" },
+      label: `Align ${column} ${how[0].toUpperCase()}${how.slice(1)}`, checked: table.align === how, command: ["talign", how], ...locked })),
+    { label: "Copy Table", command: ["tcopy", ""], hint: "for Word, Outlook or Excel" },
   ];
 }
 
 /** Ask for the size, then put an empty table in below the cursor (insert mode in its first cell). */
 export function insertTableDialog(editor, fallbackFocus = () => editor.focus()) {
   return formDialog({
-    title: "Insert table",
+    title: "Insert Table",
     fields: [
       { key: "columns", label: "Columns", value: "3" },
       { key: "rows", label: "Rows, the header row included", value: "2" },
     ],
-    submit: "Insert table",
+    submit: "Insert Table",
     run: async ({ columns, rows }) => {
       const size = [columns, rows].map((value) => Number(String(value).trim()));
       if (!size.every((number) => Number.isInteger(number) && number >= 1 && number <= 50)) {
@@ -97,11 +97,11 @@ export function recordFromSelectionDialog(app, kind, sourceId, text) {
     text: where,
     fields: [
       { key: "title", label: field, value: titleFromSelection(text) },
-      { key: "day", label: kind === "decision" ? "Decided on" : "Asked on", type: "date", value: day },
+      { key: "day", label: kind === "decision" ? "Decided On" : "Asked On", type: "date", value: day },
       { key: "people", label: "People (names, with commas)", optional: true, value: mentionedPeople(tree, text).join(", "),
         suggestions: allPeople(tree).map((person) => person.title) },
     ],
-    submit: kind === "decision" ? "Add decision" : "Add question",
+    submit: kind === "decision" ? "Add Decision" : "Add Question",
     run: async (values) => {
       // The quote is checked against the saved text: what was typed goes first.
       await app.session.save();
@@ -131,12 +131,15 @@ function mentionedPeople(tree, text) {
   return [...found];
 }
 
-// openMenu places a menu under a button; here it goes at a point in the text.
+// openMenu places a menu under a button; here it goes at a point in the text. Menu.close
+// focuses the anchor only while it is connected, so the point counts as connected while the
+// editor is: Esc then puts the focus back in the text, not on <body>.
 function pointAnchor(x, y, editor) {
   return {
     getBoundingClientRect: () => ({ left: x, right: x, top: y, bottom: y, width: 0, height: 0 }),
     setAttribute() {},
     contains: () => false,
+    get isConnected() { return editor.isConnected; },
     focus: () => editor.focus(),
   };
 }

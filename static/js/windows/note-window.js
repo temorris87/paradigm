@@ -36,9 +36,9 @@ export const WIDE_MIN_RATIO = 2.1;
 export const NOTE_WINDOW = "paradigm-note";
 export const MAIN_WINDOW = "paradigm-main";
 export const WINDOW_MODES = [
-  { key: "auto", label: "By screen", help: "the right third on a wide screen, the whole screen on a laptop" },
-  { key: "split", label: "Right third", help: "always beside the main window" },
-  { key: "full", label: "Whole screen", help: "always over the main window" },
+  { key: "auto", label: "By Screen", help: "the right third on a wide screen, the whole screen on a laptop" },
+  { key: "split", label: "Right Third", help: "always beside the main window" },
+  { key: "full", label: "Whole Screen", help: "always over the main window" },
 ];
 export const MAX_FRAME_BORDER = 10;
 const MODE_KEY = "paradigm.noteWindow";

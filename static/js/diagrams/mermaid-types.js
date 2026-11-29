@@ -51,7 +51,7 @@ const DETECTORS = [
 
 const lines = (...rows) => rows.join("\n");
 
-// The picker's order: Most used first (MOST_USED), then the rest as listed here.
+// The picker's order: Most Used first (MOST_USED), then the rest as listed here.
 export const DIAGRAM_TYPES = [
   { id: "flowchart", keyword: "flowchart", name: "Flowchart",
     description: "Boxes joined by arrows: a process, a decision, how things connect.",
@@ -66,7 +66,7 @@ export const DIAGRAM_TYPES = [
   { id: "stateDiagram-v2", keyword: "stateDiagram-v2", name: "State",
     description: "The states something goes through and what moves it on.",
     template: lines("stateDiagram-v2", "    [*] --> Draft", "    Draft --> Review : ‹submit›", "    Review --> Done : ‹approve›", "    Done --> [*]") },
-  { id: "erDiagram", keyword: "erDiagram", name: "Entity relationship",
+  { id: "erDiagram", keyword: "erDiagram", name: "Entity Relationship",
     description: "Entities, their fields and how many of one go with the other.",
     template: lines("erDiagram", "    CUSTOMER ||--o{ ORDER : \"‹places›\"", "    ORDER ||--|{ LINE_ITEM : \"‹contains›\"",
       "    CUSTOMER {", "        string name", "    }") },
@@ -80,7 +80,7 @@ export const DIAGRAM_TYPES = [
     description: "Classes with their fields and methods, and how they relate.",
     template: lines("classDiagram", "    class Animal {", "        +String name", "        +move() void", "    }", "    class Dog",
       "    Animal <|-- Dog : ‹is a›") },
-  { id: "journey", keyword: "journey", name: "User journey",
+  { id: "journey", keyword: "journey", name: "User Journey",
     description: "Steps of a journey in sections, each scored 1 to 5, with who takes part.",
     template: lines("journey", "    title ‹My day›", "    section ‹Morning›", "      ‹Make coffee›: 5: Me", "      ‹Commute›: 2: Me, Colleague") },
   { id: "pie", keyword: "pie", name: "Pie",
@@ -94,17 +94,17 @@ export const DIAGRAM_TYPES = [
     description: "Requirements, the elements that meet them, and how they trace.",
     template: lines("requirementDiagram", "    requirement login {", "        id: 1", "        text: \"‹Users sign in›\"", "        risk: medium",
       "        verifymethod: test", "    }", "    element portal {", "        type: \"‹web app›\"", "    }", "    portal - satisfies -> login") },
-  { id: "gitGraph", keyword: "gitGraph", name: "Git graph",
+  { id: "gitGraph", keyword: "gitGraph", name: "Git Graph",
     description: "Commits on branches, merged back.",
     template: lines("gitGraph", "    commit", "    branch feature", "    checkout feature", "    commit id: \"‹work›\"", "    checkout main", "    merge feature") },
-  { id: "C4Context", keyword: "C4Context", name: "C4 context",
+  { id: "C4Context", keyword: "C4Context", name: "C4 Context",
     description: "People and systems and how they use each other (C4 model).",
     template: lines("C4Context", "    title ‹System context›", "    Person(user, \"‹User›\", \"‹Who uses it›\")",
       "    System(app, \"‹App›\", \"‹What it does›\")", "    Rel(user, app, \"‹Uses›\")") },
   { id: "sankey-beta", keyword: "sankey-beta", name: "Sankey",
     description: "Flows from sources to targets, as wide as their amount (CSV lines).",
     template: lines("sankey-beta", "Budget,Salaries,60", "Budget,Tools,25", "Budget,Travel,15") },
-  { id: "xychart-beta", keyword: "xychart-beta", name: "XY chart",
+  { id: "xychart-beta", keyword: "xychart-beta", name: "XY Chart",
     description: "Bars and lines over an x axis.",
     template: lines("xychart-beta", "    title \"‹Sales›\"", "    x-axis [Jan, Feb, Mar]", "    y-axis \"‹Revenue›\" 0 --> 100",
       "    bar [30, 60, 45]", "    line [30, 60, 45]") },
@@ -127,20 +127,20 @@ export const DIAGRAM_TYPES = [
   { id: "radar-beta", keyword: "radar-beta", name: "Radar",
     description: "Scores on several axes, one curve per option.",
     template: lines("radar-beta", "    axis a[\"‹Speed›\"], b[\"‹Cost›\"], c[\"‹Quality›\"]", "    curve x[\"‹Option›\"]{4, 3, 5}", "    max 5") },
-  { id: "flowchart-elk", keyword: "flowchart-elk", name: "Flowchart (ELK layout)",
+  { id: "flowchart-elk", keyword: "flowchart-elk", name: "Flowchart (ELK Layout)",
     description: "A flowchart laid out by ELK, for big graphs.",
     template: lines("flowchart-elk TD", "    A[‹Start›] --> B[‹Next›]", "    B --> C[‹End›]") },
-  { id: "agentflow-beta", keyword: "agentflow-beta", name: "Agent flow",
+  { id: "agentflow-beta", keyword: "agentflow-beta", name: "Agent Flow",
     description: "Steps of an agent's work joined by arrows.",
     template: lines("agentflow-beta", "    A[‹Ask›] --> B[‹Answer›]") },
   { id: "swimlane-beta", keyword: "swimlane-beta", name: "Swimlane",
     description: "A flow split into lanes, one per actor.",
     template: lines("swimlane-beta LR", "    subgraph one[‹Team A›]", "        A[‹Start›]", "    end", "    subgraph two[‹Team B›]",
       "        B[‹Finish›]", "    end", "    A --> B") },
-  { id: "eventmodeling", keyword: "eventmodeling", name: "Event modeling",
+  { id: "eventmodeling", keyword: "eventmodeling", name: "Event Modeling",
     description: "Screens, commands and events along a timeline.",
     template: lines("eventmodeling", "tf 01 ui Screen", "tf 02 cmd Submit", "tf 03 evt Submitted") },
-  { id: "treeView-beta", keyword: "treeView-beta", name: "Tree view",
+  { id: "treeView-beta", keyword: "treeView-beta", name: "Tree View",
     description: "A folder tree by indent.",
     template: lines("treeView-beta", "    ‹project›", "        ‹src›", "            ‹main.js›", "        ‹README.md›") },
   { id: "ishikawa", keyword: "ishikawa", name: "Ishikawa",
@@ -149,7 +149,7 @@ export const DIAGRAM_TYPES = [
   { id: "venn-beta", keyword: "venn-beta", name: "Venn",
     description: "Sets that overlap.",
     template: lines("venn-beta", "    set A[\"‹Set A›\"]", "    set B[\"‹Set B›\"]", "    union A,B[\"‹Both›\"]") },
-  { id: "wardley-beta", keyword: "wardley-beta", name: "Wardley map",
+  { id: "wardley-beta", keyword: "wardley-beta", name: "Wardley Map",
     description: "Components by how visible and how evolved they are.",
     template: lines("wardley-beta", "    title ‹Value chain›", "    anchor User [0.95, 0.50]", "    component App [0.80, 0.60]",
       "    component Database [0.40, 0.80]", "    User -> App", "    App -> Database") },
@@ -157,7 +157,7 @@ export const DIAGRAM_TYPES = [
     description: "The Cynefin domains with what is in each.",
     template: lines("cynefin-beta", "    title ‹Where we are›", "    complex", "        \"‹Probe, sense, respond›\"", "    clear",
       "        \"‹Best practice›\"", "    complex --> complicated : \"‹Learned›\"") },
-  { id: "usecase-beta", keyword: "usecase-beta", name: "Use case",
+  { id: "usecase-beta", keyword: "usecase-beta", name: "Use Case",
     description: "Actors and the use cases they take part in.",
     template: lines("usecase-beta", "    actor User", "    User --> \"‹Log in›\"", "    User --> \"‹Order›\"") },
   { id: "railroad-beta", keyword: "railroad-beta", name: "Railroad",
@@ -193,12 +193,12 @@ export function diagramFence(type) {
   return `\`\`\`mermaid\n${type.template}\n\`\`\``;
 }
 
-/** The picker's rows: Most used, then All, each narrowed to what was typed (a name or a
+/** The picker's rows: Most Used, then All, each narrowed to what was typed (a name or a
  * keyword, every word somewhere in it, ignoring case). Pure. */
 export function diagramGroups(query = "") {
   const words = String(query).toLowerCase().split(/\s+/).filter(Boolean);
   const fits = (type) => words.every((word) => `${type.name} ${type.keyword}`.toLowerCase().includes(word));
   const most = MOST_USED.map((id) => BY_ID.get(id)).filter(fits);
   const all = DIAGRAM_TYPES.filter((type) => !MOST_USED.includes(type.id) && fits(type));
-  return [{ label: "Most used", types: most }, { label: "All", types: all }].filter((group) => group.types.length);
+  return [{ label: "Most Used", types: most }, { label: "All", types: all }].filter((group) => group.types.length);
 }

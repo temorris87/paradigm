@@ -21,7 +21,7 @@ import { daysAgo, dayText } from "../ui/dates.js";
 
 export const PROJECT_STATUSES = [
   { key: "active", label: "Active" },
-  { key: "on_hold", label: "On hold" },
+  { key: "on_hold", label: "On Hold" },
 ];
 
 export function statusLabel(project) {
@@ -77,10 +77,10 @@ export function milestoneFact(tree, plan, project, today = new Date()) {
 
 // The head's chip says it as Figma does: "Off track" where the log says blocked.
 export const HEAD_HEALTH = Object.freeze({
-  on_track: { label: "On track", tone: "success" },
-  at_risk: { label: "At risk", tone: "caution" },
-  blocked: { label: "Off track", tone: "danger" },
-  on_hold: { label: "On hold", tone: "neutral" },
+  on_track: { label: "On Track", tone: "success" },
+  at_risk: { label: "At Risk", tone: "caution" },
+  blocked: { label: "Off Track", tone: "danger" },
+  on_hold: { label: "On Hold", tone: "neutral" },
 });
 
 export function headStatus(logs, project, today = new Date()) {

@@ -134,7 +134,7 @@ test("view keys: the Week Plan's bar as in Figma, g t the tray there and Today e
   for (const tab of ["timesheet", "oncall"]) assertEqual(shadowedMainActions("week", tab).join(), "", tab);
   for (const view of VIEWS) assertEqual(shadowedMainActions(view).join(), "", String(view));
   const plan = viewKeyGroups("week", "plan");
-  const anywhere = plan.find((group) => group.name === "Anywhere in this window").rows.map((row) => row.help);
+  const anywhere = plan.find((group) => group.name === "Anywhere in This Window").rows.map((row) => row.help);
   assertTrue(!anywhere.includes("Today"), "the ? list on Plan: g t is the tray's");
   assertTrue(viewKeyGroups("week", "timesheet").at(-1).rows.some((row) => row.help === "Today"), "Timesheet: g t is Today");
   assertTrue(plan[0].rows.some((row) => row.keys.join() === "i"), "i is in the Plan's ? list");
@@ -172,7 +172,7 @@ test("view keys: the ? list leaves out what the bar leaves out", () => {
   assertTrue(helps("people").includes("a"));
   assertTrue(helps("settings").includes("g ,"), "Settings: the window's keys in its ? list");
   assertTrue(!helps("week", "timesheet").includes("c"), "the Timesheet: no c, its copy is gone");
-  assertTrue(!helps(null).includes("S"), "a person's dashboard: no Log status");
+  assertTrue(!helps(null).includes("S"), "a person's dashboard: no Log Status");
   assertTrue(helps(null, "plan", { logStatus: true }).includes("S"));
 });
 
@@ -198,7 +198,7 @@ test("main keys: f is follow anywhere in the window, never in a text box; it is 
     if (name !== "MAIN_KEYS") assertTrue(!table.some((entry) => entry.keys.includes("f")), `${name} binds no f`);
   }
   for (const view of [...VIEWS, "week"]) {
-    const anywhere = viewKeyGroups(view).find((group) => group.name === "Anywhere in this window");
+    const anywhere = viewKeyGroups(view).find((group) => group.name === "Anywhere in This Window");
     assertTrue(anywhere.rows.some((row) => row.keys.join() === "f"), `${view}: f in the ? list`);
   }
 });
@@ -218,7 +218,7 @@ test("view keys: ? is the main window's, never in a text box", () => {
 test("keys dialog: lists a table as it groups its keys; Escape closes it, the focus goes back", async () => {
   assertEqual(keyGroups(PAGE_KEYS).map((group) => `${group.name}:${group.rows.length}`).join(), "list:15,search:1");
   const groups = viewKeyGroups("people");
-  assertEqual(groups.map((group) => group.name).join("|"), "People: The list|People: The search box|Anywhere in this window");
+  assertEqual(groups.map((group) => group.name).join("|"), "People: The List|People: The Search Box|Anywhere in This Window");
   const row = document.createElement("button");
   document.body.append(row);
   row.focus();

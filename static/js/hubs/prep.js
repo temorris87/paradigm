@@ -1,6 +1,6 @@
 // A meeting's Prep box (the note window, under its card): what to bring to it, from its
 // attendees (meetings/prep-model.js): the open questions they are on, what they owe me (late
-// ones first), and what happened last time. "Add all to agenda" puts them in the agenda.
+// ones first), and what happened last time. "Add All to Agenda" puts them in the agenda.
 //
 //   const prep = new PrepBox(section, { onOpen(id), onAddAll(lines) });
 //   prep.show(ctx, note)      note: a meeting, else the box hides
@@ -29,7 +29,7 @@ export class PrepBox {
     const lines = [...prep.questions.map(({ note: question }) => `- ${question.title}`),
       ...prep.waiting.map(({ task }) => `- ${task.title} (${ctx.tree.get(task.delegate_id)?.title ?? ""})`)];
     if (lines.length) {
-      const add = element("button", "prep__add", "Add all to agenda");
+      const add = element("button", "prep__add", "Add All to Agenda");
       add.type = "button";
       add.addEventListener("click", () => this.onAddAll(lines));
       head.append(add);

@@ -34,8 +34,8 @@
 //     tabs: { chosen, counts } a grouped task list's tabs (tasks/task-tabs.js) under its heading:
 //     a click or < > runs onTab(section, key), then the cursor goes to the first row shown; a
 //     section with tabs keeps its place when the chosen group has no rows (its empty line)
-//     tools: [{ label, key?, title, action }] more buttons in its heading, after its add button
-//     (a project's Phases: Apply plan template…, Gantt g p); a click runs onCommand(action)
+//     tools: [{ label, title, action }] more buttons in its heading, after its add button
+//     (a project's Phases: Apply Plan Template…, Gantt); a click runs onCommand(action)
 //   A row with cards (a project's Phases, hubs/phase-cards.js) is one option: h and l move the
 //   cursor across its cards, Enter (or a click on a card) opens that card's phase: onRow(section,
 //   { id: the card's id }).
@@ -213,9 +213,7 @@ export class HubPanel {
     if (section.add) heading.append(button("hub__add", section.addPlain ? section.add : `+ ${section.add}`, this.addTitle(section), "add"));
     if (section.menu) heading.append(menuButton("hub__add hub__menu", section));
     for (const tool of section.tools ?? []) {
-      const node = button(`hub__add hub__tool${tool.end ? " hub__tool--end" : ""}`, tool.label, tool.title, tool.action);
-      if (tool.key) node.append(" ", element("kbd", "hub__tool-key", tool.key));
-      heading.append(node);
+      heading.append(button(`hub__add hub__tool${tool.end ? " hub__tool--end" : ""}`, tool.label, tool.title, tool.action));
     }
     group.append(heading);
     if (section.folded) return group;
@@ -237,7 +235,7 @@ export class HubPanel {
     }
     for (const row of section.rows) group.append(row.subheading !== undefined ? subheading(row) : this.row(section, row));
     if (section.more) {
-      group.append(this.option(element("div", "hub__more", `Show all (${section.total ?? section.rows.length + section.more})`),
+      group.append(this.option(element("div", "hub__more", `Show All (${section.total ?? section.rows.length + section.more})`),
         { type: "more", section }));
     }
     if (section.caption && section.rows.length) group.append(element("div", "hub__caption", section.caption));
@@ -610,7 +608,7 @@ function element(tag, className, text) {
 
 /**
  * The options that sit in a Done group: a done top-level task's row and the rows under it (its
- * subtasks, done or not, and its "+ Add subtask"), as indexes into options.
+ * subtasks, done or not, and its "+ Add Subtask"), as indexes into options.
  */
 export function doneRows(options) {
   const out = new Set();

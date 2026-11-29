@@ -1,5 +1,5 @@
 // Today as in Figma: the free time left in the day column's head (today-model.js freeLeft),
-// the Import panel over the day (showsPanel with today the only day, "Not today", i, a drop),
+// the Import panel over the day (showsPanel with today the only day, "Not Today", i, a drop),
 // and the upload Today runs (today-actions.js), on generated sample data.
 import { ImportPanel } from "../../static/js/calendar/import-panel.js";
 import { PLAN_WITHOUT_STORE, showsPanel } from "../../static/js/calendar/import-state.js";
@@ -56,7 +56,7 @@ test("today free left: the Now card's headline once nothing more is on", () => {
 });
 
 test("today import: events still to file show on the day, muted, and open the Week", () => {
-  // A first import: new series wait in To file (GET /api/calendar/pending), with no meeting note.
+  // A first import: new series wait in To File (GET /api/calendar/pending), with no meeting note.
   const pending = [{ id: 7, day: "2026-11-23", time: "14:00", end_time: "14:30", title: "Acme standup" },
     { id: 8, day: "2026-11-24", time: "10:00", end_time: "", title: "Tomorrow's" }];
   const rows = dayTimeline(ctx({ pending }), at(10)).rows.filter((row) => row.kind === "pending");
@@ -75,7 +75,7 @@ test("today import: events still to file show on the day, muted, and open the We
   const row = [...section.querySelectorAll(".today-day__row--pending")];
   assertEqual(row.length, 1, "drawn");
   row[0].click();
-  assertEqual(opened, 1, "Enter or a click opens the Week's To file");
+  assertEqual(opened, 1, "Enter or a click opens the Week's To File");
 });
 
 test("today import: showsPanel with today the only day", () => {
@@ -87,14 +87,14 @@ test("today import: showsPanel with today the only day", () => {
   assertTrue(showsPanel({ days: [day], today: day, status: NOT_IMPORTED, planWithout: "2026-11-22" }), "chosen yesterday: back");
 });
 
-test("today import: the panel's second button is the page's; the Week keeps Plan without it", () => {
+test("today import: the panel's second button is the page's; the Week keeps Plan Without It", () => {
   const labels = (options) => {
     const cell = document.createElement("div");
     new ImportPanel({ cell, grid: cell, onPick() {}, onPlanWithout() {}, ...options });
     return [...cell.querySelectorAll("button")].map((button) => button.textContent).join("|");
   };
-  assertEqual(labels({ withoutLabel: "Not today" }), "Import a file… i|Not today Esc");
-  assertEqual(labels({}), "Import a file… i|Plan without it Esc");
+  assertEqual(labels({ withoutLabel: "Not Today" }), "Import a File…|Not Today");
+  assertEqual(labels({}), "Import a File…|Plan Without It");
 });
 
 test("today import: i in the table, with no hint", () => {
@@ -145,7 +145,7 @@ test("today import: the panel greys the day, its rows leave the listbox; the res
     assertTrue(panel && !panel.hidden, "the panel shows over the day");
     assertTrue(day.inert, "the day takes no clicks");
     assertEqual(day.querySelectorAll("[role=option]").length, 0, "no day row is an option");
-    assertEqual([...panel.querySelectorAll("button")].map((button) => button.textContent).join("|"), "Import a file… i|Not today Esc");
+    assertEqual([...panel.querySelectorAll("button")].map((button) => button.textContent).join("|"), "Import a File…|Not Today");
     assertEqual(panel.querySelector(".import-panel__title").textContent, "Today's calendar isn't imported");
     assertEqual(panel.querySelector(".import-panel__last").textContent, "Last imported: Fri 20 Nov 08:12", "Today has no tray");
     assertTrue(!section.querySelector(".today-import"), "no import chip");
@@ -158,7 +158,7 @@ test("today import: the panel greys the day, its rows leave the listbox; the res
   assertTrue(page.panel.shown);
 });
 
-test("today import: i and Import a file… open the picker; a drop of files imports them", () => {
+test("today import: i and Import a File… open the picker; a drop of files imports them", () => {
   const { page, section, calls } = todayPage();
   try {
     let picked = 0;
@@ -182,7 +182,7 @@ test("today import: i and Import a file… open the picker; a drop of files impo
 test("today import: Not today stores the day and hides the panel; imported, no panel", () => {
   const { page, section, stored } = todayPage();
   try {
-    [...section.querySelectorAll(".import-panel button")].find((button) => button.textContent.startsWith("Not today")).click();
+    [...section.querySelectorAll(".import-panel button")].find((button) => button.textContent.startsWith("Not Today")).click();
     assertEqual(stored[PLAN_WITHOUT_STORE], "2026-11-23");
     assertTrue(!page.panel.shown, "gone");
     const day = section.querySelector(".today-daycell > .today-day");
@@ -229,14 +229,14 @@ test("today import: the upload says what came in and reads everything again; a b
 
 const escape = (target) => target.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
 
-test("today import: Esc is Not today, on the panel or on the list; the page is not left; Esc after leaves", () => {
+test("today import: Esc is Not Today, on the panel or on the list; the page is not left; Esc after leaves", () => {
   for (const where of ["panel", "list"]) {
     const { page, section, stored, calls } = todayPage();
     try {
       const target = where === "panel" ? section.querySelector(".import-panel__button") : page.list;
       target.focus();
       escape(target);
-      assertEqual(stored[PLAN_WITHOUT_STORE], "2026-11-23", `${where}: stored as Not today`);
+      assertEqual(stored[PLAN_WITHOUT_STORE], "2026-11-23", `${where}: stored as Not Today`);
       assertTrue(!page.panel.shown, `${where}: the panel is gone`);
       assertTrue(!calls.includes("leave"), `${where}: the page behind stays`);
       assertTrue(document.activeElement === page.list, `${where}: the focus on the page`);

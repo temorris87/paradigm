@@ -10,12 +10,12 @@ How the app behaves. Kept up to date by each feature that changes it.
   2026 – 3 Jan 2027"), left-aligned: the buttons and the tabs stay put as the week changes, so
   `›` can be clicked again and again without moving the mouse; the same on every tab, and when a
   narrow window wraps the bar the three stay together at its start (Tyson, 2026-11-27). Plan: Monday to Sunday (Saturday and Sunday
-  only when something is on them, or with Show weekend); each day's head has its free hours
+  only when something is on them, or with Show Weekend); each day's head has its free hours
   (under the date when the column is narrow, never into the next day's head: 2026-11-28)
   and a capacity bar (meetings, then focus blocks, as parts of the working day, lunch out);
   the "due" strip holds tasks due that day ("not placed" when no block comes before it),
   milestones and untimed meetings. Meetings (an end time, else 30 min; cancelled struck
-  through) and task blocks. The tray ("To plan · N", counting every row) holds every open,
+  through) and task blocks. The tray ("To Plan · N", counting every row) holds every open,
   top-level task of mine in a live hub that isn't on hold, and on notes outside any hub, each
   once, in the first group that takes it (Tyson, 2026-11-26; it replaced Next actions):
   Late Tasks (oldest first, "was due Fri 20 Nov"), Follow Up (delegated, follow-up on or
@@ -30,11 +30,11 @@ How the app behaves. Kept up to date by each feature that changes it.
   "45 min"). Done, delegated-without-follow-up, archived, on-hold, trashed tasks and subtasks
   stay out. The filter by project or area offers every hub with a row, follow-ups included
   (an area once one of its projects is; never on hold), "Title (Project/Area)" by title,
-  after "All projects and areas", and last "Other notes" (only tasks on notes outside any
+  after "All projects and areas", and last "Other Notes" (only tasks on notes outside any
   hub); an area includes its projects. The choice is remembered (`localStorage`
   `paradigm.week.trayHub`: reloads, week changes, the other window) and falls back to All once
   that hub has nothing in the tray; the search box isn't remembered and narrows inside the
-  filter. Both show on To plan only (fixed 2026-11-28: they also showed on To file). Empty: "No open task matches" with a filter or search, else "Nothing to plan: every
+  filter. Both show on To Plan only (fixed 2026-11-28: they also showed on To File). Empty: "No open task matches" with a filter or search, else "Nothing to plan: every
   task is done or delegated." Task tabs (feature 065, tasks.md) sit over the tasks, under
   the filters, and wrap onto two lines; `<` `>` on the Plan tab change them wherever the
   focus is, and a chosen group with no task shows "Nothing here". Drag one onto the week for a 30-minute block; `s` on a tray
@@ -42,10 +42,10 @@ How the app behaves. Kept up to date by each feature that changes it.
   the next two weeks). `gw` (or opening Plan) puts the focus on the calendar, so `[` `]` `t`
   and `s` work at once. Drag a block to move it, its bottom edge to resize (15-minute
   steps); dropping or resizing a block, or Escape mid-drag (which puts it back), never opens
-  New meeting (Tyson, 2026-11-26). A press that moves less than 4 px is a click; click (or right-click) for its menu: open, Open task (a task's own page, tasks.md),
-  done, Edit time…, remove or cancel. Escape on the menu puts the focus back on the block,
-  even when the week was redrawn under it (an import, another window's change, a resize). A choice with no dialog (open, done, Not cancelled, Join ↗, Don't import) leaves
-  the focus on the block; Remove from calendar leaves it on the calendar. A redraw keeps the
+  New Meeting (Tyson, 2026-11-26). A press that moves less than 4 px is a click; click (or right-click) for its menu: open, Open Task (a task's own page, tasks.md),
+  done, Edit Time…, remove or cancel. Escape on the menu puts the focus back on the block,
+  even when the week was redrawn under it (an import, another window's change, a resize). A choice with no dialog (open, done, Not Cancelled, Join ↗, Don't Import) leaves
+  the focus on the block; Remove from Calendar leaves it on the calendar. A redraw keeps the
   focus on a focused block (on the calendar if the block is gone) and leaves focus elsewhere
   alone. An
   empty slot makes a meeting there (or logs time off or sick time: below). A block that has
@@ -53,10 +53,10 @@ How the app behaves. Kept up to date by each feature that changes it.
   2026-11-28; feature 066, as in Figma): the calendar reaches the bottom of the card, the Timesheet tab at the top is the way to the
   hours by code (the "Time so far" row, "Projected week…" and Timesheet ↗ are gone), and the
   tray's "Drag onto the week, or `s`…" line is gone (its list reads "Tasks to plan", a row's
-  grip "Open its note"); dragging, `s` and the hint bar's `s schedule` stay. Its keys live in
+  grip "Open Its Note"); dragging, `s` and the hint bar's `s schedule` stay. Its keys live in
   `js/calendar/calendar-keys.js`: `[` `]` the week (`h` `l` no longer do, settled 2026-11-28; `h` does nothing, as on Timesheet
   and On call: no sidebar since feature 054), `t` this week, `w` the
-  weekend, `g t` the tray (its focused row, else the first; on To file it shows To plan
+  weekend, `g t` the tray (its focused row, else the first; on To File it shows To Plan
   first), `g c` the calendar (the chosen block, else the first), `j` `k` the next or previous
   tray row or block (by day, then time), `s` schedule, Enter the block's menu (on a button,
   the button's own), `i` import, `x` / Delete take a task block off, `u` undo the
@@ -79,9 +79,9 @@ How the app behaves. Kept up to date by each feature that changes it.
   shrink by them. The days come from `/api/time/week`'s `pto` for the week shown, so a past
   week shows its own holidays; beyond it (where `s` may look), the upcoming holidays and the
   time off in Settings (`&settings`). Today's `s` and free gaps don't count time off yet.
-- Time off and sick time from the Week (feature 063, Tyson, 2026-11-28; Figma Week `74:2225`,
+- Time Off and Sick Time from the Week (feature 063, Tyson, 2026-11-28; Figma Week `74:2225`,
   dialog `74:2687`): two of the calendar's ways log them too, clicking an empty slot and
-  dragging from the tray; the Settings card "Time off and sick time" stays as the full list
+  dragging from the tray; the Settings card "Time Off and Sick Time" stays as the full list
   (Tyson, 2026-11-28).
   - Clicking an empty slot, or now an all-day cell, opens "New on Fri 27 Nov" with a choice at
     its top, Meeting · Time Off · Sick; Meeting is chosen first and makes a meeting as before
@@ -90,10 +90,10 @@ How the app behaves. Kept up to date by each feature that changes it.
     "Note (optional)", and the button to Save. From the all-day row Hours is empty (a whole
     day); from a time slot it is the working hours from there to the day's end (lunch out, to
     the quarter hour). Tab stops on each of the three choices; Esc cancels.
-  - The tray's To plan tab ends with Days Off: a Time Off and a Sick chip (their kinds'
+  - The tray's To Plan tab ends with Days Off: a Time Off and a Sick chip (their kinds'
     colours, dashed, a grip), dragged as a task is. On a day's head or all-day cell (lit as the
     target) it logs a whole day; on a time (a ghost to the day's end) the rest of that day. The
-    status line says "Time Off logged Fri 27 Nov" (or "Sick logged…") with an Undo `u` button;
+    status line says "Time Off logged Fri 27 Nov" (or "Sick logged…") with an Undo button (`u`; no cap in it since feature 071);
     `u` on the Plan tab removes it ("Time Off on Fri 27 Nov undone"). A weekend or a holiday
     refuses it with "That's not a working day", a time after the working day with "That's
     after the working day".
@@ -108,14 +108,14 @@ How the app behaves. Kept up to date by each feature that changes it.
   the system draws (Windows' classic one, the Mac's overlay, a wide one under high contrast or
   scaling): above the hour grid's scroll bar the heads leave an empty strip in their own
   background, kept even when the day fits without scrolling; on the Mac it has no width
-  (Tyson, 2026-11-26). When Edit time… or Cancel the meeting closes (Esc, Cancel or Save), the
+  (Tyson, 2026-11-26). When Edit Time… or Cancel the Meeting closes (Esc, Cancel or Save), the
   focus goes back to the block, and stays on it when the week redraws after (on the calendar
-  if the block is gone); so does Not cancelled, which has no dialog. Cancel the meeting opens
-  on "Keep the meeting" (its safe button, not "Cancel"), so Enter straight away keeps it
+  if the block is gone); so does Not Cancelled, which has no dialog. Cancel the Meeting opens
+  on "Keep the Meeting" (its safe button, not "Cancel"), so Enter straight away keeps it
   (Tyson, 2026-11-26).
 - Outlook import (worknotes' rules; file-only, Tyson, 2026-11-27): each morning, Outlook File ›
-  Save Calendar, Next 7 days, Full details, then import that file: the bar's Import `i`
-  button, `i`, the Import panel's Import a file…, or a drop of `.ics` files anywhere on the
+  Save Calendar, Next 7 days, Full details, then import that file: the bar's Import
+  button, `i`, the Import panel's Import a File…, or a drop of `.ics` files anywhere on the
   Plan tab. The picker takes `.ics`, several at once; each file is its own
   `POST /api/calendar/upload`. The status line says "Imported n meetings from week.ics" (or
   "from 2 files"); a file that won't parse says `E: not a calendar file: notes.ics` (a 400),
@@ -125,10 +125,10 @@ How the app behaves. Kept up to date by each feature that changes it.
   (404). An event is its uid + day:
   known ones follow Outlook (time, end, place, Join link; a moved day; cancelled, declined or
   gone from an export that covers it: cancelled; back on), new ones of a series with meetings
-  go into that hub, the rest wait in the tray's To file tab (hub guessed from the newest
-  meeting of that name; File, File all, Don't import; each tells Today, whose "to file" rows
+  go into that hub, the rest wait in the tray's To File tab (hub guessed from the newest
+  meeting of that name; File, File All, Don't Import; each tells Today, whose "to file" rows
   follow without a reload; the focus goes to the same button on the next row left, else the
-  one before, else the list, and File all skips the rows filed with it, 2026-11-28) and show
+  one before, else the list, and File All skips the rows filed with it, 2026-11-28) and show
   muted on the week. Skipped:
   all-day, free, tentative, out of office, working elsewhere. Attendees are matched by email,
   then name, else made as people (rooms, groups and you left out; none past 20). A trashed
@@ -139,17 +139,17 @@ How the app behaves. Kept up to date by each feature that changes it.
   with the page; no clicks or drags) under a raised panel centred over it: "Today's calendar
   isn't imported", "In Outlook: File › Save Calendar › Next 7 days, Full details. Then import
   that file.", a dashed drop zone ("Drop the .ics here" / "or press i to pick it"), Import a
-  file… `i` and Plan without it, and "Last imported: Wed 25 Nov 08:12 · the tray still works"
+  File… and Plan Without It (no caps in either since feature 071), and "Last imported: Wed 25 Nov 08:12 · the tray still works"
   ("Never imported yet · the tray still works"; only the Week's panel names the tray, Today's
   leaves it out, 2026-11-28). Past and future weeks never grey (`]` hides
-  it, `[` brings it back). The tray stays live; `g c` goes to the panel's Import a file…, and
+  it, `[` brings it back). The tray stays live; `g c` goes to the panel's Import a File…, and
   `j` `k` do nothing in the grid while it shows. Once a file goes in, the panel goes, the grid
-  redraws and the focus stays on the page; a failed file leaves it up. Plan without it hides it
+  redraws and the focus stays on the page; a failed file leaves it up. Plan Without It hides it
   for the rest of today in this browser (`localStorage` `paradigm.planWithout`, the day), so
-  tomorrow it is back; Today's Not today sets the same day, so either hides both (Tyson,
+  tomorrow it is back; Today's Not Today sets the same day, so either hides both (Tyson,
   2026-11-27); meanwhile the bar keeps a quiet "Not imported today · i" on the right.
-  Esc does what Plan without it does (Tyson, 2026-11-28; feature 056), and the button shows it:
-  "Plan without it `Esc`". The panel takes the focus when it comes up on the page on screen, so
+  Esc does what Plan Without It does (Tyson, 2026-11-28; feature 056), and until feature 071
+  (2026-11-29) the button showed it as "Plan without it `Esc`"; now it reads "Plan Without It". The panel takes the focus when it comes up on the page on screen, so
   Esc reaches it; Esc from the tray beside it closes it too. Esc from a text box in the panel
   (none yet) stays the text box's, and the page behind never takes the same Esc.
   `/api/calendar/status` gives `imported_today`, `last_day` and `last_at` (null when never).
@@ -167,20 +167,20 @@ How the app behaves. Kept up to date by each feature that changes it.
   and Teams channel or file links are kept; the rules themselves go. Also dropped: `** CAUTION`
   banners and "You don't often get email from … Learn why this is important". `<url>` becomes
   `url`, `* ` bullets `- `. The Join button still comes from the uncleaned invite. Only new
-  imports and events waiting in To file get it; meetings already made keep their agenda, and
+  imports and events waiting in To File get it; meetings already made keep their agenda, and
   only Teams is cleaned, not Zoom, Webex or Meet (Tyson, 2026-11-26).
 - On call (Tyson, 2026-11-23): the Week page's third tab (`:oncall`, the palette's Pages; URL
   `&week=oncall`). Copy the Excel sheet (Role, then one column per week, a date in each header)
-  and Ctrl-V on the tab, or Paste sheet… (`p`): a dialog shows the sheet and a preview ("3 roles ×
-  6 weeks … replaces 2 weeks already in · 1 name not in People: …"), then Save rota. Each column
+  and Ctrl-V on the tab, or Paste Sheet… (`p`): a dialog shows the sheet and a preview ("3 roles ×
+  6 weeks … replaces 2 weeks already in · 1 name not in People: …"), then Save Rota. Each column
   is the week (Mon–Sun) holding its date (11/23, 11/23/26, 2026-11-23, 23-Nov, Nov 23, "Week of
   …"; numbers month/day; no year: the nearest); a paste replaces the weeks it holds, all roles,
-  and keeps the rest; Clear rota… empties it. Names are kept as pasted and matched in the page
+  and keeps the rest; Clear Rota… empties it. Names are kept as pasted and matched in the page
   ("First Last", "Last, First", a first name only one live person has; a cell split on / & , ;
   and), so a person added later gets linked; an unknown name stays text, never made a person.
   The grid: roles × weeks, the week shown lit, `[` `]` `t` move the week. The Week bar names who is on call the week shown (two roles, then +N),
-  on every tab; Today has "On call this week" over Projects (rows in its listbox: Enter opens
-  the person, or the rota for an unknown name); a person's head has "On call this week
+  on every tab; Today has "On Call This Week" over Projects (rows in its listbox: Enter opens
+  the person, or the rota for an unknown name); a person's head has "On Call This Week
   (Role)" / "On call from Mon 7 Dec (Role)". Firefox sends a paste outside a text box to the
   body, so the tab listens on the document while it shows.
 - The On call window (Tyson, 2026-11-28): the tab is centred on the page and shows 8 weeks,
@@ -191,13 +191,14 @@ How the app behaves. Kept up to date by each feature that changes it.
   `t` goes back to this week. Earlier is disabled once the rota's first week is in the window,
   Later once its last is. A window holding none of the rota's weeks says "No weeks of the rota
   here: page with ‹ Earlier or Later ›, or paste the next sheet." The "Earlier (n)" fold and its
-  `e` key are gone. Paste sheet…, Clear rota… and the paste hint below are centred with it; this
+  `e` key are gone. Paste Sheet…, Clear Rota… and the paste hint below are centred with it; this
   week keeps its "This Week" mark.
 - Changing an on-call name (a replacement, Tyson, 2026-11-27): every rota cell takes the focus
   (Tab) and holds a ✎ Change… button, shown on hover and focus ("Change {role}, week of {day}").
   Enter on the cell, or ✎, opens a dialog under the cell: "{Role} · week of 30 Nov", "On the
   sheet: {name}" (or "no one"), a name box suggesting People (any text allowed), "Only this week
-  and role change. Empty puts the sheet's name back.", Save Enter and Cancel Esc. A changed
+  and role change. Empty puts the sheet's name back.", Save and Cancel (Enter and Esc; no caps in the
+  buttons since feature 071). A changed
   cell shows the new name with a "changed" chip, its tooltip "was {sheet's name}" ("was no
   one" for a cell the sheet left empty), on the person link in it too (a click still opens the
   person; an unchanged name's link says "Open {name}", 2026-11-28); changing it again keeps the sheet's name. The Week
@@ -205,8 +206,8 @@ How the app behaves. Kept up to date by each feature that changes it.
   the sheet's back, without the chip. A paste over a week holding a change says so in its
   preview, on a line of its own: "Replaces 1 changed name: Primary 30 Nov (Farid Haddad → Hugo
   Martin)" (the name shown → the sheet's); a sheet that now holds the stand-in's name is not
-  counted. Save rota writes the sheet's names (no chip), Cancel pastes nothing; a paste that
-  leaves that week out keeps the change; Clear rota… takes changes too. After a save, or `]`
+  counted. Save Rota writes the sheet's names (no chip), Cancel pastes nothing; a paste that
+  leaves that week out keeps the change; Clear Rota… takes changes too. After a save, or `]`
   `[` `t` on a cell, the focus stays on that cell. A change made in another main window shows
   in an open On call tab without a reload (it redraws on the "changed" message).
 - Timesheet (the Week page's Timesheet, `:time`): a code per row x Mon-Fri, each

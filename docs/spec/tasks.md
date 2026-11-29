@@ -11,14 +11,14 @@ How the app behaves. Kept up to date by each feature that changes it.
   says what it will make (`editor.hints`, pd-editor.js).
 - Tasks (Tyson, 2026-11-22: records, not text; this replaced the `- [ ]` tasks): a task
   belongs to one note (a project, an area, a phase, a milestone, a meeting, any note) and is
-  made in that page's Tasks section (+ New task, `a`, or `:task [!]{text}`, ! due today).
+  made in that page's Tasks section (+ New Task, `a`, or `:task [!]{text}`, ! due today).
   Subtasks nest (2026-11-26): a task plus at most 4 levels under it (deeper: "Subtasks go 4
   levels deep"). A Tasks section lists a task once with "2/5 subtasks", counting every level;
   Enter (or a click on its title) opens its own page (below), `z` (or a click on its ▸) opens
   it in place: its notes, every level of subtasks, each box under the start of the title above
-  it, and + Add subtask for direct ones (deeper ones are added on the task page). Row buttons:
+  it, and + Add Subtask for direct ones (deeper ones are added on the task page). Row buttons:
   Done (Space), Edit… (`e`: text, due; no notes field since 2026-11-27, the notes are written
-  in the note window from the task's page), Delegate… / Take back (`d`), Delete (`x`; it
+  in the note window from the task's page), Delegate… / Take Back (`d`), Delete (`x`; it
   takes every subtask under it, and its confirm says how many and opens on Cancel; a task
   with logged time keeps its row, so the timesheet doesn't change). Marking a task done marks
   every open subtask under it done too, at every level, delegated ones included, with today's
@@ -27,7 +27,7 @@ How the app behaves. Kept up to date by each feature that changes it.
   no indent or outdent. A delegated task shows "→ Name, follow up …" (red past
   the follow-up day), leaves the Week tray (but for Follow-ups, when its follow-up day is in
   the week shown or before), and is listed in Waiting on (Home) and
-  They owe me (the person's page). Roll-up: a project lists its tasks and those of the notes inside it;
+  They Owe Me (the person's page). Roll-up: a project lists its tasks and those of the notes inside it;
   an area lists its own only, and each of its projects in Projects with that project's
   counts (open tasks, decisions, open questions, next milestone).
 - Task page (2026-11-26; laid out as in Figma, Tyson, 2026-11-27, where Figma wins over the old
@@ -38,18 +38,19 @@ How the app behaves. Kept up to date by each feature that changes it.
     late · was due Tue 24 Nov" danger; "Due today", "Due tomorrow" or "Due Fri" within 6 days,
     caution; "Due Fri 4 Dec" further off, neutral; none once done), "2 h estimate" (neutral),
     and one "2 h placed Mon" per block of time, "· done" once over (success). On the right the
-    buttons Done `Space` (primary), Schedule `s`, Delegate `d` (Take back `d` on a delegated
-    task, as in hub sections), Edit… `E` (title, due date, estimate, for whom: no notes field;
-    it was `e`, Tyson, 2026-11-27), and ··· (the other task actions).
+    buttons Done (primary; Reopen once done), Schedule, Delegate (Take Back on a delegated
+    task, as in hub sections), Edit… (title, due date, estimate, for whom: no notes field;
+    it was `e`, Tyson, 2026-11-27), and ··· (the other task actions). The buttons carry no key
+    caps since feature 071 (Tyson, 2026-11-29); Space, `s`, `d` and `E` still do them.
   - Facts row, small caps labels over values: PROJECT (AREA or PERSON on those hubs; a link to
     the hub), FOR (I owe it to them, or "—"), DELEGATED TO ("Ben Ortiz · follow up Mon", or
     "—"), NEXT BLOCK (the next block not over: "Mon 30 Nov 10:00–12:00"; else "None · s finds
     Fri 08:00", the slot `s` would take, worked out now; "None" when done, archived or no room).
-  - Two columns: Notes, the main one, a card (Notes, Edit `e`: the notes in the note window,
+  - Two columns: Notes, the main one, a card (Notes, Edit (`e`): the notes in the note window,
     below) with the task's notes rendered (maths, diagrams, note links), or "No notes yet. e
     to write them." (Tyson, 2026-11-27); and
     a side column about 24rem wide of cards, in this order (`task-side.js`):
-    Subtasks "1 of 2 done", + Subtask `a`: each row ☐ and the title, a tree (each box under the
+    Subtasks "1 of 2 done", + Subtask (`a`): each row ☐ and the title, a tree (each box under the
     start of its parent's title), on the right "done Thu 26 Nov", "→ Ben · follow up Mon" or
     "due Fri"; done ones struck through and muted. The Subtask | Notes table is gone: a
     subtask's own notes are on its own page. Emails "n to answer", + Attach (below). Files "n",
@@ -90,10 +91,10 @@ How the app behaves. Kept up to date by each feature that changes it.
     deleted task shows "This task is gone", one on a trashed note "Its note is in the trash" (a
     link to Trash), each with Back; a task on an archived note is read-only (no buttons, "No
     files", "No emails"). Waiting on and I owe rows open it too; the calendar, the Week tray and
-    Today keep opening the note (the block menu has Open task); the palette lists no tasks.
+    Today keep opening the note (the block menu has Open Task); the palette lists no tasks.
 - A task's notes in the note window (Tyson, 2026-11-27; `note.html?task=ID`,
   `static/js/tasks/task-notes-session.js`, `task-notes-live.js`): on a task's page, the Notes
-  card's Edit `e` (or the key) opens the task's notes in the note window, placed as it always
+  card's Edit (or `e`) opens the task's notes in the note window, placed as it always
   is, and says `"{title}" notes are open in the note window` (popups blocked: `E: the browser
   blocked the note window: …`). The note window's crumb reads Task › {project or hub} › {task};
   there is no note menu, sheet, captures or note Live page, and its hint bar has only `@` and
@@ -154,21 +155,21 @@ How the app behaves. Kept up to date by each feature that changes it.
   (today to this week's Sunday), **Later**, **No Due Date**. Each subheading shows its count.
   It applies to a project's, an area's, a phase's and a plain note's Tasks (subtasks stay
   nested under their parent, not grouped; a note's done tasks come last under **Done**), the
-  Week's To plan tray (week.md) and Today's Up next (navigation.md); not the person page's
+  Week's To Plan tray (week.md) and Today's Up Next (navigation.md); not the person page's
   cards or a task page's subtasks. Rows say what their group asks: a late one a quiet "was due
   Tue" ("was due 20 Nov" over 6 days ago; no red dot, though the note window's bar still
   counts it in "1 late"), a follow-up "Ben Ortiz · Fri", the others "due Thu". `j`/`k` move
-  over the rows and pass the subheadings; `{` `}` still go section to section; Show all's
+  over the rows and pass the subheadings; `{` `}` still go section to section; Show All's
   limit counts rows, never subheadings. After a tick, a delegation or a new due date the list
   regroups and the cursor stays on the same task. `static/js/tasks/task-groups.js`.
 - Task tabs (Tyson, 2026-11-28; feature 065, Figma 73:2149, 73:2550, 74:2225; tabs, not a
   dropdown): a grouped task list has a row of tabs under its heading, **All · Late Tasks ·
   Follow Up · Due This Week · Later · No Due Date**, on a project's, a phase's, an area's, a
-  resource's, a meeting's and a plain note's Tasks (both windows), Today's Up next and the Week
-  tray's To plan (the row wraps onto two lines there; To plan / To file above it stay). All,
-  chosen at first, shows the list as before, subheadings, the Done fold and Up next's Open
-  questions included; a group's tab shows only its rows, under no subheading, and the limit and
-  Show all apply to what it shows. Each tab has a count badge (the shared `.badge` pill, white
+  resource's, a meeting's and a plain note's Tasks (both windows), Today's Up Next and the Week
+  tray's To Plan (the row wraps onto two lines there; To Plan / To File above it stay). All,
+  chosen at first, shows the list as before, subheadings, the Done fold and Up Next's Open
+  Questions included; a group's tab shows only its rows, under no subheading, and the limit and
+  Show All apply to what it shows. Each tab has a count badge (the shared `.badge` pill, white
   text): Late Tasks red, Follow Up blue, the rest grey; All counts every open task. A group
   with none has no badge and is dimmed, and can still be chosen: it shows "Nothing here". The
   chosen tab is remembered per list, and a tab gone empty stays chosen: per hub and section in
@@ -177,7 +178,7 @@ How the app behaves. Kept up to date by each feature that changes it.
   `paradigm.today.upNextTab` for Today, `paradigm.week.trayTab` for the tray. A page's Tasks
   shows its tabs while it has rows or a tab other than All is chosen; emptied on All, it shows
   its empty line ("No open tasks") with no tabs. `>` chooses the next tab and `<` the previous
-  one, wrapping round, of the list the cursor is in (on Today, Up next; on the Week's Plan tab,
+  one, wrapping round, of the list the cursor is in (on Today, Up Next; on the Week's Plan tab,
   the tray); in a folded section they do nothing. A click chooses a tab too; either way the
   cursor goes to the first row shown. The tabs are no focus stop: `j`/`k` pass them. The chosen
   tab is underlined and bold, never drawn as the list's cursor row, and keeps its underline
@@ -192,8 +193,8 @@ How the app behaves. Kept up to date by each feature that changes it.
 - Plan (Tyson, 2026-11-22): a project's phases are notes (kind "phase", directly under the
   project, with notes under them) with a start and an end day; its
   milestones are notes (kind "milestone", under the project or a phase)
-  with a day and reached or not. Not every note is on the plan: "Make it a phase…" on a
-  plain note's menu (and "Make it a plain note"). The first dates are the baseline; every
+  with a day and reached or not. Not every note is on the plan: "Make It a Phase…" on a
+  plain note's menu (and "Make It a Plain Note"). The first dates are the baseline; every
   move is kept in `schedule_changes` with when and why ("Why it moved" in Edit dates…; a
   drag that ends later asks). The slip shows as "+9 d, moved 3×", red ("keeps slipping")
   once moved later 3 times; History lists the moves. The main window's Plan page (`&plan`,
@@ -247,15 +248,17 @@ How the app behaves. Kept up to date by each feature that changes it.
   switch is on `&plan`'s head for projects only: a real checkbox (`role="switch"`, Tab, Space),
   "Scope Finalized · since 29 Nov", no key of its own. An area's milestones are always logged.
 - Status log (Tyson, 2026-11-22): a project or area keeps dated entries with a health (on
-  track, at risk, blocked; shown as "Off track" everywhere since 2026-11-27, Figma's word,
-  still stored as `blocked`) and a few words (`status_logs`), never in its text. Log status… (the
+  track, at risk, blocked; shown as "Off Track" everywhere since 2026-11-27, Figma's word,
+  still stored as `blocked`) and a few words (`status_logs`), never in its text. Log Status… (the
   head's button, `S` in the sections (`L` until 2026-11-28), `:log`, first on its note menu) has the health as three
-  buttons (`1` `2` `3`), the words, and "since last log" lines to click in (date moves,
-  decisions, answers, done tasks); Ctrl-Enter logs it. Escape from it or its history puts the
+  buttons, On Track / At Risk / Off Track (`1` `2` `3` pick them; no 1 2 3 drawn in them since
+  feature 071), the words, and "since last log" lines to click in (date moves,
+  decisions, answers, done tasks); Ctrl-Enter or Log It logs it (the button read "Log it
+  (Ctrl-Enter)" until feature 071). Escape from it or its history puts the
   focus back on the page, even when the menu item that opened it is gone. The newest entry is
   its health: the
-  dashboard head's badge, "Where I am" first in Act (the newest boxed, two older, History),
-  an area's Projects table (Health, Latest status, Updated, Next milestone, Open; the Next
-  action column went with the next action, 2026-11-26). On hold beats it; none logged reads "—" / "log one"; stale at `Config.stale_days`
+  dashboard head's badge, "Where I Am" first in Act (the newest boxed, two older, History),
+  an area's Projects table (Health, Latest Status, Updated, Next Milestone, Open; the Next
+  action column went with the next action, 2026-11-26). On Hold beats it; none logged reads "—" / "log one"; stale at `Config.stale_days`
   (14). An area's dashboard: Projects across both lanes, then Portfolio (a bar per project),
-  Tasks; Weekly digest on the right (Copy: Markdown + HTML).
+  Tasks; Weekly Digest on the right (Copy: Markdown + HTML).

@@ -18,17 +18,17 @@ const TOP = Object.freeze({ id: 0, title: "Resources", detail: "the top: in no f
 export function addInFolderMenu(app, folderId, anchor, { back = null } = {}) {
   const where = folderId === null ? "Resources" : `"${app.folders.get(folderId)?.title ?? ""}"`;
   openMenu(anchor, [
-    { label: "New note…", hint: `a note in ${where}`, run: () => app.guard(newResourceDialog(app, folderId)) },
-    { label: "New folder…", hint: `a folder in ${where}`, run: () => app.guard(newFolderDialog(app, folderId)) },
+    { label: "New Note…", hint: `a note in ${where}`, run: () => app.guard(newResourceDialog(app, folderId)) },
+    { label: "New Folder…", hint: `a folder in ${where}`, run: () => app.guard(newFolderDialog(app, folderId)) },
   ], { label: `New in ${where}`, back });
 }
 
 export function newResourceDialog(app, folderId) {
   const folder = folderId === null ? null : app.folders.get(folderId);
   return formDialog({
-    title: folder ? `New note in "${folder.title}"` : "New note in Resources",
+    title: folder ? `New Note in "${folder.title}"` : "New Note in Resources",
     fields: [{ key: "title", label: "Title" }],
-    submit: "Make it",
+    submit: "Make It",
     run: ({ title }) => app.createFiled("resource", title, { folderId }),
   });
 }
@@ -36,9 +36,9 @@ export function newResourceDialog(app, folderId) {
 export function newFolderDialog(app, parentId) {
   const parent = parentId === null ? null : app.folders.get(parentId);
   return formDialog({
-    title: parent ? `New folder in "${parent.title}"` : "New folder in Resources",
+    title: parent ? `New Folder in "${parent.title}"` : "New Folder in Resources",
     fields: [{ key: "title", label: "Name" }],
-    submit: "Make it",
+    submit: "Make It",
     run: async ({ title }) => {
       const folder = await app.foldersApi.create(parentId, title);
       await app.folderChanged(`Folder "${folder.title}" made`);
@@ -50,7 +50,7 @@ export function newFolderDialog(app, parentId) {
 export function renameFolderDialog(app, id) {
   const folder = app.folders.get(id);
   return formDialog({
-    title: `Rename the folder "${folder.title}"`,
+    title: `Rename the Folder "${folder.title}"`,
     fields: [{ key: "title", label: "Name", value: folder.title }],
     submit: "Rename",
     run: async ({ title }) => {
@@ -63,7 +63,7 @@ export function renameFolderDialog(app, id) {
 export async function moveFolderDialog(app, id) {
   const folder = app.folders.get(id);
   const picked = await pickFrom({
-    title: `Move the folder "${folder.title}" into…`,
+    title: `Move the Folder "${folder.title}" Into…`,
     placeholder: "part of a folder's name",
     items: folderTargets(app.folders, { except: id }),
   });
@@ -77,9 +77,9 @@ export function trashFolderDialog(app, id) {
   const notes = countIn(app.tree, app.folders, id);
   const what = notes ? ` and the ${notes === 1 ? "note" : `${notes} notes`} in it` : "";
   return confirmDialog({
-    title: "Move to trash",
-    text: `Move the folder "${folder.title}"${what} to the Trash? Restoring a note from the Trash brings its folder back.`,
-    confirm: "Move to trash",
+    title: "Move to Trash",
+    text: `Move the Folder "${folder.title}"${what} to the Trash? Restoring a note from the Trash brings its folder back.`,
+    confirm: "Move to Trash",
     danger: true,
     run: async () => {
       await app.foldersApi.trash(id);
@@ -91,7 +91,7 @@ export function trashFolderDialog(app, id) {
 export async function moveToFolderDialog(app, noteId) {
   const note = app.tree.get(noteId);
   const picked = await pickFrom({
-    title: `Move "${note.title}" into…`,
+    title: `Move "${note.title}" Into…`,
     placeholder: "part of a folder's name",
     items: folderTargets(app.folders),
   });

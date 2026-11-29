@@ -10,7 +10,7 @@
 //                                   (read from its note on the page; "" until then)
 //   tabCounts(rows)                 { everything, meetings, tasks, decisions, answered }
 //   filterRows(rows, tab, query)    the tab's rows whose title or detail holds the query's words
-//   weekGroups(rows, today)         [{ monday, label, rows }]: "This week · 23–29 Nov", "16–22 Nov"
+//   weekGroups(rows, today)         [{ monday, label, rows }]: "This Week · 23–29 Nov", "16–22 Nov"
 //   pageOf(groups, weeks)           { groups: the first weeks, more: whether any are left }
 //   historyCounts(ctx, project)     tabCounts of its rows: the project page's footers say these
 //   answerLine(body)                a question's answer, first line: the server adds the answer
@@ -27,7 +27,7 @@ import { weekRange } from "../ui/dates.js";
 export const HISTORY_TABS = Object.freeze([
   { key: "everything", label: "Everything" },
   { key: "meetings", label: "Meetings" },
-  { key: "tasks", label: "Done tasks" },
+  { key: "tasks", label: "Done Tasks" },
   { key: "decisions", label: "Decisions" },
   { key: "answered", label: "Answered" },
 ]);
@@ -181,7 +181,7 @@ export function weekGroups(rows, today = new Date()) {
     let group = groups.at(-1);
     if (group?.monday !== monday) {
       const span = weekRange(monday, dayString(today), { year: false });
-      group = { monday, label: monday === thisWeek ? `This week · ${span}` : span, rows: [] };
+      group = { monday, label: monday === thisWeek ? `This Week · ${span}` : span, rows: [] };
       groups.push(group);
     }
     group.rows.push(row);

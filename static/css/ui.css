@@ -192,15 +192,6 @@
   color: var(--state-danger-fg);
 }
 
-/* A key cap on a button (Save Enter, Cancel Esc). */
-.dialog__button .key {
-  margin-left: var(--sp-1);
-}
-
-.dialog__button--ok .key {
-  border-color: transparent;
-}
-
 .dialog__button:hover {
   border-color: var(--focus-ring);
 }
@@ -265,12 +256,6 @@
 .dialog__choice--time_off[aria-checked="true"] { --choice: var(--state-warning-fg); }
 .dialog__choice--sick[aria-checked="true"] { --choice: var(--state-caution-fg); }
 
-.dialog__choice-key {
-  color: var(--text-faint);
-  font-family: var(--font-mono);
-  font-size: var(--fs-xs);
-}
-
 /* Lines a click adds to the text box above: "+ Design moved +4 d". */
 .dialog__adds {
   display: flex;
@@ -302,12 +287,6 @@
 
 .dialog__add:hover:not(:disabled) {
   text-decoration: underline;
-}
-
-.dialog__button-key {
-  font-family: var(--font-mono);
-  font-size: var(--fs-xs);
-  color: var(--text);
 }
 
 .picker {

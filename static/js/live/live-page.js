@@ -86,7 +86,7 @@ export class LivePage {
     this.body.append(this.fieldsBox, this.agreed.root);
     this.note = element("p", "live__note");
     this.empty = element("div", "live__empty");
-    const open = element("button", "live__open", "Open note window");
+    const open = element("button", "live__open", "Open Note Window");
     open.type = "button";
     open.addEventListener("click", () => this.openNoteWindow());
     this.empty.append(element("p", "live__note", "No note open in the note window."), open);

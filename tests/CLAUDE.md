@@ -6,6 +6,8 @@ tests/python/            unittest; helpers.py runs a real server on a free port
                          (test_theme_tokens.py: no --nordN or raw colour outside
                          static/css/themes/, every theme has every _template.css token,
                          every var() defined, every themes.js file exists;
+                         test_ui_labels.py: no keyCap( or kbd in static/js outside the
+                         hint surfaces (the capture sheet's foot strip only), file:line;
                          test_theme_contrast.py: nord-light's text at 4.5:1 on its surfaces,
                          focus at 3:1, TEXT_SOLIDS equal to the fills --text-on-solid is on,
                          the --code-* tokens at 4.5:1 on --surface-sunken in nord-light
@@ -19,6 +21,9 @@ tests/js/                index.html runner, harness.js, fakes.js, editor-helpers
                          test_key_hints.js: every hint: key bound in its table;
                          test_key_hints_pref.js: the bar off unless "on" is stored, storage
                          that throws, both windows following a change;
+                         test_ui_labels.js: Title Case over the label tables (commands,
+                         hub sections and add buttons, note menu, settings, landing
+                         columns, task groups, Mermaid names, hub groups' add labels);
                          test_follow_hints.js: f's labels and matching, and on a small
                          fixture: labels drawn, a label typed clicks, Esc clears, a redraw
                          draws them again, the focus left where a click would, a held
@@ -29,12 +34,12 @@ tests/js/                index.html runner, harness.js, fakes.js, editor-helpers
                          test_import_panel.js: the Import panel's show rule and texts,
                          its Esc (not from a text box) and the key cap on its second button;
                          test_overlay_esc.js: the overlay Esc audit: every overlay (dialogs,
-                         picker, menu, keys list, follow-up, Insert diagram, triage, folder
+                         picker, menu, keys list, follow-up, Insert Diagram, triage, folder
                          browser, palette, image viewer, capture sheet, \ menu, follow
                          mode, Import panel) closes on Esc with nothing chosen, the focus
                          back, and no Esc reaching the page behind;
                          test_task_groups.js: the task groups' boundaries (today, Sunday,
-                         delegated with no day), the rows' words, Show all past the
+                         delegated with no day), the rows' words, Show All past the
                          subheadings, a project's and an area's Tasks, j k over them;
                          test_task_tabs.js: the task tabs' counts, filter and wrap, the
                          tab row and its badges, a project's Tasks (a click, a reload,
@@ -50,14 +55,14 @@ tests/js/                index.html runner, harness.js, fakes.js, editor-helpers
                          note window's bar with no navigator, every page breakpoint
                          --page-stack and no 60rem cap;
                          test_calendar_import_wiring.js: a real CalendarPage on a fake API
-                         and storage: the panel, Plan without it, its Esc (also from the
+                         and storage: the panel, Plan Without It, its Esc (also from the
                          tray), the panel taking the focus, uploads, gt/gc/j/k;
-                         test_today_import.js: Today's panel, Not today, its Esc (also
+                         test_today_import.js: Today's panel, Not Today, its Esc (also
                          from the list), the panel taking the focus, its uploads, the
-                         free time left, To file events on the day;
+                         free time left, To File events on the day;
                          test_focus_ring.js: every :focus-visible rule one of the two rings;
                          test_settings.js: the Settings page, and the focus kept after
-                         Save, Add holiday, a holiday's Remove and an Unlink, the Key hints
+                         Save, Add Holiday, a holiday's Remove and an Unlink, the Key Hints
                          switch (Enter toggles it);
                          test_time_off_form.js: Settings' time-off add row drawn with
                          the real stylesheets: one height, one bottom edge, each field
@@ -70,7 +75,7 @@ tests/js/                index.html runner, harness.js, fakes.js, editor-helpers
                          per page, the ends' messages, quick H H H, reloads, Escape's
                          runs of pages, a footnote link's step (also on a page H
                          went back to), Forward onto an older build's entry ahead,
-                         Escape and H / L waiting for a pending Back, S for Log status;
+                         Escape and H / L waiting for a pending Back, S for Log Status;
                          test_leader_menu.js: the \ menu's lines per kind and place, its
                          keys, a resting pointer, and the editor's leader event with and
                          without a host;

@@ -11,7 +11,7 @@ const FLAG_WORDS = { files: "missing" };
  *  Files: the files, not the folders linked above them). */
 export function sectionSummary(sections) {
   return sections.map(({ key, label, rows }) => {
-    // Opened tasks add their subtasks and "+ Add subtask" under them: only the top rows count.
+    // Opened tasks add their subtasks and "+ Add Subtask" under them: only the top rows count.
     // A task group's subheading (Late Tasks, ...) is a line, not a row.
     const top = rows.filter((row) => (row.depth ?? 0) === 0 && row.addSubtask === undefined && row.subheading === undefined
       && !row.statusHistory && !row.digest && row.folder === undefined);

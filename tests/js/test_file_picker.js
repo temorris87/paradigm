@@ -187,7 +187,7 @@ test("folder browser: j/k and Enter go into a folder, h comes back, / filters, E
   await ticks();
   const dialog = document.querySelector("dialog.folder-browser");
   assertTrue(dialog, "the browser opened");
-  assertEqual(dialog.querySelector(".dialog__title").textContent, "Add a file to Pilot");
+  assertEqual(dialog.querySelector(".dialog__title").textContent, "Add a File to Pilot");
   assertEqual(dialog.querySelector(".folder-browser__path").textContent, "/od/Pilot");
   assertEqual(rowTitles(dialog), ["📁 Design", "agenda.docx", "budget.xlsx"]);
   assertEqual([...dialog.querySelectorAll(".folder-browser__keys .key")].map((cap) => cap.textContent), ["Enter", "h", "/", "Esc"],
@@ -237,7 +237,7 @@ test("folder browser: h at a root lists the roots; Esc cancels and the focus goe
   assertEqual(rowTitles(dialog), ["📁 Pilot"]);
   list.dispatchEvent(key("Backspace"));
   await ticks();
-  assertEqual(dialog.querySelector(".folder-browser__path").textContent, "OneDrive folders");
+  assertEqual(dialog.querySelector(".folder-browser__path").textContent, "OneDrive Folders");
   assertEqual(rowTitles(dialog), ["📁 /od"]);
   list.dispatchEvent(key("Escape"));
   assertEqual(await done, null);

@@ -91,12 +91,6 @@
   cursor: default;
 }
 
-.dash-head__key {
-  color: var(--text-faint);
-  font-family: var(--font-mono);
-  font-size: var(--fs-xs);
-}
-
 /* Under the head, the card is its meta row: the same buttons, without the box. */
 .dash-head:not([hidden]) + .hub-line {
   padding: 0;

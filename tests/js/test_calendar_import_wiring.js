@@ -1,4 +1,4 @@
-// The Week Plan's Import panel as CalendarPage drives it, on a fake API: Plan without it (stored
+// The Week Plan's Import panel as CalendarPage drives it, on a fake API: Plan Without It (stored
 // for the day, the bar's quiet note), the panel back on this week after ] then [, the panel gone
 // after an upload with the focus kept on the page, a mixed upload's E: styling, and the
 // gt / gc / j / k focus moves around the panel.
@@ -82,7 +82,7 @@ test("import wiring: not imported, this week greys under the panel and the bar h
 test("import wiring: Plan without it stores today, hides the panel and leaves the quiet note", async () => {
   const { root, bar, week, panel, stored } = await planPage();
   try {
-    button(panel, "Plan without it").click();
+    button(panel, "Plan Without It").click();
     assertEqual(stored[PLAN_WITHOUT_STORE], "2026-11-27");
     assertTrue(panel.hidden && !week.inert, "the grid is live again");
     assertEqual(bar.querySelector(".cal-bar__note").textContent, "Not imported today · i");
@@ -122,7 +122,7 @@ test("import wiring: an upload from the panel's own button hides it and the page
     root.focus();
     key("g");
     key("c");
-    assertTrue(document.activeElement === button(panel, "Import a file"), "gc: the panel's Import a file…");
+    assertTrue(document.activeElement === button(panel, "Import a File"), "gc: the panel's Import a File…");
     await page.uploadFiles([new File(["BEGIN:VCALENDAR"], "week.ics", { type: "text/calendar" })]);
     assertEqual(state.uploads.join(), "week.ics");
     assertTrue(panel.hidden, "imported today: the panel goes");
@@ -182,7 +182,7 @@ test("import wiring: gt, then j / k in the tray, gc back to the panel; j / k do 
     assertTrue(document.activeElement?.classList.contains("cal-task"), "j stays in the tray");
     key("g");
     key("c");
-    const pick = button(panel, "Import a file");
+    const pick = button(panel, "Import a File");
     assertTrue(document.activeElement === pick, "gc: the panel's button while it greys the grid");
     key("j");
     assertTrue(document.activeElement === pick, "no blocks to move to under the panel");
@@ -228,7 +228,7 @@ test("import wiring: Don't import tells the other windows, so Today's to file ro
 const waiting = (id, title, hubGuess = null) => ({ id, title, day: "2026-11-30", time: "09:00", end_time: "09:30", recurring: false,
   location: "", hub_guess: hubGuess });
 
-test("import wiring: after Don't import in To file, the focus is on the next row, the previous, then the list", async () => {
+test("import wiring: after Don't import in To File, the focus is on the next row, the previous, then the list", async () => {
   const { page, root, state } = await planPage({ status: IMPORTED, pending: [waiting(7, "Standup"), waiting(8, "Review"), waiting(9, "Retro")] });
   const list = root.querySelector(".cal-side__list--file");
   const ignoreOf = (title) => [...list.querySelectorAll(".cal-file")].find((row) => row.textContent.includes(title))
@@ -267,7 +267,7 @@ function fileRows(root) {
   return { list, buttonOf, press };
 }
 
-test("import wiring: after File in To file, the focus is on the next row's File, the previous, then the list", async () => {
+test("import wiring: after File in To File, the focus is on the next row's File, the previous, then the list", async () => {
   const { page, root, state } = await planPage({ status: IMPORTED,
     pending: [waiting(7, "Standup", 1), waiting(8, "Review", 1), waiting(9, "Retro", 1)] });
   const { list, buttonOf, press } = fileRows(root);
@@ -285,14 +285,14 @@ test("import wiring: after File in To file, the focus is on the next row's File,
   }
 });
 
-test("import wiring: after File all in To file, the focus skips the rows filed with it to the next one left", async () => {
+test("import wiring: after File all in To File, the focus skips the rows filed with it to the next one left", async () => {
   const { page, root, state } = await planPage({ status: IMPORTED,
     pending: [waiting(7, "Standup", 1), waiting(8, "Sync", 1), waiting(9, "Standup", 1), waiting(10, "Retro", 1)] });
   const { list, buttonOf, press } = fileRows(root);
   try {
     page.side.show("file");
     // Filed from the first Standup: the second goes too, so the next row left is Sync.
-    await press("Standup", "File all 2");
+    await press("Standup", "File All 2");
     assertEqual(state.filed.ids.join(), "7,9");
     assertTrue(document.activeElement === buttonOf("Sync", "File"), "the next row left's File has the focus");
     assertTrue(list.querySelectorAll(".cal-file").length === 2);
@@ -307,7 +307,7 @@ test("import wiring: after File all from the last rows, the focus goes back to t
   const { buttonOf, press } = fileRows(root);
   try {
     page.side.show("file");
-    await press("Standup", "File all 2");
+    await press("Standup", "File All 2");
     assertTrue(document.activeElement === buttonOf("Sync", "File"), "no row after: the one before");
   } finally {
     root.remove();
@@ -317,7 +317,7 @@ test("import wiring: after File all from the last rows, the focus goes back to t
 test("import wiring: the To plan filters are hidden on the To file tab (their display rule keeps [hidden])", async () => {
   const css = await (await fetch(new URL("../../static/css/calendar.css", import.meta.url))).text();
   assertTrue(/\.cal-side__filters\[hidden\]\s*\{\s*display:\s*none/.test(css),
-    ".cal-side__filters sets display: flex, so without its own [hidden] rule the filters show on To file");
+    ".cal-side__filters sets display: flex, so without its own [hidden] rule the filters show on To File");
 });
 
 test("week: a narrow day's head wraps its free hours under the date; nothing runs into the next day", async () => {
@@ -357,17 +357,17 @@ test("week: a narrow day's head wraps its free hours under the date; nothing run
   }
 });
 
-test("import wiring: the panel takes the focus as it comes up; Esc there is Plan without it, then j / k work", async () => {
+test("import wiring: the panel takes the focus as it comes up; Esc there is Plan Without It, then j / k work", async () => {
   document.activeElement?.blur?.();
   const { page, root, week, panel, stored } = await planPage();
   let behind = 0;
   const count = (event) => { if (event.key === "Escape") behind += 1; };
   document.addEventListener("keydown", count);
   try {
-    assertTrue(document.activeElement === button(panel, "Import a file"), "the panel has the focus");
-    assertTrue(button(panel, "Plan without it").textContent === "Plan without it Esc", "its key on the button");
+    assertTrue(document.activeElement === button(panel, "Import a File"), "the panel has the focus");
+    assertTrue(button(panel, "Plan Without It").textContent === "Plan Without It", "no key cap on the button");
     key("Escape");
-    assertEqual(stored[PLAN_WITHOUT_STORE], "2026-11-27", "as Plan without it");
+    assertEqual(stored[PLAN_WITHOUT_STORE], "2026-11-27", "as Plan Without It");
     assertTrue(panel.hidden && !week.inert, "the grid is live");
     assertTrue(document.activeElement === root, "the focus on the page");
     assertEqual(behind, 0, "Esc went no further than the panel");
@@ -394,7 +394,7 @@ test("import wiring: Esc from the tray or the page with the panel up closes it t
         assertTrue(document.activeElement?.classList.contains("cal-task"), "gt: the tray");
       }
       key("Escape");
-      assertEqual(stored[PLAN_WITHOUT_STORE], "2026-11-27", `${where}: as Plan without it`);
+      assertEqual(stored[PLAN_WITHOUT_STORE], "2026-11-27", `${where}: as Plan Without It`);
       assertTrue(panel.hidden, `${where}: gone`);
     } finally {
       root.remove();

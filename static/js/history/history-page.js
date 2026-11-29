@@ -42,7 +42,7 @@ export class HistoryPage {
     this.tabs.setAttribute("role", "group");
     this.tabs.setAttribute("aria-label", "Show");
     this.search = element("input", "history__search");
-    Object.assign(this.search, { type: "search", placeholder: "Search history /", autocomplete: "off" });
+    Object.assign(this.search, { type: "search", placeholder: "Search History", autocomplete: "off" });
     this.search.setAttribute("aria-label", "Search history");
     this.search.addEventListener("input", () => {
       this.query = this.search.value;

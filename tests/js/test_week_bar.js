@@ -19,7 +19,7 @@ test("week bar: the first three children are ‹ This week ›, then the range, 
   const { week, bar } = page();
   const [back, now, next, range, views] = bar.children;
   assertEqual([back, now, next].map((node) => node.tagName).join(), "BUTTON,BUTTON,BUTTON");
-  assertEqual([back, now, next].map((node) => node.textContent).join("|"), "‹|This week|›");
+  assertEqual([back, now, next].map((node) => node.textContent).join("|"), "‹|This Week|›");
   assertTrue(range === week.bar.range, "the range is fourth");
   assertTrue(views.classList.contains("week-bar__views"), "the tabs come after the range");
 });

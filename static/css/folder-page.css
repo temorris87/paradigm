@@ -62,12 +62,6 @@
   border-color: var(--border-primary);
 }
 
-.folder-page__key {
-  color: var(--text-faint);
-  font-family: var(--font-mono);
-  font-size: var(--fs-xs);
-}
-
 .folder-page__tools {
   display: flex;
   gap: var(--sp-2);

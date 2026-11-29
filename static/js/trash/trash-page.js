@@ -19,7 +19,7 @@ export function trashPage(section, { onRestore, onLeave }) {
       rows = trashRows(trash, tree, filters);
       return rows;
     },
-    columns: ["Note", "Was in", "Gone in"],
+    columns: ["Note", "Was In", "Gone In"],
     cells: (row) => [
       ["trash__title", `${row.title}${row.inside ? ` + ${row.inside}` : ""}`],
       ["trash__where", row.blocked ?? row.where],

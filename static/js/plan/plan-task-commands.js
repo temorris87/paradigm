@@ -31,7 +31,7 @@ export async function taskDialog(app, project, { phaseId = null, task = null } =
     title: task ? "Edit Task" : `Add Task to ${phase.title}`,
     fields: [
       { key: "title", label: "Task", value: task?.title ?? "", placeholder: "Request form UI, API contract…" },
-      { key: "days", label: "Length in working days", type: "number", value: task ? String(task.plan_days) : "",
+      { key: "days", label: "Length in Working Days", type: "number", value: task ? String(task.plan_days) : "",
         placeholder: "1–260" },
       { key: "who", label: "Who", value: task ? whoOf(task) : "You", optional: true,
         placeholder: "You, a person, or a role such as Dev 1", suggestions: whoSuggestions(choices) },
@@ -96,7 +96,7 @@ export function rolesDialog(app, project) {
     const box = element("input", "dialog__input");
     Object.assign(box, { type: "text", autocomplete: "off", placeholder: "New role: Dev 3, QA…" });
     box.setAttribute("aria-label", "New role");
-    const add = element("button", "dialog__button", "Add role");
+    const add = element("button", "dialog__button", "Add Role");
     add.type = "submit";
     form.append(box, add);
     const error = element("p", "dialog__error");
@@ -138,7 +138,7 @@ export function rolesDialog(app, project) {
         const name = element("span", `plan-roles__name${role.person_id ? "" : " plan-roles__name--unfilled"}`, roleText(role).replace(" · Fill…", ""));
         const count = element("span", "plan-roles__count", `${role.tasks} task${role.tasks === 1 ? "" : "s"}`);
         row.append(name, count,
-          rowButton(`fill:${role.id}`, role.person_id ? "Fill again…" : "Fill…", `Give ${role.name}'s tasks to a person`,
+          rowButton(`fill:${role.id}`, role.person_id ? "Fill Again…" : "Fill…", `Give ${role.name}'s tasks to a person`,
             (key) => attempt(() => fillRoleDialog(app, role.id, { fallbackFocus: () => box.focus() }), key)),
           rowButton(`rename:${role.id}`, "Rename…", `Rename ${role.name}`, (key) => attempt(() => renameRole(app, role), key)),
           rowButton(`remove:${role.id}`, "Remove", `Remove ${role.name}: its tasks become yours`, (key) => attempt(() => removeRole(app, role), key)));

@@ -89,12 +89,12 @@ test("people: matchPerson with two matches picks no one; an exact title wins", (
 });
 
 test("people: personLabel names who it will be, blocks on several", () => {
-  const labels = { empty: "Delegate", one: (person) => `Delegate to ${person.title}`, none: "Delegate to a new person" };
+  const labels = { empty: "Delegate", one: (person) => `Delegate to ${person.title}`, none: "Delegate to a New Person" };
   const label = (tree, text) => { const { text: said, blocked } = personLabel(tree, text, labels); return `${said}${blocked ? "!" : ""}`; };
   assertEqual(label(danaTree([20]), " "), "Delegate");
   assertEqual(label(danaTree([20]), "Dana"), "Delegate to Dana Northwind");
   assertEqual(label(danaTree([20, 21]), "Dana"), "2 people match: type more!");
-  assertEqual(label(danaTree([20, 21]), "Priya Example"), "Delegate to a new person");
+  assertEqual(label(danaTree([20, 21]), "Priya Example"), "Delegate to a New Person");
 });
 
 test("people: peopleNamed picks the one match, refuses several, makes a new name", async () => {
@@ -289,7 +289,7 @@ test("people page: lists, filters by the dropdowns and the name box", () => with
     "no stacked labels: the bar keeps one line");
   const search = section.querySelector(".list-page__search");
   assertEqual([search.placeholder, search.getAttribute("aria-label")].join(), "Filter by name,Filter by name");
-  assertEqual(search.closest("label").querySelector(".key").textContent, "/", "the / cap inside the box");
+  assertEqual(search.closest("label").querySelector("kbd"), null, "no key cap inside the box: / still reaches it");
   hubSelect.value = "1";
   hubSelect.dispatchEvent(new Event("change"));
   assertEqual(titles(section), "Bob Smith,Jane Doe");
@@ -366,9 +366,9 @@ test("person page: the card and the Active, Archived and Backlinks sections", ()
     hub.show(ctx(), 10);
     assertEqual(line.textContent, "Person·jane@example.com·Northwind·Data engineer✎", "the note window keeps the card line");
     // Sections with rows (and folded ones) first; the empty ones share the Nothing yet line.
-    assertEqual([...section.querySelectorAll(".hub__label, .hub__empty-label")].map((t) => t.textContent).join(), "Active,Archived,They owe me,I owe Jane,To raise next 1:1,Backlinks");
+    assertEqual([...section.querySelectorAll(".hub__label, .hub__empty-label")].map((t) => t.textContent).join(), "Active,Archived,They Owe Me,I Owe Jane,To Raise Next 1:1,Backlinks");
     hub.show(ctx(), 13);
-    assertEqual(line.textContent, "Person·Add details");
+    assertEqual(line.textContent, "Person·Add Details");
     hub.show(ctx(), 12);
     assertTrue(line.textContent.startsWith("Archived·Person"), line.textContent);
     hub.show(ctx(), 14);
@@ -386,7 +386,7 @@ test("people page: Open items by default; the 1:1 counts", async () => {
   try {
     const page = peoplePage(section, { onOpen() {}, onLeave() {} });
     page.show(ctx());
-    assertEqual([...section.querySelectorAll(".list-page__pills .chip")].map((pill) => pill.textContent).join(), "Something open · 0,Everyone · 3");
+    assertEqual([...section.querySelectorAll(".list-page__pills .chip")].map((pill) => pill.textContent).join(), "Something Open · 0,Everyone · 3");
     assertEqual(section.querySelectorAll("[role=option]").length, 0, "no one has anything open here");
     const counts = personCounts({ ...ctx(), topics: [{ id: 1, person_id: 10, text: "x", raised_at: "" }] }, 10, new Date(2026, 10, 23));
     assertEqual([counts.waiting, counts.owe, counts.raise].join(), "0,0,1");
@@ -440,7 +440,7 @@ async function adaCtx(more = {}) {
     records: new Records(), tasks: new Tasks(ADA_TASKS), sessions: [], topics: [], today: NOW, ...more };
 }
 
-test("1:1: still to come is by the clock; Next 1:1, Before that, Last together, this month", async () => {
+test("1:1: still to come is by the clock; Next 1:1, Before that, Last Together, this month", async () => {
   const oneOnOne = await import("../../static/js/people/one-on-one.js");
   const { tree, meetings } = await adaCtx();
   assertTrue(!oneOnOne.stillToCome(meetings.get(30), NOW), "ended an hour ago");
@@ -506,7 +506,7 @@ test("people page: Something open, most overdue first; chips; footnote; o, n and
     const page = peoplePage(section, { onOpen() {}, onLeave() {}, onAdd: () => { added += 1; }, today: () => NOW });
     page.show(await adaCtx());
     const pills = () => [...section.querySelectorAll(".list-page__pills .chip")].map((pill) => `${pill.textContent}:${pill.getAttribute("aria-pressed")}`).join();
-    assertEqual(pills(), "Something open · 2:true,Everyone · 4:false");
+    assertEqual(pills(), "Something Open · 2:true,Everyone · 4:false");
     assertEqual(titles(section), "Bob Smith,Ada Park", "Bob is 4 d late, Ada 1 d");
     const ada = section.querySelectorAll("[role=option]")[1];
     assertEqual([...ada.querySelectorAll(".people__owed .chip")].map((c) => c.textContent).join(), "1 · Mon");
@@ -518,10 +518,10 @@ test("people page: Something open, most overdue first; chips; footnote; o, n and
     assertEqual(section.querySelector(".list-page__foot").textContent,
       "Showing people with something open, most overdue first. Cy Young and Di Nolan have nothing open (o shows everyone)");
     assertEqual([...section.querySelectorAll(".list-page__head .list-page__cell")].map((c) => c.textContent).join(),
-      "Name,They owe me,I owe them,To raise,Next together,On");
+      "Name,They Owe Me,I Owe Them,To Raise,Next Together,On");
     page.focus();
     press("o");
-    assertEqual(pills(), "Something open · 2:false,Everyone · 4:true");
+    assertEqual(pills(), "Something Open · 2:false,Everyone · 4:true");
     assertEqual(titles(section), "Bob Smith,Ada Park,Cy Young,Di Nolan");
     assertEqual(section.querySelectorAll("[role=option]")[3].querySelector(".people__owed").textContent, "—");
     const sort = section.querySelector("[data-filter=sort]");
@@ -587,7 +587,7 @@ test("person page: three cards, then Backlinks, and Notes over Together; chips a
   const list = section.querySelector(".hub__list");
   assertTrue(list.classList.contains("hub__list--cards"));
   const lanes = [...list.children].map((lane) => [...lane.querySelectorAll(".hub__label")].map((l) => l.textContent).join("+"));
-  assertEqual(lanes.join(" | "), "They owe me | I owe Ada | To raise next 1:1 | Backlinks | Notes+Together");
+  assertEqual(lanes.join(" | "), "They Owe Me | I Owe Ada | To Raise Next 1:1 | Backlinks | Notes+Together");
   const card = (key) => section.querySelector(`.hub__section--${key}`);
   assertEqual([...card("waiting").querySelectorAll(".chip")].map((c) => c.textContent).join(), "Follow up Mon");
   assertEqual(card("waiting").querySelector(".hub__detail").textContent, "Rollout · not placed");
@@ -600,13 +600,13 @@ test("person page: three cards, then Backlinks, and Notes over Together; chips a
   assertEqual(card("personBacklinks").querySelector(".hub__count").textContent, "0");
   assertTrue(!card("personBacklinks").querySelector(".hub__caption"), "no foot line without rows");
   const together = [...card("together").querySelectorAll(".hub__row")].map((r) => r.textContent);
-  assertEqual(together.join(" / "), "RolloutProject · LeadRole…Remove / Last together1:1 Ada · Thu 26 Nov / Meetings this month3 / Archived 0");
+  assertEqual(together.join(" / "), "RolloutProject · LeadRole…Remove / Last Together1:1 Ada · Thu 26 Nov / Meetings This Month3 / Archived 0");
   assertEqual([...card("waiting").querySelectorAll("[data-action=add]")].map((b) => b.textContent).join(), "+ Delegate");
   assertEqual([...card("owe").querySelectorAll("[data-action=add]")].map((b) => b.textContent).join(), "+ Task");
   assertEqual([...card("raise").querySelectorAll("[data-action=add]")].map((b) => b.textContent).join(), "+ Topic");
-  // a always adds a topic here, so only To raise's button names the key.
+  // a always adds a topic here, so only To Raise's button names the key.
   assertEqual([...section.querySelectorAll("button[data-action=add]")].map((b) => b.title).join(),
-    "Delegate,Task,Topic (a),Edit ↗,Add to a hub");
+    "Delegate,Task,Topic (a),Edit ↗,Add to a Hub");
 }));
 
 test("person page: Tab and Shift+Tab cross the columns; a, r, n, o, Space and d", () => withPersonPage(({ section, hub, calls }) => {
@@ -627,7 +627,7 @@ test("person page: Tab and Shift+Tab cross the columns; a, r, n, o, Space and d"
   press("d");
   assertEqual(calls.splice(0).join("|"), "done owe 2|delegate owe 2");
   assertTrue(tab());
-  assertTrue(activeText(section).includes("To raise"), "an empty card: its heading");
+  assertTrue(activeText(section).includes("To Raise"), "an empty card: its heading");
   press("a");
   press("n");
   assertEqual(calls.splice(0).join("|"), "addTopic 10|oneOnOne 10");
@@ -739,7 +739,7 @@ test("person head: NEXT 1:1 still to come, Before that, None planned", async () 
   assertEqual(root.querySelector(".dash-head__before"), null, "nothing comes before it");
   head.show({ ...ctx, today: new Date(2026, 11, 2) }, ctx.tree.get(10), "");
   assertEqual(root.querySelector(".dash-head__next-when").textContent, "None planned");
-  assertEqual(root.querySelector(".dash-head__button--primary").textContent, "Start 1:1 notes");
+  assertEqual(root.querySelector(".dash-head__button--primary").textContent, "Start 1:1 Notes");
 });
 
 test("person page: + Delegate and + Task offer the live hubs, the person's own first", () => {

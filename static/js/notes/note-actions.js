@@ -46,8 +46,8 @@ function runItem(app, id, item) {
     case "editDetails": return app.personDetails(id);
     case "move": return moveDialog(app, id);
     case "moveToFolder": return moveToFolderDialog(app, id);
-    case "newBeside": return newNoteDialog(app, app.tree.parentId(id), { heading: `New note beside "${note.title}"` });
-    case "newUnder": return newNoteDialog(app, id, { heading: `New note under "${note.title}"` });
+    case "newBeside": return newNoteDialog(app, app.tree.parentId(id), { heading: `New Note Beside "${note.title}"` });
+    case "newUnder": return newNoteDialog(app, id, { heading: `New Note Under "${note.title}"` });
     case "file": return app.kindCommand(item.filing).then(() => app.focusNote());
     case "archive": return app.archiveCommand().finally(() => app.focusNote());
     case "restore": return app.restoreCommand().finally(() => app.focusNote());
@@ -63,7 +63,7 @@ function runItem(app, id, item) {
   return undefined;
 }
 
-export function newNoteDialog(app, parentId, { heading = "New note", kind = null, label = "Title", submit = "Make it" } = {}) {
+export function newNoteDialog(app, parentId, { heading = "New Note", kind = null, label = "Title", submit = "Make It" } = {}) {
   // A project or an area books time to a code (the timesheet); a project with none uses its area's.
   const coded = kind === "project" || kind === "area";
   // A plain note can start from a template (its text, and its - [ ] lines as tasks).
@@ -71,9 +71,9 @@ export function newNoteDialog(app, parentId, { heading = "New note", kind = null
   return formDialog({
     title: heading,
     fields: [{ key: "title", label },
-      ...(coded ? [{ key: "code", label: kind === "project" ? "Time code (optional: else its area's)" : "Time code (optional)",
+      ...(coded ? [{ key: "code", label: kind === "project" ? "Time Code (optional: else its area's)" : "Time Code (optional)",
         optional: true, placeholder: "the code on the timesheet" }] : []),
-      ...(templates.length ? [{ key: "template", label: "Start from a template", type: "select", value: "",
+      ...(templates.length ? [{ key: "template", label: "Start from a Template", type: "select", value: "",
         options: [["", "No template: an empty note"], ...templates] }] : [])],
     submit,
     run: ({ title, code = "", template = "" }) => {
@@ -88,7 +88,7 @@ export function newNoteDialog(app, parentId, { heading = "New note", kind = null
 async function moveDialog(app, id) {
   const note = app.tree.get(id);
   const picked = await pickFrom({
-    title: `Move "${note.title}" under…`,
+    title: `Move "${note.title}" Under…`,
     placeholder: "part of a title or path",
     items: moveTargets(app.tree, id),
     ...focusNote(app),
@@ -105,9 +105,9 @@ function trashDialog(app, note, inside) {
   }
   const others = inside === 0 ? "" : ` and the ${inside === 1 ? "note" : `${inside} notes`} under it`;
   return confirmDialog({
-    title: "Move to trash",
+    title: "Move to Trash",
     text: `Move "${note.title}"${others} to the Trash? You can restore ${inside === 0 ? "it" : "them"} from the Trash for ${app.trash.days} days.`,
-    confirm: "Move to trash",
+    confirm: "Move to Trash",
     danger: true,
     run: () => app.trashCommand(true),
     ...focusNote(app),
@@ -116,7 +116,7 @@ function trashDialog(app, note, inside) {
 
 export async function goToNote(app, query = "") {
   const picked = await pickFrom({
-    title: "Go to note",
+    title: "Go to Note",
     placeholder: "part of a title or path",
     items: goToItems(app.tree, app.meetings),
     query,
@@ -174,7 +174,7 @@ export function moveTargets(tree, id) {
   const targets = tree.inOrder().filter((each) => each.id !== id && !below.has(each.id) && !isRecordKind(each.kind)
     && (!inHubOnly || isHub(tree, each.id)) && each.id !== tree.parentId(id));
   const items = targets.map((each) => ({ id: each.id, title: each.title, detail: whereText(tree, each.id) }));
-  if (!inHubOnly && tree.parentId(id) !== null) items.unshift({ id: null, title: "Top level", detail: "the Inbox" });
+  if (!inHubOnly && tree.parentId(id) !== null) items.unshift({ id: null, title: "Top Level", detail: "the Inbox" });
   return items;
 }
 
