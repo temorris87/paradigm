@@ -11,25 +11,35 @@
 //   whoChoices(tree, people, project, plan)   [{ kind: "you" | "person" | "role", id, text, listed }]:
 //                                        You, the project's people, its roles (listed), then
 //                                        everyone else (not listed, but a typed name still finds them)
+//   withAssignee(choices, task)          the choices with the task's own person among them, even a
+//                                        trashed one: Who left as it was keeps them on save
 //   whoSuggestions(choices)              the Who picker's list: the listed choices' names
 //   whoOf(task)                          the Who box's text for a task ("You", a name, a role)
 //   resolveWho(text, choices)            { kind: "you" } | { kind: "person" | "role", id, text }
 //                                        | { kind: "new", text } (a new role by that name)
 //   whoFields(who)                       the API's { assignee_id, role_id, role_name }
+//   whoUpdate(task, who)                 Edit Task's Who fields: {} when Who is still the task's own
+//                                        (a trashed person's id would be refused), else whoFields
 //   whoLine(who)                         the dialog's line under the fields: 'New role "Dev 3"'
 //   afterChoices(plan, projectId, selfId)  [[value, text]]: none first, then the project's tasks
+//   wouldLoop(plan, taskId, afterId)     whether taskId after afterId would make a loop (afterId's
+//                                        chain of After leads back to taskId)
 //   planDays(text)                       a whole number 1–260, or throws the dialog's error
 //   templateTaskFacts(task, tasks)       a template task's "3 d · Dev 1 · after Fix" ("" unscheduled)
 //   templateSchedule({ days, who, after })   a template task dialog's values as the API's
 //                                        { plan_days (null: not scheduled), role_name ('' = You),
 //                                        after_task_id }; no length: no role or After either
+//   templateWouldLoop(template, taskId, afterId)   wouldLoop for a template's tasks (after_task_id)
 //   templateRoleNames(template)          the role names its tasks use, for the Who box
 //   templateAfterChoices(template, selfId)  [[value, text]]: none, then its scheduled top-level tasks
 import { allPeople, peopleOn } from "../people/people-model.js";
-import { dayNumber, shortDay } from "./plan-model.js";
+import { dayText } from "../ui/dates.js";
+import { dayNumber } from "./plan-model.js";
 
 export const MAX_PLAN_DAYS = 260;
 export const NO_AFTER = "Nothing: starts with the phase";
+// The server's words for a refused loop (paradigm/notes/schedule.py), said before it is asked.
+export const LOOP_MESSAGE = "That would make a loop";
 
 export function taskFacts(plan, task) {
   const who = task.role_id ? "" : task.assignee_id ? task.assignee_title || "Someone" : "You";
@@ -46,7 +56,7 @@ export function taskRows(plan, phaseId, today = null) {
       note: taskFacts(plan, task), noteTone: "dim",
       role: task.role_id ? { text: task.role_name, filled: Boolean(task.role_filled) } : null,
       follows: task.after_id ? `task:${task.after_id}` : null,
-      detail: `${shortDay(task.start, today)} → ${shortDay(task.end, today)}`,
+      detail: `${dayText(task.start, { today })} → ${dayText(task.end, { today })}`,
       marks: [],
     };
   });
@@ -74,6 +84,17 @@ export function whoChoices(tree, people, project, plan) {
     ...plan.rolesOf(project.id).map((role) => ({ kind: "role", id: role.id, text: role.name, listed: true })),
     ...others.map((person) => ({ kind: "person", id: person.id, text: person.title, listed: false })),
   ];
+}
+
+/** The choices with the task's own person kept among them, even one that isn't (trashed, say):
+ * Save with Who untouched keeps that person, never makes a role of their name. Unlisted, and
+ * ahead of the other people, so the same name typed means them. */
+export function withAssignee(choices, task) {
+  if (!task?.assignee_id || task.role_id) return choices;
+  if (choices.some((each) => each.kind === "person" && each.id === task.assignee_id)) return choices;
+  const current = { kind: "person", id: task.assignee_id, text: task.assignee_title ?? "", listed: false };
+  const at = choices.findIndex((each) => !each.listed);
+  return at < 0 ? [...choices, current] : [...choices.slice(0, at), current, ...choices.slice(at)];
 }
 
 export function whoSuggestions(choices) {
@@ -104,6 +125,16 @@ export function whoFields(who) {
   return { assignee_id: null, role_id: null, role_name: null };
 }
 
+/** What Save sends for Who: nothing when it still means the task's own assignee, so a person
+ * trashed since (whose id the server refuses) stays on the task and the rest still saves. */
+export function whoUpdate(task, who) {
+  const same = who.kind === "person" ? !task.role_id && task.assignee_id === who.id
+    : who.kind === "role" ? task.role_id === who.id
+    : who.kind === "you" ? !task.role_id && !task.assignee_id
+    : false;
+  return same ? {} : whoFields(who);
+}
+
 export function whoLine(who) {
   return who.kind === "new" ? `New role "${who.text}"` : "";
 }
@@ -111,6 +142,27 @@ export function whoLine(who) {
 export function afterChoices(plan, projectId, selfId = null) {
   return [["", NO_AFTER], ...plan.tasksOf(projectId).filter((task) => task.id !== selfId)
     .map((task) => [String(task.id), task.title])];
+}
+
+// Checked before saving, so a loop is refused in the dialog without a 409 the browser would log.
+export function wouldLoop(plan, taskId, afterId) {
+  return leadsBack((id) => plan.task(id)?.after_id ?? null, taskId, afterId);
+}
+
+export function templateWouldLoop(template, taskId, afterId) {
+  const tasks = new Map(template.items.flatMap((item) => item.tasks ?? []).map((task) => [task.id, task]));
+  return leadsBack((id) => tasks.get(id)?.after_task_id ?? null, taskId, afterId);
+}
+
+/** Whether following afterOf from afterId reaches taskId (a chain already looped stops). */
+function leadsBack(afterOf, taskId, afterId) {
+  if (taskId === null || taskId === undefined || !afterId) return false;
+  const seen = new Set();
+  for (let at = afterId; at && !seen.has(at); at = afterOf(at)) {
+    if (at === taskId) return true;
+    seen.add(at);
+  }
+  return false;
 }
 
 export function planDays(text) {

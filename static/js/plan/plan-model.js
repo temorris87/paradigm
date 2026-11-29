@@ -11,6 +11,13 @@
 //                                           length, its dates worked out) or a role, or null
 //   plan.tasksOf(projectId) / plan.tasksIn(phaseId)   its scheduled tasks, by start then title
 //   plan.rolesOf(projectId)                 its roles ("Dev 1", "QA"), as the server lists them
+//   plan.scopeOf(projectId)                 the day its scope was finalized ('' = still planning
+//                                           or not listed)
+//   plan.scopeFinal(projectId)              whether it is finalized: a day, or not listed at all
+//                                           (a plan read without scope behaves as before it)
+//   movesLogged(tree, plan, id)             whether a phase's or milestone's date moves are
+//                                           logged: its project's scope is finalized (an area's
+//                                           milestone: always)
 //   phasesOf(tree, plan, projectId)         [{ note, phase }] by start day
 //   milestonesOf(tree, plan, ownerId)       [{ note, milestone, phase }] in the owner (a project:
 //                                           its phases' too; phase: the phase note or null)
@@ -18,21 +25,27 @@
 //                                           (a milestone's day) is past the baseline, how many
 //                                           changes, how many moved it later
 //   slipText(slip)                          "+9 d, moved 3×" ("" when it never moved)
-//   changeText(change)                      "12 Nov: end 28 Nov → 5 Dec — vendor late"
+//   changeText(change, today)               "Thu 12 Nov: end Sat 28 Nov → Sat 5 Dec — vendor late"
+//   savedText(title, before, values, changes, today)   the status line after a date save: the
+//                                           logged changes, else the moves before → values,
+//                                           else "kept its dates"
 //   moveImpact(tree, plan, id, { start?, end?, day? }, due?)   what a move does: "+4 d · 4th move
 //                                           later · pushes Dual-write and Cutover; 2 d slack left
-//                                           before due" ("" when nothing moves)
+//                                           before due" ("" when nothing moves; no "nth move"
+//                                           while the scope isn't finalized)
 //   slipWords(slip)                         "9 days later than planned, moved 3 times" ("" never moved)
 //   projectSpan(tree, plan, projectId)      { start, end } over its phases and milestones, or null
 //   nextMilestone(tree, plan, projectId, today)   the first milestone not done, or null
 //   daysBetween(a, b) / addDays(day, n) / shortDay(day)   day strings 'YYYY-MM-DD'
+import { dayText } from "../ui/dates.js";
+
 export const KEEPS_SLIPPING = 3;
 
-const NO_PLAN = { phases: [], milestones: [], changes: [], applied: [], tasks: [], roles: [] };
+const NO_PLAN = { phases: [], milestones: [], changes: [], applied: [], tasks: [], roles: [], scope: {} };
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 export class Plan {
-  constructor({ phases = [], milestones = [], changes = [], applied = [], tasks = [], roles = [] } = NO_PLAN) {
+  constructor({ phases = [], milestones = [], changes = [], applied = [], tasks = [], roles = [], scope = {} } = NO_PLAN) {
     this.phases = new Map(phases.map((row) => [row.id, row]));
     this.milestones = new Map(milestones.map((row) => [row.id, row]));
     this.changes = new Map();
@@ -43,6 +56,16 @@ export class Plan {
     this.applied = new Map(applied.map((row) => [row.project_id, row]));
     this.scheduled = new Map(tasks.map((row) => [row.id, row]));
     this.roles = new Map(roles.map((row) => [row.id, row]));
+    // Keyed by the project's id as a string (JSON object keys).
+    this.scope = new Map(Object.entries(scope ?? {}).map(([id, day]) => [Number(id), day ?? ""]));
+  }
+
+  scopeOf(projectId) {
+    return this.scope.get(projectId) ?? "";
+  }
+
+  scopeFinal(projectId) {
+    return !this.scope.has(projectId) || Boolean(this.scope.get(projectId));
   }
 
   task(id) {
@@ -118,6 +141,14 @@ export function phasesOf(tree, plan, projectId) {
     .sort((a, b) => a.phase.start.localeCompare(b.phase.start) || a.phase.end.localeCompare(b.phase.end) || a.note.id - b.note.id);
 }
 
+export function movesLogged(tree, plan, id) {
+  let owner = tree.get(tree.parentId(id));
+  if (owner && plan.phase(owner.id)) owner = tree.get(tree.parentId(owner.id));
+  // Only a project has a scope to finalize: an area's milestones are always logged.
+  if (!owner || owner.kind !== "project") return true;
+  return plan.scopeFinal(owner.id);
+}
+
 export function milestonesOf(tree, plan, ownerId) {
   const owner = tree.get(ownerId);
   if (!owner) return [];
@@ -154,10 +185,20 @@ export function slipWords(slip) {
 }
 
 export function changeText(change, today = null) {
-  const when = change.changed_at ? shortDay(change.changed_at.slice(0, 10), today) : "";
+  const when = change.changed_at ? dayText(change.changed_at.slice(0, 10), { today }) : "";
   const field = { start: "start", end: "end", day: "day" }[change.field] ?? change.field;
   const reason = change.reason ? ` — ${change.reason}` : "";
-  return `${when}: ${field} ${shortDay(change.old, today)} → ${shortDay(change.new, today)}${reason}`;
+  return `${when}: ${field} ${dayText(change.old, { today })} → ${dayText(change.new, { today })}${reason}`;
+}
+
+/** The status line after a date save. before: the dates it had ({ start, end } or { day });
+ * values: the dates sent. changes: what the server logged, which is nothing before the scope
+ * is finalized, so moves are worked out from before and values, not from changes alone. */
+export function savedText(title, before, values, changes, today = null) {
+  if (changes.length) return `"${title}": ${changes.map((change) => changeText(change, today)).join("; ")}`;
+  const moves = ["start", "end", "day"].filter((field) => values[field] && before[field] && values[field] !== before[field])
+    .map((field) => `${field} ${dayText(before[field], { today })} → ${dayText(values[field], { today })}`);
+  return moves.length ? `"${title}": ${moves.join("; ")}` : `"${title}" kept its dates`;
 }
 
 export function projectSpan(tree, plan, projectId) {
@@ -188,7 +229,8 @@ export function moveImpact(tree, plan, id, values, due = "") {
   if (!oldEnd || !newEnd || newEnd === oldEnd) return "";
   const shift = daysBetween(oldEnd, newEnd);
   const parts = [`${shift > 0 ? "+" : ""}${shift} d`];
-  if (shift > 0) {
+  // Before the scope is finalized a move isn't logged, so it isn't the nth of anything.
+  if (shift > 0 && movesLogged(tree, plan, id)) {
     const later = slipOf(plan, id).later + 1;
     const nth = later === 1 ? "1st" : later === 2 ? "2nd" : later === 3 ? "3rd" : `${later}th`;
     parts.push(`${nth} move later`);

@@ -47,10 +47,15 @@ export class GanttView {
   }
 
   draw({ rows, mode = "dates", today = null, tools = [], empty = "Nothing planned yet" }) {
-    const hadFocus = this.root.contains(document.activeElement);
+    // A redraw (after a save, or the window taking the focus back) replaces the tool buttons:
+    // one that had the focus keeps it, by its text, rather than the focus jumping to the grid.
+    const focused = document.activeElement;
+    const toolText = focused && focused !== this.tools && this.tools.contains(focused) ? focused.textContent : null;
+    const hadFocus = toolText === null && this.root.contains(focused);
     const activeKey = this.rows[this.active]?.key;
     this.rows = rows;
     this.tools.replaceChildren(...tools);
+    if (toolText !== null) this.refocusTool(toolText);
     this.axis = chartAxis(rows, { mode, today });
     const width = Math.max((this.scroll.clientWidth || this.root.clientWidth || 900) - LABEL_PX - 16, 200);
     this.dayPx = fitDayPx(this.axis, width);
@@ -70,6 +75,13 @@ export class GanttView {
     this.active = Math.max(0, Math.min(again >= 0 ? again : this.active, rows.length - 1));
     this.markActive();
     if (hadFocus) this.focus();
+  }
+
+  /** The new tool with that text takes the focus; with none (it went away), the grid does. */
+  refocusTool(text) {
+    const same = [...this.tools.querySelectorAll("button, select, input")].find((node) => node.textContent === text && !node.disabled);
+    if (same) same.focus({ preventScroll: true });
+    else this.focus();
   }
 
   axisNode() {
@@ -95,15 +107,18 @@ export class GanttView {
     label.setAttribute("role", "option");
     label.dataset.index = String(index);
     label.append(element("span", "gantt__name", row.label));
+    // A row that keeps slipping says so in a danger chip; any other slip stays a quiet line.
+    if (row.badge) label.append(row.late ? chip(row.badge, toneOf("late")) : element("span", "gantt__badge", row.badge));
+    const note = row.note ? element("span", `gantt__note-line gantt__note-line--${row.noteTone ?? "dim"}`, row.note) : null;
     if (row.role) {
       const role = chip(row.role.text, "task", { title: row.role.filled ? "A role of the project, filled" : "A role of the project, not filled yet" });
       if (!row.role.filled) role.classList.add("gantt__role--unfilled");
       role.classList.add("gantt__role");
-      label.append(role);
-    }
-    // A row that keeps slipping says so in a danger chip; any other slip stays a quiet line.
-    if (row.badge) label.append(row.late ? chip(row.badge, toneOf("late")) : element("span", "gantt__badge", row.badge));
-    if (row.note) label.append(element("span", `gantt__note-line gantt__note-line--${row.noteTone ?? "dim"}`, row.note));
+      // The chip shares the second line with "8 d · after …", so a role's row is no taller.
+      const meta = element("span", "gantt__meta");
+      meta.append(role, ...(note ? [note] : []));
+      label.append(meta);
+    } else if (note) label.append(note);
     label.title = [row.label, row.detail, row.badge].filter(Boolean).join("\n");
     label.addEventListener("click", () => {
       this.active = index;

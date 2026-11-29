@@ -223,8 +223,10 @@ How the app behaves. Kept up to date by each feature that changes it.
     template); its line reads "· 3 d · Dev 1 · after X" and its dialog's Who offers You or a
     role name, not people. Apply makes each role by name in the project (reusing one of the
     same name), maps the Afters and works the dates out (tasks.md, Gantt scheduling); Save as
-    plan template writes a role's name back, and a person's task as You. Only Fill Role moves
-    a role's tasks to a person, so a task given an already-filled role still shows the role.
+    plan template writes a role's name back, and a person's task as You. A role that is already
+    filled in the project gives the task to its person, as Fill Role does (Tyson, 2026-11-29);
+    an unfilled one keeps it on the role. Before the project's scope is finalized, the applied
+    dates are its baseline and nothing is logged (tasks.md, Scope Finalized).
   - Plan blocks (Tyson, 2026-11-28: template inside template; feature 060): + Block asks for a
     Plan template (the others) and At day (a working day from 0); Enter adds, Esc cancels and
     the focus goes back to the button. A block is drawn as a dashed bar in the warning tone,

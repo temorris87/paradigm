@@ -6,12 +6,14 @@ import { ganttAction } from "../../static/js/gantt/gantt-keys.js";
 import { GanttView } from "../../static/js/gantt/gantt-view.js";
 import { NoteTree } from "../../static/js/notes/tree-model.js";
 import { People } from "../../static/js/people/people-model.js";
-import { Plan, dayNumber } from "../../static/js/plan/plan-model.js";
+import { Plan, dayNumber, moveImpact, movesLogged } from "../../static/js/plan/plan-model.js";
+import { editDatesDialog, historyDialog, setScopeFinal } from "../../static/js/plan/plan-commands.js";
 import { projectChartRows } from "../../static/js/plan/plan-rows.js";
 import { PlanPage } from "../../static/js/plan/plan-page.js";
 import { fillRoleDialog, rolesDialog, taskDialog } from "../../static/js/plan/plan-task-commands.js";
 import { NO_AFTER, afterChoices, fillText, planDays, resolveWho, roleText, taskFacts, taskRows, templateAfterChoices,
-  templateRoleNames, templateSchedule, templateTaskFacts, whoChoices, whoFields, whoLine, whoOf, whoSuggestions } from "../../static/js/plan/plan-tasks-model.js";
+  templateRoleNames, templateSchedule, templateTaskFacts, templateWouldLoop, whoChoices, whoFields, whoLine, whoOf, whoSuggestions, whoUpdate,
+  withAssignee, wouldLoop } from "../../static/js/plan/plan-tasks-model.js";
 import { assertEqual as same, assertTrue, test } from "./harness.js";
 
 const assertEqual = (actual, expected, message) => same(JSON.stringify(actual), JSON.stringify(expected), message);
@@ -54,7 +56,7 @@ test("plan tasks: a phase's rows by start then title, their labels and chips", (
   assertEqual([rows[2].follows, rows[0].follows], ["task:7", null]);
   // One solid bar from start to end, through the weekend: the end day is the last working one.
   assertEqual([rows[1].start, rows[1].end], [dayNumber("2026-11-23"), dayNumber("2026-12-02")]);
-  assertEqual(rows[0].detail, "23 Nov → 25 Nov");
+  assertEqual(rows[0].detail, "Mon 23 Nov → Wed 25 Nov", "dates read as ui/dates.js says");
   const chart = projectChartRows(tree(), plan(), tree().get(2), "2026-11-23");
   assertEqual(chart.map((row) => row.key), ["phase:3", "task:7", "task:8", "task:9"]);
   assertEqual(taskFacts(plan(), { ...PLAN.tasks[1], assignee_id: null }), "3 d · You");
@@ -83,6 +85,44 @@ test("plan tasks: Who lists You, the project's people and its roles; anyone type
   assertEqual(whoFields({ kind: "role", id: 1 }), { assignee_id: null, role_id: 1, role_name: null });
   assertEqual(whoFields({ kind: "you" }), { assignee_id: null, role_id: null, role_name: null });
   assertEqual(PLAN.tasks.map(whoOf), ["You", "Ben Ortiz", "Dev 1"]);
+});
+
+test("plan tasks: Edit Task's Who keeps a person who isn't among the choices (trashed), never a new role", () => {
+  const choices = whoChoices(tree(), people(), tree().get(2), plan());
+  const gone = { id: 50, assignee_id: 77, assignee_title: "Cal Gone", role_id: null, role_name: null };
+  const kept = withAssignee(choices, gone);
+  assertEqual(resolveWho(whoOf(gone), choices).kind, "new");
+  assertEqual(resolveWho(whoOf(gone), kept), { kind: "person", id: 77, text: "Cal Gone" });
+  assertEqual(whoFields(resolveWho(whoOf(gone), kept)), { assignee_id: 77, role_id: null, role_name: null });
+  // Save with Who untouched sends no Who at all: the server refuses a trashed person's id.
+  assertEqual(whoUpdate(gone, resolveWho(whoOf(gone), kept)), {});
+  assertEqual(whoUpdate(gone, resolveWho("Dev 1", kept)), { assignee_id: null, role_id: 1, role_name: null });
+  assertEqual(whoUpdate(gone, resolveWho("You", kept)), { assignee_id: null, role_id: null, role_name: null });
+  const onRole = { id: 52, assignee_id: null, role_id: 1, role_name: "Dev 1" };
+  assertEqual([whoUpdate(onRole, resolveWho("Dev 1", kept)), whoUpdate({ id: 53, assignee_id: null, role_id: null }, { kind: "you" })], [{}, {}]);
+  assertEqual(whoUpdate(onRole, resolveWho("Ben Ortiz", kept)), { assignee_id: 20, role_id: null, role_name: null });
+  assertEqual(whoUpdate(onRole, { kind: "new", text: "Dev 9" }), { assignee_id: null, role_id: null, role_name: "Dev 9" });
+  assertEqual(whoSuggestions(kept), whoSuggestions(choices));
+  // Changed to someone else, Who goes to them; a live person already among the choices isn't added twice.
+  assertEqual(resolveWho("Dev 1", kept), { kind: "role", id: 1, text: "Dev 1" });
+  const live = { id: 51, assignee_id: 20, assignee_title: "Ben Ortiz", role_id: null };
+  assertEqual(withAssignee(choices, live), choices);
+  assertEqual([withAssignee(choices, null), withAssignee(choices, { assignee_id: null })], [choices, choices]);
+});
+
+test("plan tasks: a loop is seen before saving, along the whole After chain", () => {
+  // 9 is after 7: 7 after 9 loops, 8 after 9 or 9 after 8 doesn't, nor clearing After.
+  assertEqual([wouldLoop(plan(), 7, 9), wouldLoop(plan(), 9, 9), wouldLoop(plan(), 8, 9), wouldLoop(plan(), 9, 8),
+    wouldLoop(plan(), 7, null), wouldLoop(plan(), null, 9)], [true, true, false, false, false, false]);
+  const chain = new Plan({ ...PLAN, tasks: [task({ id: 1, title: "A", plan_days: 1, after_id: null }),
+    task({ id: 2, title: "B", plan_days: 1, after_id: 1 }), task({ id: 3, title: "C", plan_days: 1, after_id: 2 })] });
+  assertEqual([wouldLoop(chain, 1, 3), wouldLoop(chain, 3, 1)], [true, false]);
+  const template = { items: [{ id: 1, title: "Build", tasks: [
+    { id: 4, title: "Fix", parent_id: null, plan_days: 2, after_task_id: null },
+    { id: 5, title: "Verify", parent_id: null, plan_days: 1, after_task_id: 4 },
+  ] }] };
+  assertEqual([templateWouldLoop(template, 4, 5), templateWouldLoop(template, 5, 4), templateWouldLoop(template, 4, null)],
+    [true, false, false]);
 });
 
 test("plan tasks: After offers nothing first, then the project's other tasks; a length is 1–260", () => {
@@ -132,6 +172,9 @@ test("gantt view: task bars, a dashed role, the After line", () => {
     assertEqual(bars.length, 3);
     assertEqual(box.querySelectorAll(".gantt__bar--unfilled").length, 1);
     assertTrue(box.querySelector(".gantt__role--unfilled")?.textContent === "Dev 1", "Dev 1's chip is dashed");
+    // The chip shares the second line with the facts, so the row is no taller than the others.
+    const meta = box.querySelector(".gantt__role--unfilled").parentElement;
+    assertEqual([meta.className, meta.querySelector(".gantt__note-line")?.textContent], ["gantt__meta", "8 d"]);
     assertEqual(box.querySelectorAll(".gantt__label--task").length, 3);
     assertTrue(box.querySelectorAll(".gantt__links .gantt__link").length >= 1, "an elbow joins API contract and Sign-in page");
   } finally {
@@ -140,6 +183,25 @@ test("gantt view: task bars, a dashed role, the After line", () => {
 });
 
 // A NotesApp stand-in: records what the dialogs would save.
+test("gantt: a redraw keeps the focus on the tool button that had it, not the grid", () => {
+  const box = document.createElement("div");
+  document.body.append(box);
+  const tools = () => ["Add Phase", "Roles"].map((text) => Object.assign(document.createElement("button"), { type: "button", textContent: text }));
+  try {
+    const chart = new GanttView(box);
+    const rows = projectChartRows(tree(), plan(), tree().get(2), "2026-11-23");
+    chart.draw({ rows, today: "2026-11-23", tools: tools() });
+    box.querySelectorAll(".gantt__tools button")[1].focus();
+    chart.draw({ rows, today: "2026-11-23", tools: tools() });
+    assertTrue(document.activeElement === box.querySelectorAll(".gantt__tools button")[1], "Roles keeps the focus");
+    chart.focus();
+    chart.draw({ rows, today: "2026-11-23", tools: tools() });
+    assertTrue(document.activeElement === box.querySelector(".gantt__grid"), "the grid keeps it too");
+  } finally {
+    box.remove();
+  }
+});
+
 function fakeApp(saved) {
   const record = (name) => async (...args) => {
     saved.push([name, ...args]);
@@ -148,7 +210,8 @@ function fakeApp(saved) {
   return {
     tree: tree(), plan: plan(), people: people(), today: () => new Date(2026, 10, 23),
     planApi: { createTask: record("createTask"), updateTask: record("updateTask"), createRole: record("createRole"),
-      renameRole: record("renameRole"), fillRole: record("fillRole"), removeRole: record("removeRole") },
+      renameRole: record("renameRole"), fillRole: record("fillRole"), removeRole: record("removeRole"),
+      setScope: record("setScope"), setDates: async () => ({ changes: [] }) },
     changes: { send() {} }, refreshTree: async () => {}, say() {}, focusNote() {}, guard: (promise) => promise,
   };
 }
@@ -215,6 +278,50 @@ test("plan tasks: Add Task saves the length, a new role and the After; Edit Task
   }
 });
 
+test("plan tasks: a loop is refused in Edit Task before it is saved", async () => {
+  const saved = [];
+  const app = fakeApp(saved);
+  try {
+    // API contract (7) after Sign-in page (9), which is after API contract.
+    const editing = taskDialog(app, app.tree.get(2), { task: app.plan.task(7) });
+    await Promise.resolve();
+    const edit = openDialog();
+    edit.querySelector("select").value = "9";
+    edit.querySelector("form").requestSubmit();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    assertEqual([saved, edit.querySelector(".dialog__error").textContent], [[], "That would make a loop"]);
+    escape(edit.querySelector("input"));
+    assertEqual(await editing, null);
+  } finally {
+    document.querySelectorAll("dialog").forEach((node) => node.remove());
+  }
+});
+
+test("plan tasks: Esc in a role's Rename gives the focus back to its Rename… button", async () => {
+  const app = fakeApp([]);
+  try {
+    const roles = rolesDialog(app, app.tree.get(2));
+    const list = openDialog();
+    for (const focusFirst of [true, false]) {
+      const rename = list.querySelectorAll(".plan-roles__button")[4];
+      assertEqual(rename.textContent, "Rename…");
+      // A mouse click on a Mac never focuses the button: the Add box still has the focus then.
+      if (focusFirst) rename.focus();
+      else list.querySelector("input").focus();
+      rename.click();
+      await Promise.resolve();
+      escape(openDialog().querySelector("input"));
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      const focused = document.activeElement;
+      assertEqual([focused.textContent, focused.dataset.focusKey], ["Rename…", "rename:2"], focusFirst ? "focused" : "clicked");
+    }
+    escape(list.querySelector("input"));
+    await roles;
+  } finally {
+    document.querySelectorAll("dialog").forEach((node) => node.remove());
+  }
+});
+
 test("plan page: Add Task and Roles in the head, the roles strip over the chart", () => {
   const section = document.createElement("section");
   document.body.append(section);
@@ -230,6 +337,83 @@ test("plan page: Add Task and Roles in the head, the roles strip over the chart"
       ["Dev 1 · not filled · Fill…", "QA → Grace Liu"]);
     assertEqual(strip.querySelectorAll(".plan-page__role--unfilled").length, 1);
   } finally {
+    section.remove();
+  }
+});
+
+// Scope Finalized (spec 061, 2026-11-29): until it is on, date moves aren't logged.
+const AREA_NOTES = [...NOTES, { id: 30, parent_id: null, title: "Ops", kind: "area", updated_at: T },
+  { id: 31, parent_id: 30, title: "Audit", kind: "milestone", updated_at: T },
+  { id: 32, parent_id: 3, title: "Demo", kind: "milestone", updated_at: T }];
+const scoped = (day) => new Plan({ ...PLAN, scope: { 2: day },
+  milestones: [{ id: 31, day: "2026-12-01", baseline_day: "2026-12-01", done_day: "" },
+    { id: 32, day: "2026-12-01", baseline_day: "2026-12-01", done_day: "" }] });
+
+test("plan scope: finalized or not, per project; an area's milestones always log", () => {
+  const notes = new NoteTree(AREA_NOTES);
+  assertEqual([scoped("").scopeOf(2), scoped("2026-11-29").scopeOf(2), scoped("").scopeFinal(2), scoped("2026-11-29").scopeFinal(2)],
+    ["", "2026-11-29", false, true]);
+  assertTrue(new Plan(PLAN).scopeFinal(2), "a plan read without scope behaves as before it");
+  assertEqual([movesLogged(notes, scoped(""), 3), movesLogged(notes, scoped(""), 32), movesLogged(notes, scoped(""), 31)], [false, false, true]);
+  assertEqual([movesLogged(notes, scoped("2026-11-29"), 3), movesLogged(notes, scoped("2026-11-29"), 32)], [true, true]);
+  // A move before finalizing isn't counted as the nth of anything.
+  assertEqual(moveImpact(notes, scoped(""), 3, { start: "2026-11-23", end: "2026-12-11" }), "+1 d");
+  assertEqual(moveImpact(notes, scoped("2026-11-29"), 3, { start: "2026-11-23", end: "2026-12-11" }), "+1 d · 1st move later");
+});
+
+test("plan scope: Edit Dates asks no why and the history says so until it is finalized", async () => {
+  try {
+    for (const [day, labels, text] of [["", ["Starts", "Ends"], "Scope not finalized: date moves aren't logged yet."],
+      ["2026-11-29", ["Starts", "Ends", "Why it moved (kept in its history)"], "First planned Mon 23 Nov → Fri 4 Dec, never moved"]]) {
+      const app = { ...fakeApp([]), plan: scoped(day) };
+      const editing = editDatesDialog(app, 3);
+      await Promise.resolve();
+      const edit = openDialog();
+      assertEqual([...edit.querySelectorAll(".dialog__label")].map((node) => node.textContent), labels);
+      escape(edit.querySelector("input"));
+      await editing;
+      const history = historyDialog(app, 3);
+      await Promise.resolve();
+      assertEqual(openDialog().querySelector(".dialog__text").textContent, text);
+      escape(openDialog().querySelector("button"));
+      await history;
+    }
+  } finally {
+    document.querySelectorAll("dialog").forEach((node) => node.remove());
+  }
+});
+
+test("plan scope: the head's switch, on with its day; off asks first", async () => {
+  const section = document.createElement("section");
+  document.body.append(section);
+  try {
+    const saved = [];
+    const app = { ...fakeApp(saved), currentId: 2, open: async () => {}, plan: scoped("2026-11-29") };
+    const page = new PlanPage(section, { app: () => app, onLeave() {} });
+    page.show({ tree: app.tree, plan: app.plan, today: new Date(2026, 10, 29) });
+    const input = section.querySelector(".plan-page__scope-input");
+    assertEqual([input.type, input.getAttribute("role"), input.checked, section.querySelector(".plan-page__scope").textContent],
+      ["checkbox", "switch", true, "Scope Finalized· since 29 Nov"]);
+    input.click();
+    await Promise.resolve();
+    const ask = openDialog();
+    assertEqual(ask.querySelector(".dialog__title").textContent, "Back to planning?");
+    assertEqual(input.checked, true, "still on while it asks");
+    assertEqual(document.activeElement.textContent, "Cancel", "it opens on Cancel, as the other confirms do");
+    escape(ask.querySelector("button"));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    assertEqual([input.checked, saved], [true, []], "Cancel leaves it on");
+    assertTrue(await setScopeFinal(app, app.tree.get(2), true), "turning it on asks nothing");
+    assertEqual(saved, [["setScope", 2, true]]);
+    page.show({ tree: app.tree, plan: scoped(""), today: new Date(2026, 10, 29) });
+    assertEqual([input.checked, section.querySelector(".plan-page__scope-since").textContent], [false, ""]);
+    // Turning it on: no toggle of its own; the switch shows on once the server has said so.
+    input.click();
+    assertEqual([input.checked, saved.length], [false, 2], "off until the server answers");
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    assertEqual([input.checked, saved[1]], [true, ["setScope", 2, true]]);
+  } finally {
+    document.querySelectorAll("dialog").forEach((node) => node.remove());
     section.remove();
   }
 });

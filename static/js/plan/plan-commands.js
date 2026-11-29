@@ -8,6 +8,8 @@
 //   editDatesDialog(app, noteId)            a phase's start and end, a milestone's day, and why
 //   dropDates(app, noteId, values)          a drag on the chart: { start, end } or { day }
 //   historyDialog(app, noteId)
+//   setScopeFinal(app, project, final)     Scope Finalized on, or off after "Back to planning?";
+//                                           -> true when it changed
 //   setMilestoneDone(app, noteId, done)
 //   togglePhaseDone(app, noteId)            Mark phase done (today) / Reopen phase: c, :phase done
 //   openNeighbourPhase(app, noteId, step)   the phase before (-1) or after (1) in its project: [ ]
@@ -18,7 +20,8 @@
 //   addBlockDialog(app, template)           + Block: another plan template at a working day
 import { localDay } from "../meetings/meeting-days.js";
 import { confirmDialog, formDialog } from "../ui/dialog.js";
-import { addDays, changeText, moveImpact, phasesOf, slipOf, slipText } from "./plan-model.js";
+import { dayText } from "../ui/dates.js";
+import { addDays, changeText, moveImpact, movesLogged, phasesOf, savedText, slipOf, slipText } from "./plan-model.js";
 import { neighbourPhases } from "./phase-state.js";
 import { topNoteOf } from "../notes/hub-groups.js";
 import { appliedText, blockChoices, templateCounts } from "../templates/templates-model.js";
@@ -85,9 +88,11 @@ function planned(app, noteId) {
   return { note, phase, milestone };
 }
 
-/** Whether moving to values pushes the end (or a milestone's day) later. */
+/** Whether moving to values pushes the end (or a milestone's day) later, in a plan whose
+ * moves are logged (before the scope is finalized there is no history to ask why for). */
 function slipsLater(app, noteId, values) {
   const { phase, milestone } = planned(app, noteId);
+  if (!movesLogged(app.tree, app.plan, noteId)) return false;
   return phase ? Boolean(values.end && values.end > phase.end) : Boolean(values.day && values.day > milestone.day);
 }
 
@@ -99,15 +104,15 @@ export function editDatesDialog(app, noteId) {
   const slip = slipText(slipOf(app.plan, noteId));
   return formDialog({
     title: `Dates of "${note.title}"`,
-    text: [phase ? `First planned ${phase.baseline_start} → ${phase.baseline_end}.` : `First planned for ${milestone.baseline_day}.`,
+    text: [firstPlanned(app, phase, milestone) + ".",
       slip ? `Now ${slip}.` : ""].filter(Boolean).join(" "),
-    fields: [...fields, { key: "reason", label: "Why it moved (kept in its history)", optional: true,
-      placeholder: "vendor late, scope added…" }],
+    fields: movesLogged(app.tree, app.plan, noteId) ? [...fields, { key: "reason", label: "Why it moved (kept in its history)",
+      optional: true, placeholder: "vendor late, scope added…" }] : fields,
     submit: "Save dates",
     // What the move does to the rest of the plan, as the dates change.
     live: (values) => moveImpact(app.tree, app.plan, noteId, values, topNoteOf(app.tree, noteId)?.due ?? ""),
     run: async (values) => {
-      const { reason, ...dates } = values;
+      const { reason = "", ...dates } = values;
       await saveDates(app, noteId, dates, reason.trim());
     },
     fallbackFocus: () => app.focusNote(),
@@ -115,10 +120,13 @@ export function editDatesDialog(app, noteId) {
 }
 
 async function saveDates(app, noteId, values, reason) {
+  // Read before the save: the refresh after it holds the new dates.
+  const { phase, milestone } = planned(app, noteId);
+  const before = phase ? { start: phase.start, end: phase.end } : { day: milestone.day };
   const { changes } = await app.planApi.setDates(noteId, values, reason);
   await changed(app);
   const note = app.tree.get(noteId);
-  app.say(changes.length ? `"${note.title}": ${changes.map((change) => changeText(change)).join("; ")}` : `"${note.title}" kept its dates`);
+  app.say(savedText(note.title, before, values, changes, today(app)));
 }
 
 /** A drop on the chart. A later end asks why first (optional); anything else just saves. */
@@ -127,7 +135,7 @@ export async function dropDates(app, noteId, values) {
   const note = app.tree.get(noteId);
   const moved = values.end ?? values.day;
   return formDialog({
-    title: `"${note.title}" moves later, to ${moved}`,
+    title: `"${note.title}" moves later, to ${dayText(moved, { today: today(app) })}`,
     text: "Why? It is kept in its history, so a plan that keeps slipping shows.",
     fields: [{ key: "reason", label: "Why it moved (optional)", optional: true, placeholder: "vendor late, scope added…" }],
     submit: "Move it",
@@ -143,14 +151,42 @@ export function historyDialog(app, noteId) {
   const { note, phase, milestone } = planned(app, noteId);
   const changes = app.plan.changesOf(noteId);
   const slip = slipOf(app.plan, noteId);
-  const first = phase ? `First planned ${phase.baseline_start} → ${phase.baseline_end}` : `First planned for ${milestone.baseline_day}`;
+  const first = firstPlanned(app, phase, milestone);
   return confirmDialog({
     title: `Date history of "${note.title}"`,
-    text: [first, slipText(slip) ? `now ${slipText(slip)}${slip.keepsSlipping ? " (keeps slipping)" : ""}` : "never moved"].join(", "),
+    text: movesLogged(app.tree, app.plan, noteId) ? [first, slipText(slip)
+      ? `now ${slipText(slip)}${slip.keepsSlipping ? " (keeps slipping)" : ""}` : "never moved"].join(", ") : SCOPE_NOT_FINAL,
     lines: changes.map((change) => changeText(change, today(app))).reverse(),
     confirm: "Close",
     fallbackFocus: () => app.focusNote(),
   });
+}
+
+/** "First planned Mon 23 Nov → Fri 4 Dec" (a phase) or "First planned for Tue 1 Dec" (a milestone). */
+function firstPlanned(app, phase, milestone) {
+  const day = (value) => dayText(value, { today: today(app) });
+  return phase ? `First planned ${day(phase.baseline_start)} → ${day(phase.baseline_end)}` : `First planned for ${day(milestone.baseline_day)}`;
+}
+
+export const SCOPE_NOT_FINAL = "Scope not finalized: date moves aren't logged yet.";
+
+export async function setScopeFinal(app, project, final) {
+  if (!final) {
+    const sure = await confirmDialog({
+      title: "Back to planning?",
+      text: "Date moves stop being logged until you finalize again; the history so far is kept.",
+      confirm: "Back to planning",
+      // Like Remove role or Delete task: a reflex Enter changes nothing.
+      safeFocus: true,
+      fallbackFocus: () => app.focusNote(),
+    });
+    if (!sure) return false;
+  }
+  await app.planApi.setScope(project.id, final);
+  await changed(app);
+  app.say(final ? `"${project.title}": scope finalized, date moves are logged from now`
+    : `"${project.title}": back to planning, date moves aren't logged`);
+  return true;
 }
 
 export async function setMilestoneDone(app, noteId, done) {

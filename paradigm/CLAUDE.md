@@ -96,7 +96,9 @@ paradigm/                Python package
                          'block' with block_template_id, and note_template_id: a phase's or
                          milestone's text template, 036 plan_roles + tasks.plan_days/
                          assignee_id/plan_role_id/plan_after_id/plan_start/plan_end and
-                         plan_item_tasks.plan_days/role_name/after_task_id: Gantt scheduling)
+                         plan_item_tasks.plan_days/role_name/after_task_id: Gantt scheduling,
+                         notes.scope_final_day: until a project's scope is finalized its date
+                         moves carry the baseline and aren't logged)
                          connection.py (one locked connection, transactions, VACUUM at start
                          when worth it), migrate.py
                          (migrations/NNN_name.sql, PRAGMA user_version), notes_repo.py,

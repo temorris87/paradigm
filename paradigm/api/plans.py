@@ -7,7 +7,9 @@ GET  /api/plan                  -> {phases: [{id, start, end, baseline_start, ba
                                     milestones: [{id, day, baseline_day, done_day}],
                                     changes: [{id, note_id, field, old, new, changed_at, reason}],
                                     applied: [{project_id, template_id, title, applied_at}],
-                                    tasks: [Task], roles: [Role]}
+                                    tasks: [Task], roles: [Role],
+                                    scope: {project id: scope_final_day}: every live project's, '' = not
+                                    finalized (its date moves carry the baseline and aren't logged)}
                                     Task: {id, phase_id, project_id, title, plan_days, assignee_id,
                                     assignee_title, role_id, role_name, role_filled, after_id, start,
                                     end, done}: a task on the Gantt (plan_tasks_repo.py)
@@ -20,6 +22,8 @@ POST /api/milestone/create      {owner_id, title, day}  (owner: a project or a p
 POST /api/milestone/done        {id, done}                            -> milestone
 POST /api/plan/dates            {id, start?, end?, day?, reason?}     -> {changes: [...]}
                                 (a phase: its tasks' dates are worked out again)
+POST /api/plan/scope           {project_id, final}  finalize on today (re-baselined) or back to planning
+                                -> {project_id, scope_final_day}; not a project: 404
 POST /api/plan/task/create      {phase_id, title, plan_days, assignee_id?, role_id?, role_name?, after_id?}
                                 -> {task}; 404 phase, 409 "That would make a loop"
 POST /api/plan/task/update      {id, any of title, plan_days, assignee_id, role_id, role_name, after_id}
@@ -88,7 +92,7 @@ class PlansApi:
             ("POST", "/api/phase/make", self.make_phase), ("POST", "/api/phase/unmake", self.unmake_phase),
             ("POST", "/api/phase/done", self.phase_done),
             ("POST", "/api/milestone/create", self.create_milestone), ("POST", "/api/milestone/done", self.done),
-            ("POST", "/api/plan/dates", self.dates),
+            ("POST", "/api/plan/dates", self.dates), ("POST", "/api/plan/scope", self.scope),
             ("POST", "/api/plan/task/create", self.create_plan_task), ("POST", "/api/plan/task/update", self.update_plan_task),
             ("POST", "/api/plan/task/unplan", self.unplan_task),
             ("POST", "/api/plan/role/create", self.create_role), ("POST", "/api/plan/role/update", self.rename_role),
@@ -107,7 +111,14 @@ class PlansApi:
 
     def plan(self, req: BaseHTTPRequestHandler) -> Dict:
         return dict(self._plan.plan(), applied=self._templates.applied(), tasks=self._plan_tasks.tasks(),
-                    roles=self._plan_tasks.roles())
+                    roles=self._plan_tasks.roles(), scope=self._plan.scopes())
+
+    def scope(self, req: BaseHTTPRequestHandler) -> Dict:
+        p = read_json(req)
+        project_id = int_field(p, "project_id")
+        if "final" not in p:
+            raise BadRequest("final must be true or false")
+        return {"project_id": project_id, "scope_final_day": self._plan.set_scope(project_id, bool_field(p, "final"))}
 
     def create_phase(self, req: BaseHTTPRequestHandler) -> Dict:
         p = read_json(req)

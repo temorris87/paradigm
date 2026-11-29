@@ -86,6 +86,9 @@ class TimeRepository:
                 raise BadSetting("Lunch must start and end inside the working day (or leave both empty)")
             conn.executemany("INSERT INTO time_settings (key, value) VALUES (?, ?) "
                              "ON CONFLICT (key) DO UPDATE SET value = excluded.value", list(cleaned.items()))
+            # Observed holidays move days off the Gantt: Sat -> Fri, Sun -> Mon.
+            if "observed" in cleaned:
+                self._days_changed(conn)
         return self.settings()
 
     def add_holiday(self, name: object, rule: object) -> Dict:

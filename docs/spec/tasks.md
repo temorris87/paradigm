@@ -216,10 +216,12 @@ How the app behaves. Kept up to date by each feature that changes it.
   and for your own tasks your whole days off (part days count; other people's time off isn't
   used). Each bar is one solid block through the days it skips. `due` follows the end. A phase
   with a scheduled, open task stretches or shrinks to its tasks' span, logged "Worked out from
-  its tasks" in `schedule_changes` (baseline kept), so these moves count in "moved n×" and
-  "keeps slipping"; done tasks keep their dates, still count as an After, but are left out of
+  its tasks" in `schedule_changes` (baseline kept) once the scope is finalized, so these moves
+  count in "moved n×" and "keeps slipping"; done tasks keep their dates, still count as an After, but are left out of
   the span. It is all worked out again after each plan-task change, a scheduled task's remove,
-  done or move, a phase's dates, a template apply, and any time-off or holiday change. On
+  done or move, a closed follow-up, a phase's dates, trashing, restoring, unmaking or purging
+  a phase, a template apply, and any time-off, holiday or "observed" setting change (archived
+  projects are left alone). On
   `&plan`: each phase is followed by its tasks, indented ("8 d · Ben Ortiz", "8 d · You", "·
   after API contract"; a role chip, dashed when not filled); the bar is task-coloured, with a
   dashed border while its role isn't filled; an elbow line joins an After. A Roles strip
@@ -228,8 +230,21 @@ How the app behaves. Kept up to date by each feature that changes it.
   Who (You, the project's people, then its roles; anyone can still be typed, and a name that
   matches nothing offers New role), After (Nothing: starts with the phase, or a scheduled
   task); `e` on a task row edits it (with Remove), Enter opens its page, `t` its history. Fill
-  Role moves the role's tasks to the person and keeps the role filled. Trashing a phase takes
-  its tasks off the chart; roles stay with the project.
+  Role moves the role's live tasks to the person and keeps the role filled. Trashing a phase
+  takes its tasks off the chart, and its tasks' followers start with their own phase at once;
+  roles stay with the project.
+- Scope Finalized (feature 061; Tyson, 2026-11-29): a project's plan is still being shaped until
+  its Scope Finalized switch is on (`notes.scope_final_day`, '' = not yet; new projects start
+  off, projects that had a plan before migration 036 start on). Until then a date move of its
+  phases or milestones (a hand edit, a drag, a phase following its tasks, a template apply)
+  carries the baseline with it and is not logged, so there is no "moved n×", "keeps slipping",
+  first-planned mark or "nth move later", Edit dates… doesn't ask why, the status line names
+  the move ("Build": end Fri 4 Dec → Fri 11 Dec), and Date History (`t`) says "Scope not
+  finalized: date moves aren't logged yet." Turning it on (`POST /api/plan/scope`) sets the day
+  and re-baselines every phase and milestone at its current dates; from then on every move is
+  logged and counted. Turning it off asks "Back to planning?" and keeps the history so far. The
+  switch is on `&plan`'s head for projects only: a real checkbox (`role="switch"`, Tab, Space),
+  "Scope Finalized · since 29 Nov", no key of its own. An area's milestones are always logged.
 - Status log (Tyson, 2026-11-22): a project or area keeps dated entries with a health (on
   track, at risk, blocked; shown as "Off track" everywhere since 2026-11-27, Figma's word,
   still stored as `blocked`) and a few words (`status_logs`), never in its text. Log status… (the

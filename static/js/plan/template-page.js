@@ -15,7 +15,7 @@ import { confirmDialog, formDialog } from "../ui/dialog.js";
 import { focusFirstKey, focusedKey } from "../ui/dom.js";
 import { templateRows } from "./plan-rows.js";
 import { addBlockDialog, applyToProjectDialog } from "./plan-commands.js";
-import { templateAfterChoices, templateRoleNames, templateSchedule, templateTaskFacts } from "./plan-tasks-model.js";
+import { LOOP_MESSAGE, templateAfterChoices, templateRoleNames, templateSchedule, templateTaskFacts, templateWouldLoop } from "./plan-tasks-model.js";
 import { blockInUseRefusal, noteChoiceText, templateCounts, textTemplatesIn, usageText } from "../templates/templates-model.js";
 
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
@@ -87,6 +87,8 @@ export class TemplatePage {
       button("Delete…", "Delete the template (projects made from it keep their plans)", () => this.run(() => this.remove())));
     this.head.replaceChildren(back, titles, tools,
       element("span", "plan-template__note", "Days are working days from the start: weekends and the timesheet's holidays are skipped when it is applied."));
+    // Each head button can take the focus back after a redraw (show()), not only Apply.
+    for (const node of this.head.querySelectorAll("button:not([data-focus-key])")) node.dataset.focusKey = `head:${node.textContent}`;
     this.chartBox.hidden = false;
     this.chart.draw({ rows: templateRows(template, this.templates), mode: "offsets", tools: [],
       empty: "Nothing in it yet: + Phase, or + Block" });
@@ -149,16 +151,22 @@ export class TemplatePage {
     for (const task of tops) {
       const li = element("li", "plan-template__task");
       const facts = templateTaskFacts(task, all);
-      li.append(element("span", "", `☐ ${task.title}`), ...(facts ? [element("span", "plan-template__task-facts", `· ${facts}`)] : []),
-        button("Edit…", "Its name, length, who and after", () => this.run(() => this.editTask(task))),
+      // The words wrap in what room is left; the buttons stay together on the task's row.
+      const words = element("span", "plan-template__task-text", `☐ ${task.title}`);
+      if (facts) words.append(element("span", "plan-template__task-facts", `· ${facts}`));
+      const tools = element("span", "plan-template__task-tools");
+      tools.append(button("Edit…", "Its name, length, who and after", () => this.run(() => this.editTask(task))),
         button("+ Subtask", "A subtask of it", () => this.run(() => this.addTask(item, task))),
         button("×", `Take "${task.title}" out`, () => this.run(() => this.removeTask(task))));
+      li.append(words, tools);
       const subs = item.tasks.filter((each) => each.parent_id === task.id);
       if (subs.length) {
         const inner = element("ul", "plan-template__tasks plan-template__tasks--sub");
         for (const sub of subs) {
           const subLi = element("li", "plan-template__task");
-          subLi.append(element("span", "", `☐ ${sub.title}`), button("×", `Take "${sub.title}" out`, () => this.run(() => this.removeTask(sub))));
+          const subTools = element("span", "plan-template__task-tools");
+          subTools.append(button("×", `Take "${sub.title}" out`, () => this.run(() => this.removeTask(sub))));
+          subLi.append(element("span", "plan-template__task-text", `☐ ${sub.title}`), subTools);
           inner.append(subLi);
         }
         li.append(inner);
@@ -342,7 +350,9 @@ export class TemplatePage {
       fields: [{ key: "title", label: top ? "Task" : "Subtask", value: task.title }, ...(top ? this.scheduleFields(task) : [])],
       submit: "Save",
       run: async ({ title, ...values }) => {
-        await this.app().planTemplatesApi.updateTask(task.id, { title: title.trim(), ...(top ? templateSchedule(values) : {}) });
+        const schedule = top ? templateSchedule(values) : {};
+        if (templateWouldLoop(this.template, task.id, schedule.after_task_id)) throw new Error(LOOP_MESSAGE);
+        await this.app().planTemplatesApi.updateTask(task.id, { title: title.trim(), ...schedule });
         await this.changed(`"${title.trim()}" saved`);
       },
       fallbackFocus: () => this.focus(),

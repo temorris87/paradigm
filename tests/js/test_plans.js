@@ -7,7 +7,7 @@ import { HUB_SECTIONS, sectionsFor } from "../../static/js/hubs/hub-sections.js"
 import { noteMenuItems } from "../../static/js/notes/note-menu.js";
 import { NoteTree } from "../../static/js/notes/tree-model.js";
 import { Plan, addDays, changeText, dayNumber, dayString, milestonesOf, nextMilestone, phasesOf, projectSpan,
-  shortDay, slipOf, slipText } from "../../static/js/plan/plan-model.js";
+  savedText, shortDay, slipOf, slipText } from "../../static/js/plan/plan-model.js";
 import { areaRows, projectChartRows, projectRows, templateRows } from "../../static/js/plan/plan-rows.js";
 import { Records, recordsOn } from "../../static/js/records/records-model.js";
 import { fillTemplate } from "../../static/js/templates/template-text.js";
@@ -78,7 +78,20 @@ test("plan: a slip against the baseline, and one that keeps slipping", () => {
   assertEqual(slipText(slip), "+7 d, moved 3×");
   assertEqual(slipText(slipOf(plan(), 4)), "");
   assertEqual(slipOf(plan(), 5).days, 7);
-  assertEqual(changeText(PLAN.changes[0], "2026-11-01"), "9 Nov: end 13 Nov → 16 Nov — late");
+  assertEqual(changeText(PLAN.changes[0], "2026-11-01"), "Mon 9 Nov: end Fri 13 Nov → Mon 16 Nov — late");
+});
+
+test("plan: the status line after a date save, logged or not", () => {
+  const before = { start: "2026-11-30", end: "2026-12-04" };
+  // Scope not finalized: the server logs nothing, but the end did move.
+  assertEqual(savedText("Build", before, { start: "2026-11-30", end: "2026-12-11" }, [], "2026-11-01"),
+    "\"Build\": end Fri 4 Dec → Fri 11 Dec");
+  assertEqual(savedText("Build", before, { ...before }, [], "2026-11-01"), "\"Build\" kept its dates");
+  assertEqual(savedText("Go-live", { day: "2026-12-04" }, { day: "2026-12-07" }, [], "2026-11-01"),
+    "\"Go-live\": day Fri 4 Dec → Mon 7 Dec");
+  // Logged: the server's changes are said, as changeText words them.
+  assertEqual(savedText("Build", before, { end: "2026-11-16" }, [PLAN.changes[0]], "2026-11-01"),
+    "\"Build\": Mon 9 Nov: end Fri 13 Nov → Mon 16 Nov — late");
 });
 
 test("gantt: the axis, bars, drags", () => {

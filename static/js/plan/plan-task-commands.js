@@ -7,12 +7,12 @@
 //   rolesDialog(app, project)                     the project's roles, each with Fill… Rename… Remove
 //   fillRoleDialog(app, roleId)                   Fill Dev 1: its tasks move to the person picked
 import { formDialog, confirmDialog } from "../ui/dialog.js";
-import { element, openModal, restoreFocus } from "../ui/dom.js";
+import { element, focusFirstKey, focusedKey, openModal, restoreFocus } from "../ui/dom.js";
 import { uiAction } from "../ui/ui-keys.js";
 import { allPeople, matchPerson } from "../people/people-model.js";
 import { removeTaskDialog } from "../tasks/task-commands.js";
 import { phasesOf } from "./plan-model.js";
-import { afterChoices, fillText, planDays, resolveWho, roleText, whoChoices, whoFields, whoLine, whoOf, whoSuggestions } from "./plan-tasks-model.js";
+import { LOOP_MESSAGE, afterChoices, fillText, planDays, resolveWho, roleText, whoChoices, whoFields, whoLine, whoOf, whoSuggestions, whoUpdate, withAssignee, wouldLoop } from "./plan-tasks-model.js";
 
 async function changed(app) {
   app.changes.send({ type: "changed", what: ["plan", "tasks"] });
@@ -26,7 +26,7 @@ export async function taskDialog(app, project, { phaseId = null, task = null } =
   if (!phases.length) throw new Error("E: add a phase first: a task on the chart belongs to one");
   const inPhase = task?.phase_id ?? phaseId;
   const phase = phases.find(({ note }) => note.id === inPhase)?.note ?? phases[0].note;
-  const choices = whoChoices(app.tree, app.people, project, app.plan);
+  const choices = withAssignee(whoChoices(app.tree, app.people, project, app.plan), task);
   const result = await formDialog({
     title: task ? "Edit Task" : `Add Task to ${phase.title}`,
     fields: [
@@ -42,8 +42,10 @@ export async function taskDialog(app, project, { phaseId = null, task = null } =
     live: ({ who }) => ({ text: whoLine(resolveWho(who, choices)), plain: true }),
     ...(task ? { extra: { text: "Remove", title: "Delete the task, the usual way", run: () => REMOVE } } : {}),
     run: async ({ title, days, who, after }) => {
-      const fields = { title: title.trim(), plan_days: planDays(days), ...whoFields(resolveWho(who, choices)),
-        after_id: after ? Number(after) : null };
+      const picked = resolveWho(who, choices);
+      const fields = { title: title.trim(), plan_days: planDays(days),
+        ...(task ? whoUpdate(task, picked) : whoFields(picked)), after_id: after ? Number(after) : null };
+      if (task && wouldLoop(app.plan, task.id, fields.after_id)) throw new Error(LOOP_MESSAGE);
       if (task) await app.planApi.updateTask(task.id, fields);
       else await app.planApi.createTask(phase.id, fields);
       await changed(app);
@@ -109,7 +111,10 @@ export function rolesDialog(app, project) {
 
     let done = false;
     // Each change: saved, the plan read again, the list drawn from it; a refusal shows here.
-    const attempt = async (work) => {
+    // from: the row button's key that opened it. Drawn again, that button is found by its key,
+    // so Esc in Rename… lands on Rename… (even when a click never gave the button the focus,
+    // as on a Mac); with its row gone (Remove), the Add box takes the focus.
+    const attempt = async (work, from = "") => {
       error.hidden = true;
       try {
         await work();
@@ -118,9 +123,9 @@ export function rolesDialog(app, project) {
         error.hidden = false;
       }
       if (done) return;
+      const key = from || focusedKey(list);
       draw();
-      // The row's button that opened Fill… or Rename… was drawn again: the focus stays inside.
-      if (!dialog.contains(document.activeElement)) box.focus();
+      if (!focusFirstKey(list, [key]) && !dialog.contains(document.activeElement)) box.focus();
     };
     const draw = () => {
       const roles = app.plan.rolesOf(project.id);
@@ -133,10 +138,10 @@ export function rolesDialog(app, project) {
         const name = element("span", `plan-roles__name${role.person_id ? "" : " plan-roles__name--unfilled"}`, roleText(role).replace(" · Fill…", ""));
         const count = element("span", "plan-roles__count", `${role.tasks} task${role.tasks === 1 ? "" : "s"}`);
         row.append(name, count,
-          rowButton(role.person_id ? "Fill again…" : "Fill…", `Give ${role.name}'s tasks to a person`,
-            () => attempt(() => fillRoleDialog(app, role.id, { fallbackFocus: () => box.focus() }))),
-          rowButton("Rename…", `Rename ${role.name}`, () => attempt(() => renameRole(app, role))),
-          rowButton("Remove", `Remove ${role.name}: its tasks become yours`, () => attempt(() => removeRole(app, role))));
+          rowButton(`fill:${role.id}`, role.person_id ? "Fill again…" : "Fill…", `Give ${role.name}'s tasks to a person`,
+            (key) => attempt(() => fillRoleDialog(app, role.id, { fallbackFocus: () => box.focus() }), key)),
+          rowButton(`rename:${role.id}`, "Rename…", `Rename ${role.name}`, (key) => attempt(() => renameRole(app, role), key)),
+          rowButton(`remove:${role.id}`, "Remove", `Remove ${role.name}: its tasks become yours`, (key) => attempt(() => removeRole(app, role), key)));
         return row;
       }));
     };
@@ -202,10 +207,11 @@ function removeRole(app, role) {
   });
 }
 
-function rowButton(text, title, onClick) {
+function rowButton(key, text, title, onClick) {
   const node = element("button", "plan-roles__button", text);
   node.type = "button";
+  node.dataset.focusKey = key;
   node.title = title;
-  node.addEventListener("click", onClick);
+  node.addEventListener("click", () => onClick(key));
   return node;
 }

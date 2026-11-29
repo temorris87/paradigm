@@ -9,7 +9,7 @@ works them out (paradigm/notes/schedule.py) after every change that can move the
 same transaction, and moves each phase with open scheduled tasks to cover them."""
 import sqlite3
 from datetime import date, timedelta
-from typing import Callable, Dict, List, Mapping, Optional
+from typing import Callable, Dict, List, Mapping, Optional, Sequence
 
 from paradigm.db.connection import Database
 from paradigm.db.notes_repo import NoteError, NotFound, live_note_row, utc_now
@@ -24,7 +24,8 @@ from paradigm.notes.tasks import BadTask, clean_task_title
 Clock = Callable[[], str]
 
 __all__ = ["PlanTaskRepository", "AfterLoop", "RoleTaken", "BadSchedule", "BadTask", "NotFound", "NotAPerson",
-           "NotInAProject", "reschedule_project", "reschedule_all", "reschedule_for_task", "ensure_role",
+           "NotInAProject", "reschedule_project", "reschedule_all", "reschedule_for_task", "reschedule_for_notes",
+           "ensure_role",
            "set_plan_fields", "PLAN_TASK_FIELDS"]
 
 # The fields create and update take besides the phase and the id.
@@ -41,10 +42,11 @@ _TASK_COLUMNS = ("SELECT tasks.*, phase.parent_id AS project_id, assignee.title 
                  "LEFT JOIN notes AS assignee ON assignee.id = tasks.assignee_id "
                  "LEFT JOIN plan_roles ON plan_roles.id = tasks.plan_role_id "
                  "WHERE tasks.plan_days IS NOT NULL AND tasks.removed_at IS NULL AND tasks.parent_id IS NULL ")
+# A role's tasks that Fill Role moves, and that its count shows: live and on a chart.
+_ROLE_TASKS = ("tasks.plan_role_id = plan_roles.id AND tasks.removed_at IS NULL AND tasks.plan_days IS NOT NULL "
+               "AND tasks.note_id IN (SELECT id FROM notes WHERE deleted_at IS NULL)")
 _ROLE_COLUMNS = ("SELECT plan_roles.*, person.title AS person_title, "
-                 "(SELECT count(*) FROM tasks JOIN notes ON notes.id = tasks.note_id AND notes.deleted_at IS NULL "
-                 "WHERE tasks.plan_role_id = plan_roles.id AND tasks.removed_at IS NULL "
-                 "AND tasks.plan_days IS NOT NULL) AS tasks "
+                 "(SELECT count(*) FROM tasks WHERE " + _ROLE_TASKS + ") AS tasks "
                  "FROM plan_roles LEFT JOIN notes AS person ON person.id = plan_roles.person_id ")
 
 
@@ -153,9 +155,9 @@ class PlanTaskRepository:
                 person_row(conn, person_id)
             except NotAPerson:
                 raise NotFound("No such person: {}".format(person_id)) from None
-            moved = _role_row(conn, role_id)["tasks"]
-            conn.execute("UPDATE tasks SET assignee_id = ?, plan_role_id = NULL WHERE plan_role_id = ? "
-                         "AND removed_at IS NULL", (person_id, role_id))
+            moved = conn.execute("UPDATE tasks SET assignee_id = ?, plan_role_id = NULL WHERE id IN "
+                                 "(SELECT tasks.id FROM tasks JOIN plan_roles ON plan_roles.id = ? WHERE " +
+                                 _ROLE_TASKS + ")", (person_id, role_id)).rowcount
             conn.execute("UPDATE plan_roles SET person_id = ? WHERE id = ?", (person_id, role_id))
             reschedule_project(conn, row["project_id"], now)
             return {"role": _role(_role_row(conn, role_id)), "moved": moved}
@@ -199,11 +201,28 @@ def reschedule_project(conn: sqlite3.Connection, project_id: int, now: str) -> N
 
 
 def reschedule_all(conn: sqlite3.Connection, now: str) -> None:
-    """Every project with scheduled tasks (a holiday or a day off changed)."""
-    projects = [row[0] for row in conn.execute("SELECT DISTINCT phase.parent_id " + _SCHEDULED +
-                                               "ORDER BY phase.parent_id")]
+    """Every live project with scheduled tasks (a holiday or a day off changed). Archived
+    projects are left as they are: archiving changes nothing."""
+    projects = [row[0] for row in conn.execute(
+        "SELECT DISTINCT phase.parent_id " + _SCHEDULED + "AND phase.parent_id IN "
+        "(SELECT id FROM notes WHERE deleted_at IS NULL AND archived_at IS NULL) ORDER BY phase.parent_id")]
     for project_id in projects:
         reschedule_project(conn, project_id, now)
+
+
+def reschedule_for_notes(conn: sqlite3.Connection, note_ids: Sequence[int], now: str) -> None:
+    """The projects of those notes that are phases (trashed, restored or about to be purged
+    just now, live or not), so the tasks following theirs don't keep stale dates."""
+    projects = set()
+    for note_id in note_ids:
+        row = conn.execute("SELECT notes.parent_id FROM phases JOIN notes ON notes.id = phases.note_id "
+                           "WHERE phases.note_id = ?", (note_id,)).fetchone()
+        if row is not None and row[0] is not None:
+            projects.add(row[0])
+    for project_id in sorted(projects):
+        if conn.execute("SELECT 1 FROM notes WHERE id = ? AND deleted_at IS NULL AND archived_at IS NULL",
+                        (project_id,)).fetchone():
+            reschedule_project(conn, project_id, now)
 
 
 def reschedule_for_task(conn: sqlite3.Connection, task_id: int, now: str) -> None:
@@ -224,9 +243,14 @@ def ensure_role(conn: sqlite3.Connection, project_id: int, name: str) -> int:
 
 def set_plan_fields(conn: sqlite3.Connection, task_id: int, plan_days: int, role_id: Optional[int],
                     after_id: Optional[int]) -> None:
-    """A task a plan template made: its length, role and After (all checked by the template)."""
-    conn.execute("UPDATE tasks SET plan_days = ?, plan_role_id = ?, assignee_id = NULL, plan_after_id = ? WHERE id = ?",
-                 (plan_days, role_id, after_id, task_id))
+    """A task a plan template made: its length, role and After (all checked by the template).
+    A role that is filled already gives the task to its person, as Fill Role does."""
+    person = None if role_id is None else conn.execute("SELECT person_id FROM plan_roles WHERE id = ?",
+                                                       (role_id,)).fetchone()[0]
+    if person is not None:
+        role_id = None
+    conn.execute("UPDATE tasks SET plan_days = ?, plan_role_id = ?, assignee_id = ?, plan_after_id = ? WHERE id = ?",
+                 (plan_days, role_id, person, after_id, task_id))
 
 
 def _holidays(conn: sqlite3.Connection, pieces: List[Piece], starts: Mapping[int, date], days_off: int):

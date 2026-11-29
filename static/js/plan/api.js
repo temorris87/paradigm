@@ -3,7 +3,8 @@
 import { call } from "../notes/api.js";
 
 export const planApi = {
-  // -> { phases, milestones, changes, applied, tasks, roles } (tasks: the scheduled ones, spec 061)
+  // -> { phases, milestones, changes, applied, tasks, roles, scope } (tasks: the scheduled ones,
+  // spec 061; scope: { "projectId": "YYYY-MM-DD" finalized, or "" still planning })
   list: () => call("/api/plan"),
   createPhase: (projectId, title, start, end) => call("/api/phase/create", { payload: { project_id: projectId, title, start, end } }),
   makePhase: (id, start, end) => call("/api/phase/make", { payload: { id, start, end } }),
@@ -12,6 +13,8 @@ export const planApi = {
   setMilestoneDone: (id, done) => call("/api/milestone/done", { payload: { id, done } }),
   // Mark a phase done (today) or reopen it -> { ok, done_day } ("" when reopened)
   phaseDone: (id, done) => call("/api/phase/done", { payload: { id, done } }),
+  // Scope Finalized on (date moves logged from now, baseline = current) or off. -> { project_id, scope_final_day }
+  setScope: (projectId, final) => call("/api/plan/scope", { payload: { project_id: projectId, final } }),
   // values: { start?, end? } of a phase, { day? } of a milestone -> { changes }
   setDates: (id, values, reason = "") => call("/api/plan/dates", { payload: { id, ...values, reason } }),
   // A scheduled task (spec 061). fields: { title, plan_days, assignee_id, role_id, role_name,

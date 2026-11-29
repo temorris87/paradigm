@@ -40,7 +40,8 @@ from paradigm.db.meetings_repo import MeetingRepository
 from paradigm.db.notes_repo import NoteRepository
 from paradigm.db.people_repo import PeopleRepository
 from paradigm.db.plan_repo import PlanRepository
-from paradigm.db.plan_tasks_repo import PlanTaskRepository, reschedule_all, reschedule_for_task, reschedule_project
+from paradigm.db.plan_tasks_repo import (PlanTaskRepository, reschedule_all, reschedule_for_notes, reschedule_for_task,
+                                         reschedule_project)
 from paradigm.db.plan_templates_repo import PlanTemplateRepository
 from paradigm.db.records_repo import RecordRepository
 from paradigm.db.special_hubs_repo import TemplatesArea
@@ -155,9 +156,10 @@ def install_apis(server: ParadigmServer, config: Config, presence: Presence) -> 
     try:
         db = open_database(config)
         server.on_close.append(db.close)
-        notes = NoteRepository(db, capture=store_captures)
+        notes = NoteRepository(db, capture=store_captures, replan=reschedule_for_notes)
         images = ImageRepository(db)
-        trash = TrashRepository(db, keep_days=config.trash_days, emails_dir=config.emails_dir)
+        trash = TrashRepository(db, keep_days=config.trash_days, emails_dir=config.emails_dir,
+                                replan=reschedule_for_notes)
         imports = ImportRepository(db)
         seed_if_empty(notes)
         # After the seed: a new database still gets its welcome note first.
@@ -195,7 +197,7 @@ def install_apis(server: ParadigmServer, config: Config, presence: Presence) -> 
     TrashApi(trash, notes).register(server.router)
     # The Gantt's dates are worked out again whenever a task, a phase or a day off moves them.
     tasks = TaskRepository(db, emails_dir=config.emails_dir, replan=reschedule_for_task)
-    TasksApi(tasks, TaskHistory(db), FollowUpRepository(db)).register(server.router)
+    TasksApi(tasks, TaskHistory(db), FollowUpRepository(db, replan=reschedule_for_task)).register(server.router)
     CaptureApi(CaptureRepository(db, tasks, notes)).register(server.router)
     EmailsApi(EmailRepository(db, config.emails_dir)).register(server.router)
     PlansApi(PlanRepository(db, replan=reschedule_project), PlanTemplateRepository(db, tasks), notes,
