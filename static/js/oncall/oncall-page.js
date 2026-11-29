@@ -241,7 +241,8 @@ export class OnCallPage {
 
   async clear() {
     const done = await confirmDialog({ title: "Clear the rota?", text: "Every week of the on-call rota goes. Paste the sheet again to bring it back.",
-      confirm: "Clear rota", danger: true, returnFocus: this.root, run: async () => {
+      // Cancelled, the focus goes back to Clear rota…; cleared, that button is gone, so the tab.
+      confirm: "Clear rota", danger: true, fallbackFocus: () => this.root.focus({ preventScroll: true }), run: async () => {
         await this.api.clear();
         return true;
       } });
