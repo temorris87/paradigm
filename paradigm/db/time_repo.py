@@ -209,7 +209,8 @@ def _days_off(conn: sqlite3.Connection, monday: date, sunday: date, observed: bo
         day = max(monday, date.fromisoformat(row["first"]))
         while day <= min(sunday, date.fromisoformat(row["last"])):
             if day.weekday() < 5 and day not in found:
-                found[day] = Off(row["kind"], row["minutes"], row["note"] or ("Sick" if row["kind"] == "sick" else "Time off"))
+                found[day] = Off(row["kind"], row["minutes"], row["note"] or ("Sick" if row["kind"] == "sick" else "Time off"),
+                                 row["id"], date.fromisoformat(row["first"]), date.fromisoformat(row["last"]))
             day += timedelta(days=1)
     return found
 

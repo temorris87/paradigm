@@ -19,14 +19,16 @@
 //                                          the timesheet's holidays), on or before until; null
 //   isWorkingDay(day, settings)            not a weekend, a holiday or a whole day off
 //   addWorkingDays(day, n, settings)       the day n working days after a day
-//   timeOffDays(timeSettings, pto, days)   { day: { kind, name, hours, note } }: the days off,
+//   timeOffDays(timeSettings, pto, days)   { day: { kind, name, hours, note, id, first, last } }:
+//                                          the days off (id: the time_off entry's, null for a
+//                                          holiday; first, last: its days),
 //                                          for settings.off. pto (/api/time/week's) is the truth
 //                                          for the days shown; past them, the upcoming holidays
 //                                          and the time off ranges (hours null: the whole day)
 //   dayOff(day, settings)                  { kind, name, hours, note, offMin, whole } or null:
 //                                          offMin the working minutes it takes, whole when that
 //                                          is all of them
-//   offChip(off)                           { label, title }: "Thanksgiving", "Time off · 4 h"
+//   offChip(off)                           { label, title }: "Thanksgiving", "Time Off · 4 h"
 //   hoursText(minutes)                     "3.5 h", "45 min"
 //
 // settings: the timesheet's settings plus holidays: [day] (Today's) and off: { day: off }
@@ -128,7 +130,7 @@ export function addWorkingDays(day, n, settings = {}) {
   return localDay(date);
 }
 
-const OFF_LABELS = { time_off: "Time off", sick: "Sick" };
+const OFF_LABELS = { time_off: "Time Off", sick: "Sick" };
 // A holiday first, then sick time, then time off: the server's order (db/time_repo.py).
 const OFF_RANK = { holiday: 0, sick: 1, time_off: 2 };
 
@@ -139,18 +141,23 @@ export function timeOffDays(timeSettings, pto = [], days = []) {
     if (weekday === 0 || weekday === 6) return;
     if (!off[day] || OFF_RANK[entry.kind] < OFF_RANK[off[day].kind]) off[day] = entry;
   };
-  for (const { day, name } of timeSettings?.upcoming ?? []) put(day, { kind: "holiday", name, hours: null, note: "" });
+  for (const { day, name } of timeSettings?.upcoming ?? []) put(day, { kind: "holiday", name, hours: null, note: "", id: null, first: day, last: day });
   const ranges = timeSettings?.time_off ?? [];
   for (const range of ranges) {
     for (let date = dateOf(range.first), day = range.first; day <= (range.last || range.first); date = addDays(date, 1), day = localDay(date)) {
-      put(day, { kind: range.kind, name: OFF_LABELS[range.kind] ?? "Time off", hours: range.hours > 0 ? range.hours : null, note: range.note ?? "" });
+      put(day, { kind: range.kind, name: OFF_LABELS[range.kind] ?? "Time Off", hours: range.hours > 0 ? range.hours : null, note: range.note ?? "",
+        id: range.id ?? null, first: range.first, last: range.last || range.first });
     }
   }
   if (pto) {
     for (const day of days) delete off[day];
-    for (const { day, kind, name, hours } of pto) {
-      const range = ranges.find((each) => each.kind === kind && each.first <= day && day <= (each.last || each.first));
-      off[day] = { kind, name, hours, note: kind === "holiday" ? "" : range?.note ?? "" };
+    for (const { day, kind, name, hours, id = null, first, last } of pto) {
+      // By id when the server sends it; an older answer is matched by kind and day.
+      const range = ranges.find((each) => (id !== null ? each.id === id
+        : each.kind === kind && each.first <= day && day <= (each.last || each.first)));
+      off[day] = { kind, name, hours, note: kind === "holiday" ? "" : range?.note ?? "",
+        id: kind === "holiday" ? null : id ?? range?.id ?? null, first: first ?? range?.first ?? day,
+        last: last ?? (range ? range.last || range.first : day) };
     }
   }
   return off;

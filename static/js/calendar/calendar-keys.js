@@ -19,6 +19,7 @@ export const CALENDAR_KEYS = [
   { keys: ["t"], action: "today", help: "this week" },
   { keys: ["w"], action: "weekend", help: "show or hide Saturday and Sunday" },
   { keys: ["Delete", "x"], action: "remove", help: "take the chosen task block off the calendar" },
+  { keys: ["u"], action: "undo", help: "undo the day off just dropped from the tray (Time Off, Sick)" },
   { keys: ["Escape"], action: "deselect", help: "choose no block" },
 ];
 

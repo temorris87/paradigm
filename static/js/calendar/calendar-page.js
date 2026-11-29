@@ -24,7 +24,11 @@
 //   drag a block                  moves it (another day too); a meeting from "all day" gets a time
 //   drag a block's bottom edge    makes it longer or shorter (15-minute steps)
 //   click a block (or right-click)  its menu: open, done, edit time, remove / cancel
-//   click an empty slot           New meeting… at that time
+//   click an empty slot           New… at that time: a meeting, or Time Off or Sick (the hours
+//                                 to the day's end); the all-day row too (a whole day)
+//   drag Time Off or Sick         from the tray's Days Off: a whole day on a day's head or
+//                                 all-day row, the rest of the day on a time; Undo (u)
+//   click a day off's chip        its menu: Edit… (the same dialog), Remove
 import { NoteTree } from "../notes/tree-model.js";
 import { Meetings } from "../meetings/meetings-model.js";
 import { Tasks } from "../tasks/tasks-model.js";
@@ -45,6 +49,9 @@ import { DAY_MINUTES, DEFAULT_LENGTH, STEP, calendarBlocks, clock, shownDays, sn
 import { Plan } from "../plan/plan-model.js";
 import { dayCapacity, dayOff, firstFreeSlot, isWorkingDay, offChip, timeOffDays } from "../week/capacity.js";
 import { dueChips } from "../week/tray-model.js";
+import { dayText } from "../ui/dates.js";
+import { OFF_KINDS, dayEndMinute, dropRefusal, entryFor, hoursToDayEnd, hoursValue, loggedText, newestEntry, offName,
+  parseHours } from "../week/time-off-model.js";
 
 // Blocks are read this far ahead of today too: how much of a task is placed already.
 const PLACED_AHEAD_DAYS = 60;
@@ -72,6 +79,9 @@ export class CalendarPage {
     this.data = { tree: new NoteTree(), meetings: new Meetings(), tasks: new Tasks(), sessions: [], pending: [], plan: new Plan() };
     this.blocks = [];
     this.status = null;
+    // The settings' time_off entries (ids, hours a day, notes) and the last drop's Undo.
+    this.timeOff = [];
+    this.undo = null;
     this.location = location;
     this.storage = storage;
     this.bar = this.makeBar(bar);
@@ -82,6 +92,7 @@ export class CalendarPage {
       onFile: (ids, hubId, after) => this.run(this.file(ids, hubId).then(() => this.side.focusPending(after))),
       onIgnore: (ids, after) => this.run(this.ignore(ids).then(() => this.side.focusPending(after))),
       onFilter: () => this.drawSide(),
+      onOffDown: (kind, event) => this.dragOff(kind, event),
     });
     this.grid = new GridView(week, {
       onBlockDown: (block, event, part) => this.blockDown(block, event, part),
@@ -89,6 +100,8 @@ export class CalendarPage {
       onBlockMenu: (block, node) => this.blockMenu(block, node),
       onChip: (chip) => this.run(this.openNote(chip.noteId)),
       onFocusLost: () => this.focus(),
+      onAllDayClick: (day) => this.run(this.newMeetingAt(day, null)),
+      onOffChip: (day, node) => this.offMenu(day, node),
     });
     this.weekNode = week;
     // The panel shares the week's grid cell (css/import-panel.css), over it.
@@ -187,6 +200,7 @@ export class CalendarPage {
       plan: new Plan(plan) };
     // The days off replace Today's upcoming holidays here, so a past week shows its own.
     this.settings = { ...(time?.settings ?? {}), off: timeOffDays(time, report?.pto ?? null, days) };
+    this.timeOff = time?.time_off ?? [];
     this.status = status;
     this.draw();
   }
@@ -199,7 +213,7 @@ export class CalendarPage {
     const capacity = Object.fromEntries(shown.filter((day) => isWorkingDay(day, this.settings))
       .map((day) => [day, dayCapacity(this.data, day, this.settings)]));
     const off = Object.fromEntries(shown.map((day) => [day, dayOff(day, this.settings)]).filter(([, each]) => each)
-      .map(([day, each]) => [day, { ...offChip(each), whole: each.whole }]));
+      .map(([day, each]) => [day, { ...offChip(each), whole: each.whole, kind: each.kind, id: each.id }]));
     this.grid.draw({ days: shown, blocks: this.blocks, today: localDay(now), now: now.getHours() * 60 + now.getMinutes(),
       selected: this.selected, capacity, chips: dueChips(this.data, days), off });
     if (this.bar.week) this.bar.week.textContent = weekLabel(days);
@@ -244,11 +258,20 @@ export class CalendarPage {
       hubs: liveHubs(this.data.tree), today: localDay(this.today()), monday: this.monday });
   }
 
+  // A message replaces the last drop's Undo; without one, the Undo stays (a redraw keeps it).
   drawStatus(message = "") {
     const status = this.status;
+    if (message) this.undo = null;
     // Not imported, the panel (or the quiet note once planned without) says so.
-    const text = message || (status?.imported_today ? "Calendar imported today" : "");
-    this.bar.status.textContent = text;
+    const text = message || this.undo?.text || (status?.imported_today ? "Calendar imported today" : "");
+    this.bar.status.replaceChildren(text);
+    if (!message && this.undo) {
+      const undo = element("button", "cal-button cal-bar__undo", "Undo ");
+      Object.assign(undo, { type: "button", title: "Remove the day off just logged (u)" });
+      undo.append(keyCap("u"));
+      undo.addEventListener("click", () => this.run(this.undoDrop()));
+      this.bar.status.append(" ", undo);
+    }
     this.bar.status.classList.toggle("cal-bar__status--due", hasError(text));
   }
 
@@ -475,25 +498,130 @@ export class CalendarPage {
     await this.changed(["tasks", "notes"]);
   }
 
+  /** New… on a day: a meeting (as it always was), or Time Off or Sick. minute null: the
+   * all-day row (a meeting with no time, a whole day off). */
   newMeetingAt(day, minute) {
     const hubs = liveHubs(this.data.tree);
-    if (!hubs.length) return this.say("Make a project or an area first: a meeting goes in one");
-    const start = Math.max(0, Math.min(minute, DAY_MINUTES - DEFAULT_LENGTH));
+    const timed = minute !== null;
+    const start = timed ? Math.max(0, Math.min(minute, DAY_MINUTES - DEFAULT_LENGTH)) : 0;
+    const meeting = (values) => values.kind === "meeting";
+    const away = (values) => values.kind !== "meeting";
     return formDialog({
-      title: `New meeting on ${whenText({ day, time: clock(start) })}`,
+      title: `New on ${dayText(day)}`,
       fields: [
-        { key: "hub", label: "Hub", type: "select", options: hubs.map((hub) => [String(hub.id), `${hub.title} (${groupForKind(hub.kind).label})`]) },
-        { key: "title", label: "Title" },
-        { key: "day", label: "Date", type: "date", value: day },
-        { key: "start", label: "Starts", type: "time", value: clock(start) },
-        { key: "end", label: "Ends", type: "time", value: clock(start + DEFAULT_LENGTH), optional: true },
+        { key: "kind", label: "", ariaLabel: "What it is", type: "choice", tabEach: true, value: "meeting",
+          options: [["meeting", "Meeting"], ...OFF_KINDS] },
+        { key: "hub", label: "Hub", type: "select", shown: meeting,
+          options: hubs.map((hub) => [String(hub.id), `${hub.title} (${groupForKind(hub.kind).label})`]) },
+        { key: "title", label: "Title", shown: meeting },
+        { key: "day", label: "Date", type: "date", value: day, shown: meeting },
+        { key: "start", label: "Starts", type: "time", value: timed ? clock(start) : "", optional: !timed, shown: meeting },
+        { key: "end", label: "Ends", type: "time", value: timed ? clock(start + DEFAULT_LENGTH) : "", optional: true, shown: meeting },
+        ...offFields({ kind: "time_off", first: day, last: day, hours: timed ? hoursToDayEnd(start, this.settings) : 0, note: "" }, away),
       ],
-      submit: "Make it",
-      run: async ({ hub, title, day: date, start: from, end }) => {
-        await this.api.meetings.create(Number(hub), title.trim(), date, from, end);
+      submit: (values) => (meeting(values) ? "Make it" : "Save"),
+      run: async (values) => {
+        if (away(values)) return this.saveOff(values);
+        if (!hubs.length) throw new Error("Make a project or an area first: a meeting goes in one");
+        await this.api.meetings.create(Number(values.hub), values.title.trim(), values.day, values.start, values.start ? values.end : "");
         await this.changed(["meetings"]);
+        return true;
       },
     });
+  }
+
+  // ---- days off: logged, dropped, changed -------------------------------------------------
+
+  /** The dialog's Time Off or Sick: added; editing, the old entry goes once the new one is in. */
+  async saveOff({ kind, first, last, hours, note }, replaces = null) {
+    await this.api.time.addTimeOff(kind, first, last || first, parseHours(hours), note.trim());
+    if (replaces !== null) await this.api.time.removeTimeOff(replaces);
+    await this.changed(["time"]);
+    return true;
+  }
+
+  /** The tray's Time Off or Sick chip, dragged as a task is. */
+  dragOff(kind, down) {
+    const name = offName(kind);
+    const end = dayEndMinute(this.settings);
+    let target = null;
+    const clear = () => {
+      this.grid.hideGhost();
+      this.grid.markDay(null);
+    };
+    trackDrag(down, {
+      onMove: (event) => {
+        const day = this.grid.dayAt(event.clientX, event.clientY);
+        if (day) {
+          target = { day, minute: null };
+          this.grid.hideGhost();
+          return this.grid.markDay(day);
+        }
+        this.grid.markDay(null);
+        const slot = this.grid.slotAt(event.clientX, event.clientY);
+        target = slot ? { day: slot.day, minute: snap(slot.minute) } : null;
+        if (!target || target.minute >= end) return this.grid.hideGhost();
+        return this.grid.showGhost(target.day, target.minute, end, name);
+      },
+      onDrop: () => {
+        clear();
+        if (target) this.run(this.dropOff(kind, target));
+      },
+      onCancel: clear,
+    });
+  }
+
+  async dropOff(kind, { day, minute }) {
+    const refused = dropRefusal(day, this.settings);
+    if (refused) return this.say(refused);
+    const hours = minute === null ? 0 : hoursToDayEnd(minute, this.settings);
+    if (minute !== null && hours <= 0) return this.say("That's after the working day");
+    const after = await this.api.time.addTimeOff(kind, day, day, hours, "");
+    const id = newestEntry(after?.time_off ?? [], { kind, first: day, last: day });
+    await this.changed(["time"]);
+    this.undo = id === null ? null : { id, kind, day, text: loggedText(kind, day) };
+    return this.undo ? this.drawStatus() : this.say(loggedText(kind, day));
+  }
+
+  /** u, or the message's Undo: the day off just dropped goes again. */
+  async undoDrop() {
+    const undo = this.undo;
+    if (!undo) return;
+    this.undo = null;
+    await this.api.time.removeTimeOff(undo.id);
+    await this.changed(["time"]);
+    this.say(`${offName(undo.kind)} on ${dayText(undo.day)} undone`);
+  }
+
+  /** A day off's chip: Edit… and Remove, for the whole entry (every day it spans). */
+  offMenu(day, node) {
+    const entry = entryFor(this.settings.off?.[day], this.timeOff);
+    if (!entry || !node) return;
+    const back = () => (this.root.contains(node) ? node : this.root).focus({ preventScroll: true });
+    openMenu(node, [
+      { label: "Edit…", run: () => this.run(this.editOff(entry)) },
+      "separator",
+      { label: "Remove", danger: true, run: () => this.run(this.removeOff(entry).finally(back)) },
+    ], { label: offName(entry.kind), fallbackFocus: back });
+  }
+
+  editOff(entry) {
+    return formDialog({
+      title: `Edit on ${dayText(entry.first)}`,
+      fallbackFocus: () => this.focus(),
+      fields: [
+        { key: "kind", label: "", ariaLabel: "What it is", type: "choice", tabEach: true, value: entry.kind, options: OFF_KINDS },
+        ...offFields(entry),
+      ],
+      submit: "Save",
+      run: (values) => this.saveOff(values, entry.id),
+    });
+  }
+
+  async removeOff(entry) {
+    await this.api.time.removeTimeOff(entry.id);
+    await this.changed(["time"]);
+    this.say(`${offName(entry.kind)} removed`);
   }
 
   // ---- the import ---------------------------------------------------------------------
@@ -556,6 +684,7 @@ export class CalendarPage {
       case "next": return this.move(1);
       case "previous": return this.move(-1);
       case "import": return this.pickFiles();
+      case "undo": return this.undo ? this.run(this.undoDrop()) : undefined;
       case "menu": return block ? this.blockMenu(block, this.grid.blockNodeFor(block.key)) : undefined;
       case "remove": return block?.kind === "task" ? this.run(this.removeBlock(block)) : undefined;
       case "schedule": {
@@ -575,6 +704,17 @@ export class CalendarPage {
   say(text) {
     this.drawStatus(text);
   }
+}
+
+/** From, To, Hours a day and Note: a day off's fields (shown: while Time Off or Sick is chosen). */
+function offFields({ first, last, hours, note }, shown = undefined) {
+  return [
+    { key: "first", label: "From", type: "date", value: first, shown },
+    { key: "last", label: "To", type: "date", value: last && last !== first ? last : first, optional: true, shown },
+    { key: "hours", label: "Hours a day (empty: the whole day)", type: "number", value: hoursValue(hours), optional: true,
+      min: "0.25", max: "24", step: "0.25", shown },
+    { key: "note", label: "Note (optional)", value: note ?? "", optional: true, shown },
+  ];
 }
 
 function liveHubs(tree) {

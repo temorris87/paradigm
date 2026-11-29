@@ -218,6 +218,8 @@ static/
   js/week/               capacity.js (working hours, a day's meetings / focus / free,
                          free gaps, the first free slot, working days on, days off and
                          their chips; pure),
+                         time-off-model.js (time off and sick time from the Week: the
+                         hours to the day's end, a refused drop, the Undo's entry; pure),
                          tray-model.js (the tray's groups, the "due" strip, the week's
                          totals; pure), week-page.js
                          (&week: the bar, Plan | Timesheet | On call, time so far)
@@ -316,7 +318,8 @@ static/
                          pure), menu.js (a popup menu
                          under a button), dialog.js (formDialog, confirmDialog on <dialog>:
                          errors show inside and keep it open; a blocked submit; key caps on
-                         the buttons; anchor: opens under an element), picker.js (a text box over a
+                         the buttons; anchor: opens under an element; a field's shown: there
+                         only while it holds), picker.js (a text box over a
                          filtered list; filterItems is pure), ui-keys.js (THE key table of
                          menus, pickers, dialogs, follow mode, the \ menu and the Import
                          panel), dom.js (restoreFocus; data-focus-key:

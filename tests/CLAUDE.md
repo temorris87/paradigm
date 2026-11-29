@@ -57,6 +57,10 @@ tests/js/                index.html runner, harness.js, fakes.js, editor-helpers
                          test_time_off_form.js: Settings' time-off add row drawn with
                          the real stylesheets: one height, one bottom edge, each field
                          its width, in both themes and wrapped in a narrow card;
+                         test_week_time_off.js: time off and sick time from the Week: the
+                         New… dialog's Time Off and Sick (hours to the day's end, the
+                         all-day row a whole day, Meeting as before, Esc), the tray's Days
+                         Off drops and refusals, Undo u, a day-off chip's Edit… and Remove;
                          test_page_history.js: H and L over a fake tab history, a step
                          per page, the ends' messages, quick H H H, reloads, Escape's
                          runs of pages, a footnote link's step (also on a page H

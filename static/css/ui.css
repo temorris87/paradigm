@@ -131,6 +131,11 @@
   font-size: var(--fs-sm);
 }
 
+/* A field the dialog's other choices hide (formDialog's shown). */
+.dialog__field[hidden] {
+  display: none;
+}
+
 .dialog__input {
   width: 100%;
   padding: var(--sp-1) var(--sp-2);
@@ -251,6 +256,8 @@
 .dialog__choice--on_track[aria-checked="true"] { --choice: var(--state-success-fg); }
 .dialog__choice--at_risk[aria-checked="true"] { --choice: var(--state-warning-fg); }
 .dialog__choice--blocked[aria-checked="true"] { --choice: var(--state-danger-fg); }
+.dialog__choice--time_off[aria-checked="true"] { --choice: var(--state-warning-fg); }
+.dialog__choice--sick[aria-checked="true"] { --choice: var(--state-caution-fg); }
 
 .dialog__choice-key {
   color: var(--text-faint);

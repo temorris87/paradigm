@@ -15,7 +15,13 @@
 //       { key: "health", label: "Health", type: "choice", value: "at_risk",   // buttons, one on;
 //         options: [["on_track", "On track", "1"], ...] },                     // the key picks it
 //       { key: "text", type: "textarea", add: { label: "Since last log:", lines: ["..."] } },
-//     ],                                // add: lines a click puts in the text box
+//       { key: "hours", label: "Hours", type: "number", min: "0", max: "24", step: "0.25" },
+//       { key: "kind", label: "", ariaLabel: "Kind", type: "choice", tabEach: true,
+//         options: [...] },             // no label shown; Tab stops on each choice, not only the one on
+//       { key: "note", label: "Note", shown: (values) => values.kind !== "meeting" },
+//     ],                                // add: lines a click puts in the text box; shown: the
+//                                       // field shows only while true (a hidden one isn't
+//                                       // required), worked out again as the fields change
 //     submit: "Rename",                 // or (values) => "Add new person": the label follows the fields;
 //                                       // or (values) => { text, blocked: true }: Enter and the
 //                                       // button do nothing until the fields change ("2 people
@@ -61,7 +67,9 @@ export function formDialog({ title, text = "", lines = [], fields = [], submit =
       form.append(list);
     }
     const inputs = new Map(fields.map((field) => [field.key, fieldInput(field)]));
-    for (const field of fields) form.append(labelled(field, inputs.get(field.key)));
+    const boxes = new Map(fields.map((field) => [field.key, labelled(field, inputs.get(field.key))]));
+    for (const field of fields) form.append(boxes.get(field.key));
+    const hidden = (field) => boxes.get(field.key).hidden;
     const liveLine = live ? element("p", "dialog__live") : null;
     if (liveLine) form.append(liveLine);
     const error = element("p", "dialog__error");
@@ -81,6 +89,7 @@ export function formDialog({ title, text = "", lines = [], fields = [], submit =
     const values = () => Object.fromEntries([...inputs].map(([key, input]) => [key, input.value]));
     let blocked = false;
     const label = () => {
+      for (const field of fields) if (field.shown) boxes.get(field.key).hidden = !field.shown(values());
       const button = typeof submit === "function" ? submit(values()) : submit;
       ok.textContent = typeof button === "string" ? button : button.text ?? "";
       if (submitKey) ok.append(" ", keyCap(submitKey));
@@ -127,7 +136,8 @@ export function formDialog({ title, text = "", lines = [], fields = [], submit =
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
       if (blocked || ok.disabled) return;
-      const missing = fields.find((field) => field.type !== "select" && !field.optional && !String(inputs.get(field.key).value).trim());
+      const missing = fields.find((field) => field.type !== "select" && !field.optional && !hidden(field)
+        && !String(inputs.get(field.key).value).trim());
       if (missing) {
         show(error, `${missing.label} is needed`);
         inputs.get(missing.key).focus();
@@ -196,6 +206,7 @@ function fieldInput(field) {
   input.autocomplete = "off";
   input.value = field.value ?? "";
   if (field.placeholder) input.placeholder = field.placeholder;
+  for (const limit of ["min", "max", "step"]) if (field[limit] !== undefined) input[limit] = field[limit];
   if (field.suggestions?.length) {
     const list = element("datalist");
     list.id = uniqueId("dialog-list");
@@ -214,6 +225,7 @@ function fieldInput(field) {
 function choiceInput(field) {
   const group = element("div", "dialog__choices");
   group.setAttribute("role", "radiogroup");
+  if (field.ariaLabel) group.setAttribute("aria-label", field.ariaLabel);
   let value = field.value ?? field.options?.[0]?.[0] ?? "";
   const buttons = (field.options ?? []).map(([option, text, key]) => {
     const button = element("button", `dialog__choice dialog__choice--${option}`);
@@ -233,7 +245,7 @@ function choiceInput(field) {
     for (const button of buttons) {
       const on = button.dataset.value === option;
       button.setAttribute("aria-checked", String(on));
-      button.tabIndex = on ? 0 : -1;
+      button.tabIndex = on || field.tabEach ? 0 : -1;
     }
     group.dispatchEvent(new Event("input", { bubbles: true }));
   };
@@ -254,7 +266,8 @@ function choiceInput(field) {
 
 function labelled(field, input) {
   const label = element(field.type === "choice" ? "div" : "label", "dialog__field");
-  label.append(element("span", "dialog__label", field.label ?? ""), input);
+  if (field.label) label.append(element("span", "dialog__label", field.label));
+  label.append(input);
   if (input.list$) label.append(input.list$);
   if (field.add?.lines?.length) label.append(addLines(field.add, input));
   return label;
