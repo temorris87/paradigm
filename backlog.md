@@ -271,3 +271,12 @@ Features in build order. "build feature" takes the first unchecked item.
   (\t \q \d). Example, :diagram is a necessity because I won't always remember that. Audit other
   commands that might make sense here. (Figma first)
   (Settled 2026-11-28: the menu pops up as soon as \ is pressed, with no delay.) (done 2026-11-28)
+- [ ] Open the app at `http://paradigm.localhost:PORT/` as well as `127.0.0.1` and `localhost`:
+  Chrome, Edge and Firefox resolve `*.localhost` to loopback themselves, so no hosts file or admin
+  rights are needed on Windows. Add it to the Host/Origin allowlist (`paradigm/web/security.py`)
+  make it the address the launcher opens; settings kept in browser storage stay per address.
+- [ ] Code highlighting fixes (from batch 2026-11-28b): a method name after `.` is coloured as a
+  keyword (`accMap.get(id)`, `Database.update(a)`, JS `Array.from`), and a lower-case variable
+  named like an Apex built-in type (`id`, `date`) is coloured as a type.
+- [ ] Back and forward: two very quick `H H` or `L L` presses can store the wrong scroll for the
+  page in between, so a later Back to it opens at another page's scroll.
