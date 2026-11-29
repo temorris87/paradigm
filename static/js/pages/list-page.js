@@ -26,12 +26,13 @@
 //                                          on (the first unless chosen); the value is in filters
 //     groupOf(row) -> { key, label, className? }   optional: rows under day (or other)
 //                                          headings; } and { jump between them
-//     onAction(action, filters) -> true    optional: a page key the list doesn't know (the
-//                                          Meetings page's p); true: draw again (it may change
-//                                          filters, the pills' value too)
+//     onAction(action, filters, row) -> true    optional: a page key the list doesn't know (the
+//                                          Meetings page's p; row: the cursor's); true: draw
+//                                          again (it may change filters, the pills' value too)
 //     footnote(ctx, filters, rows) -> text  optional: a quiet line under the list
 //     onOpen(id), onLeave() });
-//   page.show(ctx)    draw (again) with the filters as they are
+//   page.show(ctx)    draw (again) with the filters as they are; the cursor stays on its row,
+//                     or, that row gone (restored from the Archive), on the one now in its place
 //   page.enter({ back, step })  it came into view (page-views.js) at history step step: the
 //                     list, its own scroller, at its top with the cursor on the first row; on
 //                     Back, where the list was left at that step (the cursor where it was)
@@ -180,7 +181,8 @@ export class ListPage {
     this.fillOptions();
     this.drawPills();
     this.rows = this.spec.rows(ctx, this.values);
-    this.active = Math.max(0, this.rows.findIndex((row) => row.id === activeId));
+    const found = this.rows.findIndex((row) => row.id === activeId);
+    this.active = found >= 0 ? found : Math.max(0, Math.min(this.active, this.rows.length - 1));
     this.draw();
   }
 
@@ -301,7 +303,7 @@ export class ListPage {
       case "previousGroup": return this.moveTo(this.groupStart(-1));
       case "pending": return undefined;
       default:
-        if (this.spec.onAction?.(action, this.values)) {
+        if (this.spec.onAction?.(action, this.values, this.rows[this.active])) {
           this.drawPills();
           this.setFilter("", undefined);
         }

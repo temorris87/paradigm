@@ -56,6 +56,20 @@ How the app behaves. Kept up to date by each feature that changes it.
   the Archive group (last, folded by default; the Archive page in the main window) and keeps its kind and area link, so `:restore`
   (from any note inside) puts it back. Archived titles stay taken. Links into an archived hub
   still work but are drawn muted; no project goes into an archived area.
+  `:archive` has no confirmation and no Undo; its message reads "\"{title}\" archived with N
+  notes (Restore or :restore brings it back)".
+- Archive and Restore buttons (Tyson, 2026-11-28; feature 070; Figma `73:2149`, `75:3575`;
+  `static/js/hubs/archive-control.js`): the head of a whole project, area or person dashboard
+  ends in **Archive** (on a project's, just before `···`), and the note window's bar has it,
+  before Dashboard ↗, on a top-level project, area, resource or person. On an archived one it
+  reads **Restore**. A click runs `:archive` / `:restore`: the page stays open and redraws, the
+  button flipped. A nested note, the Templates area and a resource folder's page have no
+  button (folders are not notes and can't be archived). A refusal from the server shows its
+  message and changes nothing. On the Archive page every row ends in **Restore**, and `r`
+  restores the cursor's row: the row leaves the list, the cursor goes to the row now in its
+  place, and the message reads "{title} is back in Projects" (or Areas, Resources, People,
+  Inbox). The page has no footnote (feature 069 took the landing pages' help lines away):
+  the rows' Restore buttons and the hint bar's `r` show the way back.
 - Pages: the open note is laid out as a page (`static/js/hubs/`). A card under the breadcrumb
   shows what it is and changes it (a project: kind ▾, status ▾ Active / On hold, due date ✎,
   area ✎, People, Next meeting; an area: live / on hold projects, people; a meeting: date,

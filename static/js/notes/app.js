@@ -38,6 +38,7 @@ import { registerNoteCommands, runNoteCommand } from "./commands.js";
 import { NO_NOTE, liveBodyOf, screenNoteId } from "./screen-note.js";
 import { headingLine } from "./headings.js";
 import { addLabel, groupOf, hubOf, isArchived, isHub, isPerson, isPhase, topNoteOf } from "./hub-groups.js";
+import { restoredText } from "../hubs/archive-control.js";
 import { captureText, parseTaskText, toPayload, topicLines } from "./capture.js";
 import { NoteCaptures } from "./capture-actions.js";
 import { PrepBox } from "../hubs/prep.js";
@@ -1218,7 +1219,7 @@ export class NotesApp {
     this.updateMetaIfOpen(note);
     await this.noteChanged();
     const notes = inside === 0 ? "" : ` with ${inside} note${inside === 1 ? "" : "s"}`;
-    this.say(`"${note.title}" archived${notes} (Restore is on its menu)`);
+    this.say(`"${note.title}" archived${notes} (Restore or :restore brings it back)`);
   }
 
   async restoreCommand() {
@@ -1226,10 +1227,22 @@ export class NotesApp {
     if (id === null) throw new Error("E: no note is open");
     const top = topNoteOf(this.tree, id);
     if (!top.archived_at) throw new Error(`E: "${top.title}" is not archived`);
-    const { note } = await this.api.archive(top.id, false);
+    const note = await this.unarchive(top.id);
+    this.say(`"${note.title}" restored to ${groupLabel(this.tree, note.id)}`);
+  }
+
+  /** The Archive page's Restore (its button, r): that row's hub back in its group, the page
+   * left open (the row leaves its list). */
+  async restoreFromArchive(id) {
+    const note = await this.unarchive(id);
+    this.say(restoredText(this.tree, note.id));
+  }
+
+  async unarchive(id) {
+    const { note } = await this.api.archive(id, false);
     this.updateMetaIfOpen(note);
     await this.noteChanged();
-    this.say(`"${note.title}" restored to ${groupLabel(this.tree, note.id)}`);
+    return note;
   }
 
   /** :home, :people, :meetings (history "push"), or a URL with the flag ("replace", "none"). */

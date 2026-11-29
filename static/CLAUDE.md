@@ -172,7 +172,10 @@ static/
                          Role · Org, email, NEXT 1:1, Before that; a phase's: state chip,
                          dates, tasks, slip, Mark phase done c, Open in note window ↗,
                          ‹ previous [ / next › ], then Project, Start, End (was …), Next
-                         milestone),
+                         milestone; Archive / Restore on a project's, an area's and a
+                         person's), archive-control.js (which notes have Archive / Restore,
+                         in a head or the note window's bar, and the Archive page's word
+                         after a restore; pure),
                          phase-cards.js (a project's Phases row: a card per phase inside one
                          row of the sections; h l cross the cards), hub-actions.js (what the card's
                          and the sections' buttons do: menus, pickers, dialogs, then the same
@@ -229,7 +232,8 @@ static/
                          landing-model.js (the landing pages' rows, sort, counts: Projects and
                          Areas most at risk first, Resources' folders then notes, Inbox newest
                          first, Archive; pure), landing-page.js (each a ListPage:
-                         Enter opens, a is New, F on the Inbox is File all…)
+                         Enter opens, a is New, F on the Inbox is File all…, r and each
+                         row's Restore on the Archive)
   js/people/             one-on-one.js (I owe them, to raise; still to come by the clock:
                          next together, the next 1:1, Before that, last together, this
                          month's meetings; pure),

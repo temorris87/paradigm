@@ -12,10 +12,12 @@
 // A phase (Figma 65:1903): its name, state chip, "dates · Tasks done/total done" and its
 // slip; Mark phase done c (Reopen phase c), Open in note window ↗, ‹ previous [ and next › ];
 // then its facts: Project (a link), Start, End ("(was …)" when it moved), Next milestone.
+// A project's, an area's and a person's head end in Archive (Restore once archived; spec 070,
+// archive-control.js), just before ··· on a project's; the Templates area's has none.
 //
 //   const head = new DashHead(headerElement, { onLog(note), onDigest(note), onEdit(note), onOneOnOne(person),
 //     onHistory(project), onMenu(button), onPhaseDone(phase), onNeighbour(phase, step), onOpen(id),
-//     onNewText(), onNewPlan(), controls: () => hub-line-controls });
+//     onNewText(), onNewPlan(), onArchive(note, restore), controls: () => hub-line-controls });
 //   head.show(ctx, note, body)     note: a project, an area, a phase or a person, else the head hides
 import { localDay } from "../meetings/meeting-days.js";
 import { StatusLogs, healthOf } from "../status/status-model.js";
@@ -28,6 +30,7 @@ import { dayText, timeSpan } from "../ui/dates.js";
 import { chip } from "../ui/chip.js";
 import { toneOf } from "../ui/chip-tones.js";
 import { NO_CONTROLS } from "./hub-line-controls.js";
+import { archiveControl } from "./archive-control.js";
 import { areaOf } from "./hub-areas.js";
 import { HEAD_HEALTH, dueFact, headStatus, milestoneFact, outcomeLine } from "./project-facts.js";
 import { neighbourPhases, phaseChip, phaseDates, phaseMilestone, phaseSlip, phaseTaskEntries, phaseTasks } from "../plan/phase-state.js";
@@ -37,9 +40,9 @@ export { outcomeLine };
 export class DashHead {
   constructor(root, { onLog, onDigest, onEdit, onOneOnOne = () => {}, onHistory = () => {}, onMenu = () => {},
     onPhaseDone = () => {}, onNeighbour = () => {}, onOpen = () => {}, onNewText = () => {}, onNewPlan = () => {},
-    controls = () => NO_CONTROLS }) {
+    onArchive = () => {}, controls = () => NO_CONTROLS }) {
     this.root = root;
-    this.handlers = { onLog, onDigest, onEdit, onOneOnOne, onHistory, onMenu, onPhaseDone, onNeighbour, onOpen, onNewText, onNewPlan };
+    this.handlers = { onLog, onDigest, onEdit, onOneOnOne, onHistory, onMenu, onPhaseDone, onNeighbour, onOpen, onNewText, onNewPlan, onArchive };
     this.controls = controls;
     this.note = null;
   }
@@ -90,6 +93,7 @@ export class DashHead {
       actions.append(copy, log);
     }
     if (note.archived_at) log.disabled = true;
+    actions.append(...this.archiveButton(ctx, note));
     this.root.replaceChildren(main, actions);
   }
 }
@@ -150,7 +154,7 @@ DashHead.prototype.showPerson = function showPerson(ctx, person) {
   }
   const start = button("Start 1:1 notes", "", "The next 1:1 with them, its agenda filled from To raise (n)", () => this.handlers.onOneOnOne(person));
   start.classList.add("dash-head__button--primary");
-  actions.append(start);
+  actions.append(start, ...this.archiveButton(ctx, person));
   this.root.replaceChildren(main, actions);
 };
 
@@ -178,7 +182,7 @@ DashHead.prototype.showProject = function showProject(ctx, project) {
   menu.setAttribute("aria-label", "Project actions");
   actions.append(log, button("Open in note window ↗", "", "Write its text in the note window", () => this.handlers.onEdit(project)),
     button("History", "g h", "Done tasks, earlier meetings, every decision and answer, by week", () => this.handlers.onHistory(project)),
-    menu);
+    ...this.archiveButton(ctx, project), menu);
   this.root.replaceChildren(main, actions, this.facts(ctx, project, today));
 };
 
@@ -209,6 +213,15 @@ DashHead.prototype.showPhase = function showPhase(ctx, note) {
   if (previous) actions.append(button(`‹ ${previous.title}`, "[", "The phase before this one", () => this.handlers.onNeighbour(note, -1)));
   if (next) actions.append(button(`${next.title} ›`, "]", "The phase after this one", () => this.handlers.onNeighbour(note, 1)));
   this.root.replaceChildren(main, actions, this.phaseFacts(ctx, note, phase, project, today));
+};
+
+/** Archive, or Restore on an archived note: none where it can't be (archive-control.js). */
+DashHead.prototype.archiveButton = function archiveButton(ctx, note) {
+  const control = archiveControl(ctx.tree, note.id, { templatesAreaId: ctx.templatesAreaId ?? null });
+  if (!control) return [];
+  const node = button(control.label, "", control.title, () => this.handlers.onArchive(note, control.restore));
+  node.classList.add("dash-head__archive");
+  return [node];
 };
 
 /** PROJECT (a link), START, END ("(was …)" when it moved), NEXT MILESTONE. */

@@ -59,6 +59,8 @@ export class Dashboard {
       onNewText: () => fromHead(() => newTemplateDialog(this.app)),
       onNewPlan: () => fromHead(() => newPlanTemplateDialog(this.app)),
       onOpen: (id) => run(() => this.app.open(id)),
+      // The same code as :archive and :restore: the dashboard stays and redraws (Restore now).
+      onArchive: (note, restore) => fromHead(() => (restore ? this.app.restoreCommand() : this.app.archiveCommand())),
       controls: () => this.headControls,
     });
     // Long text is folded under "Show more" (never a scroll box inside the scrolling page);

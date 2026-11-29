@@ -3,7 +3,7 @@
 // key handling (static/js/pages/list-page.js) and any help listing both read it; nothing else
 // binds keys there. "list" keys work on the list, "search" keys in the search box (where
 // every other key types). A row with page: works on that page only (People's o and n, Meetings' } { p) and is listed
-// there only. Keys
+// there only (the Archive's r). Keys
 // with Ctrl, Alt or Cmd held are left to the browser, and Tab moves the focus on, as
 // everywhere.
 //
@@ -24,6 +24,7 @@ export const PAGE_KEYS = [
   { scope: "list", keys: ["o"], action: "openOnly", page: "people", help: "People: Something open or Everyone", hint: "open items / everyone" },
   { scope: "list", keys: ["n"], action: "new", page: "people", help: "People: New person, as + New person", hint: "new person" },
   { scope: "list", keys: ["F"], action: "fileAll", page: "inbox", help: "Inbox: File all…, one note at a time", hint: "file all…" },
+  { scope: "list", keys: ["r"], action: "restore", page: "archive", help: "restore the row", hint: "restore" },
   { scope: "list", keys: ["a"], action: "add", help: "the page's New button (New person, New meeting, New project…)", hint: "new" },
   { scope: "list", keys: ["Escape"], action: "leave", help: "back to the note" },
   { scope: "search", keys: ["Enter", "Escape", "ArrowDown"], action: "list", help: "back to the list" },

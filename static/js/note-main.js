@@ -8,6 +8,7 @@ import { noteHints } from "./layout/view-keys.js";
 import { drawKeyHints } from "./ui/key-hints.js";
 import { followKeyHints } from "./ui/key-hints-pref.js";
 import { placeNoteWindow, placeOnFirstLoad } from "./windows/note-window.js";
+import { archiveControl } from "./hubs/archive-control.js";
 
 setNotePath("/note.html");
 // The key-hint bar shows only when the main window's Settings > Key hints says so; a change
@@ -29,6 +30,25 @@ startLiveSender(app);
 const drawHints = () => drawKeyHints($(".key-hints"), noteHints({ sheet: !$(".sheet").hidden, task: Boolean(app.taskNotes?.active) }));
 app.events.addEventListener("redraw", drawHints);
 drawHints();
+
+// Archive / Restore on the bar, for a whole project, area, resource or person: the same code as
+// :archive and :restore; the note stays open and the button flips on the redraw after.
+const archiveButton = $(".topbar__archive");
+const drawArchive = () => {
+  const control = app.taskNotes?.active ? null
+    : archiveControl(app.tree, app.currentId, { templatesAreaId: app.templatesArea?.id ?? null });
+  archiveButton.hidden = !control;
+  if (!control) return;
+  archiveButton.textContent = control.label;
+  archiveButton.title = control.title;
+  archiveButton.dataset.restore = String(control.restore);
+};
+archiveButton.addEventListener("click", () => {
+  const work = archiveButton.dataset.restore === "true" ? app.restoreCommand() : app.archiveCommand();
+  app.guard(work.finally(() => app.focusNote()));
+});
+app.events.addEventListener("redraw", drawArchive);
+drawArchive();
 
 // Placed again once loaded (the frame can be measured now), and when the main window's
 // Settings picks the right third.

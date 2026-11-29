@@ -8,7 +8,8 @@
 //   page.show(ctx); page.focus(); page.opened() (PageViews, on a push: the first segment)
 //
 // Enter opens the row: a hub's dashboard, a folder's page, or a note in the note window
-// (app.open sends those there). a is the page's New; F on the Inbox is File all….
+// (app.open sends those there). a is the page's New; F on the Inbox is File all…. Each Archive
+// row ends in Restore, as r does (spec 070): the row leaves the list, the cursor on the next.
 import { ListPage } from "./list-page.js";
 import { HUB_GROUPS } from "../notes/hub-groups.js";
 import { triageInbox } from "../triage/triage.js";
@@ -42,7 +43,7 @@ const healthCell = (health) => ["landing__health", health.label ? chip(health.la
 const dayCell = (className, day, today) => [className, day ? dayText(day, { today }) : "—"];
 
 /** Each page: its heading, columns, rows, cells and New. */
-function pageSpecs(app, today) {
+function pageSpecs(app, today, restore) {
   const day = () => today();
   return {
     projects: {
@@ -107,14 +108,35 @@ function pageSpecs(app, today) {
     archive: {
       heading: "Archive",
       rows: (ctx, values) => archiveRows(ctx, values),
-      columns: ["Name", "Kind", "Archived on"],
+      columns: ["Name", "Kind", "Archived on", ""],
       cells: (row) => [
         textCell("landing__cell-name", row.title),
         ["landing__kind", chip(row.kind, toneOf(row.kind))],
         dayCell("landing__dim", row.archived, day()),
+        ["landing__actions", restoreButton(row, restore)],
       ],
+      onAction: (action, values, row) => {
+        if (action === "restore") restore(row);
+        return false;
+      },
     },
   };
+}
+
+/** A row's Restore: out of the tab order, as the list is one focus stop (r is its key). */
+function restoreButton(row, restore) {
+  const node = document.createElement("button");
+  node.type = "button";
+  node.className = "landing__restore";
+  node.tabIndex = -1;
+  node.textContent = "Restore";
+  node.title = `Bring "${row.title}" back to its group (r)`;
+  node.addEventListener("click", (event) => {
+    // Not the row's own click, which opens it.
+    event.stopPropagation();
+    restore(row);
+  });
+  return node;
 }
 
 function folderName(title) {
@@ -132,7 +154,14 @@ function folderName(title) {
 }
 
 export function landingPage(key, section, { app, today = () => new Date() }) {
-  const spec = pageSpecs(app, today)[key];
+  // The row restored keeps the cursor's place, so the next row takes it once the row is gone.
+  const restore = (row) => {
+    if (!row) return;
+    page.active = Math.max(0, page.rows.findIndex((each) => each.id === row.id));
+    page.focus();
+    app().guard(app().restoreFromArchive(row.id));
+  };
+  const spec = pageSpecs(app, today, restore)[key];
   if (!spec) throw new Error(`no landing page "${key}"`);
   const add = spec.add ? { ...spec.add, run: () => spec.add.run(section.querySelector(".list-page__add"), () => page.focus()) } : undefined;
   const page = new ListPage(section, {
