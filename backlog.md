@@ -247,27 +247,27 @@ Features in build order. "build feature" takes the first unchecked item.
   done task, and a failed redraw after logging can log it twice; Settings shows time-off dates raw
   and Escape does nothing on a Note window choice; hovering a changed on-call name says "Open …",
   not "was …". (done 2026-11-28)
-- [ ] Code highlighting for code blocks. (Figma first)
+- [x] Code highlighting for code blocks. (Figma first)
   (Settled 2026-11-28: languages are Apex, SOQL, SOSL, Visualforce, Lightning components (Aura,
-  LWC: JavaScript, HTML, CSS), Java and Python.)
-- [ ] Remove people and templates from the sidebar, but find a location to put them back on the
-  UI. (Figma first)
-- [ ] Remove today and Week from the top of all the UI's, can get to that view from the
-  sidebar. (Figma first)
-- [ ] Time off Kind on setting page should match the UI, the sizing is weird. (Figma first)
-- [ ] When loading a page, default to ensuring the top of the page is loaded. Sometimes pages are
-  randomly loading halfway down and in other various locations.
-- [ ] I don't need toggleable dropdown in the sidebar, each link should just take me to the
-  landing page for that item. I can navigate deeper from that page. (Figma first)
-- [ ] The key hints at the bottom should only show if it's toggled on in the settings. (Figma first)
-- [ ] h and l should support also going into and out of the sidebar.
+  LWC: JavaScript, HTML, CSS), Java and Python.) (done 2026-11-28)
+- [x] Remove people and templates from the sidebar, but find a location to put them back on the
+  UI. (Figma first) (done 2026-11-28)
+- [x] Remove today and Week from the top of all the UI's, can get to that view from the
+  sidebar. (Figma first) (done 2026-11-28)
+- [x] Time off Kind on setting page should match the UI, the sizing is weird. (Figma first) (done 2026-11-28)
+- [x] When loading a page, default to ensuring the top of the page is loaded. Sometimes pages are
+  randomly loading halfway down and in other various locations. (done 2026-11-28)
+- [x] I don't need toggleable dropdown in the sidebar, each link should just take me to the
+  landing page for that item. I can navigate deeper from that page. (Figma first) (done 2026-11-28)
+- [x] The key hints at the bottom should only show if it's toggled on in the settings. (Figma first) (done 2026-11-28)
+- [x] h and l should support also going into and out of the sidebar.
   (Settled 2026-11-28: on Week, Timesheet and On call, h and l no longer change the week; [ and ]
-  still do.)
-- [ ] Live view should not show the sidebar. Let's also revision what the person I'm sharing my
+  still do.) (done 2026-11-28)
+- [x] Live view should not show the sidebar. Let's also revision what the person I'm sharing my
   screen with can see. I'm thinking notes could have a context view with a toc on the sidebar
-  instead. Let's think about this. (Figma first)
-- [ ] A \ context menu on vim pages, outside of vim edit mode (normal mode): typing \ pops up a
+  instead. Let's think about this. (Figma first) (done 2026-11-28)
+- [x] A \ context menu on vim pages, outside of vim edit mode (normal mode): typing \ pops up a
   menu where I get to see options for commands, building onto the \ keys that are there
   (\t \q \d). Example, :diagram is a necessity because I won't always remember that. Audit other
   commands that might make sense here. (Figma first)
-  (Settled 2026-11-28: the menu pops up as soon as \ is pressed, with no delay.)
+  (Settled 2026-11-28: the menu pops up as soon as \ is pressed, with no delay.) (done 2026-11-28)

@@ -57,7 +57,12 @@ function named(title, name = "") {
   return words.every((word) => text.includes(word));
 }
 
-const dayOf = (stamp) => String(stamp ?? "").slice(0, 10);
+// The local day of a stored stamp. The server's stamps are UTC ("...Z"), so slicing the text
+// would show tomorrow for anything made in a western evening.
+function dayOf(stamp) {
+  const when = stamp ? new Date(stamp) : null;
+  return when && !Number.isNaN(when.getTime()) ? localDay(when) : "";
+}
 // today: a Date or a "YYYY-MM-DD" day.
 const dayString = (today) => (typeof today === "string" ? today : localDay(today ?? new Date()));
 

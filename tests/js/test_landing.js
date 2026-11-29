@@ -1,6 +1,7 @@
 // The main window's sidebar links (layout/sidebar-links.js, its keys) and the landing pages they
 // open (pages/landing-model.js, landing-page.js): rows, sort, counts, the lit link, h and l.
 import { NoteTree } from "../../static/js/notes/tree-model.js";
+import { localDay } from "../../static/js/meetings/meeting-days.js";
 import { Plan } from "../../static/js/plan/plan-model.js";
 import { Folders } from "../../static/js/resources/folders-model.js";
 import { StatusLogs } from "../../static/js/status/status-model.js";
@@ -83,7 +84,12 @@ test("landing: Areas, Resources, Inbox, Archive and Templates", () => {
     "folders first, then the resources in none");
   assertEqual(resourceRows(ctx)[0].id, "folder:1");
   assertEqual(inboxRows(ctx).map((row) => row.title).join(), "Call notes,Stray idea", "newest first");
-  assertEqual(inboxRows(ctx)[0].created, "2026-11-21", "the day it was made, not last edited");
+  assertEqual(inboxRows(ctx)[0].created, localDay(new Date("2026-11-21T09:00:00.000Z")), "the day it was made, not last edited");
+  // A UTC stamp just past midnight is still the evening before west of Greenwich: the local day.
+  const late = "2026-11-29T00:12:00.000Z";
+  const lateCtx = { ...ctx, tree: new NoteTree([...NOTES, { id: 99, parent_id: null, title: "Late idea", created_at: late, updated_at: late }]) };
+  assertEqual(inboxRows(lateCtx).find((row) => row.title === "Late idea").created, localDay(new Date(late)),
+    "the local day, not the UTC date's text");
   assertEqual(archiveRows(ctx).map((row) => `${row.title}:${row.kind}:${row.archived}`).join(),
     "Old site:Project:2026-11-02,Ops:Area:2026-10-01");
   assertEqual(templateRows(ctx.tree, {}, new Map([[12, "Kick-off notes"]])).map((row) => `${row.title}:${row.first}`).join(),
