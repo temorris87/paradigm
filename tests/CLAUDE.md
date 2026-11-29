@@ -27,13 +27,21 @@ tests/js/                index.html runner, harness.js, fakes.js, editor-helpers
                          of its list labelled inside it, a hover-only row button labelled,
                          F5/F12 end it and stay the browser's, labels never on each
                          other, a text box and a select followed to the focus;
-                         test_import_panel.js: the Import panel's show rule and texts;
+                         test_import_panel.js: the Import panel's show rule and texts,
+                         its Esc (not from a text box) and the key cap on its second button;
+                         test_overlay_esc.js: the overlay Esc audit: every overlay (dialogs,
+                         picker, menu, keys list, follow-up, Insert diagram, triage, folder
+                         browser, palette, image viewer, capture sheet, \ menu, follow
+                         mode, Import panel) closes on Esc with nothing chosen, the focus
+                         back, and no Esc reaching the page behind;
                          test_live_context.js: Live's context column: headings (fences
                          skipped, the renderer's ids), the marked heading, kind, hub,
                          a meeting's facts, the navigator switched off and back;
                          test_calendar_import_wiring.js: a real CalendarPage on a fake API
-                         and storage: the panel, Plan without it, uploads, gt/gc/j/k;
-                         test_today_import.js: Today's panel, Not today, its uploads, the
+                         and storage: the panel, Plan without it, its Esc (also from the
+                         tray), the panel taking the focus, uploads, gt/gc/j/k;
+                         test_today_import.js: Today's panel, Not today, its Esc (also
+                         from the list), the panel taking the focus, its uploads, the
                          free time left, To file events on the day;
                          test_focus_ring.js: every :focus-visible rule one of the two rings;
                          test_settings.js: the Settings page, and the focus kept after

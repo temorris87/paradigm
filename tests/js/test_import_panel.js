@@ -70,8 +70,9 @@ test("import panel: draws its texts and buttons, greys the grid, reports the but
       "In Outlook: File › Save Calendar › Next 7 days, Full details. Then import that file.");
     assertEqual(node.querySelector(".import-panel__drop").textContent, "Drop the .ics hereor press i to pick it");
     const buttons = [...node.querySelectorAll("button")];
-    assertEqual(buttons.map((button) => button.textContent).join("|"), "Import a file… i|Plan without it");
+    assertEqual(buttons.map((button) => button.textContent).join("|"), "Import a file… i|Plan without it Esc");
     assertEqual(buttons[0].querySelector(".key")?.textContent, "i", "its key cap");
+    assertEqual(buttons[1].querySelector(".key")?.textContent, "Esc", "Plan without it shows its key");
     assertEqual(node.querySelector(".import-panel__last").textContent, "Never imported yet · the tray still works");
     buttons[0].click();
     buttons[1].click();
@@ -80,6 +81,39 @@ test("import panel: draws its texts and buttons, greys the grid, reports the but
     assertTrue(document.activeElement === buttons[0], "focus: Import a file…");
     panel.draw({ shown: false, lastText: "" });
     assertTrue(!panel.shown && !grid.inert, "gone, the grid live again");
+  } finally {
+    cell.remove();
+  }
+});
+
+test("import panel: Esc inside it is Plan without it, and goes no further; not from a text box", () => {
+  const cell = document.createElement("div");
+  const grid = document.createElement("section");
+  cell.append(grid);
+  document.body.append(cell);
+  const calls = [];
+  const behind = (event) => calls.push(`page ${event.key}`);
+  cell.addEventListener("keydown", behind);
+  try {
+    const panel = new ImportPanel({ cell, grid, onPick: () => calls.push("pick"), onPlanWithout: () => calls.push("without") });
+    panel.draw({ shown: true, lastText: "" });
+    panel.focus();
+    const esc = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
+    document.activeElement.dispatchEvent(esc);
+    assertEqual(calls.join(), "without", "the page behind never sees it");
+    assertTrue(esc.defaultPrevented);
+    calls.length = 0;
+    const field = document.createElement("input");
+    cell.querySelector(".import-panel__card").append(field);
+    field.focus();
+    field.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+    assertEqual(calls.join(), "page Escape", "a text box keeps its own Esc");
+    calls.length = 0;
+    panel.focus();
+    for (const mods of [{ ctrlKey: true }, { altKey: true }, { metaKey: true }]) {
+      document.activeElement.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true, ...mods }));
+    }
+    assertTrue(!calls.includes("without"), "a chord is the browser's");
   } finally {
     cell.remove();
   }

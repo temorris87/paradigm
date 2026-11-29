@@ -10,7 +10,7 @@
 // While today's calendar isn't imported (calendar/import-state.js showsPanel, today the only
 // day), the Week's Import panel (calendar/import-panel.js) greys the day under the Now card:
 // its rows take no clicks and drop out of the listbox. i or Import a file… picks .ics files, a
-// drop anywhere on the page imports them (actions.importCalendar), and Not today hides it for
+// drop anywhere on the page imports them (actions.importCalendar), and Not today (Esc) hides it for
 // the rest of today, in the flag the Week's Plan without it sets (calendar/import-upload.js).
 // It draws what today-model.js works out and reports what was asked (actions); the app runs
 // it. The whole page is one focus stop: a listbox over Up next, the day, On call, Projects and
@@ -99,6 +99,8 @@ export class TodayPage {
     const covered = showsPanel({ days: [day], today: day, status: ctx.importStatus, planWithout: planWithoutDay(this.storage) });
     // Redrawing moves the panel, which drops a focus inside it: put it back after.
     const panelHadFocus = this.panel.node.contains(document.activeElement);
+    // A panel coming up with the focus nowhere takes it; on the list, the list routes its Esc.
+    const takes = !this.panel.shown && !this.section.hidden && (!document.activeElement || document.activeElement === document.body);
     this.options = [];
     // Options are numbered in key order (Up next first), whatever the column they sit in.
     const order = ["next", "day", "oncall", "projects", "inbox"];
@@ -133,9 +135,9 @@ export class TodayPage {
     const again = this.options.findIndex((option) => option.key === activeKey);
     this.active = Math.max(0, again);
     this.markActive();
-    if (panelHadFocus) {
+    if (panelHadFocus || takes) {
       if (this.panel.shown) this.panel.focus();
-      else this.focus();
+      else if (panelHadFocus) this.focus();
     }
   }
 
@@ -389,7 +391,8 @@ export class TodayPage {
       case "previousSection": return this.moveTo(this.partStart(-1));
       case "nextColumn": return this.moveTo(this.columnStep(1));
       case "previousColumn": return this.leftOrSidebar(this.columnStep(-1));
-      case "leave": return this.onLeave();
+      // Esc with the panel over the day closes it (as Not today), not the page behind.
+      case "leave": return this.panel.shown ? this.notToday() : this.onLeave();
       case "pending": return undefined;
       case "fileAll": return this.actions.fileAll?.();
       case "import": return this.pickFiles();

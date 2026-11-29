@@ -111,6 +111,10 @@ How the app behaves. Kept up to date by each feature that changes it.
   for the rest of today in this browser (`localStorage` `paradigm.planWithout`, the day), so
   tomorrow it is back; Today's Not today sets the same day, so either hides both (Tyson,
   2026-11-27); meanwhile the bar keeps a quiet "Not imported today · i" on the right.
+  Esc does what Plan without it does (Tyson, 2026-11-28; feature 056), and the button shows it:
+  "Plan without it `Esc`". The panel takes the focus when it comes up on the page on screen, so
+  Esc reaches it; Esc from the tray beside it closes it too. Esc from a text box in the panel
+  (none yet) stays the text box's, and the page behind never takes the same Esc.
   `/api/calendar/status` gives `imported_today`, `last_day` and `last_at` (null when never).
 - Imported agenda (Tyson, 2026-11-26): the invite's text, without Teams' joining text. A section
   between underscore rules is Teams' block when one of its lines is wholly a Teams phrase

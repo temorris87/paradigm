@@ -66,7 +66,10 @@ How the app behaves. Kept up to date by each feature that changes it.
   Today redraws, the status line says "Imported n meetings from {file}"; a file that won't
   parse says `E: not a calendar file: {name}` and the panel stays. Not today sets the Week's
   `paradigm.planWithout` day, so it hides both pages' panels until tomorrow. Once imported,
-  nothing is said (the side column's import chip is gone).
+  nothing is said (the side column's import chip is gone). Esc does what Not today does, from
+  the panel or the list beside it, never leaving Today as well, and the button reads "Not today
+  `Esc`"; the panel takes the focus when it comes up with the focus nowhere (2026-11-28;
+  feature 056).
 - Today's free time left (Tyson, 2026-11-27): the day column's head says what is left from
   now, not the day's sum: "2.5 h free left today · 1.5 h meetings · 1 h focus" (free working
   time from now on, outside meetings, placed blocks and events still to file), "No free time
@@ -107,6 +110,12 @@ How the app behaves. Kept up to date by each feature that changes it.
   details… after rename (the person details dialog: names, email, org, role). The table is
   `static/js/notes/note-menu.js`. Menus, pickers and dialogs share `static/js/ui/` and its
   keys (`ui-keys.js`).
+- Every overlay closes on Esc with nothing chosen (Tyson, 2026-11-28; feature 056): form
+  dialogs and confirms, pickers, popup menus, the `?` list, the follow-up dialog, Insert
+  diagram, triage, the folder browser, the palette, the image viewer, the capture sheet, the
+  `\` menu, follow mode and the Import panel. The focus goes back where it was, and the Esc
+  stops there: it never also closes the page behind. `tests/js/test_overlay_esc.js` checks
+  each one; a new overlay is added to it.
 - A red confirm (Cancel the meeting, Move to trash, Clear rota, Remove a holiday, Unlink
   folder, Remove from the template, Delete plan template, Delete task) opens on its safe
   button, so Enter straight away closes it and changes nothing; Tab then Enter, a click or
