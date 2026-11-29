@@ -69,7 +69,9 @@ How the app behaves. Kept up to date by each feature that changes it.
   (Tyson, 2026-11-28; feature 057, Figma 64:1813: it replaced "Follow up today" and "Then ·
   ranked"), then **Late Tasks** (oldest due first, a quiet "was due Tue", no red chip),
   **Due This Week** (due today, then by day up to this week's Sunday), **Later** and **Open
-  questions**, each with its count and its ranking kept; a group with none hides. Follow-ups due later stay on the Week's tray and the
+  questions**, each with its count and its ranking kept; a group with none hides. Task tabs over
+  it (feature 065, tasks.md; `<` `>` or a click) show one group alone; All shows every group
+  and the open questions. Follow-ups due later stay on the Week's tray and the
   person page only. One not dealt with carries to the next day: its chip is **Today** (info),
   or **from Wed** (warning; "from 20 Nov" past a week), never "N d late", and follow-ups never
   count in the top bar's Today badge (default, approved by Tyson, 2026-11-27). On a
@@ -125,7 +127,8 @@ How the app behaves. Kept up to date by each feature that changes it.
   its History or Plan over it) lights Projects, an area Areas, a person People, an archived hub
   Archive, a folder's page Resources, and the Templates area and a plan template's page
   Templates (feature 060). Today carries a danger badge with the overdue count
-  and the Inbox an info badge with its notes, none at 0, redrawn as the data changes. Tooltips
+  and the Inbox an info badge with its notes, none at 0, redrawn as the data changes (both the
+  shared `.badge` pill with white text since feature 065, the Inbox's a solid blue fill). Tooltips
   give the name, the count in words and the key where there is one ("Today · 4 overdue  g t",
   "Week  g w", "Inbox · 3 to file"). `static/js/layout/top-icons.js`. On a landing page the
   breadcrumb is its name. On Live it shows only a dim "Live · the note window's note as it is

@@ -22,6 +22,14 @@
 //                                   subheading set), with the subheadings over them; one with
 //                                   no row left under it is dropped
 //   rowCount(rows)                  how many rows aren't subheadings
+// The tabs over a grouped list (spec 065): All, then each group, every one shown even when empty.
+//   TASK_TABS                       [{ key, label }]: { key: "all", label: "All" }, then TASK_GROUPS
+//   tabCounts(groups)               { all, late, follow, week, later, undated } from [{ key, count }]
+//                                   (other keys, "done" or "questions", aren't counted; all: the sum)
+//   groupCounts(rows)               tabCounts of a section's subheadings (their count)
+//   filterGroup(rows, key)          "all": rows as they are; a group's key: the rows under its
+//                                   subheading, without it (none: [])
+//   stepTab(key, step)              the tab step (1, -1) away, wrapping round
 import { addDays, daysBetween, shortDay } from "../plan/plan-model.js";
 import { dayText } from "../ui/dates.js";
 
@@ -86,6 +94,38 @@ const isSubheading = (row) => row.subheading !== undefined;
 
 export function rowCount(rows) {
   return rows.filter((row) => !isSubheading(row)).length;
+}
+
+export const TASK_TABS = Object.freeze([Object.freeze({ key: "all", label: "All" }), ...TASK_GROUPS]);
+
+export function tabCounts(groups) {
+  const counts = Object.fromEntries(TASK_TABS.map((tab) => [tab.key, 0]));
+  for (const { key, count } of groups) {
+    if (key === "all" || !(key in counts)) continue;
+    counts[key] += count;
+    counts.all += count;
+  }
+  return counts;
+}
+
+export function groupCounts(rows) {
+  return tabCounts(rows.filter(isSubheading).map((row) => ({ key: row.subheading, count: row.count ?? 0 })));
+}
+
+export function filterGroup(rows, key) {
+  if (key === "all") return rows;
+  const out = [];
+  let inGroup = false;
+  for (const row of rows) {
+    if (isSubheading(row)) inGroup = row.subheading === key;
+    else if (inGroup) out.push(row);
+  }
+  return out;
+}
+
+export function stepTab(key, step) {
+  const at = Math.max(0, TASK_TABS.findIndex((tab) => tab.key === key));
+  return TASK_TABS[(at + step + TASK_TABS.length) % TASK_TABS.length].key;
 }
 
 export function limitRows(rows, n) {

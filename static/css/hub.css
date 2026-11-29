@@ -182,8 +182,15 @@
   color: var(--text-dim);
 }
 
-.hub__heading + .hub__subheading {
+.hub__heading + .hub__subheading,
+.task-tabs + .hub__subheading {
   padding-top: var(--sp-0);
+}
+
+/* A task section's tabs (spec 065), under its heading, in line with its rows. */
+.hub__section > .task-tabs {
+  padding: 0 var(--sp-1);
+  margin-bottom: var(--sp-1);
 }
 
 .hub__subheading--late {

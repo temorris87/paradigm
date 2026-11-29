@@ -115,7 +115,7 @@ How the app behaves. Kept up to date by each feature that changes it.
     Project Tasks stay project-wide; a task in a phase starts its meta text with the phase's
     name ("Build · …").
   - Two columns, about 3fr / 2fr, stacked under 1100 px (feature 054). Left: Tasks ("n open", + Task; open
-    tasks only, under the task groups' subheadings (tasks.md), with no late chip, no estimate
+    tasks only, under the task groups' subheadings and tabs (tasks.md), with no late chip, no estimate
     and no "placed" (Tyson, 2026-11-28; feature 057): the detail is "1/2 subtasks", an archived
     note's task says "archived"), Open
     questions ("asked 22 Nov · 4 d"). Right: Outcome (the text's first line, the rest under it;
@@ -144,7 +144,7 @@ How the app behaves. Kept up to date by each feature that changes it.
     window ↗, ‹ {previous} `[` and {next} › `]` (the project's phases before and after). Facts:
     PROJECT (a link), START, END ("(was …)" when it moved), NEXT MILESTONE.
   - Left: Tasks (the tasks on the phase note and its milestones, under the task groups'
-    subheadings as every task list (tasks.md; feature 057); + Task / `n` adds one on the
+    subheadings and tabs as every task list (tasks.md; features 057, 065); + Task / `n` adds one on the
     phase), Milestones (◆, the day, "was …" when moved; Space
     reached, `t` date history, + Milestone). Right: Outcome (the first lines of the phase note's
     text, Edit ↗ / `e` in the note window), then Meetings, Decisions, Open questions and Files

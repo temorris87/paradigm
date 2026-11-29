@@ -278,6 +278,11 @@
   flex: 1;
 }
 
+/* Up next's task tabs (spec 065), under its heading. */
+.today-next > .task-tabs {
+  margin-bottom: var(--sp-1);
+}
+
 .today-next__row {
   display: grid;
   /* The reason is a chip now: its side padding needs room so "FOLLOW UP 12 D" and

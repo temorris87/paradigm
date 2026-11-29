@@ -5,7 +5,7 @@
 //
 //   const panel = new HubPanel(sectionElement, { onRow(section, row), onToggle(section),
 //     onExpand(section, row), onMore(section), onAdd(section), onMenu(section, button),
-//     onRowAction(section, row, key), onHistory(tab),
+//     onRowAction(section, row, key), onHistory(tab), onTab(section, key),
 //     onCommand(action), onLeave(), renderSnippet(markdown) -> html });
 //     onExpand: z (or a click on its ▸) on a row that opens in place (row.expanded set)
 //   panel.draw(sections)            one lane (the note window); h l cross its sections where
@@ -31,6 +31,9 @@
 //     "···" button after it (onMenu opens the menu under it) or null; more: how many rows
 //     "Show all" would add (0: none);
 //     columns: a table's column names (its rows carry cells)
+//     tabs: { chosen, counts } a grouped task list's tabs (tasks/task-tabs.js) under its heading:
+//     a click or < > runs onTab(section, key), then the cursor goes to the first row shown; a
+//     section with tabs keeps its place when the chosen group has no rows (its empty line)
 //     tools: [{ label, key?, title, action }] more buttons in its heading, after its add button
 //     (a project's Phases: Apply plan template…, Gantt g p); a click runs onCommand(action)
 //   A row with cards (a project's Phases, hubs/phase-cards.js) is one option: h and l move the
@@ -49,10 +52,12 @@ import { columnTarget, laneColumns } from "../ui/column-target.js";
 import { hubAction } from "./hub-keys.js";
 import { survivorIndex } from "../ui/reselect.js";
 import { markCardCursor, phaseCardsNode } from "./phase-cards.js";
+import { stepTab } from "../tasks/task-groups.js";
+import { taskTabs } from "../tasks/task-tabs.js";
 
 const MAX_DEPTH = 6;
-// A section with nothing to draw: no rows, and no footer to keep it in its column.
-const isEmpty = (section) => !section.rows.length && !section.footer;
+// A section with nothing to draw: no rows, and no footer or tabs to keep it in its column.
+const isEmpty = (section) => !section.rows.length && !section.footer && !section.tabs;
 const KEYS_OF = { remove: "x", role: "r", answer: "r", done: "Space", edit: "e", delegate: "d", takeBack: "d", history: "t" };
 
 export class HubPanel {
@@ -214,6 +219,9 @@ export class HubPanel {
     }
     group.append(heading);
     if (section.folded) return group;
+    if (section.tabs) {
+      group.append(taskTabs({ ...section.tabs, label: `${section.label}: task groups`, onChoose: (key) => this.chooseTab(section, key) }));
+    }
     if (!section.rows.length && section.empty) {
       group.classList.add("hub__section--empty");
       const empty = element("div", "hub__empty", section.empty);
@@ -411,6 +419,11 @@ export class HubPanel {
       // r on the person page: a topic is raised; any other row's second button (a hub's Role…).
       case "raised": return option?.row?.topic !== undefined ? this.rowAction(option, ["done"])
         : this.rowAction(option, ["role", "answer"]);
+      case "nextTab":
+      case "previousTab":
+        // A folded section draws no tabs: a change there would be unseen, yet kept.
+        return option?.section.tabs && !option.section.folded ? this.chooseTab(option.section, stepTab(option.section.tabs.chosen, action === "nextTab" ? 1 : -1))
+          : undefined;
       case "fold": return this.fold(option);
       case "add": return option?.section.add ? this.handlers.onAdd(option.section) : undefined;
       case "menu": return this.openMenu(option);
@@ -432,6 +445,16 @@ export class HubPanel {
       case "editor": return this.handlers.onLeave();
       default: return undefined;
     }
+  }
+
+  /** A task tab chosen (a click, < >): the page redraws the section with that group, and the
+   * cursor goes to its first row (its heading when it has none). */
+  chooseTab(section, key) {
+    this.touched = true;
+    this.handlers.onTab?.(section, key);
+    const first = this.options.findIndex((option) => option.section.key === section.key && option.type === "row");
+    this.moveTo(first >= 0 ? first : this.options.findIndex((option) => option.section.key === section.key));
+    this.focus();
   }
 
   /** m: the section's "···" menu, opened under its button (the heading's, or the empty item's). */

@@ -315,3 +315,49 @@ test("today: stacked (under 1100 px) h does nothing", () => {
     section.remove();
   }
 });
+
+// ---- Up next's task tabs (spec 065) ------------------------------------------------------
+
+test("today: Up next's tabs: counts, a group alone, < > wrap round, the tab remembered, Nothing here", () => {
+  const stored = {};
+  const storage = { getItem: (name) => stored[name] ?? null, setItem: (name, value) => { stored[name] = String(value); } };
+  const section = document.createElement("section");
+  document.body.append(section);
+  try {
+    const page = new TodayPage(section, { onOpen() {}, onLeave() {}, today: () => NOW, actions: {}, storage });
+    page.show(ctx());
+    const key = (k) => page.list.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true, cancelable: true }));
+    const tabs = () => [...section.querySelectorAll(".today-next [role=tab]")];
+    const chosen = () => tabs().find((tab) => tab.getAttribute("aria-selected") === "true").dataset.tab;
+    const titles = () => [...section.querySelectorAll(".today-next__title")].map((node) => node.firstChild.textContent).join();
+    assertEqual(tabs().map((tab) => tab.getAttribute("aria-label")).join("|"),
+      "All, 4|Late Tasks, 1|Follow Up, 1|Due This Week, 2|Later, 0|No Due Date, 0", "All counts the tasks, not the questions");
+    assertEqual(chosen(), "all");
+    assertEqual(section.querySelectorAll(".today-next__group").length, 4, "All: the subheadings, Open questions too");
+    key(">");
+    key(">");
+    assertEqual(chosen(), "follow");
+    assertEqual(titles(), "Load-test numbers");
+    assertEqual(section.querySelectorAll(".today-next__group").length, 0, "no subheading");
+    assertEqual(stored["paradigm.today.upNextTab"], "follow", "remembered");
+    assertEqual(page.activeItem().title, "Load-test numbers", "the cursor on the first row shown");
+    key(">");
+    key("j");
+    assertEqual(page.activeItem().title, "Retry semantics", "j k pass over the tab row");
+    key(">");
+    assertEqual(section.querySelector(".today-next .today__empty").textContent, "Nothing here");
+    assertTrue(tabs()[4].classList.contains("task-tabs__tab--empty") && !tabs()[4].querySelector(".badge"), "Later: dimmed, no badge");
+    key(">");
+    key(">");
+    assertEqual(chosen(), "all", "No Due Date wraps to All");
+    key("<");
+    assertEqual(chosen(), "undated");
+    tabs()[1].click();
+    assertEqual(chosen(), "late");
+    assertEqual(titles(), "Draft ADR");
+    const again = new TodayPage(document.createElement("section"), { onOpen() {}, onLeave() {}, today: () => NOW, actions: {}, storage });
+    assertEqual(again.upNextTab, "late", "kept over a reload");
+  } finally {
+    section.remove();
+  }
+});

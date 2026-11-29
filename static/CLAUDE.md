@@ -381,7 +381,10 @@ static/
                          task-groups.js (THE grouping of every task list: Late Tasks,
                          Follow Up, Due This Week, Later, No Due Date; the rows' "was due
                          Tue" / "due Thu" / "Name · Fri"; Show all's limit past the
-                         subheadings; pure), task-commands.js, task-page.js (a task's page
+                         subheadings; the tabs' counts, filter and wrap; pure),
+                         task-tabs.js (the All · Late Tasks · ... tab row with count
+                         badges over a page's Tasks, Up next and the Week tray),
+                         task-commands.js, task-page.js (a task's page
                          in the main window, &task=ID: breadcrumb, head, Notes | the side
                          column; one listbox,
                          data-follow="enter": follow mode presses Enter after a row's click),
@@ -467,7 +470,9 @@ static/
   is off unless Settings > Key hints switches it on (`ui/key-hints-pref.js`; the CSS keys off
   `<html data-key-hints="on">`, so a new footer needs no wiring of its own).
 - Status (overdue, blocked, on track...) and kinds (task, decision...) show as the shared chip
-  (`ui/chip.js`), toned by `ui/chip-tones.js`; never a page's own badge.
+  (`ui/chip.js`), toned by `ui/chip-tones.js`; never a page's own badge. A count is the shared
+  `.badge` pill (`ui.css`: `.badge--danger`, `--info`, `--neutral`), the top bar's and the task
+  tabs' alike.
 
 ## Look
 - Colours are role tokens (`--surface-*`, `--text-*`, `--border-*`, `--link`, `--accent`,
@@ -479,7 +484,8 @@ static/
 - Nord Light is the default (Tyson, 2026-11-26): its text tokens reach 4.5:1 on page, raised,
   sunken, hover, selected and input, and focus 3:1 (`tests/python/test_theme_contrast.py`);
   the `--code-*` token colours reach 4.5:1 on `--surface-sunken` in Nord Light and Nord Dark.
-  White text on danger uses `--state-danger-fill`, never `--state-danger-solid`; a visible input
+  White text on danger uses `--state-danger-fill`, never `--state-danger-solid` (on info and
+  neutral, `--state-info-fill` and `--state-neutral-fill`); a visible input
   edge is `--border-control`. Muted things wash their fill with the page (a `color-mix`
   gradient), never `opacity` on text.
 - One focus ring (Tyson, 2026-11-27): a button-like control's `:focus-visible` is

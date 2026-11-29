@@ -34,14 +34,14 @@
 // page carries data-page (project, area, resource, person, meeting, decision, question,
 // note) for the CSS: how tall each text box is.
 import { Tasks } from "../tasks/tasks-model.js";
-import { limitRows, rowCount } from "../tasks/task-groups.js";
+import { filterGroup, groupCounts, limitRows, rowCount } from "../tasks/task-groups.js";
 import { Meetings } from "../meetings/meetings-model.js";
 import { hubOf, isDecisionOrQuestion, isHub, isMeeting, isMilestone, isPerson, isPhase } from "../notes/hub-groups.js";
 import { Links } from "../notes/links.js";
 import { People } from "../people/people-model.js";
 import { Records } from "../records/records-model.js";
 import { fieldsFor } from "./fields.js";
-import { foldKey, isFolded, loadFolds, saveFolds } from "./hub-folds.js";
+import { chosenTab, foldKey, isFolded, loadFolds, rememberFold, tabKey } from "./hub-folds.js";
 import { showHubLine } from "./hub-line.js";
 import { NO_CONTROLS } from "./hub-line-controls.js";
 import { HubPanel } from "./hub-panel.js";
@@ -76,6 +76,7 @@ export class HubPage {
     this.panel = new HubPanel(section, {
       onRow: (sectionDef, row) => this.onRow(sectionDef, row),
       onToggle: (sectionDef) => this.toggle(sectionDef),
+      onTab: (sectionDef, key) => this.chooseTab(sectionDef, key),
       onExpand: (sectionDef, row) => this.expand(row),
       onMore: (sectionDef) => this.showAll(sectionDef),
       // A split section ("openQuestions") adds and acts as the section it is cut from.
@@ -154,9 +155,15 @@ export class HubPage {
   drawn(section, rows) {
     const hub = this.hub;
     const all = this.showingAll.has(`${hub.id}:${section.key}`);
+    // A grouped task list with any rows has tabs; a chosen group's rows alone are drawn (no
+    // subheading, no Done), and the limit and Show all apply to them (spec 065). A chosen tab
+    // keeps the row even once the list has emptied (its last open task ticked): it stays chosen.
+    const chosen = section.tabs ? chosenTab(this.folds, hub.id, section) : "all";
+    const tabs = section.tabs && (rows.length || chosen !== "all") ? { chosen, counts: groupCounts(rows) } : null;
+    const shownRows = tabs ? filterGroup(rows, tabs.chosen) : rows;
     // Pinned rows (a Files section's folders) are always drawn; the limit and Show all count the rest.
-    const pinned = section.pinned ? rows.filter(section.pinned) : [];
-    const counted = section.pinned ? rows.filter((row) => !section.pinned(row)) : rows;
+    const pinned = section.pinned ? shownRows.filter(section.pinned) : [];
+    const counted = section.pinned ? shownRows.filter((row) => !section.pinned(row)) : shownRows;
     // A task group's subheadings (Late Tasks, ...) aren't counted: they come with their rows.
     const total = rowCount(counted);
     const limit = section.limit && !all ? section.limit : total;
@@ -174,7 +181,8 @@ export class HubPage {
       rows: [...pinned, ...limitRows(counted, limit)],
       more: Math.max(0, total - limit),
       total,
-      empty: section.empty(hub),
+      empty: tabs && tabs.chosen !== "all" ? "Nothing here" : section.empty(hub),
+      tabs,
       // live: nothing is added to an archived owner (a project's Phases).
       add: section.live && hub.archived_at ? null : section.add?.label ?? null,
       addPlain: Boolean(section.add?.plain),
@@ -224,8 +232,16 @@ export class HubPage {
   toggle(sectionDef) {
     const section = this.sections.find((each) => each.key === sectionDef.key);
     if (!section) return;
-    this.folds[foldKey(this.hub.kind, section)] = !isFolded(this.folds, this.hub.kind, section);
-    saveFolds(this.folds);
+    this.folds = loadFolds();
+    this.folds = rememberFold(foldKey(this.hub.kind, section), !isFolded(this.folds, this.hub.kind, section));
+    this.redraw();
+  }
+
+  /** A click on a task tab, or < >: that group alone, remembered for this hub's section. */
+  chooseTab(sectionDef, key) {
+    const section = this.sections.find((each) => each.key === sectionDef.key);
+    if (!section?.tabs) return;
+    this.folds = rememberFold(tabKey(this.hub.id, section), key);
     this.redraw();
   }
 
