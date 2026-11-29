@@ -280,3 +280,30 @@ Features in build order. "build feature" takes the first unchecked item.
   named like an Apex built-in type (`id`, `date`) is coloured as a type.
 - [ ] Back and forward: two very quick `H H` or `L L` presses can store the wrong scroll for the
   page in between, so a later Back to it opens at another page's scroll.
+- [ ] Remove the left sidebar entirely. Use icons along the top where the person, templates, and
+  settings icons already are. Remove the hamburger menu icon and any code for it, it does nothing
+  now. Go to or Run should change icons to a magnifying glass. (Figma first)
+- [ ] The backlinks should be front and center on the person page and the Notes section should be
+  where the backlinks are: switch their places. (Figma first)
+- [ ] With the sidebar gone, there will be some more real estate on all of the pages. Look at
+  reformatting layouts to take advantage of that space in a clean manner. (Figma first)
+- [ ] Look through all text on the site and use title case as much as possible. Examples on the
+  Week page: To plan → To Plan, To file → To File, etc. (Settled 2026-11-28: labels only:
+  headings, sections, tabs, buttons, menu items, column headers; sentences stay sentence case.)
+- [ ] Bug: some modals can't be left without selecting something. All modals should let me hit
+  Esc to cancel out of them.
+- [ ] Tasks shouldn't have a late days card; instead they should be organized in subheadings:
+  Late Tasks, Follow Up, etc. Time estimates don't need to show up on the project page.
+  (Settled 2026-11-28: the grouping applies to every task list, not only the project page.)
+  (Figma first)
+- [ ] Projects don't need a people list at the top of the page, since there is a related list in
+  the right column. (Figma first)
+- [ ] Phases should be the first-class citizen of projects. Phases should have a dashboard
+  similar to the project page; talk through what this could look like, with full design
+  questions, before building. (Figma first)
+- [ ] Plan templates should live under an Area: it should be the templates dashboard. I should be
+  able to create both kinds of templates (text and plan) from there. (Figma first)
+- [ ] Plan templates should support using text templates. Example: I make an Incident plan that
+  has a 3 day SLA and a 2 day deployment plan that I can reuse on any project. (Figma first)
+  (Settled 2026-11-28: both: plans built from reusable plan blocks, and phases or milestones
+  that bring a note made from a text template.)
