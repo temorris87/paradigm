@@ -1,7 +1,8 @@
 // Every task list grouped under subheadings (spec 057): Late Tasks, Follow Up, Due This Week,
 // Later, No Due Date. The grouping's boundaries (today, Sunday, no date, delegated with no
 // day), the rows' texts, Show all's limit, a project's page and an area's on sample data,
-// j k over the panel skipping the subheadings, and the cursor kept on its task after a regroup.
+// j k over the panel skipping the subheadings, the cursor kept on its task after a regroup, and
+// moved to the next task when a tick drops its row.
 import { HUB_SECTIONS } from "../../static/js/hubs/hub-sections.js";
 import { HubPanel } from "../../static/js/hubs/hub-panel.js";
 import { sectionSummary } from "../../static/js/hubs/section-summary.js";
@@ -10,6 +11,7 @@ import { TASK_GROUPS, dueText, followText, groupOf, groupTasks, limitRows, rowCo
   from "../../static/js/tasks/task-groups.js";
 import { Tasks } from "../../static/js/tasks/tasks-model.js";
 import { UP_NEXT_GROUPS } from "../../static/js/today/today-model.js";
+import { survivorIndex } from "../../static/js/ui/reselect.js";
 import { assertEqual, assertTrue, test } from "./harness.js";
 
 // Wednesday 25 November 2026; its week ends on Sunday 29 November.
@@ -167,6 +169,51 @@ test("task groups: j k move over task rows and skip the subheadings; a regroup k
     assertEqual(active(), "Next month", "the same task, in its new group");
     press(list, "k");
     assertEqual(active(), "Two days late", "Follow Up now sorts it first (follow-up Thursday)");
+  } finally {
+    root.remove();
+  }
+});
+
+// ---- a tick that drops the row: the cursor goes to the next task, not the heading -------------
+
+test("task groups: the cursor's next row after its own went: below, else above, else none", () => {
+  assertEqual(survivorIndex(["h", "a", "b", "c"], 2, ["h", "a", "b", "c"]), 2, "still there: the same row");
+  assertEqual(survivorIndex(["h", "a", "b", "c"], 2, ["h", "a", "c"]), 2, "gone: the row that took its place");
+  assertEqual(survivorIndex(["h", "a", "b", "c"], 3, ["h", "a", "b"]), 2, "the last one: the one above");
+  assertEqual(survivorIndex(["h", "a", "b"], 1, ["h", "b"], (index) => index > 0), 1, "the eligible one");
+  assertEqual(survivorIndex(["h", "a"], 1, ["h"], (index) => index > 0), -1, "none left: the caller decides");
+  assertEqual(survivorIndex(["h", "a", "b"], 1, ["h", "a", "a"]), 1, "an id listed twice: its first place");
+});
+
+test("task groups: ticking a task in an open-tasks list moves the cursor to the next task, skipping subheadings", () => {
+  const root = document.createElement("section");
+  document.body.append(root);
+  try {
+    const panel = new HubPanel(root, { onRow() {}, onToggle() {}, onMore() {}, onAdd() {}, onRowAction() {} });
+    let list = SAMPLE;
+    const redraw = () => panel.draw(drawnTasks(section("openTasks").rows(ctxOf(list), ctxOf(list).tree.get(2))));
+    const tick = (id) => {
+      list = list.map((each) => (each.id === id ? { ...each, done: true } : each));
+      redraw();
+    };
+    redraw();
+    const node = root.querySelector(".hub__list");
+    const active = () => node.querySelector("[aria-selected=true]");
+    const title = () => active()?.querySelector(".hub__title")?.textContent ?? "";
+    node.focus();
+    press(node, "j");
+    assertEqual(title(), "Chase it");
+    tick(13);
+    assertEqual(title(), "Thursday", "the next task down, past the Due This Week subheading");
+    press(node, "j");
+    press(node, "j");
+    assertEqual(title(), "Undated", "the last task");
+    tick(10);
+    assertEqual(title(), "Next month", "the last one went: the one above");
+    tick(11);
+    tick(12);
+    tick(14);
+    assertTrue(active()?.matches(".hub__heading, .hub__empty-item"), "no task left: the section's own item");
   } finally {
     root.remove();
   }

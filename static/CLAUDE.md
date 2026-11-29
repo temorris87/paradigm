@@ -301,6 +301,8 @@ static/
                          screen; sideBySide: stacked, l stays put; no column on the left:
                          the active row, and the page sends h to the sidebar; Today,
                          dashboards, the task page; pure),
+                         reselect.js (the cursor's row after a redraw dropped its own: the
+                         next one down, else above; dashboards, Today; pure),
                          clipboard.js
                          (copyRich: HTML + text), dates.js (THE on-screen
                          day and time format: "Wed 25 Nov", "Thu 26" (dayText, month: false),

@@ -42,6 +42,7 @@ import { chip } from "../ui/chip.js";
 import { columnTarget, laneColumns } from "../ui/column-target.js";
 import { hubAction } from "./hub-keys.js";
 import { askForSidebar } from "../ui/sidebar-ask.js";
+import { survivorIndex } from "../ui/reselect.js";
 
 const MAX_DEPTH = 6;
 // A section with nothing to draw: no rows, and no footer to keep it in its column.
@@ -79,8 +80,8 @@ export class HubPanel {
 
   draw(layout) {
     const hadFocus = this.hasFocus();
-    const activeId = this.options[this.active]?.id;
-    const activeSection = this.options[this.active]?.section.key;
+    const before = this.options;
+    const was = this.active;
     const cards = Array.isArray(layout) ? [] : layout.cards ?? [];
     const whole = cards.length > 0;
     this.page = Array.isArray(layout) ? null : layout.page ?? null;
@@ -103,7 +104,7 @@ export class HubPanel {
       nodes.push(line);
     }
     this.list.replaceChildren(...nodes);
-    const again = this.againIndex(activeId, activeSection);
+    const again = this.againIndex(before, was);
     // Untouched, the panel starts on the first task, the row most likely acted on.
     const first = this.touched ? -1
       : this.options.findIndex((option) => option.row?.task !== undefined && !option.row.addSubtask);
@@ -113,13 +114,20 @@ export class HubPanel {
   }
 
   /**
-   * The option to select again after a redraw: the same one, else its section's first (a
-   * section that gained its first row or lost its last swaps its empty item for a heading).
+   * The option to select again after a redraw: the same one; else, when its row went (a ticked
+   * task leaving an open-tasks list), the next row of its section still there, or the one above
+   * (a task's only tasks); else its section's first (a section that gained its first row or lost
+   * its last swaps its empty item for a heading).
    */
-  againIndex(activeId, sectionKey) {
-    const same = this.options.findIndex((option) => option.id === activeId);
-    if (same >= 0 || sectionKey === undefined) return same;
-    return this.options.findIndex((option) => option.section.key === sectionKey);
+  againIndex(before, was) {
+    const old = before[was];
+    if (!old) return -1;
+    const isTask = (option) => option.row?.task !== undefined && !option.row.addSubtask;
+    const kin = (index) => before[index].type === "row" && before[index].section.key === old.section.key
+      && (!isTask(old) || isTask(before[index]));
+    const kept = survivorIndex(before.map((option) => option.id), was, this.options.map((option) => option.id), kin);
+    if (kept >= 0) return kept;
+    return this.options.findIndex((option) => option.section.key === old.section.key);
   }
 
   lane(lane, index) {

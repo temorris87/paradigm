@@ -80,3 +80,4 @@ Title case elsewhere (next batch); grouping subtasks.
   estimates and placement; only the names, order and counts changed.
 - The plan said `css/dashboard.css`; the subheading's style went in `css/hub.css`
   (`.hub__subheading`), with `today.css` and `week.css` for the other two lists.
+- Ticking a task moves the cursor to the next task (Tyson, 2026-11-28).

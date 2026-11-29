@@ -43,6 +43,7 @@ import { chip } from "../ui/chip.js";
 import { toneOf } from "../ui/chip-tones.js";
 import { columnTarget, sideBySide } from "../ui/column-target.js";
 import { askForSidebar } from "../ui/sidebar-ask.js";
+import { survivorIndex } from "../ui/reselect.js";
 
 const MINUTE_MS = 60 * 1000;
 // Which column each part's rows sit in, left to right: h l move across them.
@@ -90,7 +91,8 @@ export class TodayPage {
   show(ctx) {
     this.ctx = ctx;
     const now = this.today();
-    const activeKey = this.options[this.active]?.key;
+    const before = this.options;
+    const was = this.active;
     const next = upNext(ctx, now);
     const timeline = dayTimeline(ctx, now);
     const projects = projectRows(ctx, now);
@@ -132,7 +134,9 @@ export class TodayPage {
       node.id = `today-row-${index}`;
       node.dataset.index = String(index);
     }
-    const again = this.options.findIndex((option) => option.key === activeKey);
+    // A row that went (a ticked task) hands the cursor to the next row of its part, else the one above.
+    const again = survivorIndex(before.map((option) => option.key), was, this.options.map((option) => option.key),
+      (index) => before[index].part === before[was]?.part);
     this.active = Math.max(0, again);
     this.markActive();
     if (panelHadFocus || takes) {
