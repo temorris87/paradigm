@@ -258,6 +258,163 @@ test("page scroll: while Back is still drawing, no draw places the scroll; the l
   assertEqual(history.scrollToPlace("/"), null, "a redraw after it lands: the scroll left be");
 });
 
+// Pages whose content can come late (spec 053): a scroller cut down to each page's height,
+// popstate at once, and the frame after a landing (the re-apply, then landed) run by hand.
+function framedApp() {
+  const tab = tabHistory();
+  const heights = new Map(); // a page's URL -> the furthest it scrolls just now
+  const scroller = { top: 0, set(top) { this.top = Math.min(top, heights.get(tab.url) ?? Infinity); } };
+  const clock = { ms: 0 };
+  const history = new PageHistory(tab, null, { timers: { setTimeout: () => 0, clearTimeout() {} },
+    where: () => tab.url, scrollTop: () => scroller.top, now: () => clock.ms });
+  const frames = [];
+  tab.onPop = () => {
+    history.popped();
+    const top = history.scrollToPlace(tab.url, { landing: true });
+    if (top !== null) scroller.set(top);
+    frames.push(() => {
+      if (top !== null) scroller.set(top);
+      history.landed();
+    });
+  };
+  const frame = () => { while (frames.length) frames.shift()(); };
+  const go = (url) => {
+    history.pushState({}, "", url);
+    const top = history.scrollToPlace(tab.url);
+    if (top !== null) scroller.set(top);
+  };
+  history.scrollToPlace(tab.url);
+  // As main.js binds H and L: each waits for the page before it to land.
+  const press = (key) => history.whenSettled(() => (key === "H" ? history.goBack() : history.goForward()));
+  const threePages = () => {
+    scroller.set(600);
+    go("/?b");
+    scroller.set(300);
+    go("/?c");
+  };
+  return { tab, heights, scroller, history, frame, press, threePages, clock };
+}
+
+test("page scroll: H H over a page whose content comes late keeps that page's own scroll; L then opens it at the top", () => {
+  const { tab, heights, scroller, history, frame, press, threePages } = framedApp();
+  threePages();
+  heights.set("/?b", 100); // B's data not drawn yet when Back reaches it: its scroll is cut short
+  press("H");
+  press("H");
+  assertEqual(scroller.top, 100, "B landed clamped; the second H waits for the frame");
+  frame();
+  assertEqual(tab.url, "/", "both H done");
+  assertEqual(scroller.top, 600, "A where it was left");
+  assertEqual(history.scrolls.left.get(1), 300, "B keeps its own scroll, not the clamped one");
+  assertEqual(tab.entries[1].state.scroll, 300, "in its entry too");
+  heights.delete("/?b");
+  press("L");
+  frame();
+  assertEqual(scroller.top, 0, "L: B opens at the top (spec 047)");
+  press("H");
+  frame();
+  assertEqual(scroller.top, 600, "H: A still where it was left");
+});
+
+test("page scroll: L L over a page keeps the scroll it was left at; Back to it returns there", () => {
+  const { tab, scroller, history, frame, press, threePages } = framedApp();
+  threePages();
+  press("H");
+  press("H");
+  frame();
+  press("L");
+  press("L");
+  frame();
+  assertEqual(tab.url, "/?c", "both L done");
+  assertEqual(scroller.top, 0, "C: at the top");
+  assertEqual(history.scrolls.left.get(1), 300, "B passed through: its scroll, not A's or the top");
+  assertEqual(history.scrolls.left.get(0), 600, "A's own");
+  press("H");
+  frame();
+  assertEqual(scroller.top, 300, "Back: B where it was left");
+});
+
+test("page scroll: the browser's Back pressed twice before the page lands keeps the page in between's scroll", () => {
+  const { tab, heights, scroller, history, frame, threePages } = framedApp();
+  threePages();
+  heights.set("/?b", 100);
+  tab.go(-1);
+  tab.go(-1);
+  frame();
+  assertEqual(scroller.top, 600, "A where it was left");
+  assertEqual(history.scrolls.left.get(1), 300, "B's own scroll, read from no scroller the browser moved");
+});
+
+test("page scroll: the browser's Forward pressed twice quickly, each landing, keeps the page in between's scroll", () => {
+  const { tab, scroller, history, frame, threePages, clock } = framedApp();
+  threePages();
+  tab.go(-1);
+  tab.go(-1);
+  frame();
+  assertEqual(scroller.top, 600, "A where it was left");
+  tab.go(1);
+  frame();
+  assertEqual(scroller.top, 0, "B: at the top (Forward)");
+  clock.ms += 150; // the second click: B has landed, nothing waited for it
+  tab.go(1);
+  frame();
+  assertEqual(tab.url, "/?c", "on C");
+  assertEqual(history.scrolls.left.get(1), 300, "B passed through: its own scroll, not the top");
+  clock.ms += 2000;
+  tab.go(-1);
+  frame();
+  assertEqual(scroller.top, 300, "Back: B where it was left");
+});
+
+test("page scroll: the browser's Forward pressed again only after a while stores the live scroll", () => {
+  const { tab, history, frame, threePages, clock } = framedApp();
+  threePages();
+  tab.go(-1);
+  frame();
+  clock.ms += 2000;
+  tab.go(-1);
+  frame();
+  clock.ms += 2000;
+  tab.go(1);
+  frame();
+  clock.ms += 2000; // read at the top for long enough: that is where B was left
+  tab.go(1);
+  frame();
+  assertEqual(history.scrolls.left.get(1), 0, "B left at the top: the live scroll");
+});
+
+test("page scroll: a slow H stores the live scroll, even of a page that landed clamped once it is moved", () => {
+  const { heights, scroller, history, frame, press, threePages } = framedApp();
+  threePages();
+  press("H");
+  frame();
+  assertEqual(scroller.top, 300, "B where it was left");
+  scroller.set(450); // scrolled by hand
+  press("H");
+  frame();
+  assertEqual(history.scrolls.left.get(1), 450, "the live scroll");
+  press("L");
+  frame();
+  scroller.set(200);
+  press("L");
+  frame();
+  assertEqual(history.scrolls.left.get(1), 200, "Forward onto it, then scrolled: the live scroll");
+  heights.set("/?b", 100);
+  press("H");
+  frame();
+  assertEqual(scroller.top, 100, "landed clamped");
+  press("H");
+  frame();
+  assertEqual(history.scrolls.left.get(1), 200, "left unmoved: the scroll it was to open at");
+  heights.delete("/?b");
+  press("L");
+  frame();
+  scroller.set(50);
+  press("H");
+  frame();
+  assertEqual(history.scrolls.left.get(1), 50, "moved by hand: the live scroll");
+});
+
 // NotesApp as far as Back and its scroll go: its draws call placeScroll as redraw() does.
 function poppingApp({ middleDraws }) {
   const tab = tabHistory();
@@ -291,6 +448,31 @@ test("notes app: Back places the scroll once its entry is drawn in full, not on 
   assertTrue(!history.drawing, "landed");
   app.placeScroll();
   assertEqual(scroller.scrollTop, 900, "a redraw after: the scroll left be");
+});
+
+test("notes app: a key that waited for Back runs after the frame that re-applies the scroll", async () => {
+  const { tab, scroller, history, app } = poppingApp({ middleDraws: 0 });
+  const frames = [];
+  const realFrame = globalThis.requestAnimationFrame;
+  globalThis.requestAnimationFrame = (fn) => frames.push(fn);
+  try {
+    app.placeScroll();
+    scroller.scrollTop = 900;
+    history.pushState({}, "", "/?people");
+    app.placeScroll();
+    tab.index -= 1;
+    const ran = [];
+    const drawn = app.onPopState();
+    history.whenSettled(() => ran.push("H"));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    assertEqual(scroller.scrollTop, 900, "placed on landing");
+    assertEqual(ran.length, 0, "not in the landing's tick");
+    while (frames.length) frames.shift()();
+    await drawn;
+    assertEqual(ran.join(), "H", "after the frame");
+  } finally {
+    globalThis.requestAnimationFrame = realFrame;
+  }
 });
 
 test("notes app: leaving a page for the dashboard keeps the page's scroll from before it was hidden", async () => {

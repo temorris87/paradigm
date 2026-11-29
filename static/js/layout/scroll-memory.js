@@ -7,6 +7,9 @@
 //   scrolls.leave(step, scrollTop)    the entry at step is left with the scroller there
 //   scrolls.arrive(step, state, how)  "back" (H, the browser's Back), "on" (a push, Forward)
 //                                     or "hash" (a "#" link: the browser scrolls to it)
+//   scrolls.left                      each step's scroll when last left (a Map)
+//   scrolls.pending                   the scrollTop the next page drawn is to set (null: leave
+//                                     it), as arrive() worked it out
 //   scrolls.arrival                   how the entry shown was last reached: "back", "on",
 //                                     "hash", or null (the page loaded); a page with a scroller
 //                                     of its own (a list page) reads it to place that one

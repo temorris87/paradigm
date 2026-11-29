@@ -14,7 +14,8 @@
 //     { where: () => location.href, index: () => navigation?.currentEntry?.index });
 //   history.state / pushState / replaceState / back()   as window.history's
 //   history.popped()       on popstate (Back, Forward, a "#" link): reads the step of the entry
-//   history.landed()       once the app has drawn that entry: runs what waited for it
+//   history.landed()       once the app has drawn that entry and the frame after it has run
+//                          (its scroll re-applied): runs what waited for it
 //   history.whenSettled(fn) fn now, or once every Back and Forward asked for has landed and
 //                          been drawn: Escape, H and L act on the page shown, not one on its way
 //   history.go(by)         history.go(by), or false past either end (nothing happens)
@@ -31,8 +32,16 @@
 //   history.holdScroll() / releaseScroll()  read the scroll before a page is hidden, for the
 //                          next push to keep (the dashboard under it would clamp it)
 // With { scrollTop: () => main.scrollTop }; without it, no scroll is kept.
+// A page Back or Forward just reached is not read for its scroll until it has settled (spec
+// 053): till then the scroller may be clamped (its content still short or not drawn yet) or
+// hold the page before's. Left before it lands, or by a key that waited for it (a quick second
+// H or L), it keeps the scroll it was left at before (else the one it was to open at): it was
+// only passed through. The browser's buttons ask nothing of us, so a second one cannot wait:
+// a popstate within QUICK_MS of the landing before it, the scroller not moved since, counts as
+// passing through the same way. Landed short of where it was placed (clamped),
+// it keeps that one until something moves the scroller; landed there, the live scroll is read.
 // Pure apart from the history and the storage it holds.
-import { ScrollMemory } from "./scroll-memory.js";
+import { ScrollMemory, storedScroll } from "./scroll-memory.js";
 
 // The furthest step the tab can go Forward to, kept in the tab's sessionStorage: it lasts
 // through a reload, as the browser's later entries do.
@@ -42,10 +51,18 @@ const LAST_KEY = "paradigm.lastPageStep";
 const FIRST_KEY = "paradigm.firstPageStep";
 // How long a Back or Forward has to land before it counts as skipped (a browser can drop one).
 const LAND_MS = 1000;
+// How soon after a page lands a popstate leaving it counts as a quick second Back or Forward
+// pressed on the browser's buttons (a double click's pace): the page was only passed through.
+const QUICK_MS = 500;
 
 /** The step an entry's state carries (0 when it has none). */
 export function stepOf(state) {
   return Number.isInteger(state?.step) ? state.step : 0;
+}
+
+/** Two scrolls the same to within a pixel (the browser rounds a fractional scrollTop). */
+function near(one, other) {
+  return Number.isFinite(one) && Number.isFinite(other) && Math.abs(one - other) <= 1;
 }
 
 /** A URL without its "#" part (null when the page's URL isn't known). */
@@ -55,8 +72,10 @@ function withoutHash(href) {
 
 export class PageHistory {
   constructor(history, storage = null,
-    { timers = globalThis, where = () => globalThis.location?.href, index = () => null, scrollTop = () => null } = {}) {
+    { timers = globalThis, where = () => globalThis.location?.href, index = () => null, scrollTop = () => null,
+      now = () => Date.now() } = {}) {
     this.history = history;
+    this.now = now;
     this.scrollTop = scrollTop;
     this.scrolls = new ScrollMemory();
     this.storage = storage;
@@ -70,6 +89,10 @@ export class PageHistory {
     this.moves = [];
     this.drawing = false; // a popstate's entry the app has not finished drawing
     this.held = null; // a scroll read before the page was hidden (holdScroll)
+    this.keep = null; // the scroll to keep for the entry shown while it has not settled
+    this.placed = null; // the scroll its landing draw set (scrollToPlace)
+    this.landedAt = null; // the scroll read when it landed: a move from it is the user's
+    this.passed = null; // { top, at }: the scroll kept before it settled, and when it landed
     this.waiting = [];
     // An entry the app made (it has a step) is a reload or a return to the tab's pages: the
     // browser still has the steps ahead that were reached. A fresh load (no step) has none.
@@ -97,6 +120,8 @@ export class PageHistory {
 
   pushState(state, title, url) {
     this.keepScroll();
+    // A push opens at the top, placed at once: nothing to wait for.
+    this.unsettle(null);
     this.step += 1;
     this.scrolls.arrive(this.step, state, "on");
     this.last = this.step;
@@ -119,10 +144,11 @@ export class PageHistory {
   }
 
   popped() {
-    this.drawing = true;
-    // The page left is still on screen: its scroll is the one Back to it returns to.
+    // The page left is still on screen: its scroll is the one Back to it returns to, unless it
+    // had not settled yet (the browser's Back pressed twice quickly).
     const from = this.step;
-    this.scrolls.leave(from, this.readScroll());
+    this.scrolls.leave(from, this.quickPass() ?? this.leavingScroll());
+    this.drawing = true;
     if (!Number.isInteger(this.history.state?.step)) {
       const here = withoutHash(this.where());
       if (here !== null && this.base !== null && here !== this.base) return this.poppedOntoOld();
@@ -135,10 +161,13 @@ export class PageHistory {
       this.replaceState(this.history.state, "");
       this.saveLast();
       this.scrolls.arrive(this.step, this.history.state, "hash");
+      // The browser scrolls to a footnote itself: the live scroll is the one to keep.
+      this.unsettle(null);
       return;
     }
     this.step = stepOf(this.history.state);
     this.scrolls.arrive(this.step, this.history.state, this.step < from ? "back" : "on");
+    this.unsettle(this.leftAt(this.step));
     this.seen();
     this.moves.shift();
     this.watchMoves();
@@ -159,6 +188,7 @@ export class PageHistory {
     const by = this.movedBy();
     this.step += by;
     this.scrolls.arrive(this.step, this.history.state, by < 0 ? "back" : "on");
+    this.unsettle(this.leftAt(this.step));
     this.first = Math.min(this.first, this.step);
     this.last = Math.max(this.last, this.step);
     this.moves = [];
@@ -193,7 +223,33 @@ export class PageHistory {
 
   landed() {
     this.drawing = false;
+    this.landedAt = this.readScroll();
+    // A key that waited for this page passes through it: the scroll kept stays the one it
+    // was left at before. Else (or when the keys made no move) the page has settled.
+    const passing = this.waiting.length > 0;
+    this.passed = passing || this.keep === null ? null : { top: this.keep, at: this.now() };
+    if (!passing) this.settle();
     while (this.settled && this.waiting.length) this.waiting.shift()();
+    if (passing && this.settled) this.settle();
+  }
+
+  /** A page Back or Forward reached: until it settles, leaving it keeps `keep`. */
+  unsettle(keep) {
+    this.keep = keep;
+    this.passed = null;
+    this.placed = null;
+    this.landedAt = null;
+  }
+
+  /** The page landed and stays: the live scroll is its own, unless it landed clamped short of
+   * the one it was placed at (its content still coming), which it keeps till the scroller moves. */
+  settle() {
+    this.keep = this.placed !== null && !near(this.landedAt, this.placed) ? this.placed : null;
+  }
+
+  /** The scroll the entry at step was last left at, or null (spec 047's ScrollMemory). */
+  leftAt(step) {
+    return this.scrolls.left.get(step) ?? storedScroll(this.history.state) ?? this.scrolls.pending;
   }
 
   get settled() {
@@ -209,7 +265,8 @@ export class PageHistory {
     const target = this.position + by;
     if (!by || target < this.first || target > this.last) return false;
     // Only while the entry shown is the one on screen: a move already on its way has left it.
-    if (!this.moves.length) this.keepScroll();
+    // A quick H or L just after the landing passes through the page as the browser's buttons do.
+    if (!this.moves.length) this.keepScroll(this.quickPass());
     this.moves.push(by);
     this.watchMoves();
     this.history.go(by);
@@ -239,8 +296,9 @@ export class PageHistory {
   }
 
   /** The entry shown is being left: its scroll goes in its state, for Back to it. */
-  keepScroll() {
-    const top = this.held ?? this.readScroll();
+  keepScroll(passed = null) {
+    this.passed = null;
+    const top = this.held ?? passed ?? this.leavingScroll();
     this.held = null;
     if (top === null) return;
     this.scrolls.leave(this.step, top);
@@ -262,7 +320,33 @@ export class PageHistory {
    * is placed: the draw it lands with (landing) places it, else the scroll would be clamped. */
   scrollToPlace(where, { landing = false, view = null } = {}) {
     if (this.drawing && !landing) return null;
-    return this.scrolls.drawn(`${this.step}|${where}`, view);
+    const top = this.scrolls.drawn(`${this.step}|${where}`, view);
+    if (landing) this.placed = top;
+    return top;
+  }
+
+  /** A popstate leaving a page that landed just now, its scroller not moved since: the browser's
+   * button pressed twice quickly passed through it, so it keeps the scroll it had before (as a
+   * second H or L that waited would). Else null. */
+  quickPass() {
+    const passed = this.passed;
+    this.passed = null;
+    if (passed === null || this.drawing) return null;
+    if (this.now() - passed.at > QUICK_MS || !near(this.readScroll(), this.landedAt)) return null;
+    return passed.top;
+  }
+
+  /** The scroll of the page being left: the live one, or, while a page Back or Forward reached
+   * has not settled, the one kept for it (the scroller may be clamped, not yet placed, or still
+   * hold the page before's). Once it landed, a move away from where it landed is the user's. */
+  leavingScroll() {
+    const live = this.readScroll();
+    if (this.keep === null || live === null) return live;
+    if (!this.drawing && this.landedAt !== null && !near(live, this.landedAt)) {
+      this.keep = null;
+      return live;
+    }
+    return this.keep;
   }
 
   readScroll() {
