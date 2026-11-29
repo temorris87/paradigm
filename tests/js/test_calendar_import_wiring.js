@@ -356,3 +356,48 @@ test("week: a narrow day's head wraps its free hours under the date; nothing run
     links.forEach((link) => link.remove());
   }
 });
+
+test("import wiring: the panel takes the focus as it comes up; Esc there is Plan without it, then j / k work", async () => {
+  document.activeElement?.blur?.();
+  const { page, root, week, panel, stored } = await planPage();
+  let behind = 0;
+  const count = (event) => { if (event.key === "Escape") behind += 1; };
+  document.addEventListener("keydown", count);
+  try {
+    assertTrue(document.activeElement === button(panel, "Import a file"), "the panel has the focus");
+    assertTrue(button(panel, "Plan without it").textContent === "Plan without it Esc", "its key on the button");
+    key("Escape");
+    assertEqual(stored[PLAN_WITHOUT_STORE], "2026-11-27", "as Plan without it");
+    assertTrue(panel.hidden && !week.inert, "the grid is live");
+    assertTrue(document.activeElement === root, "the focus on the page");
+    assertEqual(behind, 0, "Esc went no further than the panel");
+    key("j");
+    assertEqual(page.grid.focusedKey(), "meeting:5", "j: the first block");
+    key("j");
+    assertEqual(page.grid.focusedKey(), "meeting:6");
+    key("k");
+    assertEqual(page.grid.focusedKey(), "meeting:5", "k: back");
+  } finally {
+    document.removeEventListener("keydown", count);
+    root.remove();
+  }
+});
+
+test("import wiring: Esc from the tray or the page with the panel up closes it too", async () => {
+  for (const where of ["tray", "page"]) {
+    const { root, panel, stored } = await planPage();
+    try {
+      root.focus();
+      if (where === "tray") {
+        key("g");
+        key("t");
+        assertTrue(document.activeElement?.classList.contains("cal-task"), "gt: the tray");
+      }
+      key("Escape");
+      assertEqual(stored[PLAN_WITHOUT_STORE], "2026-11-27", `${where}: as Plan without it`);
+      assertTrue(panel.hidden, `${where}: gone`);
+    } finally {
+      root.remove();
+    }
+  }
+});

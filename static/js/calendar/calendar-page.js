@@ -2,7 +2,7 @@
 // week of meetings and task blocks with each day's capacity and what is due, the tray of tasks
 // to plan onto it, and the Outlook import: a calendar file (.ics) picked (i) or dropped. While
 // today's calendar isn't imported, the week holding today greys out under the Import panel
-// (import-panel.js, import-state.js) until a file comes in or Plan without it is chosen. It
+// (import-panel.js, import-state.js) until a file comes in or Plan without it (Esc) is chosen. It
 // loads what it shows from the server and tells the other windows what it changed (connection/changes.js); a note opens in the note window
 // (openNote); a task's own page opens over its dashboard here (openTask, the block menu).
 //
@@ -120,8 +120,10 @@ export class CalendarPage {
     else this.run(this.load());
   }
 
+  /** The page's focus: the Import panel's while it greys the grid, so its Esc reaches it. */
   focus() {
-    this.root.focus({ preventScroll: true });
+    if (this.panel.shown) this.panel.focus();
+    else this.root.focus({ preventScroll: true });
   }
 
   /** gt: the tray's task under the focus, else its first. */
@@ -217,12 +219,14 @@ export class CalendarPage {
     const active = document.activeElement;
     const gridHadFocus = this.weekNode.contains(active);
     const panelHadFocus = this.panel.node.contains(active);
+    // The page on screen with the focus on it or nowhere: a panel that comes up takes it.
+    const takes = !this.panel.shown && this.isShown() && (this.root.contains(active) || !active || active === document.body);
     this.panel.draw({ shown: showsPanel({ days, today, status: this.status, planWithout }),
       lastText: lastImportedText(this.status, today) });
     this.bar.note.textContent = quietNote({ status: this.status, today, planWithout });
     // The grid went inert under the focus, or the panel hid with the focus in it (an import
     // from its own button): the page keeps it, so its keys (and the Plan tab's g t) still work.
-    if (this.panel.shown ? gridHadFocus : panelHadFocus) this.focus();
+    if (this.panel.shown ? gridHadFocus || takes : panelHadFocus) this.focus();
   }
 
   planWithoutDay() {
@@ -560,7 +564,8 @@ export class CalendarPage {
         const taskId = this.side.focusedTask();
         return taskId !== null ? this.run(this.schedule(taskId)) : this.say("Choose a task in the tray first (Tab to it), then s");
       }
-      case "deselect": return this.select(null);
+      // Esc with the panel up (the focus beside it, in the tray or on the page) closes it too.
+      case "deselect": return this.panel.shown ? this.planWithout() : this.select(null);
       default: return undefined;
     }
   }

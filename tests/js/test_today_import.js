@@ -93,8 +93,8 @@ test("today import: the panel's second button is the page's; the Week keeps Plan
     new ImportPanel({ cell, grid: cell, onPick() {}, onPlanWithout() {}, ...options });
     return [...cell.querySelectorAll("button")].map((button) => button.textContent).join("|");
   };
-  assertEqual(labels({ withoutLabel: "Not today" }), "Import a file… i|Not today");
-  assertEqual(labels({}), "Import a file… i|Plan without it");
+  assertEqual(labels({ withoutLabel: "Not today" }), "Import a file… i|Not today Esc");
+  assertEqual(labels({}), "Import a file… i|Plan without it Esc");
 });
 
 test("today import: i in the table, with no hint", () => {
@@ -130,7 +130,7 @@ function todayPage({ status = NOT_IMPORTED, stored = {} } = {}) {
   document.body.append(section);
   const calls = [];
   const storage = { getItem: (name) => stored[name] ?? null, setItem: (name, value) => { stored[name] = String(value); } };
-  const page = new TodayPage(section, { onOpen: (id) => calls.push(`open ${id}`), onLeave() {}, today: () => at(10), storage,
+  const page = new TodayPage(section, { onOpen: (id) => calls.push(`open ${id}`), onLeave: () => calls.push("leave"), today: () => at(10), storage,
     actions: { importCalendar: (files) => calls.push(`import ${[...files].map((file) => file.name).join("+")}`),
       done: (id, done) => calls.push(`done ${id} ${done}`) } });
   page.show(ctx({ importStatus: status }));
@@ -145,7 +145,7 @@ test("today import: the panel greys the day, its rows leave the listbox; the res
     assertTrue(panel && !panel.hidden, "the panel shows over the day");
     assertTrue(day.inert, "the day takes no clicks");
     assertEqual(day.querySelectorAll("[role=option]").length, 0, "no day row is an option");
-    assertEqual([...panel.querySelectorAll("button")].map((button) => button.textContent).join("|"), "Import a file… i|Not today");
+    assertEqual([...panel.querySelectorAll("button")].map((button) => button.textContent).join("|"), "Import a file… i|Not today Esc");
     assertEqual(panel.querySelector(".import-panel__title").textContent, "Today's calendar isn't imported");
     assertEqual(panel.querySelector(".import-panel__last").textContent, "Last imported: Fri 20 Nov 08:12", "Today has no tray");
     assertTrue(!section.querySelector(".today-import"), "no import chip");
@@ -182,7 +182,7 @@ test("today import: i and Import a file… open the picker; a drop of files impo
 test("today import: Not today stores the day and hides the panel; imported, no panel", () => {
   const { page, section, stored } = todayPage();
   try {
-    [...section.querySelectorAll(".import-panel button")].find((button) => button.textContent === "Not today").click();
+    [...section.querySelectorAll(".import-panel button")].find((button) => button.textContent.startsWith("Not today")).click();
     assertEqual(stored[PLAN_WITHOUT_STORE], "2026-11-23");
     assertTrue(!page.panel.shown, "gone");
     const day = section.querySelector(".today-daycell > .today-day");
@@ -225,4 +225,44 @@ test("today import: the upload says what came in and reads everything again; a b
   assertEqual(refreshed, 1, "nothing came in: nothing to read again, the panel stays");
   await actions.importCalendar([new File(["x"], "notes.txt", { type: "text/plain" })]);
   assertEqual(said.pop(), ONLY_CALENDAR_FILES);
+});
+
+const escape = (target) => target.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+
+test("today import: Esc is Not today, on the panel or on the list; the page is not left; Esc after leaves", () => {
+  for (const where of ["panel", "list"]) {
+    const { page, section, stored, calls } = todayPage();
+    try {
+      const target = where === "panel" ? section.querySelector(".import-panel__button") : page.list;
+      target.focus();
+      escape(target);
+      assertEqual(stored[PLAN_WITHOUT_STORE], "2026-11-23", `${where}: stored as Not today`);
+      assertTrue(!page.panel.shown, `${where}: the panel is gone`);
+      assertTrue(!calls.includes("leave"), `${where}: the page behind stays`);
+      assertTrue(document.activeElement === page.list, `${where}: the focus on the page`);
+      page.list.dispatchEvent(new KeyboardEvent("keydown", { key: "j", bubbles: true, cancelable: true }));
+      escape(page.list);
+      assertEqual(calls.join(), "leave", `${where}: with no panel, Esc leaves as before`);
+    } finally {
+      section.remove();
+    }
+  }
+});
+
+test("today import: the panel coming up with the focus nowhere takes it; on the list, the list keeps it", () => {
+  document.activeElement?.blur?.();
+  const first = todayPage();
+  try {
+    assertTrue(first.section.querySelector(".import-panel").contains(document.activeElement), "the panel's button");
+  } finally {
+    first.section.remove();
+  }
+  const { page, section } = todayPage({ status: IMPORTED });
+  try {
+    page.focus();
+    page.show(ctx({ importStatus: NOT_IMPORTED }));
+    assertTrue(page.panel.shown && document.activeElement === page.list, "the list keeps it, and routes Esc");
+  } finally {
+    section.remove();
+  }
 });

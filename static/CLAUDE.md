@@ -303,7 +303,8 @@ static/
                          errors show inside and keep it open; a blocked submit; key caps on
                          the buttons; anchor: opens under an element), picker.js (a text box over a
                          filtered list; filterItems is pure), ui-keys.js (THE key table of
-                         menus, pickers, dialogs and follow mode), dom.js (restoreFocus; data-focus-key:
+                         menus, pickers, dialogs, follow mode, the \ menu and the Import
+                         panel), dom.js (restoreFocus; data-focus-key:
                          focusedKey, focusFirstKey, keysAfterRemoving, so a part drawn again
                          puts the focus back on the same button or the next row's), rendered-text.js (rendered
                          Markdown in the main window, the dashboard's and the Live page's:
@@ -376,7 +377,8 @@ static/
                          (the week grid), drag.js (pointer drags: drop, move, resize),
                          task-sidebar.js (Tasks and To file), calendar-page.js (the page:
                          loading, menus, dialogs, the import), import-panel.js (the Import
-                         panel greying the grid while today isn't imported; Today's too), import-state.js
+                         panel greying the grid while today isn't imported; Today's too;
+                         Esc is its second button), import-state.js
                          (when it shows, Plan without it by day, its texts; pure),
                          import-upload.js (the import's browser side, Today's too: the .ics
                          picker, one upload per file, the stored Plan without it / Not today day),
