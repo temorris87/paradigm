@@ -221,3 +221,64 @@ test("refusals asked first: the Templates area while it holds templates, a templ
   assertEqual(blockInUseRefusal(TEMPLATES, 10), "Used as a block in Incident response");
   assertEqual(blockInUseRefusal(TEMPLATES, 11), "");
 });
+
+// A page whose saves draw it again, as the app does: refreshTree shows it anew, and a second
+// redraw comes after (the change broadcast's), each one replacing every control.
+function redrawingPage(section) {
+  const notes = [...NOTES, { id: 6, parent_id: null, title: "Pilot", kind: "project", updated_at: T, version: 1 }];
+  const ctx = () => ({ planTemplates: TEMPLATES, templateId: 11, tree: app.tree, plan: app.plan });
+  const app = {
+    tree: new NoteTree(notes), plan: new Plan(), today: () => new Date(2026, 10, 25), said: [],
+    fail: (error) => { throw error; }, say(text) { this.said.push(text); },
+    changes: { send() {} },
+    planTemplatesApi: { updateItem: async () => ({}), apply: async () => ({ phases: 1, milestones: 0, tasks: 0, notes: 0 }) },
+    refreshTree: async () => {
+      page.show(ctx());
+      setTimeout(() => page.show(ctx()), 0);
+    },
+  };
+  const page = new TemplatePage(section, { app: () => app, onLeave() {} });
+  page.show(ctx());
+  return page;
+}
+
+const settle = () => new Promise((resolve) => setTimeout(resolve, 10));
+
+test("plan template page: after a Note from template pick redraws the page, the focus is on that select again", async () => {
+  const section = document.createElement("section");
+  document.body.append(section);
+  try {
+    redrawingPage(section);
+    const select = section.querySelector('[data-focus-key="note-template-112"]');
+    assertTrue(select, "the Fix phase's select carries its focus key");
+    select.focus();
+    select.value = "4";
+    select.dispatchEvent(new Event("change", { bubbles: true }));
+    await settle();
+    assertTrue(!select.isConnected, "the page was drawn again");
+    assertEqual(document.activeElement, section.querySelector('[data-focus-key="note-template-112"]'));
+  } finally {
+    section.remove();
+  }
+});
+
+test("plan template page: Enter (submit) on Apply to a project… puts the focus back on Apply after the redraws", async () => {
+  const section = document.createElement("section");
+  document.body.append(section);
+  try {
+    redrawingPage(section);
+    const apply = section.querySelector('[data-focus-key="apply"]');
+    apply.focus();
+    apply.click();
+    const dialog = document.querySelector("dialog.dialog");
+    assertTrue(dialog, "the dialog opened");
+    dialog.querySelector("form").requestSubmit();
+    await settle();
+    assertTrue(!document.querySelector("dialog.dialog"), "the dialog closed");
+    assertTrue(!apply.isConnected, "the head was drawn again");
+    assertEqual(document.activeElement, section.querySelector('[data-focus-key="apply"]'));
+  } finally {
+    document.querySelectorAll("dialog.dialog").forEach((node) => node.remove());
+    section.remove();
+  }
+});

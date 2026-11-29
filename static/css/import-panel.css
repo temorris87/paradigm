@@ -12,6 +12,21 @@
   grid-row: 1;
 }
 
+/* Under 1100 px .cal stacks (calendar.css): the tray takes row 1, full width, and the grid
+   and the panel share row 2. These placements must reset here, as they outrank calendar.css. */
+@media (max-width: 1099.98px) {
+  .cal > .cal-side {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .cal > .cal-week,
+  .cal > .import-panel {
+    grid-column: 1;
+    grid-row: 2;
+  }
+}
+
 /* Greyed: the page washed over the grid (never opacity on text); inert takes its clicks. */
 .import-panel {
   z-index: 5;

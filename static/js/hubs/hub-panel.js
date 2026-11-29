@@ -127,7 +127,8 @@ export class HubPanel {
    * The option to select again after a redraw: the same one; else, when its row went (a ticked
    * task leaving an open-tasks list), the next row of its section still there, or the one above
    * (a task's only tasks); else its section's first (a section that gained its first row or lost
-   * its last swaps its empty item for a heading).
+   * its last swaps its empty item for a heading). A task ticked where done tasks stay (a Done
+   * group) counts as gone: the cursor stays among the open tasks, as where it leaves the list.
    */
   againIndex(before, was) {
     const old = before[was];
@@ -135,7 +136,11 @@ export class HubPanel {
     const isTask = (option) => option.row?.task !== undefined && !option.row.addSubtask;
     const kin = (index) => before[index].type === "row" && before[index].section.key === old.section.key
       && (!isTask(old) || isTask(before[index]));
-    const kept = survivorIndex(before.map((option) => option.id), was, this.options.map((option) => option.id), kin);
+    const after = this.options.map((option) => option.id);
+    const done = doneRows(this.options);
+    const ticked = isTask(old) && !old.row.done && done.has(after.indexOf(old.id));
+    const open = ticked ? after.map((id, index) => (done.has(index) ? null : id)) : after;
+    const kept = survivorIndex(before.map((option) => option.id), was, open, kin);
     if (kept >= 0) return kept;
     return this.options.findIndex((option) => option.section.key === old.section.key);
   }
@@ -578,4 +583,21 @@ function element(tag, className, text) {
   node.className = className;
   if (text !== undefined) node.textContent = text;
   return node;
+}
+
+/**
+ * The options that sit in a Done group: a done top-level task's row and the rows under it (its
+ * subtasks, done or not, and its "+ Add subtask"), as indexes into options.
+ */
+export function doneRows(options) {
+  const out = new Set();
+  let inDone = false;
+  options.forEach((option, index) => {
+    const row = option.row;
+    const task = row?.task !== undefined || row?.addSubtask !== undefined;
+    if (task && row.depth === 0 && !row.addSubtask) inDone = Boolean(row.done);
+    else if (!task) inDone = false;
+    if (task && inDone) out.add(index);
+  });
+  return out;
 }

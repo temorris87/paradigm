@@ -10,6 +10,7 @@
 //   page.focus()
 import { GanttView } from "../gantt/gantt-view.js";
 import { confirmDialog, formDialog } from "../ui/dialog.js";
+import { focusFirstKey, focusedKey } from "../ui/dom.js";
 import { templateRows } from "./plan-rows.js";
 import { addBlockDialog, applyToProjectDialog } from "./plan-commands.js";
 import { blockInUseRefusal, noteChoiceText, templateCounts, textTemplatesIn, usageText } from "../templates/templates-model.js";
@@ -46,6 +47,14 @@ export class TemplatePage {
   }
 
   show(ctx) {
+    // A save draws the page again: the control that had the focus (a Note from template select,
+    // Apply to a project…) takes it back, not the page's body.
+    const kept = focusedKey(this.section);
+    this.draw(ctx);
+    if (kept) focusFirstKey(this.section, [kept]);
+  }
+
+  draw(ctx) {
     this.templates = ctx.planTemplates ?? [];
     this.template = this.templates.find((each) => each.id === ctx.templateId) ?? null;
     const template = this.template;
@@ -105,6 +114,7 @@ export class TemplatePage {
     const select = element("select", "plan-template__select");
     select.setAttribute("aria-label", `Note from template for "${item.title}"`);
     select.title = "When the plan is applied, its note is this text template, filled in";
+    select.dataset.focusKey = `note-template-${item.id}`;
     const options = [["", "None"], ...notes.map((note) => [String(note.id), `📄 ${note.title}`])];
     // One gone from the tree (in the Trash) still says what it was; it is skipped on apply.
     if (item.note_template_id && !notes.some((note) => note.id === item.note_template_id)) {

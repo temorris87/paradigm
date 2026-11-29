@@ -4,7 +4,7 @@
 // j k over the panel skipping the subheadings, the cursor kept on its task after a regroup, and
 // moved to the next task when a tick drops its row.
 import { HUB_SECTIONS } from "../../static/js/hubs/hub-sections.js";
-import { HubPanel } from "../../static/js/hubs/hub-panel.js";
+import { HubPanel, doneRows } from "../../static/js/hubs/hub-panel.js";
 import { sectionSummary } from "../../static/js/hubs/section-summary.js";
 import { NoteTree } from "../../static/js/notes/tree-model.js";
 import { TASK_GROUPS, dueText, followText, groupOf, groupTasks, limitRows, rowCount, wasDueText, weekSunday }
@@ -217,4 +217,56 @@ test("task groups: ticking a task in an open-tasks list moves the cursor to the 
   } finally {
     root.remove();
   }
+});
+
+test("task groups: on an area's Tasks (done ones stay, under Done) a tick moves the cursor to the next open task", () => {
+  const root = document.createElement("section");
+  document.body.append(root);
+  try {
+    const panel = new HubPanel(root, { onRow() {}, onToggle() {}, onMore() {}, onAdd() {}, onRowAction() {} });
+    let list = SAMPLE.map((each) => ({ ...each, note_id: 1 })).concat(task(16, { note_id: 1, title: "Finished", done: true, done_day: "2026-11-20" }));
+    const redraw = () => panel.draw(drawnTasks(section("tasks").rows(ctxOf(list), ctxOf(list).tree.get(1))));
+    const set = (id, done) => {
+      list = list.map((each) => (each.id === id ? { ...each, done, done_day: done ? TODAY : "" } : each));
+      redraw();
+    };
+    redraw();
+    const node = root.querySelector(".hub__list");
+    const active = () => node.querySelector("[aria-selected=true]");
+    const title = () => active()?.querySelector(".hub__title")?.textContent ?? "";
+    node.focus();
+    press(node, "j");
+    assertEqual(title(), "Chase it");
+    set(13, true);
+    assertEqual(title(), "Thursday", "the open task that took its place, not the ticked one under Done");
+    press(node, "j");
+    press(node, "j");
+    assertEqual(title(), "Undated", "the last open task");
+    set(10, true);
+    assertEqual(title(), "Next month", "the last open one went: the open one above, not a done one below");
+    set(11, true);
+    set(12, true);
+    set(14, true);
+    assertTrue(active()?.matches(".hub__heading, .hub__empty-item"), "no open task left: the section's own item");
+    // Unticking keeps the cursor where it is drawn; a reopened task is a plain regroup.
+    set(14, false);
+    assertTrue(active() !== null, "a row is still selected");
+  } finally {
+    root.remove();
+  }
+});
+
+test("task groups: doneRows marks a done task's row and the rows under it, nothing else", () => {
+  const opt = (row) => ({ type: "row", row });
+  const options = [
+    { type: "heading" },
+    opt({ task: 1, depth: 0, done: false }),
+    opt({ task: 2, depth: 1, done: false }),
+    opt({ task: 3, depth: 0, done: true }),
+    opt({ task: 4, depth: 1, done: false }),
+    opt({ addSubtask: 3, depth: 1 }),
+    { type: "heading" },
+    opt({ task: 5, depth: 0, done: false }),
+  ];
+  assertEqual([...doneRows(options)].join(), "3,4,5");
 });

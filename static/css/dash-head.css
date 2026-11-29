@@ -400,16 +400,6 @@
   line-height: 1;
 }
 
-.dash-facts__avatar + .dash-facts__avatar {
-  margin-left: calc(-1 * var(--sp-1));
-  box-shadow: 0 0 0 2px var(--surface-page);
-}
-
-.dash-facts__more {
-  color: var(--text-dim);
-  font-size: var(--fs-xs);
-}
-
 @media (max-width: 1099.98px) {
   .dash-head {
     flex-direction: column;

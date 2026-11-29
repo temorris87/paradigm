@@ -296,7 +296,7 @@ export const HUB_SECTIONS = [
     empty: () => "No phases yet",
     add: { label: "Phase" },
     tools: (project) => [
-      ...(project.archived_at ? [] : [{ label: "Apply plan template…", title: "Make phases, milestones and tasks from a template on the area",
+      ...(project.archived_at ? [] : [{ label: "Apply plan template…", title: "Make phases, milestones and tasks from a plan template",
         action: "applyTemplate" }]),
       { label: "Gantt", key: "g p", title: "The full plan: drag phases and milestones (g p)", action: "plan", end: true },
     ],

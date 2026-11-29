@@ -81,3 +81,4 @@ Title case elsewhere (next batch); grouping subtasks.
 - The plan said `css/dashboard.css`; the subheading's style went in `css/hub.css`
   (`.hub__subheading`), with `today.css` and `week.css` for the other two lists.
 - Ticking a task moves the cursor to the next task (Tyson, 2026-11-28).
+- Where done tasks stay (an area's or a note's Tasks, under Done), a ticked task counts as gone for the cursor: it goes to the next open task, else the one above, else the section's item (`hub-panel.js` `againIndex`, `doneRows`); reopening a task keeps the cursor on it.
