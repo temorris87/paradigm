@@ -21,10 +21,52 @@ const NOTES = [
 const tree = () => new NoteTree(NOTES);
 const icon = (key) => TOP_ICONS.find((each) => each.key === key);
 
-test("top icons: in the bar's order, the pages, then People, Templates, Trash, Settings", () => {
-  assertEqual(TOP_ICONS.filter((each) => each.part === "pages").map((each) => each.label).join(),
-    "Today,Week,Inbox,Projects,Areas,Resources,Archive");
-  assertEqual(TOP_ICONS.filter((each) => each.part === "tools").map((each) => each.label).join(), "People,Templates,Trash,Settings");
+test("top icons: in the bar's order, in three groups: the days, PARA, then the tools (spec 064)", () => {
+  const part = (name) => TOP_ICONS.filter((each) => each.part === name).map((each) => each.label).join();
+  assertEqual(part("days"), "Today,Week");
+  assertEqual(part("para"), "Inbox,Projects,Areas,Resources,Archive");
+  assertEqual(part("tools"), "People,Templates,Trash,Settings");
+  assertEqual(TOP_ICONS.map((each) => each.part).filter((name, at, all) => name !== all[at - 1]).join(), "days,para,tools",
+    "each group in one run");
+});
+
+test("top icons: index.html has the three groups in that order, a divider before each", async () => {
+  const doc = new DOMParser().parseFromString(await (await fetch("../../static/index.html")).text(), "text/html");
+  const groups = [...doc.querySelectorAll(".topbar--main [role=group]")];
+  assertEqual(groups.map((node) => node.getAttribute("aria-label")).join("|"),
+    "Days|PARA|People, templates, trash and settings");
+  const parts = ["days", "para", "tools"];
+  groups.forEach((group, at) => {
+    assertEqual([...group.querySelectorAll("[data-icon]")].map((node) => node.dataset.icon).join(),
+      TOP_ICONS.filter((each) => each.part === parts[at]).map((each) => each.key).join(), parts[at]);
+    assertTrue(group.previousElementSibling?.classList.contains("topbar__divider"), `a divider before ${parts[at]}`);
+  });
+  assertTrue(groups[0].previousElementSibling.previousElementSibling?.classList.contains("topbar__palette"),
+    "the magnifying glass first, before a divider");
+});
+
+test("top bar: the main window's is pinned, opaque, over the page and under the menus (spec 064)", async () => {
+  const css = await (await fetch("../../static/css/topbar.css")).text();
+  const rule = css.match(/\.topbar--main \{([^}]*)\}/)?.[1] ?? "";
+  assertTrue(/position:\s*sticky/.test(rule) && /top:\s*calc\(-1 \* var\(--sp-4\)\)/.test(rule), "sticky flush at 0: top takes back the scroller's top padding");
+  assertTrue(/background:\s*var\(--surface-page\)/.test(rule), "opaque");
+  const layer = Number(rule.match(/z-index:\s*(\d+)/)?.[1]);
+  assertTrue(layer > 5 && layer < 30, `over the page's layers, under the menus: ${layer}`);
+  const base = await (await fetch("../../static/css/base.css")).text();
+  assertTrue(/scroll-padding-top:\s*var\(--topbar-main-height\)/.test(base), "rows scrolled into view land below it");
+  // The bar sits in that padded band: its controls' scroll boxes move down by its height, so
+  // focusing one (the crumb after the note menu closes) never scrolls the page.
+  const controls = css.match(/\.topbar--main \* \{([^}]*)\}/)?.[1] ?? "";
+  assertTrue(/scroll-margin-top:\s*calc\(-1 \* var\(--topbar-main-height\)\)/.test(controls)
+    && /scroll-margin-bottom:\s*var\(--topbar-main-height\)/.test(controls), "focus in the bar does not scroll the page");
+});
+
+test("top bar: in Live it is not pinned, its dim line scrolls away with the note (spec 064)", async () => {
+  const css = await (await fetch("../../static/css/topbar.css")).text();
+  const rule = css.match(/\.app__note\[data-view="live"\] \.topbar--main \{([^}]*)\}/)?.[1] ?? "";
+  assertTrue(/position:\s*static/.test(rule), "Live's bar scrolls with the note");
+  const band = css.match(/\.app__note\[data-view="live"\] \{([^}]*)\}/)?.[1] ?? "";
+  assertTrue(/--topbar-main-height:\s*0px/.test(band), "no pinned band for rows to keep out of");
 });
 
 test("top icons: the page shown lights its icon; a dashboard its group's", () => {

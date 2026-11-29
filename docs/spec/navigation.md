@@ -115,8 +115,9 @@ How the app behaves. Kept up to date by each feature that changes it.
   `63:1142`): the main window's bar is, left to right, "Paradigm", the breadcrumb (it takes the
   room left and truncates first as the window narrows; the icons stay), the magnifying glass
   (a 32 px button in place of the wide "Go to or run…" field: a click or `:` opens the palette,
-  Tyson, 2026-11-28), a divider, the page icons Today, Week, Inbox, Projects, Areas, Resources
-  and Archive, a divider, then People, Templates, Trash and the Settings gear (it replaced
+  Tyson, 2026-11-28), then three groups of icons with a divider before each (feature 064,
+  Tyson, 2026-11-28; Figma `73:2084`): Today and Week (days); Inbox, Projects, Areas, Resources
+  and Archive (PARA); People, Templates, Trash and the Settings gear (it replaced
   Window ▾, 2026-11-27; its Live note is `gn` or `:live`). All are 32 px icon buttons with the
   gear's look and focus ring. Each opens its page: Today, the Week, a landing page (`hubs.md`:
   Landing pages), People, Templates (the Templates area's dashboard, feature 060), Trash,
@@ -130,7 +131,13 @@ How the app behaves. Kept up to date by each feature that changes it.
   "Week  g w", "Inbox · 3 to file"). `static/js/layout/top-icons.js`. On a landing page the
   breadcrumb is its name. On Live it shows only a dim "Live · the note window's note as it is
   typed" (no brand, breadcrumb, magnifying glass or icons: Tyson, 2026-11-28); `:` still opens
-  the palette. The note window's bar (Figma `63:1203`): the breadcrumb, the save state, the
+  the palette. The bar stays pinned at the top of the main window while the page scrolls under
+  it (feature 064, Tyson, 2026-11-28): opaque, its rule under it, over the page and under the
+  menus, dialogs, the palette, follow mode's labels and the connection banner. A row reached
+  with `j`/`k`, scrolled into view or restored on Back lands below the bar, never under it;
+  focusing the bar's own controls (the crumb after its menu closes, an icon on Tab) never
+  scrolls the page. On Live the dim line is not pinned: it scrolls away with the note as
+  before. The Week page, which scrolls inside itself, looks as before. The note window's bar (Figma `63:1203`): the breadcrumb, the save state, the
   magnifying glass (the palette, to go to a note) and Dashboard ↗. Opened by a click on the
   magnifying glass, the palette gives the focus back to the page or the note when it closes, so
   `j`, `i` and `:` work at once; opened by `:`, back to where the focus was. The palette
@@ -220,7 +227,9 @@ How the app behaves. Kept up to date by each feature that changes it.
   Week blocks and tray items; hidden, inert, disabled or covered ones get none,
   and a button inside a row gets its own, a row button shown only on hover too (Timesheet's
   remove, On call's change: following it focuses it, which shows it). A row scrolled part way
-  out of its list gets its label on the part still in the list, never over the bar above it.
+  out of its list gets its label on the part still in the list, never over the bar above it;
+  one part way under the pinned top bar gets its label just below the bar, one wholly under it
+  none (feature 064).
   Text boxes and selects get one too, and following one puts the focus in it. Two labels never
   sit on each other: one that would (a row's and the checkbox at its corner) moves right.
   With 9 or fewer each label is one home-row letter

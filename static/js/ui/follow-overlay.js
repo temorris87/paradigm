@@ -40,6 +40,10 @@ const FUNCTION_KEY = /^F([1-9]|1\d|2[0-4])$/;
 // Keys that only modify another: they neither type nor end follow mode.
 const MODIFIERS = new Set(["Shift", "Control", "Alt", "Meta", "CapsLock", "AltGraph"]);
 
+// Bars pinned over the page as it scrolls (the main window's top bar, spec 064): a row scrolled
+// part way under one shows only the part below it, and its label goes there.
+const PINNED = ".topbar--main";
+
 export function installFollowMode(target, { root = document, redraws = null } = {}) {
   let session = null; // { entries: [{ node, label, cap }], typed, layer }
   // Watches the page for a labelled target taken out of it (the page drawn again under the labels).
@@ -174,7 +178,7 @@ function visibleBox(node, view) {
   if (node.closest("[hidden], [inert], [aria-hidden=true], .follow-hints")) return null;
   if (node.matches(":disabled, [aria-disabled=true]")) return null;
   if (!shown(node)) return null;
-  const { left, top, right, bottom } = inView(node, view);
+  const { left, top, right, bottom } = belowPinned(node, inView(node, view));
   if (right - left < 1 || bottom - top < 1) return null;
   // A point of it that a click would reach: its middle, or just inside its top-left corner.
   const points = [[(left + right) / 2, (top + bottom) / 2], [left + 1, top + 1]];
@@ -195,6 +199,20 @@ function inView(node, view) {
     const clip = around.getBoundingClientRect();
     box = { left: Math.max(box.left, clip.left), top: Math.max(box.top, clip.top),
       right: Math.min(box.right, clip.right), bottom: Math.min(box.bottom, clip.bottom) };
+  }
+  return box;
+}
+
+/** The part of a box not under a pinned bar: a bar over its top edge takes that edge down to
+ *  the bar's bottom. Only a bar that is really over it (what a click there would reach), so a
+ *  menu drawn above the bar keeps its labels. */
+function belowPinned(node, box) {
+  for (const bar of document.querySelectorAll(PINNED)) {
+    if (bar.contains(node)) continue;
+    const edge = bar.getBoundingClientRect();
+    if (box.top >= edge.bottom || box.bottom <= edge.top || box.right - box.left < 1) continue;
+    if (!reaches(bar, document.elementFromPoint(box.left + 1, box.top + 1))) continue;
+    box = { ...box, top: Math.max(box.top, edge.bottom) };
   }
   return box;
 }
