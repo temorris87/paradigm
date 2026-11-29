@@ -1,0 +1,183 @@
+// 055: a person's Backlinks front and centre (static/js/notes/backlink-context.js, the
+// personBacklinks section of static/js/hubs/hub-sections.js), Notes over Together beside it.
+import { HubPage } from "../../static/js/hubs/hub-page.js";
+import { DASHBOARD_LAYOUT, HUB_SECTIONS, dashboardFor } from "../../static/js/hubs/hub-sections.js";
+import { contextLine, kindLabel, linkLine } from "../../static/js/notes/backlink-context.js";
+import { LinkTexts } from "../../static/js/notes/link-texts.js";
+import { Links } from "../../static/js/notes/links.js";
+import { NoteTree } from "../../static/js/notes/tree-model.js";
+import { People } from "../../static/js/people/people-model.js";
+import { Meetings } from "../../static/js/meetings/meetings-model.js";
+import { Records } from "../../static/js/records/records-model.js";
+import { assertEqual, assertTrue, test } from "./harness.js";
+
+const press = (key) => document.activeElement.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
+const at = (day) => `2026-11-${day}T12:00:00.000Z`;
+const NOTES = [
+  { id: 1, parent_id: null, title: "Customer portal v2", kind: "project", updated_at: at(20) },
+  { id: 10, parent_id: null, title: "Ada Park", kind: "person", updated_at: at(20) },
+  { id: 11, parent_id: null, title: "Bob Smith", kind: "person", updated_at: at(20) },
+  { id: 20, parent_id: 1, title: "Kick-off", kind: "meeting", updated_at: at(23) },
+  { id: 21, parent_id: 1, title: "Design review", kind: "meeting", updated_at: at(25) },
+  { id: 22, parent_id: 1, title: "Launch plan", updated_at: at(24) },
+];
+const MENTIONS = [
+  { id: 20, field: "body", line: 2, name: "Ada", context: "- @Ada owns the **rollout** dates\n  - and the comms" },
+  { id: 20, field: "body", line: 5, name: "AdaPark", context: "- ask @AdaPark again" },
+  { id: 21, field: "agenda", line: 0, name: "AdaPark", context: "1. [[Launch plan]] with @AdaPark" },
+];
+const LINKS = new Links([{ id: 22, targets: ["Ada Park"] }]);
+const section = (key) => HUB_SECTIONS.find((each) => each.key === key);
+const ctx = (more = {}) => ({ tree: new NoteTree(NOTES), people: new People([]), meetings: new Meetings([]), records: new Records(),
+  links: LINKS, mentions: MENTIONS, today: new Date(2026, 10, 26), ...more });
+
+test("backlink context: the mention's line as plain words, its marks and nested lines dropped", () => {
+  assertEqual(contextLine("- @Ada owns the **rollout** dates\n  - and the comms"), "@Ada owns the rollout dates");
+  assertEqual(contextLine("1. [[Launch plan]] with @AdaPark"), "Launch plan with @AdaPark");
+  assertEqual(contextLine("- [ ] send [[Plan|the plan]] to `@Ada`"), "send the plan to @Ada");
+  assertEqual(contextLine("## Notes for   @Ada"), "Notes for @Ada");
+  assertEqual(contextLine("> see [the doc](docs/plan.md) @Ada"), "see the doc @Ada");
+  assertEqual(contextLine(""), "");
+});
+
+test("backlink context: a long line is trimmed around the mention, cut at words", () => {
+  const words = (n, word) => Array.from({ length: n }, () => word).join(" ");
+  const line = `${words(30, "before")} @Ada said yes ${words(30, "after")}`;
+  const trimmed = contextLine(line, { max: 60 });
+  assertTrue(trimmed.startsWith("…") && trimmed.endsWith("…"), trimmed);
+  assertTrue(trimmed.includes("@Ada said yes"), trimmed);
+  assertTrue(trimmed.length <= 62, `${trimmed.length}`);
+  assertTrue(!/\bbefor\b|\bafte\b/.test(trimmed), "no half words");
+  const start = contextLine(`@Ada ${words(40, "word")}`, { max: 40 });
+  assertTrue(start.startsWith("@Ada") && start.endsWith("…"), start);
+});
+
+test("backlink context: the kind word", () => {
+  assertEqual(["meeting", "decision", "project", null, undefined].map((kind) => kindLabel({ kind })).join(), "Meeting,Decision,Project,Note,Note");
+});
+
+test("person backlinks: one row per note, newest first; kind · hub · day; the context line", () => {
+  const person = new NoteTree(NOTES).get(10);
+  const rows = section("personBacklinks").rows(ctx(), person);
+  assertEqual(rows.map((row) => row.title).join(), "Design review,Launch plan,Kick-off");
+  assertEqual(rows.map((row) => row.meta).join(" / "),
+    "Meeting · Customer portal v2 · Wed 25 Nov / Note · Customer portal v2 · Tue 24 Nov / Meeting · Customer portal v2 · Mon 23 Nov");
+  assertEqual(rows.map((row) => row.context).join(" / "), "Launch plan with @AdaPark / Links to Ada Park / @Ada owns the rollout dates");
+  assertEqual(JSON.stringify(rows[0].at), '{"field":"agenda","line":0}', "Enter opens it at the mention");
+  assertEqual(rows[2].at.line, 2, "a note's first mention");
+  assertEqual(rows[1].at, undefined, "a link opens the note");
+  assertEqual(section("personBacklinks").caption(person), "Every note that links or @mentions Ada, newest first · Enter opens");
+  assertEqual(section("personBacklinks").empty(person), "No notes link here yet.");
+  assertEqual(section("personBacklinks").rows(ctx({ mentions: [], links: new Links() }), person).length, 0);
+  assertTrue(!section("personBacklinks").folded, "unfolded");
+});
+
+test("person backlinks: the layout; the note window keeps its order", () => {
+  assertEqual(DASHBOARD_LAYOUT.person.act.join(), "personBacklinks");
+  assertEqual(DASHBOARD_LAYOUT.person.know.join(), "personNotes,together,togetherArchived");
+  assertTrue(!HUB_SECTIONS.some((each) => each.key === "togetherBacklinks"), "no Backlinks under Together");
+  assertEqual(dashboardFor({ kind: "person" }).act.map((each) => each.key).join(), "personBacklinks");
+});
+
+test("backlink context: a link's line, trimmed around it; none without the text", () => {
+  const body = "# Vendors\n- see [[Bob Smith]]\n- Ask [[Ada Park#Topics|Ada]] about the **pricing** tiers";
+  assertEqual(linkLine({ body }, ["Ada Park"]), "Ask Ada about the pricing tiers");
+  assertEqual(linkLine({ body: "nothing here", agenda: "1. [[ada park]] first" }, ["Ada Park"]), "ada park first", "the agenda, case ignored");
+  assertEqual(linkLine({ body }, ["Carol"]), "");
+  assertEqual(linkLine(undefined, ["Ada Park"]), "");
+});
+
+test("person backlinks: a link's row shows the line around it once its text is in", () => {
+  const person = new NoteTree(NOTES).get(10);
+  const linkTexts = { of: (id) => (id === 22 ? { body: "Ask [[Ada Park]] about the pricing tiers before Friday.", agenda: "" } : undefined) };
+  const rows = section("personBacklinks").rows(ctx({ linkTexts }), person);
+  assertEqual(rows.find((row) => row.id === 22).context, "Ask Ada Park about the pricing tiers before Friday.");
+});
+
+test("person backlinks: a meeting's meta line and order go by its own day, not its last change", () => {
+  const person = new NoteTree(NOTES).get(10);
+  const meetings = new Meetings([{ id: 20, day: "2026-11-26", time: "09:00", attendees: [] },
+    { id: 21, day: "2026-11-21", time: "09:00", attendees: [] }]);
+  const rows = section("personBacklinks").rows(ctx({ meetings }), person);
+  assertEqual(rows.map((row) => row.title).join(), "Kick-off,Launch plan,Design review");
+  assertEqual(rows[0].meta, "Meeting · Customer portal v2 · Thu 26 Nov");
+  assertEqual(rows[2].meta, "Meeting · Customer portal v2 · Sat 21 Nov");
+});
+
+test("link texts: fetched once per change, then held; a failure is not asked again", async () => {
+  const asked = [];
+  let loads = 0;
+  const texts = new LinkTexts({ get: async (id) => { asked.push(id); if (id === 2) throw new Error("gone"); return { body: `b${id}` }; },
+    onLoad: () => { loads += 1; } });
+  texts.want([{ id: 1, updated_at: "a" }, { id: 2, updated_at: "a" }]);
+  texts.want([{ id: 1, updated_at: "a" }, { id: 2, updated_at: "a" }]);
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assertEqual(asked.join(), "1,2");
+  assertEqual(loads, 1);
+  assertEqual(texts.of(1).body, "b1");
+  assertEqual(texts.of(2), undefined);
+  texts.want([{ id: 1, updated_at: "b" }]);
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assertEqual(asked.join(), "1,2,1", "changed: fetched again");
+});
+
+function withPage(body) {
+  const page = document.createElement("main");
+  page.dataset.role = "main";
+  const line = document.createElement("div");
+  const sectionNode = document.createElement("section");
+  page.append(line, sectionNode);
+  document.body.append(page);
+  const opened = [];
+  try {
+    const hub = new HubPage({ page, line, section: sectionNode, onOpen: (id, where) => opened.push(`${id}${where ? `@${where.line}` : ""}`),
+      onLeave: () => {}, tabActions: { add: () => {}, row: () => {}, command: () => {} }, renderSnippet: (text) => `<p>${text}</p>`,
+      dashboard: true });
+    hub.show(ctx({ body: { id: 10, text: "Likes short updates" } }), 10);
+    body({ section: sectionNode, hub, opened });
+  } finally {
+    page.remove();
+    localStorage.removeItem("paradigm.hub.folds");
+  }
+}
+
+const activeText = (node) => node.querySelector("[aria-selected=true]")?.textContent ?? "";
+
+test("person page: Backlinks n in the wide column, its rows and foot; Together says Archived n", () => withPage(({ section: node }) => {
+  const backlinks = node.querySelector(".hub__lane--act .hub__section--personBacklinks");
+  assertTrue(backlinks, "Backlinks in the act lane");
+  assertEqual(backlinks.querySelector(".hub__heading").textContent, "▾Backlinks3");
+  const first = backlinks.querySelector(".hub__row");
+  assertEqual(first.querySelector(".hub__title").textContent, "Design review");
+  assertEqual(first.querySelector(".hub__meta").textContent, "Meeting · Customer portal v2 · Wed 25 Nov");
+  assertEqual(first.querySelector(".hub__context").textContent, "Launch plan with @AdaPark");
+  assertEqual(backlinks.querySelector(".hub__caption").textContent, "Every note that links or @mentions Ada, newest first · Enter opens");
+  assertTrue(!backlinks.querySelector(".hub__caption").hasAttribute("role"), "the foot is never selected");
+  const know = [...node.querySelectorAll(".hub__lane--know .hub__label")].map((label) => label.textContent).join();
+  assertEqual(know, "Notes,Together", "Notes over Together");
+  const quiet = [...node.querySelectorAll(".hub__section--together .hub__row")].pop().textContent;
+  assertEqual(quiet, "Archived 0");
+}));
+
+test("person page: Tab goes cards, Backlinks, Notes, Together; Enter opens; l to Notes", () => withPage(({ section: node, hub, opened }) => {
+  hub.focus();
+  const list = node.querySelector(".hub__list");
+  // person-cards.css's columns at 1400 px and wider (the test page loads no CSS).
+  Object.assign(list.style, { display: "grid", gridTemplateColumns: "100px 100px 100px", alignItems: "start" });
+  list.querySelector(".hub__lane--act").style.gridColumn = "span 2";
+  const tab = () => list.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab", bubbles: true, cancelable: true }));
+  tab();
+  tab();
+  tab();
+  assertTrue(activeText(node).startsWith("Design review"), `Backlinks' first row: ${activeText(node)}`);
+  press("Enter");
+  assertEqual(opened.pop(), "21@0", "the note, at the mention");
+  press("l");
+  assertTrue(node.querySelector(".hub__section--personNotes [aria-selected=true]"), `l: Notes, got ${activeText(node)}`);
+  press("h");
+  assertTrue(node.querySelector(".hub__section--personBacklinks [aria-selected=true]"), "h back to Backlinks");
+  tab();
+  assertTrue(node.querySelector(".hub__section--personNotes [aria-selected=true]"), "Tab: Notes");
+  tab();
+  assertTrue(node.querySelector(".hub__section--together [aria-selected=true]"), "Tab: Together");
+}));

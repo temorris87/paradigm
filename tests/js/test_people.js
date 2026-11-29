@@ -583,12 +583,11 @@ test("person page: the main window draws no card line; its head shows the detail
   assertEqual(line.textContent, "");
 }));
 
-test("person page: three cards, then Notes and Together; chips and empty lines", () => withPersonPage(({ section }) => {
+test("person page: three cards, then Backlinks, and Notes over Together; chips and empty lines", () => withPersonPage(({ section }) => {
   const list = section.querySelector(".hub__list");
   assertTrue(list.classList.contains("hub__list--cards"));
   const lanes = [...list.children].map((lane) => [...lane.querySelectorAll(".hub__label")].map((l) => l.textContent).join("+"));
-  assertEqual(lanes.join(" | "), "They owe me+I owe Ada+To raise next 1:1+Notes+Together"
-    .replace(/\+(?=I owe|To raise|Notes|Together)/g, " | "));
+  assertEqual(lanes.join(" | "), "They owe me | I owe Ada | To raise next 1:1 | Backlinks | Notes+Together");
   const card = (key) => section.querySelector(`.hub__section--${key}`);
   assertEqual([...card("waiting").querySelectorAll(".chip")].map((c) => c.textContent).join(), "Follow up Mon");
   assertEqual(card("waiting").querySelector(".hub__detail").textContent, "Rollout · not placed");
@@ -597,8 +596,11 @@ test("person page: three cards, then Notes and Together; chips and empty lines",
   assertEqual(card("owe").querySelector(".hub__detail").textContent, "Rollout · not placed");
   assertEqual(card("raise").querySelector(".hub__empty").textContent, "Nothing to raise. a adds a topic.");
   assertEqual(card("personNotes").querySelector(".hub__empty").textContent, "No notes. Edit ↗ to add some.");
+  assertEqual(card("personBacklinks").querySelector(".hub__empty").textContent, "No notes link here yet.");
+  assertEqual(card("personBacklinks").querySelector(".hub__count").textContent, "0");
+  assertTrue(!card("personBacklinks").querySelector(".hub__caption"), "no foot line without rows");
   const together = [...card("together").querySelectorAll(".hub__row")].map((r) => r.textContent);
-  assertEqual(together.join(" / "), "RolloutProject · LeadRole…Remove / Last together1:1 Ada · Thu 26 Nov / Meetings this month3 / Backlinks 0 · Archived 0");
+  assertEqual(together.join(" / "), "RolloutProject · LeadRole…Remove / Last together1:1 Ada · Thu 26 Nov / Meetings this month3 / Archived 0");
   assertEqual([...card("waiting").querySelectorAll("[data-action=add]")].map((b) => b.textContent).join(), "+ Delegate");
   assertEqual([...card("owe").querySelectorAll("[data-action=add]")].map((b) => b.textContent).join(), "+ Task");
   assertEqual([...card("raise").querySelectorAll("[data-action=add]")].map((b) => b.textContent).join(), "+ Topic");
@@ -630,6 +632,8 @@ test("person page: Tab and Shift+Tab cross the columns; a, r, n, o, Space and d"
   press("n");
   assertEqual(calls.splice(0).join("|"), "addTopic 10|oneOnOne 10");
   assertTrue(tab());
+  assertTrue(activeText(section).includes("Backlinks"), "Backlinks: its heading, with none");
+  assertTrue(tab());
   assertTrue(activeText(section).includes("Notes"));
   assertTrue(tab());
   assertTrue(activeText(section).startsWith("Rollout"), "Together's first row");
@@ -640,7 +644,7 @@ test("person page: Tab and Shift+Tab cross the columns; a, r, n, o, Space and d"
   assertTrue(activeText(section).includes("Notes"), "Shift+Tab goes back");
 }));
 
-test("person page: r marks a topic raised; Backlinks · Archived unfolds both lists", () => withPersonPage(({ section, hub, calls }) => {
+test("person page: r marks a topic raised; Archived n unfolds the archived list", () => withPersonPage(({ section, hub, calls }) => {
   hub.focus();
   const list = section.querySelector(".hub__list");
   list.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab", bubbles: true, cancelable: true }));
@@ -651,13 +655,12 @@ test("person page: r marks a topic raised; Backlinks · Archived unfolds both li
     "Raised (r),Remove (x)");
   press("r");
   assertEqual(calls.splice(0).join("|"), "done raise 7");
-  assertTrue(!section.querySelector(".hub__section--togetherBacklinks"), "folded until asked");
-  [...section.querySelectorAll(".hub__row")].find((row) => row.textContent.startsWith("Backlinks")).click();
-  assertTrue(section.querySelector(".hub__section--togetherBacklinks"), "Backlinks shown");
+  assertTrue(!section.querySelector(".hub__section--togetherArchived"), "folded until asked");
+  [...section.querySelectorAll(".hub__row")].find((row) => row.textContent.startsWith("Archived")).click();
   assertTrue(section.querySelector(".hub__section--togetherArchived"), "Archived shown");
-  assertTrue(activeText(section).startsWith("Backlinks"), "the cursor stays on the line");
+  assertTrue(activeText(section).startsWith("Archived"), "the cursor stays on the line");
   press("Enter");
-  assertTrue(!section.querySelector(".hub__section--togetherBacklinks"), "Enter folds them again");
+  assertTrue(!section.querySelector(".hub__section--togetherArchived"), "Enter folds it again");
 }, { topics: [{ id: 7, person_id: 10, text: "Bring the plan", source_note_id: null, raised_at: "" }], body: { id: 10, text: "Likes **short** updates" } }));
 
 // Drawn with the real stylesheets in a shadow root (their rules never touch the test page), in a

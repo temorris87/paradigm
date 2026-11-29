@@ -21,7 +21,7 @@ export const HUB_KEYS = [
   { keys: ["G", "End"], action: "last", help: "last row" },
   { keys: ["}"], action: "nextSection", help: "the next section's heading" },
   { keys: ["{"], action: "previousSection", help: "this section's heading, then the previous one's" },
-  { keys: ["Tab"], action: "nextColumn", page: "person", help: "person: the next card (They owe me, I owe, To raise), then Notes, then Together" },
+  { keys: ["Tab"], action: "nextColumn", page: "person", help: "person: the next card (They owe me, I owe, To raise), then Backlinks, then Notes, then Together" },
   { keys: ["S-Tab"], action: "previousColumn", page: "person", help: "person: the card before" },
   // From the leftmost column (or with one column), h goes into the sidebar.
   { keys: ["h", "ArrowLeft"], action: "previousLane", help: "the column on the left, the row nearest in height; from the leftmost, into the sidebar",

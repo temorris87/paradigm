@@ -404,7 +404,7 @@ test("dashboard: every lane's section is in the table; a project's and an area's
   assertTrue(lanes("area").startsWith("projects | portfolio,"), "an area's Projects come first, across both lanes");
   const cards = dashboardFor({ kind: "person" });
   assertEqual(["wide", "cards", "act", "know"].map((lane) => cards[lane].map((each) => each.key).join()).join(" | "),
-    " | waiting,owe,raise | personNotes | together,togetherBacklinks,togetherArchived");
+    " | waiting,owe,raise | personBacklinks | personNotes,together,togetherArchived");
   assertEqual(dashboardFor({ kind: "meeting" }), null, "the note window's single list for the rest");
   assertTrue(!lanes("project").includes("plan"), "the chart shows the plan");
 });

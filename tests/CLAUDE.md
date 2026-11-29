@@ -50,6 +50,9 @@ tests/js/                index.html runner, harness.js, fakes.js, editor-helpers
                          test_leader_menu.js: the \ menu's lines per kind and place, its
                          keys, a resting pointer, and the editor's leader event with and
                          without a host;
+                         test_person_backlinks.js: a person's Backlinks: the context line
+                         (mention and link, trimmed), kind · hub · day, a meeting's own
+                         day, LinkTexts fetched once per change, the layout, Tab and l;
                          test_page_scroll.js: a page gone to opens at its top, Back to
                          where it was left, a redraw keeps it, Live left alone, first
                          draws never scroll to the cursor and a move does; reveals.js

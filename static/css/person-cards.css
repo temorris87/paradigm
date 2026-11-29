@@ -1,8 +1,10 @@
-/* A person's dashboard cards: They owe me, I owe and To raise in a row, Notes and Together
-   under them (hub-sections.js DASHBOARD_LAYOUT person, drawn by hub-panel.js). */
+/* A person's dashboard cards: They owe me, I owe and To raise in a row, Backlinks and, beside
+   it, Notes over Together under them (hub-sections.js DASHBOARD_LAYOUT person, drawn by
+   hub-panel.js). */
 
-/* A person's three cards (They owe me, I owe, To raise) in one row of equal widths, then Notes
-   (two of those widths) and Together (one) under them; one column under 1400 px. Each card
+/* A person's three cards (They owe me, I owe, To raise) in one row of equal widths, then
+   Backlinks (two of those widths) and Notes over Together (one) under them; one column under
+   1400 px. Each card
    is a lane of its own (hub-panel.js), so a card's rows never push another's. */
 [data-role="main"] .hub__list--cards {
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -90,6 +92,28 @@
 
 .hub__list--cards :is(.hub__section--waiting, .hub__section--owe, .hub__section--raise) .hub__row-actions {
   margin-left: auto;
+}
+
+/* Backlinks: each note's title reads as the link it is, over its meta and context lines. */
+.hub__list--cards .hub__section--personBacklinks .hub__title {
+  color: var(--link);
+}
+
+.hub__list--cards .hub__section--personBacklinks .hub__row--muted .hub__title {
+  color: var(--text-faint);
+}
+
+.hub__list--cards .hub__section--personBacklinks .hub__detail:empty,
+.hub__list--cards .hub__section--personBacklinks .hub__date:empty {
+  display: none;
+}
+
+/* Notes over Together in the right column: a rule between them (Archived, unfolded under
+   Together, goes with it). */
+.hub__list--cards .hub__lane--know .hub__section--together {
+  margin-top: var(--sp-3);
+  padding-top: var(--sp-2);
+  border-top: 1px solid var(--border-divider);
 }
 
 @media (max-width: 1399.98px) {

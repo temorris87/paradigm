@@ -15,12 +15,14 @@
 //                              snippet?, at?, task?, file?, template?, addSubtask?, next?,
 //                              health?, statusEntry?, statusHistory?, box?, bar?, pre?,
 //                              cellClasses?, folder?, tip?, chip?, chips?, bullet?, doc?,
-//                              reveal?, inert? }]
+//                              reveal?, inert?, meta?, context? }]
 //                              chips: [{ text, tone }] shared chips before the detail;
 //                              bullet: a mark before the title ("○" a topic); doc: Markdown
 //                              drawn as the whole row (a person's Notes); reveal: the row
-//                              unfolds the sections marked reveal (Together's Backlinks ·
-//                              Archived); inert: a fact, nothing opens
+//                              unfolds the sections marked reveal (Together's Archived);
+//                              inert: a fact, nothing opens; meta: a line under the title
+//                              (kind · hub · day); context: one plain line under that (a
+//                              person's Backlinks)
 //                              folder: a linked folder's id (the Files section's folder rows);
 //                              chip: { text, tone, lead: true } a kind chip before the title (Agreed)
 //                              tip: the row's hover text
@@ -34,7 +36,8 @@
 //                              shown in place with their subtasks, today, captures: { source,
 //                              list }: the open note's captures (notes/capture-actions.js),
 //                              body: { id, text }: the open owner's own text (a person's
-//                              Notes card, a project's Outcome) }
+//                              Notes card, a project's Outcome), linkTexts: the texts of
+//                              the notes linking to a person (notes/link-texts.js) }
 //                              task: a task's id (Tasks, Waiting on, I owe): Enter opens its
 //                              page; expanded (Tasks' top rows): whether it is open in place
 //                              (static/js/people/people-model.js, static/js/meetings/
@@ -68,12 +71,15 @@
 // lead? } a status chip after the title (lead: before it); lead: a small label first ("Next");
 // avatar: initials before the title; outcome: the Outcome's row (e edits it)
 //   section.reveal             shown only once its lane's reveal row is opened
+//   section.caption(owner)     a quiet line under its rows (a person's Backlinks), or none
 import { archivedProjectsIn, projectsIn } from "./hub-areas.js";
 import { attendeesOf, attendeesText, meetingsOn, meetingsWith, shortTitle } from "../meetings/meetings-model.js";
 import { localDay, splitMeetings, whenText } from "../meetings/meeting-days.js";
-import { groupForKind, hubOf, inRecordBelow, phaseOf } from "../notes/hub-groups.js";
+import { groupForKind, hubOf, inRecordBelow, isMeeting, phaseOf } from "../notes/hub-groups.js";
 import { Links, linksInto } from "../notes/links.js";
 import { mentionsOf } from "../notes/mentions.js";
+import { contextLine, kindLabel, linkLine } from "../notes/backlink-context.js";
+import { resolveLink } from "../notes/resolve.js";
 import { hubLinks, peopleOn, rolesText, workText } from "../people/people-model.js";
 import { isOpen, peopleOf, recordsOn } from "../records/records-model.js";
 import { estimateText, openCount, subtaskText, taskTree, tasksOn, waitingOn } from "../tasks/tasks-model.js";
@@ -133,12 +139,12 @@ export const DASHBOARD_LAYOUT = {
     act: ["portfolio", "tasks", "openQuestions", "where"],
     know: ["digest", "meetings", "decisions", "answeredQuestions", "templates", "notes", "files", "people"],
   },
-  // A person as 1:1 prep: three cards in a row, then their Notes (wide) and Together
-  // (narrow) under them (person-cards.css). Backlinks and Archived unfold under Together.
+  // A person as 1:1 prep: three cards in a row, then their Backlinks (wide) and, beside
+  // them, Notes over Together (narrow; person-cards.css). Archived unfolds under Together.
   person: {
     cards: ["waiting", "owe", "raise"],
-    act: ["personNotes"],
-    know: ["together", "togetherBacklinks", "togetherArchived"],
+    act: ["personBacklinks"],
+    know: ["personNotes", "together", "togetherArchived"],
   },
 };
 
@@ -329,7 +335,7 @@ export const HUB_SECTIONS = [
     base: "active",
     label: "Together",
     // The live hubs they are on, when we last met, how often this month, and the line that
-    // unfolds their Backlinks and Archived under it.
+    // unfolds their Archived under it.
     rows: (ctx, person) => togetherRows(ctx, person),
     detail: () => "",
     empty: () => "",
@@ -568,10 +574,21 @@ export const HUB_SECTIONS = [
   },
 ];
 
-// Under a person's Together: the same lists, shown once its "Backlinks n · Archived n" line opens.
+// Under a person's Together: the same list, shown once its "Archived n" line opens.
 HUB_SECTIONS.push(
-  { ...HUB_SECTIONS.find((section) => section.key === "backlinks"), key: "togetherBacklinks", base: "backlinks", reveal: true },
   { ...HUB_SECTIONS.find((section) => section.key === "archived"), key: "togetherArchived", base: "archived", reveal: true, folded: false },
+  {
+    key: "personBacklinks",
+    label: "Backlinks",
+    // A person's dashboard, front and centre: one row per note that links or @mentions them,
+    // newest first, each with its kind, hub and day and the line around the mention.
+    rows: (ctx, person) => personBacklinks(ctx, person),
+    detail: (rows) => String(rows.length),
+    caption: (person) => `Every note that links or @mentions ${firstName(person)}, newest first · Enter opens`,
+    empty: () => "No notes link here yet.",
+    add: null,
+    folded: false,
+  },
 );
 
 const BY_KEY = new Map(HUB_SECTIONS.map((section) => [section.key, section]));
@@ -672,6 +689,36 @@ function backlinks(ctx, person) {
     muted: archived,
   }));
   return [...mentioned, ...linked].sort((a, b) => Number(Boolean(a.muted)) - Number(Boolean(b.muted)));
+}
+
+/** A person's dashboard Backlinks: one row per note, the line of its first mention or link,
+ * newest first by the day shown (a meeting's own day, else its last change). */
+function personBacklinks(ctx, person) {
+  const { tree, links = new Links(), mentions = [], meetings, linkTexts } = ctx;
+  const rows = new Map();
+  const dayFor = (note) => (isMeeting(tree, note.id) && meetings?.get(note.id).day) || dayOf(note.updated_at);
+  const meta = (note, day, archived) => [kindLabel(note), hubOf(tree, note.id)?.id === note.id ? "" : hubOf(tree, note.id)?.title ?? "",
+    dayText(day), archived ? "archived" : ""].filter(Boolean).join(" · ");
+  const add = (note, archived, more) => {
+    const day = dayFor(note);
+    rows.set(note.id, { id: note.id, title: note.title, depth: 0, detail: "", meta: meta(note, day, archived), muted: archived,
+      archived, day, updated: String(note.updated_at ?? ""), ...more });
+  };
+  // A note's lines top down: its first mention is the one shown.
+  for (const { note, field, line, context, archived } of mentionsOf(tree, mentions, person.id)) {
+    if (!rows.has(note.id)) add(note, archived, { context: contextLine(context), at: { field, line } });
+  }
+  // A link's line comes from the note's text (ctx.linkTexts, notes/link-texts.js) once it has
+  // arrived; until then, or when it is not found, the line names what the link reaches.
+  for (const { note, reached, archived } of linksInto(tree, links, person)) {
+    if (rows.has(note.id)) continue;
+    const ids = new Set(reached.map((each) => each.id));
+    const targets = links.targetsOf(note.id).filter((text) => ids.has(resolveLink(tree, note.id, text).note?.id));
+    const found = linkLine(linkTexts?.of(note.id), targets);
+    add(note, archived, { context: found || `Links to ${reached.map((each) => each.title).join(", ")}` });
+  }
+  return [...rows.values()].sort((a, b) => Number(a.archived) - Number(b.archived) || b.day.localeCompare(a.day)
+    || b.updated.localeCompare(a.updated)).map(({ archived, day, updated, ...row }) => row);
 }
 
 /** The context's lines moved left by the first line's indent, so a nested item reads alone. */
@@ -940,7 +987,7 @@ function placedText(ctx, taskId) {
   return `${length >= 0 ? `${length} min ` : ""}placed ${soonDay(next.day, today)}`;
 }
 
-/** A person's Together card: hubs, Last together, Meetings this month, Backlinks · Archived. */
+/** A person's Together card: hubs, Last together, Meetings this month, Archived. */
 function togetherRows(ctx, person) {
   const { tree, people, meetings } = ctx;
   const now = ctx.today ?? new Date();
@@ -956,7 +1003,7 @@ function togetherRows(ctx, person) {
   const archived = referencedIn(ctx, person).filter((row) => row.archived).length;
   return [...hubs, ...lastRow,
     { id: person.id, title: "Meetings this month", depth: 0, detail: String(month), inert: true },
-    { id: person.id, title: `Backlinks ${backlinks(ctx, person).length} · Archived ${archived}`, depth: 0, muted: true, reveal: true }];
+    { id: person.id, title: `Archived ${archived}`, depth: 0, muted: true, reveal: true }];
 }
 
 /** A row of Waiting on (a person's page, Home): the task, where it is, when to chase it. */

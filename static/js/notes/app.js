@@ -56,6 +56,8 @@ import { newNoteDialog, openNoteMenu, whereText } from "./note-actions.js";
 import { openPalette } from "../palette/palette.js";
 import { rememberOpened } from "../palette/recent.js";
 import { LinkIndex, indexTexts } from "./link-index.js";
+import { LinkTexts } from "./link-texts.js";
+import { linksInto } from "./links.js";
 import { NoteSession } from "./note-session.js";
 import { resolveLink } from "./resolve.js";
 import { NoteTree } from "./tree-model.js";
@@ -182,6 +184,8 @@ export class NotesApp {
     this.tree = new NoteTree();
     // Each save sends the note's [[wiki links]] along, for the Linked from tabs.
     this.linkIndex = new LinkIndex({ api: linksApi, onChange: () => this.redraw() });
+    // A person's dashboard Backlinks show the line around each link: its note's text.
+    this.linkTexts = new LinkTexts({ get: (id) => api?.get?.(id), onLoad: () => this.redraw() });
     // A meeting's index holds its agenda's links and mentions too: each save sends both.
     this.session = new NoteSession({
       api: { ...api, save: this.announcing(this.capturing(this.linkIndex.saver(api.save,
@@ -733,7 +737,10 @@ export class NotesApp {
     showBreadcrumb(this.crumbs, this.tree, id, (target) => this.guard(this.open(target)),
       (button) => openNoteMenu(this, button));
     if (this.taskNotes?.active) this.taskNotes.drawCrumbs(this.crumbs);
-    const ctx = { tree: this.tree, people: this.people, meetings: this.meetings, records: this.records,
+    if (this.role === "main" && !this.views.shown && isPerson(this.tree, id)) {
+      this.linkTexts.want(linksInto(this.tree, this.linkIndex.links, this.tree.get(id)).map((entry) => entry.note));
+    }
+    const ctx = { tree: this.tree, people: this.people, meetings: this.meetings, records: this.records, linkTexts: this.linkTexts,
       links: this.linkIndex.links, mentions: this.linkIndex.mentions, trash: this.trash, tasks: this.tasks,
       sessions: this.sessions, importStatus: this.importStatus, pending: this.pending ?? [], plan: this.plan, planTemplates: this.planTemplates,
       body: { id, text: this.session.note?.id === id ? this.session.note.body ?? "" : "" },

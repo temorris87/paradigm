@@ -17,8 +17,12 @@
 //                                   sections on one line under them; page: the owner's kind, for
 //                                   its page-specific keys (hub-keys.js). With cards, every
 //                                   section draws its own empty line, and Tab / Shift+Tab move
-//                                   across the columns.
-//     each section: { key, label, detail, folded, rows, empty, add, addPlain, menu, more, columns?, footer? }
+//                                   across the columns and down a column's sections (a
+//                                   person's: Backlinks, then Notes, then Together).
+//     each section: { key, label, detail, folded, rows, empty, add, addPlain, menu, more, columns?, footer?,
+//       caption?, reveal? }
+//     caption: a quiet line under its rows, never selected (a person's Backlinks); reveal: drawn
+//     only once a row unfolds it, so with cards it is no Tab stop of its own
 //     footer: { text, tab } a line under its rows with History ↗ (onHistory(tab)); a section
 //     with no rows but a footer keeps its place for it; history: the tab its item on the empty
 //     line opens (onHistory), for a section that has no rows of its own
@@ -85,6 +89,7 @@ export class HubPanel {
         { key: "act", label: "To act on", sections: layout.act, whole }, { key: "know", label: "To look up", sections: layout.know, whole }];
     this.sections = lanes.flatMap((lane) => lane.sections);
     this.options = [];
+    this.stop = -1; // the Tab stop being drawn: a lane, or with cards each section
     this.list.classList.toggle("hub__list--lanes", lanes.length > 1);
     this.list.classList.toggle("hub__list--cards", whole);
     // At the foot: the lanes' empty sections share one line under them all.
@@ -121,10 +126,11 @@ export class HubPanel {
     node.setAttribute("role", "group");
     node.setAttribute("aria-label", lane.label);
     this.laneIndex = index;
+    if (!lane.whole) this.stop += 1;
     // Empty, folded or not, a section is only a name on the lane's Nothing yet line (a lane
     // drawn whole keeps each section, with its own empty line).
     const empty = lane.whole ? [] : lane.sections.filter(isEmpty);
-    node.append(...lane.sections.filter((section) => !empty.includes(section)).map((section) => this.group(section)));
+    node.append(...lane.sections.filter((section) => !empty.includes(section)).map((section) => this.group(section, lane.whole)));
     if (empty.length && !this.footEmpties) node.append(this.empties(empty));
     return node;
   }
@@ -163,7 +169,9 @@ export class HubPanel {
     return line;
   }
 
-  group(section) {
+  group(section, whole = false) {
+    // With cards, each section is a Tab stop; one a row unfolds goes with the row's.
+    if (whole && !(section.reveal && this.stop >= 0)) this.stop += 1;
     const group = element("div", `hub__section hub__section--${section.key}`);
     group.setAttribute("role", "group");
     const heading = this.option(element("div", "hub__heading"), { type: "heading", section });
@@ -195,6 +203,7 @@ export class HubPanel {
       group.append(this.option(element("div", "hub__more", `Show all (${section.total ?? section.rows.length + section.more})`),
         { type: "more", section }));
     }
+    if (section.caption && section.rows.length) group.append(element("div", "hub__caption", section.caption));
     if (section.footer) {
       const foot = this.option(element("div", "hub__footer"), { type: "footer", section });
       const link = element("span", "hub__footer-link", "History ↗");
@@ -258,6 +267,8 @@ export class HubPanel {
       line.append(box);
     }
     node.append(line);
+    if (row.meta) node.append(element("div", "hub__meta", row.meta));
+    if (row.context) node.append(element("div", "hub__context", row.context));
     if (row.snippet) {
       const snippet = element("div", "hub__snippet md-doc");
       snippet.innerHTML = this.handlers.renderSnippet?.(row.snippet) ?? "";
@@ -270,7 +281,7 @@ export class HubPanel {
   option(node, option) {
     const index = this.options.length;
     const rowId = option.row ? `${option.row.id}:${option.row.at?.line ?? ""}:${option.row.task ?? option.row.file ?? (option.row.folder !== undefined ? `folder${option.row.folder}` : undefined) ?? option.row.template ?? option.row.addSubtask ?? ""}${option.row.reveal ? ":reveal" : ""}${option.row.inert ? ":inert" : ""}` : "";
-    this.options.push({ ...option, lane: this.laneIndex ?? 0, id: `${option.type}:${option.section.key}:${rowId}` });
+    this.options.push({ ...option, lane: this.laneIndex ?? 0, stop: Math.max(0, this.stop ?? 0), id: `${option.type}:${option.section.key}:${rowId}` });
     node.id = `hub-option-${index}`;
     node.dataset.index = String(index);
     node.setAttribute("role", "option");
@@ -380,14 +391,14 @@ export class HubPanel {
     return headings.filter((index) => index < this.active).pop() ?? this.active;
   }
 
-  /** Tab: the first row of the next (1) or previous (-1) lane (its heading when it has none);
-   * -1 past the first or last. */
+  /** Tab: the first row of the next (1) or previous (-1) stop, a lane or with cards a section
+   * (its heading when it has none); -1 past the first or last. */
   columnTarget(direction) {
     const from = this.options[this.active];
     if (!from) return -1;
-    const lane = from.lane + direction;
-    const row = this.options.findIndex((option) => option.lane === lane && option.type === "row");
-    return row >= 0 ? row : this.options.findIndex((option) => option.lane === lane);
+    const stop = from.stop + direction;
+    const row = this.options.findIndex((option) => option.stop === stop && option.type === "row");
+    return row >= 0 ? row : this.options.findIndex((option) => option.stop === stop);
   }
 
   /** h l, ← →: the option in the lane beside on screen, right (1) or left (-1), with any,
