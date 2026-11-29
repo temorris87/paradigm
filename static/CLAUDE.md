@@ -161,8 +161,8 @@ static/
                          health badge, Outcome, Log status; a project's name, health chip,
                          last status and its age, Log status S, Open in note window ↗,
                          History g h, ···, then its facts row: Due, Next milestone, Area,
-                         People, Time code; a person's: avatar, Role · Org, email, NEXT 1:1,
-                         Before that),
+                         Time code (its people: the People section); a person's: avatar,
+                         Role · Org, email, NEXT 1:1, Before that),
                          plan-strip.js (a project's phases in one strip, Gantt gp), hub-actions.js (what the card's
                          and the sections' buttons do: menus, pickers, dialogs, then the same
                          code as the ex commands; personDialog, personDetailsDialog,

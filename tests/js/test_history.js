@@ -129,12 +129,25 @@ test("project head: name, status line, Log status S, Open in note window ↗, Hi
   for (const button of root.querySelectorAll(".dash-head__button")) button.click();
   assertEqual(ran.splice(0).join(), "log,edit,history 2,menu");
   const facts = [...root.querySelectorAll(".dash-facts__fact")].map((node) => `${node.querySelector("dt").textContent}=${node.querySelector("dd").textContent}`);
-  assertEqual(facts.join("|"), "Due=Fri 11 Dec · in 14 days|Next milestone=Go-live · Mon 7 Dec|Area=Operations|People=BOCD+ Add|Time code=ACME-1");
+  assertEqual(facts.join("|"), "Due=Fri 11 Dec · in 14 days|Next milestone=Go-live · Mon 7 Dec|Area=Operations|Time code=ACME-1",
+    "two people are on it, but they are in the People section, not the facts row");
+  assertTrue(!root.querySelector(".dash-facts__avatar, .dash-facts__people"), "no avatars or + Add in the head");
   for (const button of root.querySelectorAll(".dash-facts__button")) button.click();
-  assertEqual(ran.join(), "due,area,person,code");
+  assertEqual(ran.join(), "due,area,code");
   head.show({ ...c, statusLogs: new StatusLogs() }, c.tree.get(9), "");
   assertEqual(root.querySelector(".dash-head__status").textContent, "No status yet · S to log");
-  assertEqual([...root.querySelectorAll(".dash-facts__value")].map((node) => node.textContent).join("|"), "—|—|—|+ Add|—", "empty: —");
+  assertEqual([...root.querySelectorAll(".dash-facts__value")].map((node) => node.textContent).join("|"), "—|—|—|—", "empty: —");
+});
+
+test("area head: unchanged by the project's facts row going (no facts row, no people)", () => {
+  const root = document.createElement("header");
+  const head = new DashHead(root, { onLog() {}, onDigest() {}, onEdit() {} });
+  const c = ctx();
+  head.show(c, c.tree.get(1), "");
+  assertEqual(root.querySelector(".dash-head__title").textContent, "Operations");
+  assertEqual([...root.querySelectorAll(".dash-head__button")].map((node) => node.textContent).join("|"), "Copy weekly digest|Log area status S");
+  assertTrue(!root.querySelector(".dash-facts"), "an area has no facts row");
+  assertTrue(!root.classList.contains("dash-head--project"));
 });
 
 test("facts row: a button hands the focus to the page before its dialog opens, so Esc returns to the list", () => {

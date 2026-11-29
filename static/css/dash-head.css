@@ -516,13 +516,7 @@
   outline-offset: 1px;
 }
 
-.dash-facts__people .dash-facts__button {
-  margin-left: var(--sp-1);
-  color: var(--link-secondary);
-}
-
-/* THE initials avatar (the facts row, a project's People). */
-.dash-facts__avatar,
+/* THE initials avatar (a section's people rows). */
 .hub__avatar {
   display: inline-flex;
   flex: none;
@@ -536,14 +530,4 @@
   font-size: var(--fs-xs);
   font-weight: 600;
   line-height: 1;
-}
-
-.dash-facts__avatar + .dash-facts__avatar {
-  margin-left: calc(-1 * var(--sp-1));
-  box-shadow: 0 0 0 2px var(--surface-page);
-}
-
-.dash-facts__more {
-  color: var(--text-dim);
-  font-size: var(--fs-xs);
 }
