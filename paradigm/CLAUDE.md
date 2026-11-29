@@ -94,7 +94,9 @@ paradigm/                Python package
                          cell was changed by hand, 034 phases.done_day: a phase marked done,
                          035 special_hubs (the templates area) + plan_items rebuilt: kind
                          'block' with block_template_id, and note_template_id: a phase's or
-                         milestone's text template)
+                         milestone's text template, 036 plan_roles + tasks.plan_days/
+                         assignee_id/plan_role_id/plan_after_id/plan_start/plan_end and
+                         plan_item_tasks.plan_days/role_name/after_task_id: Gantt scheduling)
                          connection.py (one locked connection, transactions, VACUUM at start
                          when worth it), migrate.py
                          (migrations/NNN_name.sql, PRAGMA user_version), notes_repo.py,
@@ -122,6 +124,10 @@ paradigm/                Python package
                          working days, weekends and the timesheet's holidays skipped, blocks
                          expanded, notes filled from text templates; save from a project),
                          plan_blocks.py (reading through blocks: length, loop check, expand),
+                         plan_tasks_repo.py (Gantt tasks with a length, Who and After, a
+                         project's roles; reschedule_project/all/for_task work the dates out
+                         in the caller's transaction, injected as replan into the task, plan
+                         and time repositories by app.py),
                          special_hubs_repo.py (the templates area: ensure() at start-up finds
                          or makes it and gathers every template; area_in for new ones; it
                          is not trashed, archived or refiled while it holds templates),
@@ -185,6 +191,8 @@ paradigm/                Python package
                          save's list of @mentions), tasks.py (a task's fields), follow_ups.py
                          (a logged follow-up's outcome, note and next day), plans.py (a
                          phase's dates, a move's reason), days.py (working days),
+                         schedule.py (the Gantt's dates from lengths and Afters, phase
+                         spans, After loops),
                          sessions.py (a block's day, start, end)
 ```
 

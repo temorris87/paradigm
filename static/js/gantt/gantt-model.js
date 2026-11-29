@@ -13,6 +13,9 @@
 //   dayAt(axis, x, dayPx)          the day under an x offset in the track
 //   dragged(row, part, delta)      { start, end } after dragging by delta days: part "body"
 //                                  moves both, "start" / "end" moves one (never past the other)
+//   elbowSegments(from, to)        an After's line (spec 061): from { x, y }, the end of the bar it
+//                                  follows, along and then down (or up) to { x, y }, the follower's
+//                                  start edge: [{ kind: "h" | "v", left, top, length }]
 //   fitDayPx(axis, width)          pixels per day so the axis fills width (between 4 and 48)
 //   ticksFor(axis, dayPx)          the ticks that fit (each a label's width past the last; a
 //                                  month's first preferred), so labels never run into each other
@@ -90,6 +93,17 @@ export function dragged(row, part, delta) {
   if (part === "start") return { start: Math.min(row.start + delta, row.end), end: row.end };
   if (part === "end") return { start: row.start, end: Math.max(row.end + delta, row.start) };
   return { start: row.start + delta, end: row.end + delta };
+}
+
+// How far into the follower's bar an After's line comes down, in pixels.
+export const ELBOW_PX = 6;
+
+export function elbowSegments(from, to) {
+  const x = Math.max(from.x, to.x + ELBOW_PX);
+  const segments = [];
+  if (x !== from.x) segments.push({ kind: "h", left: from.x, top: from.y, length: x - from.x });
+  if (to.y !== from.y) segments.push({ kind: "v", left: x, top: Math.min(from.y, to.y), length: Math.abs(to.y - from.y) });
+  return segments;
 }
 
 export function fitDayPx(axis, width) {

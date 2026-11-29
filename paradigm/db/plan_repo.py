@@ -18,9 +18,11 @@ from paradigm.notes.plans import clean_reason, clean_span_days
 from paradigm.notes.titles import BadTitle, clean_title
 
 Clock = Callable[[], str]
+# Works a project's schedule out again inside the caller's transaction: (conn, project id, now).
+Replan = Callable[[sqlite3.Connection, int, str], None]
 
 __all__ = ["PlanRepository", "NotInAProject", "NotPlanned", "HasMilestones", "NotFound", "BadWhen", "BadTitle",
-           "insert_phase", "insert_milestone"]
+           "insert_phase", "insert_milestone", "write_dates"]
 
 
 class NotInAProject(NoteError):
@@ -36,10 +38,13 @@ class HasMilestones(NoteError):
 
 
 class PlanRepository:
-    def __init__(self, db: Database, clock: Clock = utc_now, today: Callable[[], str] = local_today):
+    def __init__(self, db: Database, clock: Clock = utc_now, today: Callable[[], str] = local_today,
+                 replan: Optional[Replan] = None):
+        """replan: run after a phase's dates move, since its start is where its tasks begin."""
         self._db = db
         self._clock = clock
         self._today = today
+        self._replan = replan
 
     def plan(self) -> Dict[str, List[Dict]]:
         """Every live phase and milestone, and the date changes of each."""
@@ -118,16 +123,9 @@ class PlanRepository:
                 table = "milestones"
             else:
                 raise NotPlanned('"{}" is not a phase or a milestone'.format(note["title"]))
-            made = []
-            for field, value in new.items():
-                if value == row[field]:
-                    continue
-                # table and field come from the fixed choices above, never from input.
-                conn.execute("UPDATE {} SET {} = ? WHERE note_id = ?".format(table, field), (value, note_id))
-                change_id = conn.execute(
-                    "INSERT INTO schedule_changes (note_id, field, old, new, changed_at, reason) VALUES (?, ?, ?, ?, ?, ?)",
-                    (note_id, field, row[field], value, now, reason)).lastrowid
-                made.append(_change(conn.execute("SELECT * FROM schedule_changes WHERE id = ?", (change_id,)).fetchone()))
+            made = write_dates(conn, table, row, new, now, reason)
+            if table == "phases" and made and self._replan is not None:
+                self._replan(conn, note["parent_id"], now)
         return made
 
     def set_phase_done(self, note_id: int, done: bool) -> str:
@@ -182,6 +180,25 @@ def insert_milestone(conn: sqlite3.Connection, owner_id: int, title: str, day: s
         (owner_id, title, now, now)).lastrowid
     conn.execute("INSERT INTO milestones (note_id, day, baseline_day) VALUES (?, ?, ?)", (note_id, day, day))
     return note_id
+
+
+def write_dates(conn: sqlite3.Connection, table: str, row: sqlite3.Row, new: Dict[str, str], now: str,
+                reason: str) -> List[Dict]:
+    """Inside a caller's transaction: a phase's (table "phases") or milestone's ("milestones")
+    clean new dates written over row, each change logged with reason. Returns the changes."""
+    if table not in ("phases", "milestones") or not set(new) <= {"start", "end", "day"}:
+        raise ValueError("Not a plan date: {} {}".format(table, sorted(new)))
+    made = []
+    for field, value in new.items():
+        if value == row[field]:
+            continue
+        # table and field are checked against the fixed choices above, never taken from input.
+        conn.execute("UPDATE {} SET {} = ? WHERE note_id = ?".format(table, field), (value, row["note_id"]))
+        change_id = conn.execute(
+            "INSERT INTO schedule_changes (note_id, field, old, new, changed_at, reason) VALUES (?, ?, ?, ?, ?, ?)",
+            (row["note_id"], field, row[field], value, now, reason)).lastrowid
+        made.append(_change(conn.execute("SELECT * FROM schedule_changes WHERE id = ?", (change_id,)).fetchone()))
+    return made
 
 
 def _check_live(project: sqlite3.Row) -> None:

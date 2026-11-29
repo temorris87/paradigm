@@ -316,7 +316,8 @@ static/
                          pure), menu.js (a popup menu
                          under a button), dialog.js (formDialog, confirmDialog on <dialog>:
                          errors show inside and keep it open; a blocked submit; key caps on
-                         the buttons; anchor: opens under an element), picker.js (a text box over a
+                         the buttons; anchor: opens under an element; extra: a third button
+                         on the left), picker.js (a text box over a
                          filtered list; filterItems is pure), ui-keys.js (THE key table of
                          menus, pickers, dialogs, follow mode, the \ menu and the Import
                          panel), dom.js (restoreFocus; data-focus-key:
@@ -347,7 +348,11 @@ static/
                          before and after; pure), plan-rows.js (a chart's rows: project,
                          the Plan page's (projectChartRows), area, template (a block: a dashed
                          bar, its template's rows under it, read-only); Portfolio bars; pure),
-                         plan-page.js (&plan: the full Gantt over a dashboard, gp), plan-commands.js (dialogs: new phase /
+                         plan-tasks-model.js (scheduled tasks, spec 061: their rows and labels,
+                         the roles' words, Who and After choices, a template task's schedule;
+                         pure), plan-task-commands.js (Add / Edit Task, Roles, Fill Role),
+                         plan-page.js (&plan: the full Gantt over a dashboard, gp; the Roles
+                         strip), plan-commands.js (dialogs: new phase /
                          milestone, edit dates + why, history, apply / save templates, + Plan
                          template, + Block), template-page.js (a plan template's page in the
                          main window: + Phase, + Milestone, + Block, + Task, Apply; the chart

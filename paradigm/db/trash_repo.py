@@ -114,11 +114,21 @@ class TrashRepository:
             drop_task_files(conn, task_ids)
             conn.executemany("DELETE FROM task_sessions WHERE task_id IN (SELECT id FROM tasks WHERE note_id = ?)", ids)
             conn.executemany("UPDATE tasks SET parent_id = NULL WHERE note_id = ?", ids)
+            # A Gantt task elsewhere that followed one of them starts with its phase.
+            conn.executemany("UPDATE tasks SET plan_after_id = NULL WHERE plan_after_id IN "
+                             "(SELECT id FROM tasks WHERE note_id = ?)", ids)
             conn.executemany("DELETE FROM tasks WHERE note_id = ?", ids)
             conn.executemany("UPDATE tasks SET delegate_id = NULL, follow_up = '' WHERE delegate_id = ?", ids)
             # Live and deleted tasks elsewhere may still name the note: as the person they're for,
             # or as the note a task was captured from (the task stays, without its source).
             conn.executemany("UPDATE tasks SET for_person_id = NULL WHERE for_person_id = ?", ids)
+            # A person gone for good: their Gantt tasks become yours, their roles not filled.
+            # A project gone for good takes its roles, and no task keeps one of them.
+            conn.executemany("UPDATE tasks SET assignee_id = NULL WHERE assignee_id = ?", ids)
+            conn.executemany("UPDATE plan_roles SET person_id = NULL WHERE person_id = ?", ids)
+            conn.executemany("UPDATE tasks SET plan_role_id = NULL WHERE plan_role_id IN "
+                             "(SELECT id FROM plan_roles WHERE project_id = ?)", ids)
+            conn.executemany("DELETE FROM plan_roles WHERE project_id = ?", ids)
             conn.executemany("DELETE FROM task_sources WHERE source_id = ?", ids)
             # A hub's linked folders go (the files stay in OneDrive), and an area's plan templates.
             for (note_id,) in ids:
@@ -177,7 +187,8 @@ def _purge_folders(conn: sqlite3.Connection, note_id: int) -> None:
 def _purge_plan_templates(conn: sqlite3.Connection, area_id: int) -> None:
     templates = "SELECT id FROM plan_templates WHERE area_id = ?"
     items = "SELECT id FROM plan_items WHERE template_id IN ({})".format(templates)
-    conn.execute("UPDATE plan_item_tasks SET parent_id = NULL WHERE item_id IN ({})".format(items), (area_id,))
+    conn.execute("UPDATE plan_item_tasks SET parent_id = NULL, after_task_id = NULL WHERE item_id IN ({})".format(items),
+                 (area_id,))
     conn.execute("DELETE FROM plan_item_tasks WHERE item_id IN ({})".format(items), (area_id,))
     conn.execute("UPDATE plan_items SET phase_id = NULL WHERE template_id IN ({})".format(templates), (area_id,))
     conn.execute("DELETE FROM plan_items WHERE template_id IN ({})".format(templates), (area_id,))

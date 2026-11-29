@@ -182,6 +182,32 @@ How the app behaves. Kept up to date by each feature that changes it.
   the project's Plan section; a phase's page has Tasks, Milestones, Files, Notes. A phase can be
   marked done (`phases.done_day`, migration 034; `POST /api/phase/done`; Tyson, 2026-11-28),
   and in the main window it has a dashboard of its own (hubs.md, Phase dashboard).
+- Gantt scheduling (feature 061; settled, Tyson, 2026-11-28): a top-level task directly in a
+  phase can be given a length in working days (`plan_days`, 1–260), separate from its hour
+  estimate; only tasks with a length are on the Gantt. Who does it: nobody set is you, or a
+  person (`assignee_id`, never a delegation), or a role of the project ("Dev 1", "QA";
+  `plan_roles`), not filled until it has a person. After: one other scheduled task of the
+  project it follows; a loop is refused, "That would make a loop". Dates are worked out
+  (`paradigm/notes/schedule.py`): no After starts on the phase's start (or the next working
+  day), so those run side by side; an After starts the working day after that task ends; then
+  it runs `plan_days` working days. Working days skip weekends and the timesheet's holidays,
+  and for your own tasks your whole days off (part days count; other people's time off isn't
+  used). Each bar is one solid block through the days it skips. `due` follows the end. A phase
+  with a scheduled, open task stretches or shrinks to its tasks' span, logged "Worked out from
+  its tasks" in `schedule_changes` (baseline kept), so these moves count in "moved n×" and
+  "keeps slipping"; done tasks keep their dates, still count as an After, but are left out of
+  the span. It is all worked out again after each plan-task change, a scheduled task's remove,
+  done or move, a phase's dates, a template apply, and any time-off or holiday change. On
+  `&plan`: each phase is followed by its tasks, indented ("8 d · Ben Ortiz", "8 d · You", "·
+  after API contract"; a role chip, dashed when not filled); the bar is task-coloured, with a
+  dashed border while its role isn't filled; an elbow line joins an After. A Roles strip
+  ("Dev 1 · not filled · Fill…", dashed, or "QA → Grace Liu"; click to Fill), and Add Task and
+  Roles (add, rename, remove, fill) in the head. Add Task (`a`): Task, Length in working days,
+  Who (You, the project's people, then its roles; anyone can still be typed, and a name that
+  matches nothing offers New role), After (Nothing: starts with the phase, or a scheduled
+  task); `e` on a task row edits it (with Remove), Enter opens its page, `t` its history. Fill
+  Role moves the role's tasks to the person and keeps the role filled. Trashing a phase takes
+  its tasks off the chart; roles stay with the project.
 - Status log (Tyson, 2026-11-22): a project or area keeps dated entries with a health (on
   track, at risk, blocked; shown as "Off track" everywhere since 2026-11-27, Figma's word,
   still stored as `blocked`) and a few words (`status_logs`), never in its text. Log status… (the

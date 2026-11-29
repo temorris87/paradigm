@@ -3,7 +3,7 @@
 import { call } from "../notes/api.js";
 
 export const planApi = {
-  // -> { phases, milestones, changes, applied }
+  // -> { phases, milestones, changes, applied, tasks, roles } (tasks: the scheduled ones, spec 061)
   list: () => call("/api/plan"),
   createPhase: (projectId, title, start, end) => call("/api/phase/create", { payload: { project_id: projectId, title, start, end } }),
   makePhase: (id, start, end) => call("/api/phase/make", { payload: { id, start, end } }),
@@ -14,6 +14,19 @@ export const planApi = {
   phaseDone: (id, done) => call("/api/phase/done", { payload: { id, done } }),
   // values: { start?, end? } of a phase, { day? } of a milestone -> { changes }
   setDates: (id, values, reason = "") => call("/api/plan/dates", { payload: { id, ...values, reason } }),
+  // A scheduled task (spec 061). fields: { title, plan_days, assignee_id, role_id, role_name,
+  // after_id }; role_name makes (or reuses) a role by that name; null clears. -> { task }
+  createTask: (phaseId, fields) => call("/api/plan/task/create", { payload: { phase_id: phaseId, ...fields } }),
+  updateTask: (id, fields) => call("/api/plan/task/update", { payload: { id, ...fields } }),
+  // Its length cleared: off the chart, the task stays.
+  unplanTask: (id) => call("/api/plan/task/unplan", { payload: { id } }),
+  // -> { role }
+  createRole: (projectId, name) => call("/api/plan/role/create", { payload: { project_id: projectId, name } }),
+  renameRole: (id, name) => call("/api/plan/role/update", { payload: { id, name } }),
+  // Its tasks move to the person. -> { role, moved }
+  fillRole: (id, personId) => call("/api/plan/role/fill", { payload: { id, person_id: personId } }),
+  // Its tasks become yours.
+  removeRole: (id) => call("/api/plan/role/remove", { payload: { id } }),
 };
 
 export const planTemplatesApi = {
@@ -30,7 +43,11 @@ export const planTemplatesApi = {
   // values: { title?, start?, end?, note_template_id? (null: none) }
   updateItem: (id, values) => call("/api/plan_template/item/update", { payload: { id, ...values } }),
   removeItem: (id) => call("/api/plan_template/item/remove", { payload: { id } }),
-  addTask: (itemId, title, parentId = null) => call("/api/plan_template/task", { payload: { item_id: itemId, title, parent_id: parentId } }),
+  // schedule (top-level tasks only, spec 061): { plan_days, role_name, after_task_id }
+  addTask: (itemId, title, parentId = null, schedule = {}) => call("/api/plan_template/task",
+    { payload: { item_id: itemId, title, parent_id: parentId, ...schedule } }),
+  // values: any of { title, plan_days, role_name, after_task_id } (null clears) -> { task }
+  updateTask: (id, values) => call("/api/plan_template/task/update", { payload: { id, ...values } }),
   removeTask: (id) => call("/api/plan_template/task/remove", { payload: { id } }),
   // -> { phases, milestones, tasks, notes }: how many were made; notes: the ids of the notes
   // filled from a text template

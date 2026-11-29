@@ -7,6 +7,10 @@
 //   plan.phase(id) / plan.milestone(id)     the row, or null
 //   plan.changesOf(id)                      its date changes, oldest first
 //   plan.appliedTo(projectId)               { template_id, title, applied_at } or null
+//   plan.task(id) / plan.role(id)           a scheduled task (spec 061: on the Gantt, with a
+//                                           length, its dates worked out) or a role, or null
+//   plan.tasksOf(projectId) / plan.tasksIn(phaseId)   its scheduled tasks, by start then title
+//   plan.rolesOf(projectId)                 its roles ("Dev 1", "QA"), as the server lists them
 //   phasesOf(tree, plan, projectId)         [{ note, phase }] by start day
 //   milestonesOf(tree, plan, ownerId)       [{ note, milestone, phase }] in the owner (a project:
 //                                           its phases' too; phase: the phase note or null)
@@ -24,11 +28,11 @@
 //   daysBetween(a, b) / addDays(day, n) / shortDay(day)   day strings 'YYYY-MM-DD'
 export const KEEPS_SLIPPING = 3;
 
-const NO_PLAN = { phases: [], milestones: [], changes: [], applied: [] };
+const NO_PLAN = { phases: [], milestones: [], changes: [], applied: [], tasks: [], roles: [] };
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 export class Plan {
-  constructor({ phases = [], milestones = [], changes = [], applied = [] } = NO_PLAN) {
+  constructor({ phases = [], milestones = [], changes = [], applied = [], tasks = [], roles = [] } = NO_PLAN) {
     this.phases = new Map(phases.map((row) => [row.id, row]));
     this.milestones = new Map(milestones.map((row) => [row.id, row]));
     this.changes = new Map();
@@ -37,6 +41,28 @@ export class Plan {
       this.changes.get(change.note_id).push(change);
     }
     this.applied = new Map(applied.map((row) => [row.project_id, row]));
+    this.scheduled = new Map(tasks.map((row) => [row.id, row]));
+    this.roles = new Map(roles.map((row) => [row.id, row]));
+  }
+
+  task(id) {
+    return this.scheduled.get(id) ?? null;
+  }
+
+  role(id) {
+    return this.roles.get(id) ?? null;
+  }
+
+  tasksOf(projectId) {
+    return byStart([...this.scheduled.values()].filter((task) => task.project_id === projectId));
+  }
+
+  tasksIn(phaseId) {
+    return byStart([...this.scheduled.values()].filter((task) => task.phase_id === phaseId));
+  }
+
+  rolesOf(projectId) {
+    return [...this.roles.values()].filter((role) => role.project_id === projectId);
   }
 
   phase(id) {
@@ -54,6 +80,10 @@ export class Plan {
   appliedTo(projectId) {
     return this.applied.get(projectId) ?? null;
   }
+}
+
+function byStart(tasks) {
+  return tasks.sort((a, b) => String(a.start).localeCompare(String(b.start)) || a.title.localeCompare(b.title) || a.id - b.id);
 }
 
 /** Day number (days since 1970-01-01) of a 'YYYY-MM-DD' day. */

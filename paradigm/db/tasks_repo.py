@@ -20,6 +20,9 @@ from paradigm.notes.sessions import clean_span
 from paradigm.notes.tasks import BadTask, clean_estimate, clean_optional_day, clean_task_notes, clean_task_title
 
 Clock = Callable[[], str]
+# Works the schedule of a task's project out again, if the task is on the Gantt, inside the
+# caller's transaction: (conn, task id, now). The task may be removed already.
+Replan = Callable[[sqlite3.Connection, int, str], None]
 
 __all__ = ["TaskRepository", "insert_task", "close_task", "live_task", "MAX_TASK_DEPTH", "NotFound", "BadWhen", "BadTask", "NotAPerson",
            "NoTasksHere"]
@@ -49,10 +52,12 @@ class NoTasksHere(NoteError):
 
 class TaskRepository:
     def __init__(self, db: Database, clock: Clock = utc_now, today: Callable[[], str] = local_today,
-                 emails_dir: Optional[Path] = None):
+                 emails_dir: Optional[Path] = None, replan: Optional[Replan] = None):
         self._db = db
         self._clock = clock
         self._today = today
+        # replan: run after a scheduled task is done, reopened, moved or removed.
+        self._replan = replan
         # Where the tasks' emails are saved (EmailRepository's folder); None: no files to remove.
         self._emails_dir = emails_dir
 
@@ -120,6 +125,7 @@ class TaskRepository:
                 close_task(conn, task_id, self._today())
             else:
                 conn.execute("UPDATE tasks SET done = 0, done_day = '' WHERE id = ?", (task_id,))
+            self._replan_for(conn, task_id)
             return _task(_task_row(conn, task_id))
 
     def move(self, task_id: int, before_id: Optional[int]) -> Dict:
@@ -133,6 +139,7 @@ class TaskRepository:
             siblings.insert(index, task_id)
             conn.executemany("UPDATE tasks SET position = ? WHERE id = ?",
                              [(place, each) for place, each in enumerate(siblings, 1)])
+            self._replan_for(conn, task_id)
             return _task(_task_row(conn, task_id))
 
     def remove(self, task_id: int) -> List[int]:
@@ -159,8 +166,15 @@ class TaskRepository:
             drop_task_files(conn, ids)
             # Its follow-up logs go too, as the cascade of a real delete would take them.
             conn.executemany("DELETE FROM follow_up_logs WHERE task_id = ?", [(each,) for each in ids])
+            # On the Gantt, the tasks that followed it start with their phase now.
+            conn.executemany("UPDATE tasks SET plan_after_id = NULL WHERE plan_after_id = ?", [(each,) for each in ids])
+            self._replan_for(conn, task_id)
         remove_saved(self._emails_dir, with_emails)
         return ids
+
+    def _replan_for(self, conn: sqlite3.Connection, task_id: int) -> None:
+        if self._replan is not None:
+            self._replan(conn, task_id, self._clock())
 
     # ---- blocks of time ----
 

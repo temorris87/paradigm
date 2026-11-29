@@ -3,16 +3,21 @@ gathered for paradigm/timesheet/report.py. The only code that knows time_setting
 and time_off."""
 import sqlite3
 from datetime import date, timedelta
-from typing import Dict, List, Optional, Tuple
+from typing import Callable, Dict, List, Optional, Set, Tuple
 
 from paradigm.db.connection import Database
+from paradigm.db.notes_repo import utc_now
 from paradigm.notes.hubs import clean_time_code
 from paradigm.notes.meetings import BadWhen, clean_day, clean_time
 from paradigm.notes.sessions import minutes
 from paradigm.timesheet.holidays import US_HOLIDAYS, BadRule, holiday_days, parse_rule
 from paradigm.timesheet.report import Item, Off, Settings, week_report, working_spans
 
-__all__ = ["TimeRepository", "BadSetting", "BadRule", "BadWhen", "NoSuchEntry", "monday_of"]
+__all__ = ["TimeRepository", "BadSetting", "BadRule", "BadWhen", "NoSuchEntry", "monday_of", "holiday_dates",
+           "whole_days_off"]
+
+# Works every project's schedule out again inside the caller's transaction: (conn, now).
+ReplanAll = Callable[[sqlite3.Connection, str], None]
 
 # A meeting with no end time lasts this long (as on the calendar).
 DEFAULT_MEETING_MINUTES = 30
@@ -38,8 +43,15 @@ def monday_of(day: date) -> date:
 
 
 class TimeRepository:
-    def __init__(self, db: Database):
+    def __init__(self, db: Database, replan: Optional[ReplanAll] = None, clock: Callable[[], str] = utc_now):
+        """replan: run after a holiday or a day off changes, since the Gantt's dates skip them."""
         self._db = db
+        self._replan = replan
+        self._clock = clock
+
+    def _days_changed(self, conn: sqlite3.Connection) -> None:
+        if self._replan is not None:
+            self._replan(conn, self._clock())
 
     # ---- settings ----
 
@@ -81,6 +93,7 @@ class TimeRepository:
         with self._db.transaction() as conn:
             _seed(conn)
             conn.execute("INSERT INTO holidays (name, rule) VALUES (?, ?)", (name, rule))
+            self._days_changed(conn)
         return self.settings()
 
     def update_holiday(self, holiday_id: int, name: object, rule: object) -> Dict:
@@ -88,12 +101,14 @@ class TimeRepository:
         with self._db.transaction() as conn:
             if not conn.execute("UPDATE holidays SET name = ?, rule = ? WHERE id = ?", (name, rule, holiday_id)).rowcount:
                 raise NoSuchEntry("No such holiday: {}".format(holiday_id))
+            self._days_changed(conn)
         return self.settings()
 
     def remove_holiday(self, holiday_id: int) -> Dict:
         with self._db.transaction() as conn:
             if not conn.execute("DELETE FROM holidays WHERE id = ?", (holiday_id,)).rowcount:
                 raise NoSuchEntry("No such holiday: {}".format(holiday_id))
+            self._days_changed(conn)
         return self.settings()
 
     def add_time_off(self, kind: object, first: object, last: object, hours: object = 0, note: object = "") -> Dict:
@@ -112,12 +127,14 @@ class TimeRepository:
         with self._db.transaction() as conn:
             conn.execute("INSERT INTO time_off (kind, first, last, minutes, note) VALUES (?, ?, ?, ?, ?)",
                          (kind, first, last, round(hours * 60), _clean_note(note)))
+            self._days_changed(conn)
         return self.settings()
 
     def remove_time_off(self, entry_id: int) -> Dict:
         with self._db.transaction() as conn:
             if not conn.execute("DELETE FROM time_off WHERE id = ?", (entry_id,)).rowcount:
                 raise NoSuchEntry("No such day off: {}".format(entry_id))
+            self._days_changed(conn)
         return self.settings()
 
     # ---- the week ----
@@ -269,4 +286,16 @@ def holiday_dates(conn: sqlite3.Connection, first: date, last: date) -> Dict[dat
     observed = conn.execute("SELECT value FROM time_settings WHERE key = 'observed'").fetchone()
     days, _ = holiday_days([(row["name"], row["rule"]) for row in conn.execute("SELECT name, rule FROM holidays")],
                            first, last, (observed[0] if observed else DEFAULTS["observed"]) == "1")
+    return days
+
+
+def whole_days_off(conn: sqlite3.Connection) -> Set[date]:
+    """Every day of your own time off, of either kind, taken as a whole day (minutes 0). Part
+    days still count as working days on the Gantt."""
+    days: Set[date] = set()
+    for row in conn.execute("SELECT first, last FROM time_off WHERE minutes = 0"):
+        day, last = date.fromisoformat(row["first"]), date.fromisoformat(row["last"])
+        while day <= last:
+            days.add(day)
+            day += timedelta(days=1)
     return days

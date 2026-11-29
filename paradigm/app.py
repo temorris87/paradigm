@@ -40,6 +40,7 @@ from paradigm.db.meetings_repo import MeetingRepository
 from paradigm.db.notes_repo import NoteRepository
 from paradigm.db.people_repo import PeopleRepository
 from paradigm.db.plan_repo import PlanRepository
+from paradigm.db.plan_tasks_repo import PlanTaskRepository, reschedule_all, reschedule_for_task, reschedule_project
 from paradigm.db.plan_templates_repo import PlanTemplateRepository
 from paradigm.db.records_repo import RecordRepository
 from paradigm.db.special_hubs_repo import TemplatesArea
@@ -192,17 +193,19 @@ def install_apis(server: ParadigmServer, config: Config, presence: Presence) -> 
     ImagesApi(images).register(server.router)
     LinksApi(LinkRepository(db)).register(server.router)
     TrashApi(trash, notes).register(server.router)
-    tasks = TaskRepository(db, emails_dir=config.emails_dir)
+    # The Gantt's dates are worked out again whenever a task, a phase or a day off moves them.
+    tasks = TaskRepository(db, emails_dir=config.emails_dir, replan=reschedule_for_task)
     TasksApi(tasks, TaskHistory(db), FollowUpRepository(db)).register(server.router)
     CaptureApi(CaptureRepository(db, tasks, notes)).register(server.router)
     EmailsApi(EmailRepository(db, config.emails_dir)).register(server.router)
-    PlansApi(PlanRepository(db), PlanTemplateRepository(db, tasks), notes).register(server.router)
+    PlansApi(PlanRepository(db, replan=reschedule_project), PlanTemplateRepository(db, tasks), notes,
+             PlanTaskRepository(db)).register(server.router)
     TemplatesApi(TemplateRepository(db), notes, templates_area).register(server.router)
     files = FileRepository(db)
     FilesApi(files).register(server.router)
     TaskFilesApi(files).register(server.router)
     CalendarApi(imports).register(server.router)
-    TimesheetApi(TimeRepository(db)).register(server.router)
+    TimesheetApi(TimeRepository(db, replan=reschedule_all)).register(server.router)
     StatusApi(StatusRepository(db), config.stale_days).register(server.router)
     TopicsApi(TopicRepository(db)).register(server.router)
     OnCallApi(OnCallRepository(db)).register(server.router)
