@@ -292,3 +292,9 @@ test("key hints: < > choose the previous or next task tab on a page's sections, 
   const listed = viewKeyGroups("home").flatMap((group) => group.rows.map((row) => row.keys.join()));
   assertTrue(listed.includes("<") && listed.includes(">"), "Today's ? list names them");
 });
+
+test("view keys: a plan template's ? list leaves out t, since a template has no date history (spec 062)", () => {
+  const actions = (view) => viewTable(view).table.map((entry) => entry.action);
+  assertTrue(actions("plan").includes("history"), "the plan page lists t");
+  assertTrue(!actions("template").includes("history"), "the template page does not");
+});

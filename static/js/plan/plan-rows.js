@@ -29,6 +29,8 @@ function mark(plan, { note, milestone }, today, draggable) {
   const done = Boolean(milestone.done_day);
   return {
     key: `milestone:${note.id}`, id: note.id, label: note.title, at: dayNumber(milestone.day), done, draggable,
+    // Where it was first planned: the chart outlines it when the milestone has moved since.
+    baseline: milestone.baseline_day ? dayNumber(milestone.baseline_day) : NaN,
     late: !done && (milestone.day < today || slip.keepsSlipping),
     detail: [shortDay(milestone.day, today), done ? `reached ${shortDay(milestone.done_day, today)}` : "", slipText(slip)].filter(Boolean).join(" · "),
   };

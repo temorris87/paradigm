@@ -36,7 +36,7 @@
   --border-faint: ; /* the editor's edge when it is not focused */
   --border-divider: ; /* dividers and panel edges, grid lines */
   --border-default: ; /* controls: buttons, inputs, menus, dialogs, Markdown rules and tables */
-  --border-strong: ; /* dashed outlines of what is not saved yet: pending blocks, the Gantt's ghost */
+  --border-strong: ; /* dashed outlines of what is not saved yet: pending blocks */
   --border-control: ; /* an input's visible edge (dialog input, list filter, time input): 3:1 on raised */
   --border-focus: ; /* a focused or hovered control's border */
   --border-primary: ; /* the primary button's border */
@@ -94,8 +94,8 @@
   --chart-gantt-project: ; /* a project's bar on the Gantt and the Portfolio */
   --chart-gantt-done: ; /* a done phase */
   --chart-milestone: ; /* milestone marks and the milestone kind */
-  --chart-now-line: ; /* the calendar's now line */
-  --chart-today-line: ; /* the Gantt's, plan's and bars' today line */
+  --chart-now-line: ; /* the calendar's now line, the Gantt's today line */
+  --chart-today-line: ; /* the plan strip's and bars' today line */
   --chart-track: ; /* empty bar tracks: progress bars, a card's plan bar */
   --chart-progress: ; /* how far the current meeting has gone */
   --chart-selected: ; /* the selected calendar block and the dragged ghost */

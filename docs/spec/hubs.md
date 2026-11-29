@@ -366,7 +366,8 @@ How the app behaves. Kept up to date by each feature that changes it.
   moved and why; its page has Tasks and Milestones side by side. The full plan: a second line
   under each label (done, or the slack left before due; a moved phase's slip is its badge only,
   "+7 d, moved 3×", never said twice, 2026-11-28), the due date as a
-  mark, a legend, and the chosen phase's date history beside it. A plan template's page: + Phase,
+  mark and a legend, across the page's full width (no right column since feature 062; see
+  "The Gantt chart" below). A plan template's page: + Phase,
   + Milestone, + Block, + Task, Apply to a project…; "Plan template · n working days · n
   phases · n blocks · used by n projects"; item cards in two columns (Kind, Start, Length,
   Note from template ▾ on phases and milestones, Standard tasks). A
@@ -381,3 +382,27 @@ How the app behaves. Kept up to date by each feature that changes it.
   opens it, `u` undoes the last, Escape stops. The Trash page: "Kept for 7 days…", columns
   Note (+ the notes under it), Was in, Gone in (orange at a day or less). The banner, with
   unsaved changes: "changes since HH:MM are kept in this window and will save when it’s back".
+- The Gantt chart (Tyson, 2026-11-28; feature 062; Figma Gantt `76:2610`, Date History
+  `77:2713`): on the Plan page (`&plan`) the chart spans the page's full width, with the legend
+  under it.
+  - Today is one solid line (`--chart-now-line`, 2 px) from the top of the axis head to the
+    last row, unbroken by the gaps between rows, behind bars and diamonds, with a small
+    "Today" label over the axis. Scrolled under the label column, it is hidden. Template pages
+    have no today line.
+  - Width: the track fills the box when that gives 12 px a day or more; a longer plan stays
+    at 12 px a day and scrolls sideways, the label column held at the left. On opening, the
+    chart scrolls so today sits a quarter of the way in (the plan's start when today is
+    before it). `j` `k` keep the chosen row in view, sideways too. Making the window wider or
+    narrower draws it again to fit.
+  - Date History (Tyson, 2026-11-28): `t` on a phase or milestone row, or a click on its bar or
+    diamond, opens "{name} · Date History" in a modal: its changes newest first (the day, "End
+    +2 d → Wed 2 Dec", the reason under them), then "First planned 23 Nov – 4 Dec · the
+    baseline"; with no changes, "No date changes yet."; before the project's scope is
+    finalized, "Scope not finalized: date moves aren't logged yet." (tasks.md, Scope
+    Finalized). Esc or Close shuts it, the row still chosen. A click on a label only chooses
+    the row; Enter still opens its note. On an area's chart a click on a project's bar opens
+    that project. A template has no history: its clicks only choose, and its `?` list leaves
+    out `t`.
+  - Where it was first planned: a dashed orange outline (`--state-warning-fg`, 2 px) around
+    the old span, a little taller than the bar and behind it; a moved milestone's is a dashed
+    square around its old day. The legend's swatch is drawn with the same class.

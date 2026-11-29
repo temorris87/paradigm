@@ -1,9 +1,10 @@
 // A Gantt chart: a label column and a track per row, bars for phases (and projects), diamonds
-// for milestones, the baseline as a ghost behind a bar that moved, today as a line. It draws
-// what it is given and reports what the pointer and keys did; the page decides the rest.
+// for milestones, the baseline as a dashed outline behind a bar or diamond that moved, today as
+// one line over every row. It draws what it is given and reports what the pointer and keys did;
+// the page decides the rest.
 //
 //   const chart = new GanttView(element, { label, onOpen(row, mark?), onDrop(row, mark, { start, end }),
-//                                          onAction(action, row), onActive(row) });
+//                                          onAction(action, row), onActive(row), onPick(row, mark?) });
 //     row.note: a second line under its label, in its tone (row.noteTone: done | late | warn)
 //     row.done: a phase marked done, its bar in the done colour
 //     row.kind "task" (spec 061): a scheduled task, indented under its phase; row.role { text,
@@ -11,10 +12,15 @@
 //       row.follows the key of the row it comes after: a thin elbow line from that bar's end
 //   chart.draw({ rows, mode: "dates" | "offsets", today, tools: [button nodes], empty })
 //   chart.focus()
+//   chart.scrollToToday()   sideways, so today sits a quarter of the way in (the plan's start
+//                           when today is before it): the page calls it when it opens
 //
+// The track fills the box's width at 12 px a day or more; a longer plan stays at 12 and
+// scrolls sideways, its labels held at the left. A change of the box's width draws it again.
 // Dragging a bar moves it, dragging either end changes that end, by whole days; dragging a
 // diamond moves the milestone. Each drop is one change (the page records it). A click with no
-// drag opens the row. The chart is one focus stop (a listbox of its rows); its keys are in
+// drag on a bar or diamond chooses the row and calls onPick (a plan's date history); a click on
+// a label only chooses it. The chart is one focus stop (a listbox of its rows); its keys are in
 // gantt-keys.js.
 import { barBox, chartAxis, dayAt, dragged, elbowSegments, fitDayPx, markLeft, ticksFor } from "./gantt-model.js";
 import { chip } from "../ui/chip.js";
@@ -22,6 +28,8 @@ import { toneOf } from "../ui/chip-tones.js";
 import { ganttAction } from "./gantt-keys.js";
 
 const LABEL_PX = 220;
+// Where today sits in the visible track when the chart opens: a quarter of the way in.
+const TODAY_AT = 0.25;
 const EDGE_PX = 6;
 const DRAG_THRESHOLD_PX = 4;
 
@@ -29,9 +37,10 @@ const DRAG_THRESHOLD_PX = 4;
 const LABEL_CHARS_PX = 6.5;
 
 export class GanttView {
-  constructor(root, { label = "Plan", onOpen = () => {}, onDrop = () => {}, onAction = () => {}, onActive = () => {} } = {}) {
+  constructor(root, { label = "Plan", onOpen = () => {}, onDrop = () => {}, onAction = () => {}, onActive = () => {},
+    onPick = () => {} } = {}) {
     this.root = root;
-    this.handlers = { onOpen, onDrop, onAction, onActive };
+    this.handlers = { onOpen, onDrop, onAction, onActive, onPick };
     this.rows = [];
     this.active = 0;
     root.classList.add("gantt");
@@ -44,9 +53,37 @@ export class GanttView {
     this.scroll.append(this.list);
     root.replaceChildren(this.tools, this.scroll);
     this.list.addEventListener("keydown", (event) => this.onKey(event));
+    this.scroll.addEventListener("scroll", () => this.hideTodayUnderLabels(), { passive: true });
+    this.last = null;
+    this.watchWidth();
   }
 
-  draw({ rows, mode = "dates", today = null, tools = [], empty = "Nothing planned yet" }) {
+  /** A wider or narrower box draws the chart again to fit, at most once a frame. */
+  watchWidth() {
+    if (typeof ResizeObserver !== "function") return;
+    let width = 0;
+    let pending = false;
+    new ResizeObserver(() => {
+      const now = this.scroll.clientWidth;
+      if (!now || now === width) return;
+      width = now;
+      if (pending || !this.last) return;
+      pending = true;
+      requestAnimationFrame(() => {
+        pending = false;
+        if (this.last && this.trackRoom() !== this.drawnRoom) this.draw(this.last);
+      });
+    }).observe(this.scroll);
+  }
+
+  /** The track's room: the box's width less the label column. */
+  trackRoom() {
+    return Math.max((this.scroll.clientWidth || this.root.clientWidth || 900) - LABEL_PX, 200);
+  }
+
+  draw(state) {
+    const { rows, mode = "dates", today = null, tools = [], empty = "Nothing planned yet" } = state;
+    this.last = state;
     // A redraw (after a save, or the window taking the focus back) replaces the tool buttons:
     // one that had the focus keeps it, by its text, rather than the focus jumping to the grid.
     const focused = document.activeElement;
@@ -57,23 +94,28 @@ export class GanttView {
     this.tools.replaceChildren(...tools);
     if (toolText !== null) this.refocusTool(toolText);
     this.axis = chartAxis(rows, { mode, today });
-    const width = Math.max((this.scroll.clientWidth || this.root.clientWidth || 900) - LABEL_PX - 16, 200);
-    this.dayPx = fitDayPx(this.axis, width);
-    const trackWidth = `${this.axis.days * this.dayPx}px`;
-    this.list.style.setProperty("--gantt-track", trackWidth);
+    this.drawnRoom = this.trackRoom();
+    this.dayPx = fitDayPx(this.axis, this.drawnRoom);
+    // Rounded down, so a fitted track never pokes a pixel past the box and brings a scrollbar.
+    this.list.style.setProperty("--gantt-track", `${Math.floor(this.axis.days * this.dayPx)}px`);
     this.list.style.setProperty("--gantt-label", `${LABEL_PX}px`);
     const head = [element("div", "gantt__corner"), this.axisNode()];
     if (!rows.length) {
+      this.list.classList.remove("gantt__grid--today");
       this.list.replaceChildren(...head, element("div", "gantt__empty", empty));
       this.list.removeAttribute("aria-activedescendant");
       return;
     }
     this.bars = new Map();
-    this.list.replaceChildren(...head, ...rows.flatMap((row, index) => this.rowNodes(row, index)));
+    // Today first: one line over the whole track column, under every bar and diamond.
+    const todayNodes = this.axis.today !== null ? [this.todayLine()] : [];
+    this.list.classList.toggle("gantt__grid--today", todayNodes.length > 0);
+    this.list.replaceChildren(...todayNodes, ...head, ...rows.flatMap((row, index) => this.rowNodes(row, index)));
     this.drawLinks();
     const again = rows.findIndex((row) => row.key === activeKey);
     this.active = Math.max(0, Math.min(again >= 0 ? again : this.active, rows.length - 1));
     this.markActive();
+    this.hideTodayUnderLabels();
     if (hadFocus) this.focus();
   }
 
@@ -84,6 +126,16 @@ export class GanttView {
     else this.focus();
   }
 
+  /** Today scrolled under the sticky label column is hidden, line and label: the labels would
+   * cover it only where their own boxes are, leaving bits of it in the head and between rows. */
+  hideTodayUnderLabels() {
+    const line = this.list.querySelector(".gantt__today");
+    if (!line || this.axis?.today == null) return;
+    const left = markLeft(this.axis, this.axis.today, this.dayPx);
+    // The line is 2 px wide, centred on its x: hidden once any of it is under the labels.
+    line.classList.toggle("gantt__today--under-labels", left - 1 < this.scroll.scrollLeft);
+  }
+
   axisNode() {
     const axis = element("div", "gantt__axis");
     for (const tick of ticksFor(this.axis, this.dayPx)) {
@@ -91,14 +143,42 @@ export class GanttView {
       node.style.setProperty("left", `${(tick.at - this.axis.first) * this.dayPx}px`);
       axis.append(node);
     }
-    if (this.axis.today !== null) axis.append(this.todayLine("gantt__today gantt__today--head"));
     return axis;
   }
 
-  todayLine(className) {
-    const line = element("span", className);
-    line.style.setProperty("left", `${markLeft(this.axis, this.axis.today, this.dayPx)}px`);
+  /** Today: placed in the grid, past the label column, from the head's top to the last row. */
+  todayLine() {
+    const line = element("div", "gantt__today");
+    line.setAttribute("aria-hidden", "true");
+    line.style.setProperty("left", `${LABEL_PX + markLeft(this.axis, this.axis.today, this.dayPx)}px`);
+    line.append(element("span", "gantt__today-label", "Today"));
     return line;
+  }
+
+  /** Sideways only: today a quarter of the way into the visible track, or the plan's start. */
+  scrollToToday() {
+    if (!this.axis || !this.rows.length) return;
+    const starts = this.rows.flatMap((row) => [row.start, ...row.marks.map((mark) => mark.at)]).filter(Number.isFinite);
+    const start = starts.length ? Math.min(...starts) : this.axis.first;
+    const today = this.axis.today;
+    const room = this.trackRoom();
+    const left = today === null || today < start ? (start - this.axis.first) * this.dayPx
+      : markLeft(this.axis, today, this.dayPx) - room * TODAY_AT;
+    this.scroll.scrollLeft = Math.max(0, left);
+    this.hideTodayUnderLabels();
+  }
+
+  /** Brings a row's bar (or its first diamond) into the visible track when it is off to the side. */
+  revealSideways(row) {
+    if (!row || !this.axis) return;
+    const box = Number.isFinite(row.start) ? barBox(this.axis, row, this.dayPx)
+      : row.marks.length ? { left: markLeft(this.axis, row.marks[0].at, this.dayPx), width: 0 } : null;
+    if (!box) return;
+    const room = this.scroll.clientWidth - LABEL_PX;
+    const seen = this.scroll.scrollLeft;
+    if (room <= 0) return;
+    if (box.left < seen) this.scroll.scrollLeft = Math.max(0, box.left - EDGE_PX);
+    else if (box.left + box.width > seen + room) this.scroll.scrollLeft = Math.max(0, Math.min(box.left - EDGE_PX, box.left + box.width - room + EDGE_PX));
   }
 
   rowNodes(row, index) {
@@ -120,17 +200,12 @@ export class GanttView {
       label.append(meta);
     } else if (note) label.append(note);
     label.title = [row.label, row.detail, row.badge].filter(Boolean).join("\n");
-    label.addEventListener("click", () => {
-      this.active = index;
-      this.markActive({ reveal: true });
-      this.focus();
-      this.handlers.onOpen(row);
-    });
+    label.addEventListener("click", () => this.choose(index));
     const track = element("div", `gantt__track gantt__track--${row.kind}`);
     if (row.baseline && (row.baseline.start !== row.start || row.baseline.end !== row.end)) {
       const ghost = element("div", "gantt__ghost");
       place(ghost, barBox(this.axis, { start: row.baseline.start, end: row.baseline.end }, this.dayPx));
-      ghost.title = "The first dates set (the baseline)";
+      ghost.title = "Where it was first planned (the baseline)";
       track.append(ghost);
     }
     if (row.kind !== "milestone" && Number.isFinite(row.start)) {
@@ -141,11 +216,19 @@ export class GanttView {
       bar.append(element("span", "gantt__bar-text", row.label));
       if (row.draggable) {
         bar.append(element("span", "gantt__edge gantt__edge--start"), element("span", "gantt__edge gantt__edge--end"));
-        bar.addEventListener("pointerdown", (event) => this.startDrag(event, row, null, bar));
+        bar.addEventListener("pointerdown", (event) => this.startDrag(event, row, null, bar, index));
       } else {
-        bar.addEventListener("click", () => this.handlers.onOpen(row));
+        bar.addEventListener("click", () => this.pick(index, row));
       }
       track.append(bar);
+    }
+    // After the bar, so a milestone's first-planned square in a phase's row is not hidden by it.
+    for (const mark of row.marks) {
+      if (!Number.isFinite(mark.baseline) || mark.baseline === mark.at) continue;
+      const ghost = element("div", "gantt__ghost gantt__ghost--mark");
+      ghost.style.setProperty("left", `${markLeft(this.axis, mark.baseline, this.dayPx)}px`);
+      ghost.title = "Where it was first planned (the baseline)";
+      track.append(ghost);
     }
     for (const mark of row.marks) {
       const node = element("div", `gantt__mark${mark.done ? " gantt__mark--done" : ""}${mark.late ? " gantt__mark--late" : ""}`);
@@ -157,11 +240,10 @@ export class GanttView {
       // A label that would run past the chart's right edge goes on the diamond's left.
       const left = markLeft(this.axis, mark.at, this.dayPx);
       if (left + LABEL_CHARS_PX * mark.label.length + 24 > this.axis.days * this.dayPx) node.classList.add("gantt__mark--flip");
-      if (mark.draggable) node.addEventListener("pointerdown", (event) => this.startDrag(event, row, mark, node));
-      else node.addEventListener("click", () => this.handlers.onOpen(row, mark));
+      if (mark.draggable) node.addEventListener("pointerdown", (event) => this.startDrag(event, row, mark, node, index));
+      else node.addEventListener("click", () => this.pick(index, row, mark));
       track.append(node);
     }
-    if (this.axis.today !== null) track.append(this.todayLine("gantt__today"));
     return [label, track];
   }
 
@@ -190,7 +272,20 @@ export class GanttView {
     this.list.append(layer);
   }
 
-  startDrag(event, row, mark, node) {
+  /** A click on a label: the row is chosen, nothing more. */
+  choose(index) {
+    this.active = index;
+    this.markActive({ reveal: true });
+    this.focus();
+  }
+
+  /** A click on a bar or diamond: chosen, then the page's onPick (a date history). */
+  pick(index, row, mark) {
+    this.choose(index);
+    this.handlers.onPick(row, mark);
+  }
+
+  startDrag(event, row, mark, node, index) {
     if (event.button !== 0) return;
     event.preventDefault();
     const rect = node.getBoundingClientRect();
@@ -214,7 +309,7 @@ export class GanttView {
       node.removeEventListener("pointerup", up);
       node.removeEventListener("pointercancel", up);
       node.classList.remove("gantt--dragging");
-      if (!moved) return this.handlers.onOpen(row, mark);
+      if (!moved) return this.pick(index, row, mark);
       if (span.start === from.start && span.end === from.end) return undefined;
       return this.handlers.onDrop(row, mark, span);
     };
@@ -251,7 +346,13 @@ export class GanttView {
     const node = nodes[this.active];
     if (node) {
       this.list.setAttribute("aria-activedescendant", node.id);
-      if (reveal) node.scrollIntoView?.({ block: "nearest" });
+      if (reveal) {
+        // Up and down only: the label is sticky, so the browser's sideways pick is the grid's edge.
+        const left = this.scroll.scrollLeft;
+        node.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+        this.scroll.scrollLeft = left;
+        this.revealSideways(this.rows[this.active]);
+      }
     }
     this.handlers.onActive(this.rows[this.active] ?? null);
   }

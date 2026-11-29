@@ -141,7 +141,7 @@ const app = boot({
         folder: { section: $(".folder-view"), show: (ctx) => folder.show(ctx), focus: () => folder.focus() },
         // attach: :attach's file picker (tasks/task-emails.js).
         task: { section: $(".task-view"), show: (ctx) => task.show(ctx), focus: () => task.focus(), attach: () => task.attach() },
-        plan: { section: $(".plan-view"), show: (ctx) => plan.show(ctx), focus: () => plan.focus() },
+        plan: { section: $(".plan-view"), show: (ctx) => plan.show(ctx), enter: () => plan.enter(), focus: () => plan.focus() },
         history: { section: $(".history-view"), show: (ctx) => historyPage.show(ctx), enter: () => historyPage.enter(),
           focus: () => historyPage.focus(), crumbs: (ctx) => historyPage.crumbs(ctx) },
         // state: what the Live page shows, which note commands read (notes/screen-note.js).

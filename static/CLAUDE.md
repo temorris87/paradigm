@@ -359,14 +359,18 @@ static/
                          plan-tasks-model.js (scheduled tasks, spec 061: their rows and labels,
                          the roles' words, Who and After choices, a template task's schedule;
                          pure), plan-task-commands.js (Add / Edit Task, Roles, Fill Role),
-                         plan-page.js (&plan: the full Gantt over a dashboard, gp; the Roles
-                         strip, the Scope Finalized switch), plan-commands.js (dialogs: new
-                         phase / milestone, edit dates + why, history, Back to planning?, apply /
-                         save templates, + Plan template, + Block), template-page.js (a plan template's page in the
+                         plan-page.js (&plan: the full Gantt over a dashboard, the page's full
+                         width, gp; the Roles strip, the Scope Finalized switch),
+                         history-dialog.js (a row's Date History modal: t, or a click on its bar
+                         or diamond; dateHistory pure), plan-commands.js (dialogs: new phase /
+                         milestone, edit dates + why, history, Back to planning?, apply / save
+                         templates, + Plan template, + Block), template-page.js (a plan template's page in the
                          main window: + Phase, + Milestone, + Block, + Task, Apply; the chart
                          and the item cards: Note from template, Standard tasks; a block's)
-  js/gantt/              gantt-model.js (axis, bars, drags; pure), gantt-view.js (the chart:
-                         drag bars, ends, diamonds), gantt-keys.js (THE Gantt key table)
+  js/gantt/              gantt-model.js (axis, bars, drags, the day width: fits, 12 px at
+                         least; pure), gantt-view.js (the chart: drag bars, ends, diamonds; one
+                         today line; sideways scroll, drawn again on a resize), gantt-keys.js
+                         (THE Gantt key table)
   js/templates/          api.js (create, the Templates area), template-text.js ({{date}} as
                          given, ISO "2026-11-30", {{time}} {{title}} {{cursor}}; boxes become tasks;
                          pure; paradigm/templates/fill.py is its twin), templates-model.js (the
