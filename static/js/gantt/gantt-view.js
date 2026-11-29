@@ -5,6 +5,7 @@
 //   const chart = new GanttView(element, { label, onOpen(row, mark?), onDrop(row, mark, { start, end }),
 //                                          onAction(action, row), onActive(row) });
 //     row.note: a second line under its label, in its tone (row.noteTone: done | late | warn)
+//     row.done: a phase marked done, its bar in the done colour
 //   chart.draw({ rows, mode: "dates" | "offsets", today, tools: [button nodes], empty })
 //   chart.focus()
 //
@@ -107,7 +108,7 @@ export class GanttView {
       track.append(ghost);
     }
     if (row.kind !== "milestone" && Number.isFinite(row.start)) {
-      const bar = element("div", `gantt__bar gantt__bar--${row.kind}${row.muted ? " gantt__bar--muted" : ""}${row.late ? " gantt__bar--late" : ""}`);
+      const bar = element("div", `gantt__bar gantt__bar--${row.kind}${row.muted ? " gantt__bar--muted" : ""}${row.late ? " gantt__bar--late" : ""}${row.done ? " gantt__bar--done" : ""}`);
       place(bar, barBox(this.axis, row, this.dayPx));
       bar.title = [row.label, row.detail].filter(Boolean).join("\n");
       bar.append(element("span", "gantt__bar-text", row.label));

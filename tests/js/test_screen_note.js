@@ -10,7 +10,7 @@ import { assertEqual, assertTrue, test } from "./harness.js";
 const NOTES = [{ id: 2, parent_id: null, title: "Acme", kind: "project" }, { id: 7, parent_id: 2, title: "Kickoff" }];
 
 // Every command that acts on "this note" (spec 016), by name; the filing commands are :kind.
-const ON_NOTE = ["trash", "rename", "parent", "project", "area", "resource", "inbox", "inarea", "archive", "restore",
+const ON_NOTE = ["trash", "rename", "parent", "phase", "project", "area", "resource", "inbox", "inarea", "archive", "restore",
   "export", "timecode", "date", "addperson", "dropperson", "org", "job", "email", "phone", "meeting", "attendee",
   "dropattendee", "decision", "question", "answered", "reopen", "with", "dropwith", "task", "t", "log", "dashboard",
   "new", "child"];

@@ -1,0 +1,116 @@
+/* A project's Phases row (static/js/hubs/phase-cards.js): a card per phase, side by side,
+   wrapping when narrow; the current phase's card lit. Its section's heading carries
+   "+ Phase", "Apply plan template…" and Gantt g p on the right. Main window only. */
+.hub__section--phases .hub__heading .hub__add {
+  margin-left: var(--sp-2);
+}
+
+.hub__section--phases .hub__heading .hub__tool--end {
+  margin-left: auto;
+}
+
+/* Gantt g p: a link, as the old Plan strip's was. */
+.hub__tool--end {
+  border: none;
+  white-space: nowrap;
+}
+
+.hub__tool-key {
+  color: var(--text-faint);
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+}
+
+/* The row holds the cards: the cursor is a card's, not the row's band. */
+.hub__list .hub__row--cards[aria-selected="true"],
+.hub__list:focus .hub__row--cards[aria-selected="true"],
+.hub__row--cards:hover {
+  background: none;
+  box-shadow: none;
+}
+
+.phase-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  gap: var(--sp-3);
+  padding: var(--sp-1) 0;
+}
+
+.phase-cards--empty {
+  display: block;
+  color: var(--text-faint);
+  font-size: var(--fs-sm);
+}
+
+.phase-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  min-width: 0;
+  padding: var(--sp-2) var(--sp-3);
+  border: 1px solid var(--border-divider);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  font-size: var(--fs-sm);
+  cursor: pointer;
+}
+
+.phase-card:hover {
+  border-color: var(--border-focus);
+}
+
+/* The current phase: lit. */
+.phase-card--current {
+  border-color: var(--border-focus);
+  background: var(--surface-selected);
+}
+
+/* The row's cursor, while the sections have the focus. */
+.hub__list:focus .hub__row--cards[aria-selected="true"] .phase-card--cursor {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 1px;
+}
+
+.phase-card__head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+
+.phase-card__title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-strong);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.phase-card__head .chip {
+  flex: 0 100 auto;
+  min-width: 0;
+}
+
+.phase-card__dates,
+.phase-card__tasks,
+.phase-card__milestone {
+  overflow: hidden;
+  color: var(--text-dim);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.phase-card__tasks {
+  color: var(--text);
+}
+
+.phase-card__slip {
+  color: var(--text-faint);
+  font-size: var(--fs-xs);
+}
+
+.phase-card__slip--later {
+  color: var(--state-danger-fg);
+}

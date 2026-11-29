@@ -1,13 +1,13 @@
 """Every read and write of decisions, questions and the people involved in them. The only
 code that knows the decisions, questions, record_people and record_sources tables. A
 record's title and text are its note's (NoteRepository renames and saves them). It sits
-directly under its hub and remembers where it came from: the note or meeting it was made in
+directly under its hub (or one of its phases) and remembers where it came from: the note or meeting it was made in
 (source), and the text it was made from there (quote). Records may share titles."""
 import sqlite3
 from typing import Callable, Dict, Iterable, List, Optional, Tuple
 
 from paradigm.db.connection import Database
-from paradigm.db.notes_repo import NoteError, NotFound, live_note_row, top_note_row, utc_now
+from paradigm.db.notes_repo import NoteError, NotFound, StaysInAHub, live_note_row, phase_in_hub, top_note_row, utc_now
 from paradigm.db.people_repo import NotAHub, NotAPerson, person_row
 from paradigm.notes.hubs import HUB_KINDS
 from paradigm.notes.records import BadKind, BadWhen, clean_day, clean_record_kind
@@ -20,7 +20,7 @@ Clock = Callable[[], str]
 
 __all__ = ["insert_record", "RecordRepository", "NotARecord", "NotAQuestion", "HubArchived", "NotInvolved",
            "NotAnswered", "NotAHub", "NotAPerson", "BadKind", "BadWhen",
-           "BadTitle", "NotFound"]
+           "BadTitle", "NotFound", "StaysInAHub"]
 
 # Fixed table names by kind, never user input.
 _TABLES = {"decision": "decisions", "question": "questions"}
@@ -65,11 +65,12 @@ class RecordRepository:
             return _record(row, _people(conn, record_id).get(record_id, []))
 
     def create(self, owner_id: int, kind: object, title: object, day: object,
-               source_id: Optional[int] = None, quote: object = "") -> Tuple[int, Dict]:
+               source_id: Optional[int] = None, quote: object = "",
+               phase_id: Optional[int] = None) -> Tuple[int, Dict]:
         """A new decision or question: a note called title directly under the hub of owner
-        (a hub, or a note or meeting in one), and its row. It came from source (default: the
-        owner, when that is not the hub itself), made from the text quote there. Returns
-        (note id, record)."""
+        (a hub, or a note or meeting in one), or under phase_id (one of that hub's phases),
+        and its row. It came from source (default: the owner, when that is not the hub
+        itself), made from the text quote there. Returns (note id, record)."""
         kind, day, title = clean_record_kind(kind), clean_day(day), clean_title(title)
         quote = _clean_quote(quote)
         now = self._clock()
@@ -79,7 +80,8 @@ class RecordRepository:
                 source_id = owner_id
             if source_id is not None and top_note_row(conn, source_id)["id"] != hub["id"]:
                 raise NotAHub('A record comes from a note in its own hub, "{}"'.format(hub["title"]))
-            note_id = insert_record(conn, hub["id"], kind, title, day, source_id, quote, now)
+            place = hub["id"] if phase_id is None else phase_in_hub(conn, hub, phase_id)["id"]
+            note_id = insert_record(conn, place, kind, title, day, source_id, quote, now)
         return note_id, self.get(note_id)
 
     def set_day(self, record_id: int, day: object) -> Dict:
@@ -164,13 +166,13 @@ _ROWS = (
 )
 
 
-def insert_record(conn: sqlite3.Connection, hub_id: int, kind: str, title: str, day: str, source_id: Optional[int],
+def insert_record(conn: sqlite3.Connection, place_id: int, kind: str, title: str, day: str, source_id: Optional[int],
                   quote: str, now: str, people: Iterable[int] = ()) -> int:
-    """A record's note directly under its hub, its row, its source and its people, inside a
+    """A record's note directly under its place (its hub, or a phase in it), its row, its source and its people, inside a
     caller's transaction; the values are clean already. Returns its note's id."""
     note_id = conn.execute(
         "INSERT INTO notes (parent_id, title, body, created_at, updated_at, title_shared) VALUES (?, ?, '', ?, ?, 1)",
-        (hub_id, title, now, now),
+        (place_id, title, now, now),
     ).lastrowid
     conn.execute("INSERT INTO {} (note_id, day) VALUES (?, ?)".format(_TABLES[kind]), (note_id, day))
     conn.execute("INSERT INTO record_sources (note_id, source_id, quote) VALUES (?, ?, ?)", (note_id, source_id, quote))

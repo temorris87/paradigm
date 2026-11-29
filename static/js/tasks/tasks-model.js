@@ -126,7 +126,11 @@ function ownedNotes(tree, owner) {
 }
 
 export function tasksOn(tree, tasks, owner) {
-  const notes = ownedNotes(tree, owner);
+  return tasksIn(tree, tasks, ownedNotes(tree, owner));
+}
+
+/** The top tasks on the given notes (a Set of ids), open first, each with its subtasks. */
+export function tasksIn(tree, tasks, notes) {
   const entries = taskEntries(tree, tasks).filter((entry) => entry.depth === 0 && notes.has(entry.task.note_id))
     .map((entry) => withSubtasks(tasks, entry));
   return [...entries.filter((entry) => !entry.task.done), ...entries.filter((entry) => entry.task.done)];

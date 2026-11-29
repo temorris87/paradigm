@@ -25,6 +25,7 @@ import { insertTableDialog } from "./selection-menu.js";
 import { insertDiagramDialog } from "../diagrams/insert-diagram.js";
 import { refusalOf, screenNoteId } from "./screen-note.js";
 import { hubLineControls, newMeetingDialog } from "../hubs/hub-actions.js";
+import { togglePhaseDone } from "../plan/plan-commands.js";
 
 // :project :area :resource :inbox, typed in full (:res is Vim's :resize, :ar is :args).
 const FILING_COMMANDS = HUB_GROUPS.map((group) => ({
@@ -155,6 +156,9 @@ export const NOTE_COMMANDS = [
     run: (app, { bang }) => statusCommand(app, { bang }) },
   { name: "plan", label: "Plan (Gantt chart)", min: 4, usage: ":plan", help: "show the full plan of this note's project or area (its Gantt chart) in the main window",
     run: (app) => app.showPlan() },
+  { name: "phase", onNote: true, label: "Mark phase done / Reopen phase", min: 5, usage: ":phase done",
+    help: "this phase is done (today); again, it is open again (c on its dashboard)",
+    run: (app, { arg }) => phaseCommand(app, arg) },
   { name: "timecode", onNote: true, label: "Set time code…", min: 8, usage: ":timecode [{code}]", help: "set this project's or area's timesheet code (with nothing: clear it)",
     run: (app, { arg }) => app.setTimeCode(screenNoteId(app), arg.trim()) },
   { name: "calendar", label: "Week", min: 3, usage: ":cal[endar]", help: "show the Week's plan in the main window",
@@ -185,4 +189,13 @@ export function runNoteCommand(app, { name, arg, bang }) {
   const refusal = command?.onNote ? refusalOf(app) : "";
   if (refusal) return Promise.reject(new Error(refusal));
   return command ? command.run(app, { arg: arg ?? "", bang: Boolean(bang) }) : undefined;
+}
+
+/** :phase done: marks the phase on screen done, or reopens it (the palette runs it with no words). */
+async function phaseCommand(app, arg) {
+  const words = arg.trim().toLowerCase();
+  if (words && words !== "done") throw new Error(`E: :phase ${words}? Only :phase done (it marks the phase done, or reopens it)`);
+  const id = screenNoteId(app);
+  if (id === null || app.tree.get(id)?.kind !== "phase") throw new Error("E: :phase done works on a phase: open its dashboard first");
+  return togglePhaseDone(app, id);
 }

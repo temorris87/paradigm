@@ -9,12 +9,15 @@
 //   dropDates(app, noteId, values)          a drag on the chart: { start, end } or { day }
 //   historyDialog(app, noteId)
 //   setMilestoneDone(app, noteId, done)
+//   togglePhaseDone(app, noteId)            Mark phase done (today) / Reopen phase: c, :phase done
+//   openNeighbourPhase(app, noteId, step)   the phase before (-1) or after (1) in its project: [ ]
 //   makePhaseDialog(app, note) / unmakePhase(app, note)
 //   applyTemplateDialog(app, project) / saveTemplateDialog(app, project)
 //   newPlanTemplateDialog(app, area)
 import { localDay } from "../meetings/meeting-days.js";
 import { confirmDialog, formDialog } from "../ui/dialog.js";
 import { addDays, changeText, moveImpact, phasesOf, slipOf, slipText } from "./plan-model.js";
+import { neighbourPhases } from "./phase-state.js";
 import { topNoteOf } from "../notes/hub-groups.js";
 
 const PHASE_DAYS = 14;
@@ -154,6 +157,25 @@ export async function setMilestoneDone(app, noteId, done) {
   app.say(`"${note.title}" ${done ? "reached" : "not reached yet"}`);
 }
 
+export async function togglePhaseDone(app, noteId) {
+  const { note, phase } = planned(app, noteId);
+  if (!phase) throw new Error("E: that note is not a phase");
+  // The head greys its button out in an archived project; c and :phase done obey the same rule.
+  const { project } = neighbourPhases(app.tree, app.plan, noteId);
+  if (project?.archived_at) throw new Error(`E: "${project.title}" is archived (restore it first)`);
+  const done = !phase.done_day;
+  await app.planApi.phaseDone(noteId, done);
+  await changed(app);
+  app.say(done ? `Phase "${note.title}" is done` : `Phase "${note.title}" is open again`);
+}
+
+export async function openNeighbourPhase(app, noteId, step) {
+  const { previous, next } = neighbourPhases(app.tree, app.plan, noteId);
+  const to = step < 0 ? previous : next;
+  if (!to) throw new Error(step < 0 ? "E: this is the project's first phase" : "E: this is the project's last phase");
+  await app.open(to.id);
+}
+
 export function makePhaseDialog(app, note) {
   return formDialog({
     title: `Make "${note.title}" a phase`,
@@ -180,6 +202,11 @@ export function unmakePhase(app, note) {
     run: async () => {
       await app.planApi.unmakePhase(note.id);
       await changed(app);
+      // A plain note is no dashboard: the main window, showing it, goes back to its project.
+      if (app.role === "main" && app.currentId === note.id) {
+        const next = app.dashboardAfter(app.tree.parentId(note.id), note.id);
+        if (next !== null) await app.open(next);
+      }
       app.say(`"${note.title}" is a plain note again`);
     },
     fallbackFocus: () => app.focusNote(),

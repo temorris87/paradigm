@@ -4,9 +4,10 @@ JSON body. A record's title and text are its note's (/api/note/rename, /api/note
 GET  /api/records             -> {records: [{id, kind, day, people: [person ids],
                                  answered (questions only: 'YYYY-MM-DD' or '' while open)}]}
                                  source_id, quote, quote_found}]}
-POST /api/record/create       {parent_id, kind, title, day, source_id?, quote?}  -> {note, record}
+POST /api/record/create       {parent_id, kind, title, day, source_id?, quote?, phase_id?}  -> {note, record}
                               (kind: decision | question; parent: a hub, or a note or meeting
-                              in one; the record goes directly under the hub, and comes from
+                              in one; the record goes directly under the hub, or under phase_id
+                              when given: a phase directly in that hub, else 400; it comes from
                               source_id (default: the parent, unless that is the hub), made
                               from the text quote there)
 POST /api/record/date         {id, day}                      -> record
@@ -25,13 +26,13 @@ from paradigm.api.answers import answering
 from paradigm.db.notes_repo import NoteRepository, TitleTaken
 from paradigm.db.records_repo import (BadKind, BadTitle, BadWhen, HubArchived, NotAHub,
                                       NotAPerson, NotAQuestion, NotARecord, NotAnswered, NotFound,
-                                      NotInvolved, RecordRepository)
+                                      NotInvolved, RecordRepository, StaysInAHub)
 from paradigm.web.requests import BadRequest, int_field, int_list_field, optional_int_field, read_json
 from paradigm.web.router import Router
 
 _STATUS = {NotFound: 404, NotInvolved: 404, TitleTaken: 409, NotARecord: 400, NotAQuestion: 400,
            NotAnswered: 400, NotAPerson: 400, NotAHub: 400, HubArchived: 400,
-           BadKind: 400, BadWhen: 400, BadTitle: 400, BadRequest: 400}
+           BadKind: 400, BadWhen: 400, BadTitle: 400, StaysInAHub: 400, BadRequest: 400}
 _answer = answering(_STATUS)
 
 
@@ -57,7 +58,8 @@ class RecordsApi:
         payload = read_json(req)
         note_id, record = self._records.create(int_field(payload, "parent_id"), payload.get("kind"),
                                                payload.get("title"), payload.get("day"),
-                                               optional_int_field(payload, "source_id"), payload.get("quote", ""))
+                                               optional_int_field(payload, "source_id"), payload.get("quote", ""),
+                                               optional_int_field(payload, "phase_id"))
         return {"note": self._notes.get(note_id), "record": record}
 
     def date(self, req: BaseHTTPRequestHandler) -> Dict:

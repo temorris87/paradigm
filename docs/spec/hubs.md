@@ -83,10 +83,10 @@ How the app behaves. Kept up to date by each feature that changes it.
   button says "Add new person".
 - Dashboards (2026-11-22): a project's or area's head (name at `--fs-2xl`, health, Outcome or
   Purpose on one line, buttons), the card under it as its meta row, a project's Plan strip
-  (phases as wide as their working days; done ✓, current, late underlined red, today's line;
-  always there on a project: with no phases, "No phases yet", + Phase and Apply plan template…);
+  (the Phases row since 2026-11-28, next bullets; always there on a project: with no phases,
+  "No phases yet", + Phase and Apply plan template…);
   the text box only when the text runs past its first line. The full Gantt is its own page,
-  `&plan` (`gp`, or Gantt on the strip; Escape back). A project's dashboard is laid out as in
+  `&plan` (`gp`, or Gantt on the Phases row; Escape back). A project's dashboard is laid out as in
   Figma since 2026-11-27 (next bullet): an area's keeps this one.
 - Project page (Tyson, 2026-11-27; Figma "Project"; where Figma and the old page differ, Figma
   wins): a project's dashboard in the main window shows now and next, this week on.
@@ -102,7 +102,18 @@ How the app behaves. Kept up to date by each feature that changes it.
     2026-11-28): a project's people are in the People section of the right column, and its
     + Person (`a` on it) is the page's way to add one. An area's head is unchanged. The card
     ("Project ▾ · Active ▾ · due … · Area") is not drawn here.
-  - The Plan strip in its own card ("Plan", the phases' summary, Gantt `g p`).
+  - Phases row (Tyson, 2026-11-28: phase cards row; Figma `64:1117`; it replaced the Plan
+    strip): a Phases card across both columns under the facts. Head "Phases n · {current} is
+    current", + Phase, Apply plan template… and Gantt `g p` on the right. One card per phase in
+    date order, wrapping when narrow: the name and a state chip (Done success, "Current · week
+    n of m" info, Upcoming neutral, Late danger), its dates ("Mon 23 Nov – Fri 4 Dec"), "Tasks
+    done/total" (tasks on the phase note and its milestones, subtasks not counted), the next
+    milestone ("Next: API frozen · Wed 2 Dec") or the last one reached ("… ✓"), and its slip
+    (faint "on time" / "+2 d, moved 1×", danger when it moved later). The current card is lit.
+    `j`/`k` reach the row as one row of the section, `h`/`l` cross its cards, Enter opens the
+    phase's dashboard. With no phases: "No phases yet", + Phase, Apply plan template….
+    Project Tasks stay project-wide; a task in a phase starts its meta text with the phase's
+    name ("Build · …").
   - Two columns, about 3fr / 2fr, stacked under 1100 px (feature 054). Left: Tasks ("n open", + Task; open
     tasks only, under the task groups' subheadings (tasks.md), with no late chip, no estimate
     and no "placed" (Tyson, 2026-11-28; feature 057): the detail is "1/2 subtasks", an archived
@@ -126,6 +137,25 @@ How the app behaves. Kept up to date by each feature that changes it.
     `g h` History (project only), `g p` Gantt, `t` a phase or milestone's date history
     ("timeline"; it was `h`, 2026-11-28; feature 039). Hint bar: `j k` move, `h l` columns, `Space` done, `n` new
     task, `d` delegate, `S` log status, `e` edit outcome, `g p` Gantt, `f` follow, `?` all keys.
+- Phase dashboard (Tyson, 2026-11-28: project-like; Figma `65:1903`): a phase opens in the main
+  window as a dashboard, as a project does (`isDashboard`, `DASHBOARD_LAYOUT.phase`).
+  - Crumb Projects › {project} › {phase}. Head: the name, its state chip, "dates · Tasks
+    done/total done", the slip; Mark phase done `c` (Reopen phase `c` when done), Open in note
+    window ↗, ‹ {previous} `[` and {next} › `]` (the project's phases before and after). Facts:
+    PROJECT (a link), START, END ("(was …)" when it moved), NEXT MILESTONE.
+  - Left: Tasks (the tasks on the phase note and its milestones, under the task groups' subheadings as every task list (tasks.md; feature 057);
+    + Task / `n` adds one on the phase), Milestones (◆, the day, "was …" when moved; Space
+    reached, `t` date history, + Milestone). Right: Outcome (the first lines of the phase note's
+    text, Edit ↗ / `e` in the note window), then Meetings, Decisions, Open questions and Files
+    under the phase note, whose + buttons make them under the phase (meetings, decisions and
+    questions in one request with `phase_id`); empty ones share the "Nothing yet:" line.
+  - Esc and the crumb go back to the project. Hint bar: move, done, new task, delegate, phase
+    done `c`, prev/next phase `[ ]`, Gantt `g p`, all keys. No status log, health or History of
+    its own: `S` and `g h` are not bound there.
+  - State: Done once `done_day` is set (`c`, the head button or `:phase done`, which sets it to
+    today; again clears it; refused while the project is archived); else Late when its end is
+    before today, Current from its start to its end, Upcoming before its start
+    (`plan/phase-state.js`). A done phase's Gantt bar is in `chart/gantt-done`.
 - History page (Tyson, 2026-11-27; Figma "Project history"; one per project): `&history=ID`,
   opened by `g h` on a project's page, the head's History button or a section's History ↗ (on
   that section's tab); `g h` anywhere else says `E: History is a project's`. The crumb reads

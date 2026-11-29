@@ -37,7 +37,7 @@ import { showBreadcrumb } from "./breadcrumb.js";
 import { registerNoteCommands, runNoteCommand } from "./commands.js";
 import { NO_NOTE, liveBodyOf, screenNoteId } from "./screen-note.js";
 import { headingLine } from "./headings.js";
-import { addLabel, groupOf, hubOf, isArchived, isHub, isPerson, topNoteOf } from "./hub-groups.js";
+import { addLabel, groupOf, hubOf, isArchived, isHub, isPerson, isPhase, topNoteOf } from "./hub-groups.js";
 import { captureText, parseTaskText, toPayload, topicLines } from "./capture.js";
 import { NoteCaptures } from "./capture-actions.js";
 import { PrepBox } from "../hubs/prep.js";
@@ -219,7 +219,7 @@ export class NotesApp {
     this.hubPage = new HubPage({
       ...hub,
       onOpen: (id, at) => this.guard(this.openFromHub(id, at)),
-      onLeave: () => this.editor.focus(),
+      onLeave: () => this.leaveSections(),
       controls: hubLineControls(this),
       tabActions: hubTabActions(this),
       renderSnippet: (markdown) => renderMarkdown(markdown, this.markdownOptions()),
@@ -521,9 +521,19 @@ export class NotesApp {
     this.say(`"${this.tree.get(plain).title}" is a note: Enter on it opens the note window`);
   }
 
-  /** Whether the main window shows a note itself (a dashboard): a hub or a person. */
+  /** Whether the main window shows a note itself (a dashboard): a hub, a person or a project's phase. */
   isDashboard(id) {
-    return isHub(this.tree, id) || isPerson(this.tree, id);
+    return isHub(this.tree, id) || isPerson(this.tree, id) || isPhase(this.tree, id);
+  }
+
+  /** Escape in the sections: on a phase's dashboard, back to its project; else the text. */
+  leaveSections() {
+    const id = this.currentId;
+    if (this.role === "main" && id !== null && isPhase(this.tree, id) && this.tree.parentId(id) !== null) {
+      this.guard(this.open(this.tree.parentId(id)));
+      return;
+    }
+    this.editor.focus();
   }
 
   /** The main window: a note in the note window (placed by the screen, see note-window.js). */

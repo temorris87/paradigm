@@ -30,6 +30,11 @@
 //     "···" button after it (onMenu opens the menu under it) or null; more: how many rows
 //     "Show all" would add (0: none);
 //     columns: a table's column names (its rows carry cells)
+//     tools: [{ label, key?, title, action }] more buttons in its heading, after its add button
+//     (a project's Phases: Apply plan template…, Gantt g p); a click runs onCommand(action)
+//   A row with cards (a project's Phases, hubs/phase-cards.js) is one option: h and l move the
+//   cursor across its cards, Enter (or a click on a card) opens that card's phase: onRow(section,
+//   { id: the card's id }).
 //   panel.focus()
 //   panel.reset()                  another note: the next draws start on its first task again
 //
@@ -42,6 +47,7 @@ import { chip } from "../ui/chip.js";
 import { columnTarget, laneColumns } from "../ui/column-target.js";
 import { hubAction } from "./hub-keys.js";
 import { survivorIndex } from "../ui/reselect.js";
+import { markCardCursor, phaseCardsNode } from "./phase-cards.js";
 
 const MAX_DEPTH = 6;
 // A section with nothing to draw: no rows, and no footer to keep it in its column.
@@ -65,6 +71,8 @@ export class HubPanel {
     this.list.id = "hub-list";
     section.replaceChildren(this.list);
     this.page = null;
+    // The card the Phases row's cursor is on: { owner, index }; a new owner starts on its current card.
+    this.cardCursor = null;
     this.list.addEventListener("keydown", (event) => {
       const action = hubAction(event, this.page);
       if (!action) return;
@@ -191,6 +199,11 @@ export class HubPanel {
       element("span", "hub__count", section.detail));
     if (section.add) heading.append(button("hub__add", section.addPlain ? section.add : `+ ${section.add}`, this.addTitle(section), "add"));
     if (section.menu) heading.append(menuButton("hub__add hub__menu", section));
+    for (const tool of section.tools ?? []) {
+      const node = button(`hub__add hub__tool${tool.end ? " hub__tool--end" : ""}`, tool.label, tool.title, tool.action);
+      if (tool.key) node.append(" ", element("kbd", "hub__tool-key", tool.key));
+      heading.append(node);
+    }
     group.append(heading);
     if (section.folded) return group;
     if (!section.rows.length && section.empty) {
@@ -230,6 +243,11 @@ export class HubPanel {
       (row.task !== undefined || row.addSubtask !== undefined) && "hub__row--task"];
     const node = this.option(element("div", classes.filter(Boolean).join(" ")), { type: "row", section, row });
     if (row.tip) node.title = row.tip;
+    if (row.cards !== undefined) {
+      node.classList.add("hub__row--cards");
+      node.append(phaseCardsNode(row.cards, this.cardIndex(row)));
+      return node;
+    }
     if (row.doc !== undefined) {
       node.classList.add("hub__row--doc");
       const doc = element("div", "hub__doc md-doc");
@@ -309,10 +327,18 @@ export class HubPanel {
     const actionNode = event.target.closest("[data-action]");
     const action = actionNode?.dataset.action;
     const option = this.options[index];
+    const card = event.target.closest("[data-card]");
+    if (card && option.row?.cards) {
+      this.moveCard(option.row, Number(card.dataset.card));
+      return this.activate(option);
+    }
     if (action === "add") return this.handlers.onAdd(option.section);
     if (action === "menu") return this.handlers.onMenu?.(option.section, actionNode);
     if (action === "expand") return this.handlers.onExpand?.(option.section, option.row);
     if (action === "history" && option.type === "footer") return this.handlers.onHistory?.(option.section.footer.tab);
+    if (action && option.type === "heading" && (option.section.tools ?? []).some((tool) => tool.action === action)) {
+      return this.handlers.onCommand?.(action);
+    }
     if (action) return this.handlers.onRowAction(option.section, option.row, action);
     return this.activate(option);
   }
@@ -324,7 +350,27 @@ export class HubPanel {
     if (option.type === "empty") return option.section.add ? this.handlers.onAdd(option.section) : undefined;
     if (option.type === "more") return this.handlers.onMore(option.section);
     if (option.type === "footer") return this.handlers.onHistory?.(option.section.footer.tab);
+    if (option.row?.cards) {
+      const card = option.row.cards[this.cardIndex(option.row)];
+      return card ? this.handlers.onRow(option.section, { id: card.id, title: card.title, depth: 0 }) : undefined;
+    }
     return this.handlers.onRow(option.section, option.row);
+  }
+
+  /** The card the cursor is on in a row of cards: the one last moved to, else the current one. */
+  cardIndex(row) {
+    if (this.cardCursor?.owner !== row.id) this.cardCursor = { owner: row.id, index: Math.max(0, row.cards.findIndex((card) => card.current)) };
+    return Math.min(this.cardCursor.index, Math.max(0, row.cards.length - 1));
+  }
+
+  /** The cursor on another card of the row; false past either end (h and l then cross the lanes). */
+  moveCard(row, index) {
+    if (index < 0 || index >= row.cards.length) return false;
+    this.cardCursor = { owner: row.id, index };
+    const node = this.list.querySelector(`#hub-option-${this.active} .phase-cards`);
+    if (node) markCardCursor(node, index);
+    node?.querySelector(".phase-card--cursor")?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+    return true;
   }
 
   perform(action) {
@@ -338,8 +384,11 @@ export class HubPanel {
       case "last": return this.moveTo(last);
       case "nextSection": return this.moveTo(this.headingIndex(1));
       case "previousSection": return this.moveTo(this.headingIndex(-1));
-      case "nextLane": return this.moveTo(this.laneTarget(1));
+      case "nextLane":
+        if (option?.row?.cards && this.moveCard(option.row, this.cardIndex(option.row) + 1)) return undefined;
+        return this.moveTo(this.laneTarget(1));
       case "previousLane": {
+        if (option?.row?.cards && this.moveCard(option.row, this.cardIndex(option.row) - 1)) return undefined;
         // No lane on the left (the leftmost, or one lane): h does nothing.
         const to = this.laneTarget(-1);
         return to === this.active ? undefined : this.moveTo(to);
@@ -360,10 +409,14 @@ export class HubPanel {
       case "second": return this.rowAction(option, ["role", "answer"]);
       case "toggle": return this.rowAction(option, ["done"]);
       // e on the Outcome (its heading, its row, its place on the empty line) edits its text.
-      case "edit": return option?.section.key === "outcome" ? this.handlers.onCommand?.("editOutcome") : this.rowAction(option, ["edit"]);
+      case "edit": return (option?.section.base ?? option?.section.key) === "outcome" ? this.handlers.onCommand?.("editOutcome")
+        : this.rowAction(option, ["edit"]);
       case "delegate": return this.rowAction(option, ["delegate", "takeBack"]);
       case "history": return this.rowAction(option, ["history"]);
       case "logStatus":
+      case "phaseDone":
+      case "previousPhase":
+      case "nextPhase":
       case "newTask":
       case "projectHistory":
       case "plan": return this.handlers.onCommand?.(action);

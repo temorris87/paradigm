@@ -14,6 +14,8 @@ static/
   vendor/mermaid-12.3.0/ Mermaid exactly as audited (same check, mermaid-12.3.0.sha256)
   css/                   dashboard.css (the main window's dashboard: sections flowing down
                          columns, long text folded under Show more),
+                         phase-cards.css (a project's Phases row: a card per phase,
+                         wrapping; the current one lit),
                          person-cards.css (a person's dashboard: the three cards in a
                          row, Backlinks and, beside it, Notes over Together under them,
                          stacked under 1100 px),
@@ -133,7 +135,7 @@ static/
                          :resource :inbox :inarea :archive :restore :people :newperson
                          :addperson :dropperson :org :job :email :phone :meetings :meeting :date
                          :attendee :dropattendee :decision :question :answered :reopen :with
-                         :dropwith :task :attach :template :diagram :dashboard :plan :timecode :calendar :time :oncall :hub
+                         :dropwith :task :attach :template :diagram :dashboard :plan :phase :timecode :calendar :time :oncall :hub
                          :home :live :export :trash :trashed :find; the landing pages :projects
                          :areas :resources :inboxed :archived :templates),
                          screen-note.js (the note on screen, which every "this note" command
@@ -163,8 +165,12 @@ static/
                          last status and its age, Log status S, Open in note window ↗,
                          History g h, ···, then its facts row: Due, Next milestone, Area,
                          Time code (its people: the People section); a person's: avatar,
-                         Role · Org, email, NEXT 1:1, Before that),
-                         plan-strip.js (a project's phases in one strip, Gantt gp), hub-actions.js (what the card's
+                         Role · Org, email, NEXT 1:1, Before that; a phase's: state chip,
+                         dates, tasks, slip, Mark phase done c, Open in note window ↗,
+                         ‹ previous [ / next › ], then Project, Start, End (was …), Next
+                         milestone),
+                         phase-cards.js (a project's Phases row: a card per phase inside one
+                         row of the sections; h l cross the cards), hub-actions.js (what the card's
                          and the sections' buttons do: menus, pickers, dialogs, then the same
                          code as the ex commands; personDialog, personDetailsDialog,
                          answerDialog, newMeetingDialog, newRecordDialog), fields.js (THE field
@@ -174,7 +180,8 @@ static/
                          window's sheet: the bar of counts, open / close, its focus rules),
                          section-summary.js (the bar's counts: "Tasks 3 (1 late)"; pure),
                          hub-sections.js (THE section
-                         table and each kind's order: Plan, Projects, Tasks, Questions,
+                         table and each kind's order: Plan, Phases (a project's dashboard),
+                         a phase's dashboard (DASHBOARD_LAYOUT.phase), Projects, Tasks, Questions,
                          Decisions, Meetings, Files, Plan templates, Notes, People, Linked
                          from; a meeting's Agreed in this meeting (its captures, in place of
                          its Questions and Decisions); a phase's Milestones; a plain note's Tasks and Files; a
@@ -186,7 +193,8 @@ static/
                          head: due in n days, next milestone, its chip, initials; pure),
                          hub-areas.js (project <-> area; pure), hub-folds.js (folded
                          sections, remembered per kind), hub-keys.js (THE sections key table;
-                         page: "person" rows work only on a person's page: Tab, a, r, n, o)
+                         page: "person" rows work only on a person's page: Tab, a, r, n, o;
+                         page: "phase" rows on a phase's dashboard: [ ] c)
   js/history/            a project's History page (&history=ID, g h): history-model.js (every
                          dated thing it has as rows by week, tabs, counts, search, pages of 4
                          weeks, historyCounts: the counts a project page's footers say; pure),
@@ -329,8 +337,10 @@ static/
                          border), left edge on a whole device pixel (all whole CSS px; no
                          rounding when the page is zoomed)
   js/plan/               api.js, plan-model.js (phases, milestones, slip against the
-                         baseline, history; pure), plan-rows.js (a chart's rows: project,
-                         the Plan page's (projectChartRows), area, template; the Plan strip and Portfolio bars; pure),
+                         baseline, history; pure), phase-state.js (a phase's state: done,
+                         late, current, upcoming; week n of m; its card's texts; the phases
+                         before and after; pure), plan-rows.js (a chart's rows: project,
+                         the Plan page's (projectChartRows), area, template; Portfolio bars; pure),
                          plan-page.js (&plan: the full Gantt over a dashboard, gp), plan-commands.js (dialogs: new phase /
                          milestone, edit dates + why, history, apply / save templates),
                          template-page.js (a plan template's page in the main window)

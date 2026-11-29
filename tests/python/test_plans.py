@@ -7,11 +7,13 @@ from pathlib import Path
 
 from paradigm.db.connection import Database
 from paradigm.db.files_repo import FileRepository
+from paradigm.db.meetings_repo import MeetingRepository
 from paradigm.db.migrate import migrate
-from paradigm.db.notes_repo import NoteRepository, NoNotesUnder, StaysInAHub
+from paradigm.db.notes_repo import NotFound, NoteRepository, NoNotesUnder, StaysInAHub
 from paradigm.db.people_repo import PeopleRepository
 from paradigm.db.plan_repo import HasMilestones, NotInAProject, PlanRepository
 from paradigm.db.plan_templates_repo import BadPlan, PlanTemplateRepository
+from paradigm.db.records_repo import RecordRepository
 from paradigm.db.tasks_repo import TaskRepository
 from paradigm.db.templates_repo import TemplateRepository
 from paradigm.db.trash_repo import TrashRepository
@@ -101,6 +103,137 @@ class PlanTest(Repos):
         self.assertEqual(self.notes.get(note)["kind"], "phase")
         self.plan.unmake_phase(note)
         self.assertIsNone(self.notes.get(note)["kind"])
+
+    def phase_entry(self, phase_id):
+        return next(each for each in self.plan.plan()["phases"] if each["id"] == phase_id)
+
+    def test_mark_a_phase_done_and_reopen_it(self) -> None:
+        project = self.hub("Pilot", "project")
+        build = self.plan.create_phase(project, "Build", "2026-11-16", "2026-12-04")
+        self.assertEqual(self.phase_entry(build)["done_day"], "")
+        self.assertEqual(self.plan.set_phase_done(build, True), "2026-11-21")
+        self.plan._today = lambda: "2026-11-23"
+        self.assertEqual(self.plan.set_phase_done(build, True), "2026-11-21")     # done again keeps its day
+        self.assertEqual(self.phase_entry(build)["done_day"], "2026-11-21")
+        self.assertEqual(self.plan.set_phase_done(build, False), "")
+        self.assertEqual(self.phase_entry(build)["done_day"], "")
+        self.plan.set_phase_done(build, True)
+        self.notes.set_archived(project, True)                                   # archive keeps it
+        self.notes.set_archived(project, False)
+        self.assertEqual(self.phase_entry(build)["done_day"], "2026-11-23")
+        trash = TrashRepository(self.db, clock=self.clock, keep_days=7)
+        self.notes.delete(build, recursive=True)
+        trash.restore(build)                                                     # trash and restore keep it
+        self.assertEqual(self.phase_entry(build)["done_day"], "2026-11-23")
+
+    def test_only_a_phase_is_marked_done(self) -> None:
+        project = self.hub("Pilot", "project")
+        build = self.plan.create_phase(project, "Build", "2026-11-16", "2026-12-04")
+        milestone = self.plan.create_milestone(build, "API frozen", "2026-12-02")
+        for not_a_phase in (project, milestone, self.notes.create(project, "Notes")["id"], 9999):
+            with self.assertRaises(NotFound):
+                self.plan.set_phase_done(not_a_phase, True)
+
+    def test_task_counts_take_the_phase_and_its_milestones(self) -> None:
+        project = self.hub("Pilot", "project")
+        build = self.plan.create_phase(project, "Build", "2026-11-16", "2026-12-04")
+        empty = self.plan.create_phase(project, "Pilot run", "2026-12-07", "2026-12-18")
+        frozen = self.plan.create_milestone(build, "API frozen", "2026-12-02")
+        gone = self.plan.create_milestone(build, "Dropped", "2026-12-03")
+        self.plan.create_milestone(project, "Go-live", "2026-12-18")
+        on_phase = self.tasks.create(build, "Write the API")
+        self.tasks.create(build, "A step", parent_id=on_phase["id"])          # a subtask: not counted
+        done = self.tasks.create(frozen, "Freeze it")
+        self.tasks.set_done(done["id"], True)
+        removed = self.tasks.create(build, "Changed my mind")
+        self.tasks.remove(removed["id"])                                       # removed: not counted
+        self.tasks.create(gone, "On a trashed milestone")
+        self.notes.delete(gone)
+        self.tasks.create(project, "Project-wide")                             # the project's own
+        self.tasks.create(self.notes.create(build, "Sketches")["id"], "In a note under it")
+        self.assertEqual((self.phase_entry(build)["tasks_done"], self.phase_entry(build)["tasks_total"]), (1, 2))
+        self.assertEqual((self.phase_entry(empty)["tasks_done"], self.phase_entry(empty)["tasks_total"]), (0, 0))
+
+
+class PhaseHoldsMeetingsAndRecordsTest(Repos):
+    """A phase's dashboard makes its meetings, decisions and questions under the phase."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.meetings = MeetingRepository(self.db, clock=self.clock)
+        self.records = RecordRepository(self.db, clock=self.clock)
+        self.project = self.hub("Pilot", "project")
+        self.build = self.plan.create_phase(self.project, "Build", "2026-11-16", "2026-12-04")
+
+    def parent_of(self, note_id):
+        return self.notes.get(note_id)["parent_id"]
+
+    def test_made_under_a_phase_in_one_step(self) -> None:
+        meeting, _ = self.meetings.create(self.project, "Build sync", "2026-11-24", "10:00", phase_id=self.build)
+        decision, record = self.records.create(self.build, "decision", "REST, not gRPC", "2026-11-24",
+                                               phase_id=self.build)
+        question, _ = self.records.create(self.project, "question", "Who owns the schema?", "2026-11-24",
+                                          phase_id=self.build)
+        self.assertEqual([self.parent_of(each) for each in (meeting, decision, question)], [self.build] * 3)
+        self.assertEqual(self.notes.get(meeting)["kind"], "meeting")
+        self.assertEqual(record["source_id"], self.build)                   # made from the phase
+        made, _ = self.meetings.create(self.project, "Kickoff", "2026-11-16")
+        self.assertEqual(self.parent_of(made), self.project)                # no phase_id: the hub, as before
+
+    def test_only_a_phase_of_that_hub(self) -> None:
+        other = self.hub("Rollout", "project")
+        elsewhere = self.plan.create_phase(other, "Train", "2026-12-07", "2026-12-18")
+        milestone = self.plan.create_milestone(self.build, "API frozen", "2026-12-02")
+        plain = self.notes.create(self.project, "Sketches")["id"]
+        before = self.notes.count()
+        for not_here in (elsewhere, milestone, plain, self.project):
+            with self.assertRaises(StaysInAHub):
+                self.meetings.create(self.project, "Sync", "2026-11-24", phase_id=not_here)
+            with self.assertRaises(StaysInAHub):
+                self.records.create(self.project, "decision", "Nope", "2026-11-24", phase_id=not_here)
+        with self.assertRaises(NotFound):
+            self.meetings.create(self.project, "Sync", "2026-11-24", phase_id=9999)
+        self.assertEqual(self.notes.count(), before)                    # a refusal leaves nothing made
+
+    def test_moves_into_a_phase_of_its_own_hub_only(self) -> None:
+        meeting, _ = self.meetings.create(self.project, "Build sync", "2026-11-24")
+        decision, _ = self.records.create(self.project, "decision", "REST", "2026-11-24")
+        for note_id in (meeting, decision):
+            self.notes.move(note_id, self.build)
+            self.assertEqual(self.parent_of(note_id), self.build)
+            self.notes.move(note_id, self.project)                          # and back to the hub
+            self.assertEqual(self.parent_of(note_id), self.project)
+        other = self.hub("Rollout", "project")
+        elsewhere = self.plan.create_phase(other, "Train", "2026-12-07", "2026-12-18")
+        plain = self.notes.create(self.project, "Sketches")["id"]
+        milestone = self.plan.create_milestone(self.build, "API frozen", "2026-12-02")
+        for refused in (elsewhere, plain, milestone, None):
+            with self.assertRaises((StaysInAHub, NoNotesUnder)):
+                self.notes.move(meeting, refused)
+        self.notes.move(meeting, self.build)
+        self.notes.move(meeting, other)                                     # another hub, directly: as before
+        self.assertEqual(self.parent_of(meeting), other)
+
+    def test_a_phase_holding_them_stays_a_phase(self) -> None:
+        self.meetings.create(self.project, "Build sync", "2026-11-24", phase_id=self.build)
+        with self.assertRaises(HasMilestones):
+            self.plan.unmake_phase(self.build)
+        self.assertEqual(self.notes.get(self.build)["kind"], "phase")
+
+    def test_an_archived_project_takes_none_and_keeps_its_phase_done_day(self) -> None:
+        self.notes.set_archived(self.project, True)
+        with self.assertRaises(NotInAProject):
+            self.plan.set_phase_done(self.build, True)
+        self.assertEqual(self.phase_entry_done(), "")
+        self.notes.set_archived(self.project, False)
+        self.plan.set_phase_done(self.build, True)
+        self.notes.set_archived(self.project, True)
+        with self.assertRaises(NotInAProject):
+            self.plan.set_phase_done(self.build, False)                     # nor reopened
+        self.assertEqual(self.phase_entry_done(), "2026-11-21")
+
+    def phase_entry_done(self):
+        return next(each for each in self.plan.plan()["phases"] if each["id"] == self.build)["done_day"]
 
 
 class PlanTemplateTest(Repos):

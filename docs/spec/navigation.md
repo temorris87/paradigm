@@ -344,7 +344,7 @@ How the app behaves. Kept up to date by each feature that changes it.
   the screen (Tyson checks it on the 5120×2160 work screen). In the note
   window, Dashboard (or `:dashboard`) shows the note's hub in the main window; Home,
   `:people`, `:calendar`... show there too (`showMainWindow`; Chrome may refuse to raise it).
-  A hub's dashboard: its head and card, a project's Plan strip, its text rendered
+  A hub's dashboard: its head and card, a project's Phases row, its text rendered
   (Edit ↗ opens it in the note window), full width, then its sections in two fixed lanes
   (Tyson, 2026-11-22; `DASHBOARD_LAYOUT` in `hub-sections.js`, `wide` over both): Act on the
   left (Where I am, Tasks, Open questions; an area: Portfolio, Tasks, Open questions, Where I

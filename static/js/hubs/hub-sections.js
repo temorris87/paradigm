@@ -78,8 +78,14 @@
 // avatar: initials before the title; outcome: the Outcome's row (e edits it)
 //   section.reveal             shown only once its lane's reveal row is opened
 //   section.caption(owner)     a quiet line under its rows (a person's Backlinks), or none
+//   section.live               nothing is added while its owner is archived (no add button, no tools)
+//   section.tools(owner)       [{ label, key?, title, action, end? }] more heading buttons (hub-panel.js):
+//                              a click runs that command (a project's Phases: Apply plan template…, Gantt)
+// A project's Phases: one row with cards (plan/phase-state.js phaseCards), drawn by
+// hubs/phase-cards.js. A phase's dashboard (DASHBOARD_LAYOUT.phase): its Tasks and Milestones,
+// then its Outcome and the meetings, decisions, open questions and files under the phase note.
 import { archivedProjectsIn, projectsIn } from "./hub-areas.js";
-import { attendeesOf, attendeesText, meetingsOn, meetingsWith, shortTitle } from "../meetings/meetings-model.js";
+import { allMeetings, attendeesOf, attendeesText, meetingsOn, meetingsWith, shortTitle } from "../meetings/meetings-model.js";
 import { localDay, splitMeetings, whenText } from "../meetings/meeting-days.js";
 import { groupForKind, hubOf, inRecordBelow, isMeeting, phaseOf } from "../notes/hub-groups.js";
 import { Links, linksInto } from "../notes/links.js";
@@ -92,6 +98,7 @@ import { openCount, subtaskText, taskTree, tasksOn, waitingOn } from "../tasks/t
 import { dueText as groupDueText, followText, groupTasks, wasDueText } from "../tasks/task-groups.js";
 import { Files, fileDir, filesOn, folderSummary, foldersOf } from "../files/files-model.js";
 import { Plan, daysBetween, milestonesOf, nextMilestone, phasesOf, shortDay, slipOf, slipText } from "../plan/plan-model.js";
+import { phaseCards, phaseTaskEntries, phasesSummary } from "../plan/phase-state.js";
 import { initials, outcomeLine, projectFactsText, statusText } from "./project-facts.js";
 import { dayText, daysAgo } from "../ui/dates.js";
 import { StatusLogs, digest, firstSentence, healthLabel, healthOf } from "../status/status-model.js";
@@ -137,6 +144,8 @@ export const SECTION_ORDER = {
 export const DASHBOARD_LAYOUT = {
   // Now and next (Figma): its status is in the head, its history on its History page.
   project: {
+    // Its phases first, a card each, across both lanes (Figma 64:1117).
+    wide: ["phases"],
     act: ["openTasks", "projectQuestions"],
     know: ["outcome", "nextMeetings", "latestDecisions", "projectPeople", "notes", "files", "projectAnswered"],
     emptyLine: "foot",
@@ -145,6 +154,12 @@ export const DASHBOARD_LAYOUT = {
     wide: ["projects"],
     act: ["portfolio", "tasks", "openQuestions", "where"],
     know: ["digest", "meetings", "decisions", "answeredQuestions", "templates", "notes", "files", "people"],
+  },
+  // A phase, like a project (Figma 65:1903): what to do in it, then what is known.
+  phase: {
+    act: ["phaseTasks", "phaseMilestones"],
+    know: ["phaseOutcome", "phaseMeetings", "phaseDecisions", "phaseQuestions", "phaseFiles"],
+    emptyLine: "foot",
   },
   // A person as 1:1 prep: three cards in a row, then their Backlinks (wide) and, beside
   // them, Notes over Together (narrow; person-cards.css). Archived unfolds under Together.
@@ -255,6 +270,100 @@ export const HUB_SECTIONS = [
     detail: (rows) => counted(rows.filter((row) => row.kind === "phase").length, "phases"),
     empty: () => "No phases yet. Add one, or apply a plan template on the dashboard.",
     add: { label: "New phase" },
+  },
+  {
+    key: "phases",
+    label: "Phases",
+    live: true,
+    // One row: the phases' cards (j k reach it, h l cross its cards, Enter opens one).
+    rows: (ctx, project) => [{ id: project.id, title: "Phases", depth: 0, detail: "",
+      cards: phaseCards(ctx.tree, plan(ctx), project.id, localDay(ctx.today ?? new Date()), (note) => countedTasks(ctx, note)) }],
+    detail: (rows) => phasesSummary(rows[0]?.cards ?? []),
+    empty: () => "No phases yet",
+    add: { label: "Phase" },
+    tools: (project) => [
+      ...(project.archived_at ? [] : [{ label: "Apply plan template…", title: "Make phases, milestones and tasks from a template on the area",
+        action: "applyTemplate" }]),
+      { label: "Gantt", key: "g p", title: "The full plan: drag phases and milestones (g p)", action: "plan", end: true },
+    ],
+  },
+  {
+    key: "phaseTasks",
+    label: "Tasks",
+    base: "tasks",
+    // The tasks on the phase note and its milestones (the API's counts' scope), as an area's Tasks lists them.
+    // Grouped under the task lists' subheadings (tasks/task-groups.js), done ones last.
+    rows: (ctx, phase) => groupedTaskRows(ctx, phase, phaseTaskEntries(ctx.tree, ctx.tasks, plan(ctx), phase.id),
+      (entry, key) => taskRows(ctx, phase, entry, { delegate: key !== "follow" })),
+    detail: (rows) => counted(rows.filter((row) => row.depth === 0 && row.task && !row.done).length, "open"),
+    empty: () => "No tasks in this phase yet",
+    add: { label: "Task" },
+    limit: 12,
+  },
+  {
+    key: "phaseMilestones",
+    label: "Milestones",
+    base: "milestones",
+    // ◆, its day and "was …" when it moved; Space marks it reached, t shows its date history.
+    rows: (ctx, phase) => milestonesOf(ctx.tree, plan(ctx), phase.id).map((entry) => phaseMilestoneRow(ctx, entry)),
+    detail: (rows) => counted(rows.filter((row) => !row.done).length, "to come"),
+    empty: () => "No milestones in this phase yet",
+    add: { label: "Milestone" },
+  },
+  {
+    key: "phaseOutcome",
+    label: "Outcome",
+    base: "outcome",
+    // The first lines of the phase note's own text; the note window writes it (Edit ↗, e).
+    rows: (ctx, phase) => outcomeRows(ctx, phase),
+    detail: () => "",
+    empty: () => "No outcome yet: what this phase has to deliver",
+    add: { label: "Edit ↗", plain: true },
+  },
+  {
+    key: "phaseMeetings",
+    label: "Meetings",
+    base: "meetings",
+    // The meetings under the phase note: those to come first, then the ones past.
+    rows: (ctx, phase) => meetingRows(ctx, phase, upcomingFirst(meetingsUnder(ctx, phase), ctx.today)),
+    detail: (rows) => String(rows.length),
+    empty: () => "No meetings in this phase yet",
+    add: { label: "Meeting" },
+    limit: LIMIT,
+  },
+  {
+    key: "phaseDecisions",
+    label: "Decisions",
+    base: "decisions",
+    rows: (ctx, phase) => recordsOn(ctx.tree, ctx.records, phase, "decision").filter((entry) => !entry.archived).map((entry) => ({
+      id: entry.note.id, title: entry.note.title, depth: 0, detail: "",
+      chip: { text: dayChip(entry.record.day, ctx), tone: "neutral", lead: true },
+    })),
+    detail: (rows) => String(rows.length),
+    empty: () => "No decisions yet",
+    add: { label: "Decision" },
+    limit: LIMIT,
+  },
+  {
+    key: "phaseQuestions",
+    label: "Open questions",
+    base: "questions",
+    rows: (ctx, phase) => openQuestionRows(ctx, phase),
+    detail: (rows) => String(rows.length),
+    empty: () => "No open questions",
+    add: { label: "Question" },
+    limit: LIMIT,
+  },
+  {
+    key: "phaseFiles",
+    label: "Files",
+    base: "files",
+    rows: (ctx, phase) => fileRows(ctx, phase),
+    detail: (rows) => String(rows.length),
+    empty: () => "No files yet",
+    add: { label: "File" },
+    menu: { label: "More file actions" },
+    limit: 8,
   },
   {
     key: "milestones",
@@ -804,6 +913,31 @@ function milestoneRow(ctx, { note, milestone, phase }) {
   };
 }
 
+/** A phase's milestone: ◆, its day, "was …" when it moved, reached. */
+function phaseMilestoneRow(ctx, entry) {
+  const row = milestoneRow(ctx, entry);
+  const today = localDay(ctx.today ?? new Date());
+  const { milestone } = entry;
+  const done = Boolean(milestone.done_day);
+  const was = milestone.baseline_day && milestone.baseline_day !== milestone.day ? `was ${dayText(milestone.baseline_day, { today })}` : "";
+  return { ...row, detail: [dayText(milestone.day, { today }), was, done ? `reached ${dayText(milestone.done_day, { today })}`
+    : milestone.day < today ? "overdue" : ""].filter(Boolean).join(" · ") };
+}
+
+/** The meetings under a note (a phase): its descendants that are meetings. */
+function meetingsUnder(ctx, owner) {
+  if (!ctx.meetings) return [];
+  const inside = new Set(ctx.tree.inOrder(owner.id).map((note) => note.id));
+  return allMeetings(ctx.tree, ctx.meetings).filter((entry) => inside.has(entry.note.id));
+}
+
+/** A phase's tasks counted here, for a plan that carries no counts: done and all, subtasks not counted. */
+function countedTasks(ctx, note) {
+  if (!ctx.tasks) return null;
+  const entries = phaseTaskEntries(ctx.tree, ctx.tasks, plan(ctx), note.id);
+  return { done: entries.filter((entry) => entry.task.done).length, total: entries.length };
+}
+
 function taskRows(ctx, owner, entry, { delegate = true } = {}) {
   const { task, note, archived } = entry;
   const open = ctx.expanded?.has(task.id) ?? false;
@@ -865,7 +999,9 @@ function outcomeRows(ctx, hub) {
 function openTaskRows(ctx, owner, entry) {
   const [row, ...rest] = taskRows(ctx, owner, entry);
   const where = row.expanded && entry.note.id !== owner.id ? `in ${entry.note.title}` : "";
-  const detail = [subtaskText(entry), where, entry.archived ? "archived" : ""];
+  // A task in one of the project's phases names it first ("Build · …").
+  const phase = owner.kind === "project" ? phaseOf(ctx.tree, entry.note.id) : null;
+  const detail = [phase?.title ?? "", subtaskText(entry), where, entry.archived ? "archived" : ""];
   return [{ ...row, detail: detail.filter(Boolean).join(" · ") }, ...rest];
 }
 

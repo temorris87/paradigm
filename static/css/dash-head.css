@@ -1,5 +1,5 @@
-/* The head of a project's or an area's dashboard (static/js/hubs/dash-head.js), the card under
-   it as its meta row, the Plan strip (plan-strip.js) and the full plan's page
+/* The head of a project's, a phase's or an area's dashboard (static/js/hubs/dash-head.js), the
+   card under it as its meta row and the full plan's page
    (static/js/plan/plan-page.js). Main window only. */
 .dash-head {
   display: flex;
@@ -91,8 +91,7 @@
   cursor: default;
 }
 
-.dash-head__key,
-.plan-strip__key {
+.dash-head__key {
   color: var(--text-faint);
   font-family: var(--font-mono);
   font-size: var(--fs-xs);
@@ -106,139 +105,14 @@
   font-size: var(--fs-sm);
 }
 
-/* The Plan strip, a card of its own: "Plan", the phases in one line, Gantt g p on the right;
-   the phases below, as wide as their working days. */
-.plan-strip {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-2);
-  padding: var(--sp-3) var(--sp-4);
-  border: 1px solid var(--border-divider);
-  border-radius: var(--radius-md);
-  background: var(--surface-raised);
-}
-
-.plan-strip__head {
-  display: flex;
-  align-items: baseline;
-  gap: var(--sp-3);
-  min-width: 0;
-}
-
-.plan-strip__label {
-  color: var(--text-strong);
-  font-size: var(--fs-sm);
-  font-weight: 600;
-}
-
-.plan-strip__summary {
-  flex: 0 100 auto;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--text-dim);
-  font-size: var(--fs-sm);
-}
-
-.plan-strip__track {
-  position: relative;
-  display: flex;
-  gap: 3px;
-}
-
-.plan-strip__phase {
-  flex-basis: 0;
-  min-width: 0;
-  height: 30px;
-  padding: 0 var(--sp-2);
-  overflow: hidden;
-  border: 1px solid transparent;
-  border-radius: 3px;
-  color: var(--text-strong);
-  font: inherit;
-  font-size: var(--fs-xs);
-  text-align: left;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.plan-strip__phase--done {
-  background: var(--chart-gantt-done);
-}
-
-.plan-strip__phase--current {
-  background: var(--chart-gantt-bar);
-}
-
-.plan-strip__phase--future {
-  border-color: var(--chart-gantt-bar);
-  background: var(--surface-raised);
-}
-
-.plan-strip__phase--late {
-  box-shadow: inset 0 -3px 0 var(--state-danger-solid);
-}
-
-.plan-strip__phase:hover {
-  outline: 1px solid var(--border-focus);
-}
-
-.plan-strip__phase:focus-visible {
-  outline: 2px solid var(--border-focus);
-  outline-offset: 1px;
-}
-
-.plan-strip__today {
-  position: absolute;
-  top: -4px;
-  bottom: -4px;
-  left: calc(var(--at) * 100%);
-  width: 2px;
-  background: var(--chart-today-line);
-  pointer-events: none;
-}
-
-.plan-strip__gantt {
-  margin-left: auto;
-  white-space: nowrap;
-  padding: 0;
-  border: none;
-  background: none;
-  color: var(--link-secondary);
-  font: inherit;
-  font-size: var(--fs-sm);
-  cursor: pointer;
-}
-
-/* No phases yet: a muted line and what starts a plan. */
-.plan-strip__track--empty {
-  align-items: center;
-  gap: var(--sp-4);
-  min-height: 30px;
-}
-
-.plan-strip__empty {
+/* A phase's slip in its head: faint, in danger text when it moved later. */
+.dash-head__slip {
   color: var(--text-faint);
-  font-size: var(--fs-sm);
+  white-space: nowrap;
 }
 
-.plan-strip__add {
-  padding: 0;
-  border: none;
-  background: none;
-  color: var(--link-secondary);
-  font: inherit;
-  font-size: var(--fs-sm);
-  cursor: pointer;
-}
-
-.plan-strip__add:hover,
-.plan-strip__add:focus-visible,
-.plan-strip__gantt:hover,
-.plan-strip__gantt:focus-visible {
-  color: var(--link);
+.dash-head__slip--later {
+  color: var(--state-danger-fg);
 }
 
 /* The full plan's page. */

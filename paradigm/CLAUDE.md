@@ -32,7 +32,7 @@ paradigm/                Python package
                          remove: tasks as records, subtasks 4 levels deep; /api/sessions,
                          /api/session/add|move|remove: blocks of time);
                          plans.py (/api/plan: phases, milestones, their date changes;
-                         /api/phase/create|make|unmake, /api/milestone/create|done,
+                         /api/phase/create|make|unmake|done, /api/milestone/create|done,
                          /api/plan/dates; /api/plan_template/...: create, items, tasks,
                          apply, save); templates.py (/api/template/create: note templates);
                          files.py (/api/files, /api/folders/browse, /api/folder/link|unlink|
@@ -90,7 +90,7 @@ paradigm/                Python package
                          files linked to a task, 032 follow_up_logs: each follow-up of a
                          delegated task, again with a new day or closed, 033
                          on_call.sheet_name and changed: the sheet's name and a flag when a
-                         cell was changed by hand)
+                         cell was changed by hand, 034 phases.done_day: a phase marked done)
                          connection.py (one locked connection, transactions, VACUUM at start
                          when worth it), migrate.py
                          (migrations/NNN_name.sql, PRAGMA user_version), notes_repo.py,
