@@ -15,7 +15,8 @@ def reason(path="/api/ping", **headers):
 
 class HostTest(unittest.TestCase):
     def test_local_hosts_are_allowed(self) -> None:
-        for host in ("127.0.0.1:8765", "localhost:8765", "LOCALHOST:8765"):
+        for host in ("127.0.0.1:8765", "localhost:8765", "LOCALHOST:8765",
+                     "paradigm.localhost:8765", "Paradigm.Localhost:8765"):
             with self.subTest(host=host):
                 self.assertIsNone(reason(Host=host))
 
@@ -27,19 +28,37 @@ class HostTest(unittest.TestCase):
                 with self.subTest(host=host, path=path):
                     self.assertIsNotNone(reason(path, Host=host))
 
+    def test_other_localhost_names_are_refused(self) -> None:
+        # Browsers send every *.localhost to loopback, but only paradigm.localhost is ours.
+        for host in ("evil.localhost:8765", "paradigm.localhost:9999", "paradigm.localhost",
+                     "x.paradigm.localhost:8765", "paradigmlocalhost:8765",
+                     "paradigm.localhost:8765.evil.example"):
+            for path in ("/api/ping", "/"):
+                with self.subTest(host=host, path=path):
+                    self.assertIsNotNone(reason(path, Host=host))
+
 
 class OriginTest(unittest.TestCase):
     def test_own_origin_is_allowed(self) -> None:
-        for origin in ("http://127.0.0.1:8765", "http://localhost:8765"):
+        for origin in ("http://127.0.0.1:8765", "http://localhost:8765",
+                       "http://paradigm.localhost:8765"):
             with self.subTest(origin=origin):
                 self.assertIsNone(reason(Origin=origin, Sec_Fetch_Site="same-origin"))
+
+    def test_paradigm_localhost_page_may_post(self) -> None:
+        self.assertIsNone(reason(Host="paradigm.localhost:8765",
+                                 Origin="http://paradigm.localhost:8765",
+                                 Sec_Fetch_Site="same-origin"))
 
     def test_no_browser_headers_is_a_local_program(self) -> None:
         self.assertIsNone(reason())
 
     def test_foreign_origins_are_refused_on_the_api(self) -> None:
         for origin in ("http://evil.example", "null", "https://127.0.0.1:8765",
-                       "http://127.0.0.1:9999", "http://localhost:8765.evil.example"):
+                       "http://127.0.0.1:9999", "http://localhost:8765.evil.example",
+                       "http://other.localhost:8765", "http://evil.localhost:8765",
+                       "https://paradigm.localhost:8765", "http://paradigm.localhost:9999",
+                       "http://paradigm.localhost"):
             with self.subTest(origin=origin):
                 self.assertIsNotNone(reason(Origin=origin))
 
@@ -100,6 +119,28 @@ class ServerSecurityTest(unittest.TestCase):
                 status, _, body = self.running.request("GET", path, {"Host": "evil.example"})
                 self.assertEqual(status, 403)
                 self.assertNotIn(b"Paradigm", body)
+
+    def test_paradigm_localhost_is_served(self) -> None:
+        # The address the launcher opens: the page loads and its own POSTs go through.
+        named = "paradigm.localhost:{}".format(self.running.port)
+        status, _, body = self.running.request("GET", "/", {"Host": named})
+        self.assertEqual(status, 200)
+        self.assertIn(b"<html", body.lower())
+        status, _, _ = self.running.request(
+            "POST", "/api/closing?tab=x",
+            {"Host": named, "Origin": "http://" + named, "Sec-Fetch-Site": "same-origin"})
+        self.assertEqual(status, 204)
+
+    def test_other_localhost_names_are_refused_by_the_server(self) -> None:
+        port = self.running.port
+        status, _, _ = self.running.request(
+            "GET", "/", {"Host": "evil.localhost:{}".format(port)})
+        self.assertEqual(status, 403)
+        status, _, _ = self.running.request(
+            "POST", "/api/closing?tab=x",
+            {"Host": "paradigm.localhost:{}".format(port),
+             "Origin": "http://other.localhost:{}".format(port)})
+        self.assertEqual(status, 403)
 
     def test_forged_closing_beacon_is_refused(self) -> None:
         status, _, _ = self.running.request(

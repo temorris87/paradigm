@@ -183,6 +183,9 @@ paradigm/                Python package
 - `paradigm.py` asks the port (`GET /api/ping`). If a Paradigm is there it opens a tab on it
   and exits. If another program is there it explains and exits. Otherwise it starts the server
   and opens the browser.
+- The browser is sent to `http://paradigm.localhost:PORT/` (`Config.browser_url`), both on a
+  fresh start and when a Paradigm is already running; the server binds and probes `127.0.0.1`
+  only (`Config.url`). See `web/CLAUDE.md` for the Host allowlist and per-address storage.
 - Each tab holds one Server-Sent Events stream (`/api/events?tab=ID`) and sends a beacon
   (`POST /api/closing`) on `pagehide`. When the last stream drops, `Presence` arms a stop
   60 s out (`Config.idle_seconds`): Safari sends no beacon when a tab closes, nor does a
