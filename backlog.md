@@ -416,3 +416,26 @@ Features in build order. "build feature" takes the first unchecked item.
 - [ ] Gantt small fixes found in the roleplay: Add Story with no phase yet opens Add Phase
   instead of showing an error. A new phase starts on the next working day, not on today when
   today is a Sunday. Who doesn't say New role "Ben" while what's typed still begins a known name.
+- [ ] Dashboards fit the window: no dashboard page scrolls down on a 1080p screen at 125%
+  (about 1536×730 for the page). The head stays put and the lanes fill the rest of the height,
+  their cards sharing it. A card with more rows than fit scrolls inside itself, its heading and
+  tabs staying in place, as the People list and the Week tray do; Show All goes. This is the
+  frame the next four items build on, for the project, area, phase, person and Templates
+  dashboards and Today. Under 1100 px wide, where the lanes stack, the page may still scroll.
+  (Figma first)
+  Figma: [Project fits](https://www.figma.com/design/WiWq1ftWbEclRLbUyhcwKi/Paradigm-UI?node-id=88-2868), [Area fits](https://www.figma.com/design/WiWq1ftWbEclRLbUyhcwKi/Paradigm-UI?node-id=90-2964), [Person fits](https://www.figma.com/design/WiWq1ftWbEclRLbUyhcwKi/Paradigm-UI?node-id=91-3070), [Phase fits](https://www.figma.com/design/WiWq1ftWbEclRLbUyhcwKi/Paradigm-UI?node-id=92-3133), [Today fits](https://www.figma.com/design/WiWq1ftWbEclRLbUyhcwKi/Paradigm-UI?node-id=92-3498).
+- [ ] Project dashboard fits: the Phases row becomes one compact strip (name, state, dates)
+  instead of tall cards, and the right-hand lane's sections (Meetings, Decisions, People, Notes,
+  Files, Answered) become one card with tabs and count badges, like the task tabs, so they no
+  longer stack down the page. (Figma first)
+  Figma: [Project fits](https://www.figma.com/design/WiWq1ftWbEclRLbUyhcwKi/Paradigm-UI?node-id=88-2868).
+- [ ] Area dashboard fits: the Projects table keeps a set height and scrolls inside, and
+  Portfolio, Weekly Digest and the other stacked sections move into tabbed cards so both lanes
+  fit the window. (Figma first)
+  Figma: [Area fits](https://www.figma.com/design/WiWq1ftWbEclRLbUyhcwKi/Paradigm-UI?node-id=90-2964).
+- [ ] Person and phase dashboards fit: a person's Backlinks and Together, and a phase's Tasks,
+  Milestones and the rest, scroll inside their cards instead of growing the page. (Figma first)
+  Figma: [Person fits](https://www.figma.com/design/WiWq1ftWbEclRLbUyhcwKi/Paradigm-UI?node-id=91-3070), [Phase fits](https://www.figma.com/design/WiWq1ftWbEclRLbUyhcwKi/Paradigm-UI?node-id=92-3133).
+- [ ] Today fits the window: Up Next and the day's timeline each scroll inside their own column,
+  and the Projects and Inbox column the same, so the page itself never scrolls. (Figma first)
+  Figma: [Today fits](https://www.figma.com/design/WiWq1ftWbEclRLbUyhcwKi/Paradigm-UI?node-id=92-3498).
