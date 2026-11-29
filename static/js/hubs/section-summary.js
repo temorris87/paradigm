@@ -12,14 +12,16 @@ const FLAG_WORDS = { files: "missing" };
 export function sectionSummary(sections) {
   return sections.map(({ key, label, rows }) => {
     // Opened tasks add their subtasks and "+ Add subtask" under them: only the top rows count.
-    const top = rows.filter((row) => (row.depth ?? 0) === 0 && row.addSubtask === undefined
+    // A task group's subheading (Late Tasks, ...) is a line, not a row.
+    const top = rows.filter((row) => (row.depth ?? 0) === 0 && row.addSubtask === undefined && row.subheading === undefined
       && !row.statusHistory && !row.digest && row.folder === undefined);
     const counted = key === "tasks" ? top.filter((row) => row.task !== undefined && !row.done) : top;
     return {
       key,
       label,
       count: counted.length,
-      flagged: counted.filter((row) => row.late && !row.done).length,
+      // A Late Tasks row is quiet (no red dot) but still late here (spec 057).
+      flagged: counted.filter((row) => (row.late || row.overdue) && !row.done).length,
       flagWord: FLAG_WORDS[key] ?? "late",
     };
   });

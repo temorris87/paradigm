@@ -147,8 +147,22 @@ How the app behaves. Kept up to date by each feature that changes it.
   refused. The bytes are saved as `<data>/emails/<task>/<id>.msg` with the row; a task deleted
   (`x`) or purged with its note from the trash takes its emails' rows and that folder; a
   trashed note's tasks keep theirs. A saved file gone by hand: `E: the saved email is missing`.
+- Task groups (Tyson, 2026-11-28; feature 057, Figma 64:1117; it replaced the "n d late"
+  chips): every task list is grouped under subheadings, in this order, a group with no tasks
+  hidden: **Late Tasks** (open, not delegated, due before today; its subheading in the danger
+  text tone), **Follow Up** (delegated, by follow-up day, no day last), **Due This Week**
+  (today to this week's Sunday), **Later**, **No Due Date**. Each subheading shows its count.
+  It applies to a project's, an area's, a phase's and a plain note's Tasks (subtasks stay
+  nested under their parent, not grouped; a note's done tasks come last under **Done**), the
+  Week's To plan tray (week.md) and Today's Up next (navigation.md); not the person page's
+  cards or a task page's subtasks. Rows say what their group asks: a late one a quiet "was due
+  Tue" ("was due 20 Nov" over 6 days ago; no red dot, though the note window's bar still
+  counts it in "1 late"), a follow-up "Ben Ortiz · Fri", the others "due Thu". `j`/`k` move
+  over the rows and pass the subheadings; `{` `}` still go section to section; Show all's
+  limit counts rows, never subheadings. After a tick, a delegation or a new due date the list
+  regroups and the cursor stays on the same task. `static/js/tasks/task-groups.js`.
 - No next action (Tyson, 2026-11-26; it replaced the NEXT flag): a Tasks section keeps its
-  tasks in their own order, with no NEXT badge, no Make next and no `n`. A page opened shows
+  tasks in their own order within each task group, with no NEXT badge, no Make next and no `n`. A page opened shows
   its first task selected, even when the tasks load after the first draw, until you move, press
   a key or click; another page starts on its first task again. `tasks.is_next` was dropped
   (migration 029) and `POST /api/task/next` is gone. Planning from everything open is the

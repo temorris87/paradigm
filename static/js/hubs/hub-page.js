@@ -33,6 +33,7 @@
 // page carries data-page (project, area, resource, person, meeting, decision, question,
 // note) for the CSS: how tall each text box is.
 import { Tasks } from "../tasks/tasks-model.js";
+import { limitRows, rowCount } from "../tasks/task-groups.js";
 import { Meetings } from "../meetings/meetings-model.js";
 import { hubOf, isDecisionOrQuestion, isHub, isMeeting, isMilestone, isPerson, isPhase } from "../notes/hub-groups.js";
 import { Links } from "../notes/links.js";
@@ -155,7 +156,9 @@ export class HubPage {
     // Pinned rows (a Files section's folders) are always drawn; the limit and Show all count the rest.
     const pinned = section.pinned ? rows.filter(section.pinned) : [];
     const counted = section.pinned ? rows.filter((row) => !section.pinned(row)) : rows;
-    const limit = section.limit && !all ? section.limit : counted.length;
+    // A task group's subheadings (Late Tasks, ...) aren't counted: they come with their rows.
+    const total = rowCount(counted);
+    const limit = section.limit && !all ? section.limit : total;
     return {
       key: section.key,
       base: section.base ?? null,
@@ -165,9 +168,9 @@ export class HubPage {
       footer: footerOf(section, rows, this.ctx, hub),
       history: section.history ?? null,
       folded: isFolded(this.folds, hub.kind, section),
-      rows: [...pinned, ...counted.slice(0, limit)],
-      more: Math.max(0, counted.length - limit),
-      total: counted.length,
+      rows: [...pinned, ...limitRows(counted, limit)],
+      more: Math.max(0, total - limit),
+      total,
       empty: section.empty(hub),
       add: section.add?.label ?? null,
       addPlain: Boolean(section.add?.plain),

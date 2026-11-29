@@ -170,6 +170,31 @@
   cursor: pointer;
 }
 
+/* A task group's subheading inside a Tasks section ("Late Tasks 2"): a quiet line, not a row
+   (spec 057); Late Tasks in the danger text tone. */
+.hub__subheading {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-2);
+  padding: var(--sp-2) var(--sp-2) var(--sp-0);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--text-dim);
+}
+
+.hub__heading + .hub__subheading {
+  padding-top: var(--sp-0);
+}
+
+.hub__subheading--late {
+  color: var(--state-danger-fg);
+}
+
+.hub__subheading-count {
+  font-weight: 400;
+  color: var(--text-faint);
+}
+
 /* A row's date, in a column of its own at the end so a section's dates line up. */
 .hub__date {
   flex: none;

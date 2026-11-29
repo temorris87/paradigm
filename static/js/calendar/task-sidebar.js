@@ -1,5 +1,5 @@
-// The Week page's tray: the open tasks to plan, grouped (Overdue, Due this week, Due later,
-// No due date, Follow-ups: week/tray-model.js), each with where it is, when it is due, how much of it is
+// The Week page's tray: the open tasks to plan, grouped (Late Tasks, Follow Up, Due This Week,
+// Later, No Due Date, each with its count: week/tray-model.js), each with where it is, when it is due, how much of it is
 // placed and its estimate, to drag onto the week (or s: the first free slot); and the
 // imported events waiting for a hub (To file). It draws what it is given and reports what was
 // done; CalendarPage decides the rest.
@@ -121,6 +121,7 @@ export class TaskSidebar {
     this.list.replaceChildren(...groups.map((group) => {
       const item = element("li", `cal-group cal-group--${group.key}`);
       const label = element("h3", "cal-group__label", group.label);
+      label.append(element("span", "cal-group__count", ` ${group.items.length}`));
       const rows = element("ul", "cal-group__rows");
       rows.append(...group.items.map(({ entry, meta, estimate }) => {
         const row = element("li", "cal-task");

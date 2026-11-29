@@ -55,9 +55,9 @@ const ctx = (more = {}) => ({ tree: new NoteTree(NOTES), tasks: new Tasks(TASKS)
 test("today: Up next: today's follow-ups first, then overdue, due today, due soon, old questions; no next actions", () => {
   const items = upNext(ctx(), NOW);
   assertEqual(items.map((item) => `${item.reason}:${item.title}`).join(" | "),
-    "from Thu:Load-test numbers | Overdue 3 d:Draft ADR | Due today:Rate-limit review | Due WED:Retry semantics"
+    "from Thu:Load-test numbers | was due Fri:Draft ADR | Due today:Rate-limit review | Due WED:Retry semantics"
     + " | Asked 21 d:Exactly-once?");
-  assertEqual(items.map((item) => item.group).join(), "followup,ranked,ranked,ranked,ranked");
+  assertEqual(items.map((item) => item.group).join(), "follow,late,week,week,questions", "grouped (spec 057), ranked in each");
   assertEqual(items[1].place, "in calendar".replace("in calendar", "09:30"), "a block today shows its time");
   assertEqual(items[0].glyph + items[0].place, "→nudge");
   assertEqual(items[3].place, "s schedule");
@@ -238,14 +238,14 @@ test("week: estimates parse and read back; the tray groups and the due strip", a
   const data = { ...ctx(), tasks: new Tasks(TASKS.map((each) => (each.id === 13 ? { ...each, estimate_min: 120 } : each))) };
   const groups = trayGroups(data, "2026-11-23", "2026-11-23");
   assertEqual(groups.map((group) => `${group.key}:${group.items.map((item) => item.entry.task.title).join("+")}`).join(" | "),
-    "overdue:Draft ADR+Snoozed | week:Rate-limit review+Retry semantics | later:Sunset plan | undated:Pick token store"
-    + " | follow:Load-test numbers",
+    "late:Draft ADR+Snoozed | follow:Load-test numbers | week:Rate-limit review+Retry semantics | later:Sunset plan"
+    + " | undated:Pick token store",
     "snoozing only leaves Today's Up next");
   const meta = (item) => item.meta.map(([text]) => text).join(" · ");
   assertEqual(meta(groups[0].items[0]), "Event bus · was due Fri 20 Nov · placed Mon");
-  assertEqual(meta(groups[1].items[1]) + ` [${groups[1].items[1].estimate}]`, "Event bus · due Wed · not placed [2 h]");
-  assertEqual(meta(groups[2].items[0]), "Gateway · due Sun 20 Dec · not placed");
-  assertEqual(meta(groups[3].items[0]), "Auth · not placed");
+  assertEqual(meta(groups[2].items[1]) + ` [${groups[2].items[1].estimate}]`, "Event bus · due Wed · not placed [2 h]");
+  assertEqual(meta(groups[3].items[0]), "Gateway · due Sun 20 Dec · not placed");
+  assertEqual(meta(groups[4].items[0]), "Auth · not placed");
   const chips = dueChips(data, ["2026-11-23", "2026-11-24", "2026-11-25"]);
   assertEqual(chips["2026-11-23"].map((chip) => chip.label).join(), "◆ Due · Rate-limit review");
   assertEqual(chips["2026-11-25"].map((chip) => `${chip.kind}:${chip.label}`).join(), "unplaced:Due · Retry semantics — not placed");

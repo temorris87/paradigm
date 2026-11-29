@@ -188,20 +188,24 @@ test("plan strip: the phases in one line", () => {
 
 // ---- the project page: now and next ------------------------------------------------------
 
-test("now and next: open tasks only, with a chip and what each takes; the footer counts the done ones", () => {
+test("now and next: open tasks only, grouped, with no estimate; the footer counts the done ones", () => {
   const c = ctx();
-  const rows = section("openTasks").rows(c, project(c));
-  assertEqual(rows.map((row) => row.title).join(), "Write runbook,Chase vendor,Send notes", "a meeting's task too");
-  assertEqual(rows.map((row) => row.chip ? `${row.chip.text}/${row.chip.tone}` : "-").join(), "2 d late/danger,Ben Ortiz · follow up today/info,-");
-  assertEqual(rows.map((row) => row.detail).join("|"), "1/1 subtask · 2 h placed|45 min|");
-  assertEqual(section("openTasks").detail(rows), "3 open");
+  const all = section("openTasks").rows(c, project(c));
+  assertEqual(all.map((row) => row.title).join(), "Late Tasks,Write runbook,Follow Up,Chase vendor,No Due Date,Send notes",
+    "under their groups' subheadings (spec 057); a meeting's task too");
+  const rows = all.filter((row) => row.subheading === undefined);
+  assertEqual(rows.map((row) => row.chip ? `${row.chip.text}/${row.chip.tone}` : "-").join(), "-,-,-", "no chips: no red n d late");
+  assertEqual(rows.map((row) => row.date).join("|"), "was due Wed|Ben Ortiz · today|");
+  assertTrue(rows.every((row) => !row.late), "a late row is quiet");
+  assertEqual(rows.map((row) => row.detail).join("|"), "1/1 subtask||", "no estimate and no placed text");
+  assertEqual(section("openTasks").detail(all), "3 open");
   assertEqual(section("openTasks").footer(c, project(c)).text, "Open and upcoming only · 2 done", "as History's Done tasks: subtasks too");
   assertEqual(section("openTasks").footer(c, project(c)).count, tabCounts(historyRows(c, project(c))).tasks);
   assertEqual(section("openTasks").footer(c, project(c)).tab, "tasks");
   assertEqual(section("openTasks").base, "tasks", "it adds and acts as Tasks");
   const shelved = { ...c, tree: new NoteTree(NOTES.map((note) => note.id === 2 ? { ...note, archived_at: T } : note)) };
-  const archived = section("openTasks").rows(shelved, project(shelved));
-  assertEqual(archived[0].detail, "1/1 subtask · 2 h placed · archived", "why it is muted, with no actions");
+  const archived = section("openTasks").rows(shelved, project(shelved)).filter((row) => row.subheading === undefined);
+  assertEqual(archived[0].detail, "1/1 subtask · archived", "why it is muted, with no actions");
   assertEqual(`${archived[0].muted} ${archived[0].actions.length}`, "true 0");
 });
 

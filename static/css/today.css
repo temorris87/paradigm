@@ -324,6 +324,23 @@
   margin-top: var(--sp-1);
 }
 
+/* Late Tasks in the danger text tone; the count quieter than the name (spec 057). */
+.today-next__group--late {
+  color: var(--state-danger-fg);
+}
+
+.today-next__group-count {
+  font-weight: 400;
+  color: var(--text-faint);
+}
+
+/* A late task's "was due Tue": quiet, in the reason chip's column. */
+.today-next__was {
+  font-size: var(--fs-sm);
+  color: var(--text-dim);
+  white-space: nowrap;
+}
+
 /* A follow-up's →: a click logs it (Followed up…). */
 .today-next__glyph--action {
   color: var(--link-secondary);

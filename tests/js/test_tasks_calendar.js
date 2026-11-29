@@ -68,16 +68,22 @@ test("tasks: a project's list hides subtasks behind a count; done ones last", ()
   assertEqual(tasksOn(tree(), tasks(), tree().get(5)).map((entry) => entry.task.id), [15]);
   const section = HUB_SECTIONS.find((each) => each.key === "tasks");
   const ctx = { tree: tree(), tasks: tasks(), sessions: [], today: new Date(2026, 10, 24), expanded: new Set() };
-  const rows = section.rows(ctx, tree().get(2));
-  assertEqual(rows.length, 5);
-  assertEqual(rows[0].detail, "1/2 subtasks");
-  assertTrue(rows[1].detail.startsWith("→ Priya Shah") && rows[1].late, rows[1].detail);
+  // Grouped (spec 057): Follow Up, then No Due Date in their order, then Done; subheadings between.
+  const all = section.rows(ctx, tree().get(2));
+  assertEqual(all.filter((row) => row.subheading !== undefined).map((row) => `${row.title} ${row.count}`),
+    ["Follow Up 1", "No Due Date 3", "Done 1"]);
+  const rows = all.filter((row) => row.subheading === undefined);
+  assertEqual(rows.map((row) => row.task), [17, 10, 12, 15, 14]);
+  assertEqual(rows[1].detail, "1/2 subtasks");
+  // A follow-up row: the delegate and the day in its date column, no red dot, still late in the bar.
+  assertEqual([rows[0].detail, rows[0].date, rows[0].late, rows[0].overdue], ["", "Priya Shah · Fri", false, true]);
   assertEqual(rows[2].detail, "", "closed, a row doesn't say where it is");
-  assertEqual(section.rows({ ...ctx, expanded: new Set([12]) }, tree().get(2))[2].detail, "in Packing", "opened, it does");
+  const opened = section.rows({ ...ctx, expanded: new Set([12]) }, tree().get(2)).find((row) => row.task === 12);
+  assertEqual(opened.detail, "in Packing", "opened, it does");
   assertEqual(rows[4].actions[0].label, "Reopen");
   // Opened, a task shows its subtasks and + Add subtask under it.
-  const open = section.rows({ ...ctx, expanded: new Set([10]) }, tree().get(2));
-  assertEqual(open.slice(0, 4).map((row) => [row.title, row.depth]), [["Book van", 0], ["Get quotes", 1], ["Pick a date", 1], ["+ Add subtask", 1]]);
+  const open = section.rows({ ...ctx, expanded: new Set([10]) }, tree().get(2)).filter((row) => row.subheading === undefined);
+  assertEqual(open.slice(1, 5).map((row) => [row.title, row.depth]), [["Book van", 0], ["Get quotes", 1], ["Pick a date", 1], ["+ Add subtask", 1]]);
 });
 
 test("tasks: nested subtasks walk every level; counts read all of them", () => {
@@ -92,7 +98,8 @@ test("tasks: nested subtasks walk every level; counts read all of them", () => {
   assertEqual(subtaskText(book), "2/5 subtasks", "every level, done of all");
   // Opened in place, every level under the task, indented by depth, then + Add subtask.
   const section = HUB_SECTIONS.find((each) => each.key === "tasks");
-  const rows = section.rows({ tree: tree(), tasks: nested, sessions: [], today: new Date(2026, 10, 24), expanded: new Set([10]) }, tree().get(2));
+  const rows = section.rows({ tree: tree(), tasks: nested, sessions: [], today: new Date(2026, 10, 24), expanded: new Set([10]) }, tree().get(2))
+    .filter((row) => row.subheading === undefined && row.task !== 17);
   assertEqual(rows.slice(0, 7).map((row) => [row.title, row.depth]), [["Book van", 0], ["Get quotes", 1], ["Pick a date", 1],
     ["Call movers", 2], ["Find numbers", 3], ["Ask Jo", 3], ["+ Add subtask", 1]]);
   assertEqual(rows[0].expanded, true);

@@ -104,8 +104,9 @@ How the app behaves. Kept up to date by each feature that changes it.
     picker), TIME CODE. The card ("Project ▾ · Active ▾ · due … · Area") is not drawn here.
   - The Plan strip in its own card ("Plan", the phases' summary, Gantt `g p`).
   - Two columns, about 3fr / 2fr, stacked under 1400 px. Left: Tasks ("n open", + Task; open
-    tasks only, each with a chip such as "2 d late" or "Ben Ortiz · follow up Fri" and a
-    detail such as "1/2 subtasks · 2 h placed"; an archived note's task says "archived"), Open
+    tasks only, under the task groups' subheadings (tasks.md), with no late chip, no estimate
+    and no "placed" (Tyson, 2026-11-28; feature 057): the detail is "1/2 subtasks", an archived
+    note's task says "archived"), Open
     questions ("asked 22 Nov · 4 d"). Right: Outcome (the text's first line, the rest under it;
     `e` or Edit edits it in the note window; the text box is not drawn), Meetings (two rows:
     Next, the next still to come, and Last, the last that has ended; each a day chip, the title

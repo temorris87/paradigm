@@ -32,7 +32,8 @@
 // The whole panel is one focus stop (Tab passes through it once): a listbox whose options are
 // the headings, the rows and the "Show all" lines, the active one shown with
 // aria-activedescendant. The buttons are for the mouse (tabIndex -1); the keys do the same
-// (hub-keys.js).
+// (hub-keys.js). A task group's subheading (a row with subheading set: "Late Tasks 2") is a
+// line between the rows, not an option: j k and the rest pass over it (spec 057).
 import { chip } from "../ui/chip.js";
 import { columnTarget, laneColumns } from "../ui/column-target.js";
 import { hubAction } from "./hub-keys.js";
@@ -190,7 +191,7 @@ export class HubPanel {
         ...section.columns.map((name) => element("span", "hub__column", name)));
       group.append(head);
     }
-    for (const row of section.rows) group.append(this.row(section, row));
+    for (const row of section.rows) group.append(row.subheading !== undefined ? subheading(row) : this.row(section, row));
     if (section.more) {
       group.append(this.option(element("div", "hub__more", `Show all (${section.total ?? section.rows.length + section.more})`),
         { type: "more", section }));
@@ -471,6 +472,14 @@ function barOf({ left, width, today }) {
     track.append(now);
   }
   return track;
+}
+
+/** A task group's subheading: its name and count, outside the listbox's options. */
+function subheading(row) {
+  const node = element("div", `hub__subheading hub__subheading--${row.subheading}`);
+  node.setAttribute("role", "presentation");
+  node.append(element("span", "hub__subheading-label", row.title), element("span", "hub__subheading-count", String(row.count ?? "")));
+  return node;
 }
 
 function button(className, text, title, action) {

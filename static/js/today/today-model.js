@@ -19,13 +19,16 @@
 //                                    "No free time left today", "Working day over", "Day off"
 //   restIsFree(ctx, now)             the Now card's empty headline: nothing more on today (no
 //                                    meeting still to come) and free working time left
-//   upNext(ctx, now)                 [item]: first the follow-ups due today or earlier, oldest
-//                                    first (group "followup": a day past is carried, never
-//                                    late), then the rest ranked (group "ranked"): overdue
-//                                    (oldest due first), due today, due within 5 working days,
-//                                    questions waiting over 7 days (oldest first). Never done
+//   upNext(ctx, now)                 [item] in groups (spec 057), each ranked as before: the
+//                                    follow-ups due today or earlier, oldest first (group
+//                                    "follow": a day past is carried, never late); overdue,
+//                                    oldest due first ("late": "was due Tue", quiet); due today,
+//                                    then due within 5 working days, by day, up to this week's
+//                                    Sunday ("week") and after it ("later"); questions waiting
+//                                    over 7 days, oldest first ("questions"). Never done
 //                                    tasks, tasks of on-hold or archived hubs, or snoozed ones;
 //                                    never a follow-up due later.
+//   UP_NEXT_GROUPS                   [{ key, label }]: Up next's groups in their order
 //                                    item: { key, group, kind: task | followup | question,
 //                                    reason, reasonKind (overdue | followup | carried | due |
 //                                    asked), glyph, title, detail, estimate, place, placed, id,
@@ -47,6 +50,7 @@ import { isArchived } from "../notes/hub-groups.js";
 import { DEFAULT_LENGTH, clock, minutes } from "../calendar/week-model.js";
 import { StatusLogs, firstSentence, healthOf } from "../status/status-model.js";
 import { carriedReason } from "../tasks/follow-up-model.js";
+import { groupLabel, wasDueText, weekSunday } from "../tasks/task-groups.js";
 import { estimateText, taskEntries } from "../tasks/tasks-model.js";
 import { addWorkingDays, dayCapacity, freeGaps, hoursText, isWorkingDay, workingSpans } from "../week/capacity.js";
 import { dayText } from "../ui/dates.js";
@@ -54,6 +58,10 @@ import { openQuestions } from "./today-facts.js";
 
 // A gap shorter than this isn't worth a line on the timeline.
 const MIN_GAP = 30;
+// Up next's groups: every task list's names (tasks/task-groups.js), its follow-ups first
+// (Figma 64:1813), then its open questions.
+export const UP_NEXT_GROUPS = Object.freeze(["follow", "late", "week", "later"].map((key) => Object.freeze({ key, label: groupLabel(key) }))
+  .concat(Object.freeze({ key: "questions", label: "Open questions" })));
 // Questions older than this many days join Up next.
 const ASKED_DAYS = 7;
 // "Due soon": within this many working days.
@@ -210,32 +218,35 @@ export function upNext(ctx, now) {
   const mine = open.filter((entry) => entry.task.delegate_id === null);
   const taken = new Set();
   const items = [];
-  const add = (entry, reason, reasonKind, kind = "task") => {
+  const sunday = weekSunday(day);
+  const add = (entry, reason, reasonKind, group, kind = "task") => {
     if (taken.has(entry.task.id)) return;
     taken.add(entry.task.id);
-    items.push({ ...taskItem(ctx, entry, reason, reasonKind, kind, now), group: kind === "followup" ? "followup" : "ranked" });
+    items.push({ ...taskItem(ctx, entry, reason, reasonKind, kind, now), group });
   };
+  const dueGroup = (due) => (due <= sunday ? "week" : "later");
   // Today's follow-ups first: one not dealt with carries to the next day (Tyson, 2026-11-27).
   const follow = open.filter((entry) => entry.task.delegate_id !== null && entry.task.follow_up && entry.task.follow_up <= day)
     .sort((a, b) => a.task.follow_up.localeCompare(b.task.follow_up));
   for (const entry of follow) {
     const { reason, reasonKind } = carriedReason(entry.task.follow_up, day);
-    add(entry, reason, reasonKind, "followup");
+    add(entry, reason, reasonKind, "follow", "followup");
   }
   const byDue = (a, b) => a.task.due.localeCompare(b.task.due);
   for (const entry of mine.filter((each) => each.task.due && each.task.due < day).sort(byDue)) {
-    add(entry, `Overdue ${daysBetween(entry.task.due, day)} d`, "overdue");
+    add(entry, wasDueText(entry.task.due, day), "overdue", "late");
   }
-  for (const entry of mine.filter((each) => each.task.due === day)) add(entry, "Due today", "due");
+  for (const entry of mine.filter((each) => each.task.due === day)) add(entry, "Due today", "due", "week");
   for (const entry of mine.filter((each) => each.task.due > day && each.task.due <= soon).sort(byDue)) {
     const ahead = daysBetween(day, entry.task.due);
-    add(entry, ahead < 7 ? `Due ${WEEKDAYS[dateOf(entry.task.due).getDay()]}` : `Due ${dayText(entry.task.due, { today: day, weekday: false })}`, "due");
+    add(entry, ahead < 7 ? `Due ${WEEKDAYS[dateOf(entry.task.due).getDay()]}` : `Due ${dayText(entry.task.due, { today: day, weekday: false })}`,
+      "due", dueGroup(entry.task.due));
   }
   if (ctx.records) {
     for (const { note, record, hub, archived } of openQuestions(ctx.tree, ctx.records)) {
       const age = daysBetween(record.day, day);
       if (archived || age <= ASKED_DAYS || hub.status === "on_hold") continue;
-      items.push({ key: `question:${note.id}`, group: "ranked", kind: "question", reason: `Asked ${age} d`, reasonKind: "asked", glyph: "?",
+      items.push({ key: `question:${note.id}`, group: "questions", kind: "question", reason: `Asked ${age} d`, reasonKind: "asked", glyph: "?",
         title: note.title, detail: hub.title, estimate: "", place: "answer", placed: false, id: note.id, questionId: note.id,
         hubId: hub.id });
     }

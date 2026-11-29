@@ -74,9 +74,11 @@ How the app behaves. Kept up to date by each feature that changes it.
   card says "The rest of today is free" when nothing else is on.
 - Today's follow-ups (Tyson, 2026-11-27; feature 033: "There should never be any follow ups at
   the end of a day"): a follow-up (a delegated, open task with a follow-up day) shows on Today
-  only once its day is today or past. Up next starts with **Follow up today · n**, oldest
-  first, then **Then · ranked** and the ranked list (the heading's count is the ranked rows);
-  with none due, neither label shows. Follow-ups due later stay on the Week's tray and the
+  only once its day is today or past. Up next starts with **Follow Up · n**, oldest first
+  (Tyson, 2026-11-28; feature 057, Figma 64:1813: it replaced "Follow up today" and "Then ·
+  ranked"), then **Late Tasks** (oldest due first, a quiet "was due Tue", no red chip),
+  **Due This Week** (due today, then by day up to this week's Sunday), **Later** and **Open
+  questions**, each with its count and its ranking kept; a group with none hides. Follow-ups due later stay on the Week's tray and the
   person page only. One not dealt with carries to the next day: its chip is **Today** (info),
   or **from Wed** (warning; "from 20 Nov" past a week), never "N d late", and follow-ups never
   count in the navigator's "N overdue" (default, approved by Tyson, 2026-11-27). On a

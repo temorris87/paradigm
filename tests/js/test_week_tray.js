@@ -1,5 +1,5 @@
-// The Week page's tray: every open task of mine in its group (Overdue, Due this week, Due
-// later, No due date, Follow-ups), each once; the project/area filter with Other notes, and
+// The Week page's tray: every open task of mine in its group (Late Tasks, Follow Up, Due This
+// Week, Later, No Due Date), each once; the project/area filter with Other notes, and
 // the hub choice remembered.
 import { HUB_STORE, TaskSidebar } from "../../static/js/calendar/task-sidebar.js";
 import { HUB_KEYS, keysFor } from "../../static/js/hubs/hub-keys.js";
@@ -49,18 +49,20 @@ const titles = (groups) => groups.flatMap((group) => group.items.map((item) => i
 
 test("tray: every open task of mine, grouped, each once; the excluded ones absent", () => {
   const groups = trayGroups(data(), TODAY, MONDAY);
-  assertEqual(shape(groups), "overdue:Overdue one | week:Area own+This week | later:Later"
-    + " | undated:Undated billing+Undated move+Phase undated+Loose | follow:Chase");
-  assertEqual(groups.map((group) => group.label).join(), "Overdue,Due this week,Due later,No due date,Follow-ups");
+  assertEqual(shape(groups), "late:Overdue one | follow:Chase | week:Area own+This week | later:Later"
+    + " | undated:Undated billing+Undated move+Phase undated+Loose");
+  assertEqual(groups.map((group) => group.label).join(), "Late Tasks,Follow Up,Due This Week,Later,No Due Date",
+    "every task list's names and order (spec 057)");
   const ids = groups.flatMap((group) => group.items.map((item) => item.entry.task.id));
   assertEqual(new Set(ids).size, ids.length, "each task once");
   for (const left of ["Sub", "Delegated no follow", "Done", "On hold", "Archived", "Trashed"]) {
     assertTrue(!titles(groups).includes(left), `${left} stays out`);
   }
   const meta = (item) => item.meta.map(([text]) => text).join(" · ");
-  assertEqual(meta(groups[2].items[0]), "Move · due Wed 2 Dec · not placed");
-  assertEqual(meta(groups[3].items[0]), "Billing · not placed");
-  assertEqual(meta(groups[3].items[3]), "Standup · not placed", "a loose note reads as its own title");
+  assertEqual(meta(groups[0].items[0]), "Move · was due Fri 20 Nov · not placed", "the tray's own chips stay");
+  assertEqual(meta(groups[3].items[0]), "Move · due Wed 2 Dec · not placed");
+  assertEqual(meta(groups[4].items[0]), "Billing · not placed");
+  assertEqual(meta(groups[4].items[3]), "Standup · not placed", "a loose note reads as its own title");
 });
 
 test("tray: the next week moves a task from Due later to Due this week", () => {
@@ -141,8 +143,11 @@ test("tray sidebar: Other notes last, the hub remembered, a gone hub falls back 
 test("next action gone: a project's Tasks keep their order, offer no Make next, and n is a new task (on a project only)", () => {
   const section = HUB_SECTIONS.find((each) => each.key === "tasks");
   const { tree, tasks } = data();
-  const rows = section.rows({ tree, tasks, sessions: [], today: new Date(2026, 10, 25), expanded: new Set() }, tree.get(2));
-  assertEqual(rows.map((row) => row.title).join(), "Overdue one,Later,Undated move,Delegated no follow,Phase undated,Done");
+  const all = section.rows({ tree, tasks, sessions: [], today: new Date(2026, 10, 25), expanded: new Set() }, tree.get(2));
+  const rows = all.filter((row) => row.subheading === undefined);
+  // In their groups (spec 057), each group in the list's own order.
+  assertEqual(all.filter((row) => row.subheading !== undefined).map((row) => row.subheading).join(), "late,follow,later,undated,done");
+  assertEqual(rows.map((row) => row.title).join(), "Overdue one,Delegated no follow,Later,Undated move,Phase undated,Done");
   assertTrue(rows.every((row) => row.next === undefined && !row.actions.some((action) => action.key === "next")));
   assertEqual(HUB_KEYS.filter((entry) => entry.keys.includes("n")).map((entry) => `${entry.action}/${entry.only ?? entry.page}`).join(),
     "newTask/project,oneOnOne/person");
