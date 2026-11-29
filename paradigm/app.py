@@ -110,16 +110,16 @@ def run(config: Config, open_url: OpenUrl = webbrowser.open,
     except OSError as error:
         log.debug("could not bind %s:%s: %r", config.host, config.port, error)
         if probe_port(config.host, config.port) is PortState.PARADIGM:
-            log.info("Paradigm is already running at %s", config.url)
+            log.info("Paradigm is already running at %s", config.browser_url)
             if config.open_browser:
-                open_url(config.url)
+                open_url(config.browser_url)
             return 0
         raise LaunchError(port_error_message(config.port, error))
     install_apis(server, config, presence)
     server.start_in_thread()
-    log.info("Paradigm running at %s - close the last tab to stop", config.url)
+    log.info("Paradigm running at %s - close the last tab to stop", config.browser_url)
     if config.open_browser:
-        open_url(config.url)
+        open_url(config.browser_url)
     try:
         wait_for_stop(presence)
         reason = stop_message(presence.stop_reason, config.idle_seconds)

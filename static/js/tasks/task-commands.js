@@ -113,7 +113,7 @@ export function editTaskDialog(app, taskId) {
 export async function editTaskNotes(app, taskId) {
   const task = taskOf(app, taskId);
   if (!openNoteWindow({ task: taskId }, { changes: app.changes })) {
-    throw new Error("E: the browser blocked the note window: allow popups for Paradigm (127.0.0.1)");
+    throw new Error("E: the browser blocked the note window: allow popups for this address");
   }
   app.say(`"${task.title}" notes are open in the note window`);
 }

@@ -315,6 +315,13 @@ How the app behaves. Kept up to date by each feature that changes it.
   `"off"`, missing or unreadable means off); both windows follow a change at once, the note
   window without a reload. `?` still opens the all-keys list with the bar off.
   `static/js/ui/key-hints-pref.js`.
+- The address (Tyson, 2026-11-28; feature 051): the launcher opens `http://paradigm.localhost:PORT/`
+  (Chrome, Edge and Firefox resolve `*.localhost` to loopback themselves, so Windows needs no
+  hosts file or admin rights); `127.0.0.1:PORT` and `localhost:PORT` still work. Browser
+  storage (key hints, recent notes, window placement) is kept per address, so the first visit
+  to a new address starts with defaults and nothing is copied over. The note window opens on
+  the main window's address, so the two stay in step. A blocked note window says `E: the
+  browser blocked the note window: allow popups for this address`.
 - Two windows (Tyson, 2026-11-22): the main window (`/`, left 2/3 of the ultrawide) shows
   dashboards and pages and never edits text; the note window (`/note.html`) is where notes
   are written. Opening any note in the main window that isn't a hub or a person (tree, a

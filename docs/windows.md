@@ -13,3 +13,6 @@ how the app is launched.
 - Vimium (and similar Vim extensions) catches Escape in text fields before the page sees it,
   so the editor stays in insert mode. Exclude `127.0.0.1` in the extension's settings
   (2026-11-21). The page cannot win this: the extension's handler runs first.
+- Since feature 051 (2026-11-28) the launcher opens `http://paradigm.localhost:8765/`, so the
+  Chrome "Always keep these sites active" and Vimium exclusions above need `paradigm.localhost`
+  too (not yet checked on the work PC).

@@ -557,7 +557,7 @@ export class NotesApp {
   /** The main window: a note in the note window (placed by the screen, see note-window.js). */
   openInNoteWindow(id, at = null) {
     if (!openNoteWindow(id, { at, changes: this.changes })) {
-      throw new Error("E: the browser blocked the note window: allow popups for Paradigm (127.0.0.1)");
+      throw new Error("E: the browser blocked the note window: allow popups for this address");
     }
     this.say(`"${this.tree.get(id)?.title ?? ""}" is open in the note window`);
     // Any note opened in the note window shows on the Live page here (live/live-page.js).

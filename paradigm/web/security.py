@@ -3,8 +3,10 @@
 The server listens on 127.0.0.1 only, but any web page open in the browser can still send
 requests to it, so two checks run before routing:
 
-- Host must name this server (127.0.0.1:PORT or localhost:PORT). This stops DNS rebinding,
-  where a hostile site points its own domain at 127.0.0.1 to read our responses.
+- Host must name this server (127.0.0.1:PORT, localhost:PORT or paradigm.localhost:PORT).
+  This stops DNS rebinding, where a hostile site points its own domain at 127.0.0.1 to read
+  our responses. Browsers resolve *.localhost to loopback themselves, but only the one name
+  is ours: any other *.localhost is refused like any other domain.
 - /api/ requests must not come from another site: a foreign Origin header, or a
   Sec-Fetch-Site of cross-site / same-site, is refused. This stops forged requests (CSRF).
   Requests with neither header (Python's urllib, curl) are local programs and allowed.
@@ -12,7 +14,8 @@ requests to it, so two checks run before routing:
 """
 from typing import Mapping, Optional, Tuple
 
-LOCAL_HOSTS = ("127.0.0.1", "localhost")
+# paradigm.localhost is the address the launcher opens (Config.browser_url).
+LOCAL_HOSTS = ("127.0.0.1", "localhost", "paradigm.localhost")
 API_PREFIX = "/api/"
 FOREIGN_FETCH_SITES = ("cross-site", "same-site")
 

@@ -1,8 +1,15 @@
 ## Web security (paradigm/web/security.py, applied in handler.py to every request)
 - Any page open in the browser can send requests to 127.0.0.1, so before routing:
-  - Every request must have Host `127.0.0.1:PORT` or `localhost:PORT`. This stops DNS rebinding.
+  - Every request must have Host `127.0.0.1:PORT`, `localhost:PORT` or
+    `paradigm.localhost:PORT`. This stops DNS rebinding. Any other `*.localhost` name is
+    refused like any other domain: browsers resolve them all to loopback, but only ours is ours.
   - `/api/` requests must not come from another site: a `Sec-Fetch-Site` of cross-site or
     same-site, or a foreign `Origin`, gets 403. This stops CSRF.
+- **The address.** The launcher opens `http://paradigm.localhost:PORT/` (`Config.browser_url`);
+  the server still binds and probes `127.0.0.1` only (`Config.url`). Browser storage (key
+  hints, recent notes, window placement) is kept per address, so each address starts with its
+  own defaults and nothing is copied between them. Both windows share one address, because the
+  main window opens the note window relative to itself, so BroadcastChannel keeps working.
 - **Every endpoint that reads or changes data must live under `/api/`.** That is what puts it
   behind the Origin check. Use POST (never GET) for anything that changes data.
 - Every response carries a CSP (`default-src 'self'`, `frame-ancestors 'none'`), `nosniff`,

@@ -109,7 +109,7 @@ class FullLaunchTest(unittest.TestCase):
         runner.join(timeout=10)
         self.assertFalse(runner.is_alive(), "server did not stop after the tab closed")
         self.assertEqual(result, [0])
-        self.assertEqual(visits, [config.url])
+        self.assertEqual(visits, ["http://paradigm.localhost:{}/".format(port)])
         self.assertIs(probe("127.0.0.1", port), PortState.FREE)
 
     def run_with_tab(self, config: Config, tab_action) -> list:
@@ -309,7 +309,7 @@ class SecondLaunchTest(unittest.TestCase):
         finally:
             running.close()
         self.assertEqual(code, 0)
-        self.assertEqual(self.opened, ["http://127.0.0.1:{}/".format(running.port)])
+        self.assertEqual(self.opened, ["http://paradigm.localhost:{}/".format(running.port)])
 
     def test_no_browser_opens_nothing(self) -> None:
         running = RunningServer()

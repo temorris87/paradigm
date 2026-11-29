@@ -5,6 +5,9 @@ from pathlib import Path
 from typing import List, Optional
 
 DEFAULT_HOST = "127.0.0.1"
+# The name the browser is sent to. Chrome, Edge and Firefox resolve *.localhost to loopback
+# themselves, so it needs no hosts file; the server still binds DEFAULT_HOST only.
+BROWSER_HOST = "paradigm.localhost"
 # A fixed port gives the app a stable address: the browser keeps local storage per
 # address, and a second launch finds the first one there.
 DEFAULT_PORT = 8765
@@ -43,7 +46,13 @@ class Config:
 
     @property
     def url(self) -> str:
+        """The bind address, which the launcher probes."""
         return "http://{}:{}/".format(self.host, self.port)
+
+    @property
+    def browser_url(self) -> str:
+        """The address the launcher opens in the browser."""
+        return "http://{}:{}/".format(BROWSER_HOST, self.port)
 
 
 def parse_args(argv: Optional[List[str]] = None) -> Config:
