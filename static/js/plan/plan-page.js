@@ -184,9 +184,9 @@ export class PlanPage {
   }
 
   /** A click on a bar or diamond: on a project's chart its date history; on an area's, its
-   * project bars and diamonds open their note, as Enter does. */
+   * project bars and diamonds open their note, as Enter does. A task bar opens its task. */
   pick(row, mark) {
-    if (this.note?.kind === "area") return this.open(row, mark);
+    if (this.note?.kind === "area" || row?.kind === "task") return this.open(row, mark);
     return this.showHistory(this.plannedOf(row, mark));
   }
 

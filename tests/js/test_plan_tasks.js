@@ -341,6 +341,22 @@ test("plan page: Add Task and Roles in the head, the roles strip over the chart"
   }
 });
 
+test("plan page: a click on a task's bar opens the task", () => {
+  const section = document.createElement("section");
+  document.body.append(section);
+  try {
+    const shown = [];
+    const app = { ...fakeApp([]), currentId: 2, open: async () => {}, showTask: async (id) => { shown.push(id); } };
+    const page = new PlanPage(section, { app: () => app, onLeave() {} });
+    page.show({ tree: app.tree, plan: app.plan, today: new Date(2026, 10, 23) });
+    const bar = [...section.querySelectorAll(".gantt__bar--task")].find((node) => node.textContent === "API contract");
+    bar.click();
+    assertEqual(shown, [7]);
+  } finally {
+    section.remove();
+  }
+});
+
 // Scope Finalized (spec 061, 2026-11-29): until it is on, date moves aren't logged.
 const AREA_NOTES = [...NOTES, { id: 30, parent_id: null, title: "Ops", kind: "area", updated_at: T },
   { id: 31, parent_id: 30, title: "Audit", kind: "milestone", updated_at: T },
