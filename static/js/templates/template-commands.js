@@ -1,8 +1,9 @@
-// What the note templates' buttons and :template do. A template is a note in the Templates
-// group; putting it into a note adds its text below the cursor and makes its "- [ ]" boxes
-// real tasks on the note (template-text.js).
+// What the note templates' buttons and :template do. A template is a note under the Templates
+// area (its dashboard lists them); putting it into a note adds its text below the cursor and
+// makes its "- [ ]" boxes real tasks on the note (template-text.js).
 //
-//   newTemplateDialog(app)                  a new template, opened to write
+//   newTemplateDialog(app)                  a new template under the Templates area, opened
+//                                           to write in the note window
 //   insertTemplateDialog(app, query?)       a picker over the templates, then it goes in
 //   insertTemplate(app, templateId)
 //   templateChoices(tree)                   [[id, title]] for a Template dropdown (pure)
@@ -10,9 +11,10 @@ import { localDay } from "../meetings/meeting-days.js";
 import { formDialog } from "../ui/dialog.js";
 import { pickFrom } from "../ui/picker.js";
 import { fillTemplate } from "./template-text.js";
+import { textTemplatesIn } from "./templates-model.js";
 
 export function templatesIn(tree) {
-  return tree.children(null).filter((note) => note.kind === "template");
+  return textTemplatesIn(tree);
 }
 
 export function templateChoices(tree) {
@@ -21,13 +23,15 @@ export function templateChoices(tree) {
 
 export function newTemplateDialog(app) {
   return formDialog({
-    title: "New template",
+    title: "New text template",
+    // The server puts it under the Templates area.
     text: "Text to put into other notes: {{date}}, {{time}} and {{title}} are filled in, {{cursor}} is where the cursor goes, and each - [ ] line becomes a task.",
     fields: [{ key: "title", label: "Template name", placeholder: "Site visit, 1:1, Kick-off…" }],
     submit: "Make it",
     run: async ({ title }) => {
       const { note } = await app.templatesApi.create(title.trim(), `# {{title}}\n\n{{cursor}}\n`);
       await app.refreshTree();
+      // In the main window a template opens in the note window, to be written there.
       await app.open(note.id);
     },
     fallbackFocus: () => app.focusNote(),
@@ -36,7 +40,7 @@ export function newTemplateDialog(app) {
 
 export async function insertTemplateDialog(app, query = "") {
   const templates = templatesIn(app.tree);
-  if (!templates.length) throw new Error("E: no templates yet: make one with the + on the Templates group in the tree");
+  if (!templates.length) throw new Error("E: no templates yet: make one on the Templates dashboard (+ Text template)");
   const picked = await pickFrom({
     title: "Insert a template",
     placeholder: "part of the template's name",

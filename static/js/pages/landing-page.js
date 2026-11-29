@@ -3,19 +3,18 @@
 // its New button, the table and a footnote. What each lists is pages/landing-model.js.
 //
 //   const page = landingPage(key, sectionElement, { app, today? })   key: "projects" | "areas" |
-//                "resources" | "inbox" | "archive" | "templates"; app() -> the NotesApp
+//                "resources" | "inbox" | "archive"; app() -> the NotesApp
 //   page.show(ctx); page.focus(); page.opened() (PageViews, on a push: the first segment)
 //
-// Enter opens the row: a hub's dashboard, a folder's page, a note or a template in the note
-// window (app.open sends those there). a is the page's New; F on the Inbox is File all….
+// Enter opens the row: a hub's dashboard, a folder's page, or a note in the note window
+// (app.open sends those there). a is the page's New; F on the Inbox is File all….
 import { ListPage } from "./list-page.js";
 import { HUB_GROUPS } from "../notes/hub-groups.js";
-import { newTemplateDialog } from "../templates/template-commands.js";
 import { triageInbox } from "../triage/triage.js";
 import { chip } from "../ui/chip.js";
 import { toneOf } from "../ui/chip-tones.js";
 import { dayText } from "../ui/dates.js";
-import { areaRows, archiveRows, firstLine, inboxRows, projectCounts, projectRows, resourceRows, templateRows } from "./landing-model.js";
+import { areaRows, archiveRows, inboxRows, projectCounts, projectRows, resourceRows } from "./landing-model.js";
 
 const EMPTY = "Nothing here yet";
 const [INBOX, PROJECTS, AREAS, RESOURCES] = HUB_GROUPS;
@@ -120,14 +119,6 @@ function pageSpecs(app, today) {
       ],
       footnote: () => "By name. :restore on its page brings one back to its group",
     },
-    templates: {
-      heading: "Templates",
-      rows: null, // templatesPage: the first lines load as it shows
-      columns: ["Name", "First line"],
-      cells: (row) => [textCell("landing__cell-name", row.title), ["landing__dim", dash(row.first)]],
-      add: { label: "New template", run: () => app().guard(newTemplateDialog(app())) },
-      footnote: () => "Put one into a note with :template in the note window",
-    },
   };
 }
 
@@ -148,7 +139,6 @@ function folderName(title) {
 export function landingPage(key, section, { app, today = () => new Date() }) {
   const spec = pageSpecs(app, today)[key];
   if (!spec) throw new Error(`no landing page "${key}"`);
-  const lines = key === "templates" ? templateLines(app, () => page) : null;
   const add = spec.add ? { ...spec.add, run: () => spec.add.run(section.querySelector(".list-page__add"), () => page.focus()) } : undefined;
   const page = new ListPage(section, {
     name: key,
@@ -157,7 +147,7 @@ export function landingPage(key, section, { app, today = () => new Date() }) {
     filters: [],
     search: { key: "name", label: "Filter by name", cap: "/", inline: true },
     options: () => ({}),
-    rows: spec.rows ?? ((ctx, values) => templateRows(ctx.tree, values, lines.load(ctx.tree))),
+    rows: spec.rows,
     columns: spec.columns,
     cells: spec.cells,
     empty: EMPTY,
@@ -182,33 +172,4 @@ function openRow(app, id) {
     return;
   }
   app.guard(app.open(id));
-}
-
-/** The templates' first lines: the tree has no text, so each template's is read once (again
- * when its version changes), and the page drawn again when they are in. */
-function templateLines(app, page) {
-  const lines = new Map();
-  const loaded = new Map();
-  let loading = false;
-  return {
-    load(tree) {
-      const wanted = tree.children(null).filter((note) => note.kind === "template" && loaded.get(note.id) !== note.version);
-      if (wanted.length && !loading) {
-        loading = true;
-        // Marked first: one that fails to load isn't asked for again on every draw.
-        for (const note of wanted) loaded.set(note.id, note.version);
-        Promise.all(wanted.map(async (note) => {
-          const full = await app().api.get(note.id);
-          lines.set(note.id, firstLine(full.body));
-        })).catch(() => {}).finally(() => {
-          loading = false;
-          // Drawn even while hidden: making one opens it in the note window, which puts Live
-          // over this page, and its row must be right when Back or Escape shows it again.
-          const shown = page();
-          if (shown?.ctx) shown.show(shown.ctx);
-        });
-      }
-      return lines;
-    },
-  };
 }

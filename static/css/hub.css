@@ -421,6 +421,31 @@
   margin-bottom: 0;
 }
 
+/* A line under a row (spec 060): a plan template's outline; a text template's first lines,
+   faint mono. One line, cut with an ellipsis. */
+.hub__under {
+  overflow: hidden;
+  margin: 0 0 var(--sp-1) var(--sp-4);
+  color: var(--text-dim);
+  font-size: var(--fs-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hub__under--mono {
+  color: var(--text-faint);
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+}
+
+/* The words under a dashboard's lanes (the Templates area's). */
+.hub__foot {
+  grid-column: 1 / -1;
+  margin: var(--sp-3) 0 0;
+  color: var(--text-faint);
+  font-size: var(--fs-sm);
+}
+
 .hub__more {
   padding: var(--sp-0) var(--sp-2);
   border-radius: 3px;

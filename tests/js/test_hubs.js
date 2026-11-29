@@ -46,7 +46,7 @@ test("hubs: a project's area, an area's projects; a non-area target counts as no
 test("hub sections: each kind's sections, top to bottom", () => {
   const keys = (kind) => sectionsFor({ kind }).map((each) => each.key).join();
   assertEqual(keys("project"), "plan,tasks,questions,decisions,meetings,files,notes,people");
-  assertEqual(keys("area"), "projects,tasks,questions,decisions,meetings,files,templates,notes,people");
+  assertEqual(keys("area"), "projects,tasks,questions,decisions,meetings,files,notes,people");
   assertEqual(keys("resource"), "tasks,files", "a resource: as a plain note");
   assertEqual(keys("meeting"), "agreed,tasks,files");
   assertEqual(keys("person"), "waiting,owe,raise,active,archived,backlinks");
@@ -360,7 +360,7 @@ test("hub card: its buttons call the controls with the hub", () => {
 
 test("hub sections: add buttons; link rows can be changed", () => {
   const withAdd = HUB_SECTIONS.filter((each) => each.add).map((each) => each.key).join();
-  assertEqual(withAdd, "where,digest,projects,questions,openQuestions,plan,phases,phaseTasks,phaseMilestones,phaseOutcome,phaseMeetings,phaseDecisions,phaseQuestions,phaseFiles,milestones,tasks,owe,raise,waiting,personNotes,together,files,templates,decisions,notes,meetings,upcomingMeetings,outcome,openTasks,projectQuestions,nextMeetings,latestDecisions,projectPeople,people,active");
+  assertEqual(withAdd, "where,digest,projects,questions,openQuestions,plan,phases,phaseTasks,phaseMilestones,phaseOutcome,phaseMeetings,phaseDecisions,phaseQuestions,phaseFiles,milestones,tasks,owe,raise,waiting,personNotes,together,files,planTemplates,textTemplates,decisions,notes,meetings,upcomingMeetings,outcome,openTasks,projectQuestions,nextMeetings,latestDecisions,projectPeople,people,active");
   const projectRows = section("projects").rows({ tree: tree(), today: TODAY }, tree().get(1));
   assertEqual(projectRows.map((row) => row.actions.map((action) => action.key).join("+")).join(), "remove,remove");
 });

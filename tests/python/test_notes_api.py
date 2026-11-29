@@ -20,7 +20,8 @@ class NotesApiTest(unittest.TestCase):
     def test_a_new_database_has_the_welcome_note(self) -> None:
         status, payload = self.running.get_json("/api/notes")
         self.assertEqual(status, 200)
-        self.assertEqual([note["title"] for note in payload["notes"]], ["Welcome"])
+        # And the templates area, made at start-up.
+        self.assertEqual([note["title"] for note in payload["notes"]], ["Templates", "Welcome"])
 
     def test_create_get_save(self) -> None:
         note = self.create("Acme", body="one")
@@ -58,7 +59,7 @@ class NotesApiTest(unittest.TestCase):
         self.assertEqual((status, filed["kind"], filed["parent_id"]), (200, "area", None))
         status, payload = self.running.get_json("/api/notes")
         kinds = {note["title"]: note["kind"] for note in payload["notes"]}
-        self.assertEqual(kinds, {"Welcome": None, "Acme": "project", "Kickoff": "area"})
+        self.assertEqual(kinds, {"Welcome": None, "Acme": "project", "Kickoff": "area", "Templates": "area"})
         status, filed = self.running.post_json("/api/note/kind", {"id": top["id"], "kind": None})
         self.assertEqual((status, filed["kind"]), (200, None))
         status, payload = self.running.post_json("/api/note/kind", {"id": top["id"], "kind": "archive"})
@@ -74,7 +75,7 @@ class NotesApiTest(unittest.TestCase):
         self.assertEqual(payload["inside"], 1)
         status, listed = self.running.get_json("/api/notes")
         marks = {note["title"]: note["archived_at"] is not None for note in listed["notes"]}
-        self.assertEqual(marks, {"Welcome": False, "Acme": True, "Kickoff": False})
+        self.assertEqual(marks, {"Welcome": False, "Acme": True, "Kickoff": False, "Templates": False})
         status, payload = self.running.post_json("/api/note/archive", {"id": child["id"], "archived": True})
         self.assertEqual(status, 400)
         status, payload = self.running.post_json("/api/note/archive", {"id": top["id"], "archived": "yes"})

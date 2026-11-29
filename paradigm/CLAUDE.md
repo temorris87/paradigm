@@ -34,7 +34,8 @@ paradigm/                Python package
                          plans.py (/api/plan: phases, milestones, their date changes;
                          /api/phase/create|make|unmake|done, /api/milestone/create|done,
                          /api/plan/dates; /api/plan_template/...: create, items, tasks,
-                         apply, save); templates.py (/api/template/create: note templates);
+                         apply, save; blocks, notes from text templates); templates.py (/api/template/area,
+                         /api/template/create: note templates, in the templates area);
                          files.py (/api/files, /api/folders/browse, /api/folder/link|unlink|
                          scan, /api/file/attach|detach|open|pick|attach_path: OneDrive files);
                          topics.py (/api/person_topics, /api/person_topic/create|raise|
@@ -90,7 +91,10 @@ paradigm/                Python package
                          files linked to a task, 032 follow_up_logs: each follow-up of a
                          delegated task, again with a new day or closed, 033
                          on_call.sheet_name and changed: the sheet's name and a flag when a
-                         cell was changed by hand, 034 phases.done_day: a phase marked done)
+                         cell was changed by hand, 034 phases.done_day: a phase marked done,
+                         035 special_hubs (the templates area) + plan_items rebuilt: kind
+                         'block' with block_template_id, and note_template_id: a phase's or
+                         milestone's text template)
                          connection.py (one locked connection, transactions, VACUUM at start
                          when worth it), migrate.py
                          (migrations/NNN_name.sql, PRAGMA user_version), notes_repo.py,
@@ -114,9 +118,15 @@ paradigm/                Python package
                          with logged time is only marked removed), plan_repo.py (phases,
                          milestones, every date change logged; a phases/milestones row
                          makes a note kind "phase"/"milestone"), plan_templates_repo.py
-                         (templates on an area; apply: working days, weekends and the
-                         timesheet's holidays skipped; save from a project), templates_repo.py
-                         (a note_templates row makes a top-level note kind "template"),
+                         (templates in the templates area; blocks, loops refused; apply:
+                         working days, weekends and the timesheet's holidays skipped, blocks
+                         expanded, notes filled from text templates; save from a project),
+                         plan_blocks.py (reading through blocks: length, loop check, expand),
+                         special_hubs_repo.py (the templates area: ensure() at start-up finds
+                         or makes it and gathers every template; area_in for new ones; it
+                         is not trashed, archived or refiled while it holds templates),
+                         templates_repo.py (a note_templates row makes a note kind
+                         "template", under the templates area),
                          files_repo.py (linked folders, their files, attachments to notes
                          and to tasks; scan; drop_task_files: task remove and trash purge),
                          task_history.py (a task's History events, derived from what is
@@ -162,6 +172,9 @@ paradigm/                Python package
                          quarter hours, overlaps shared, largest remainder, the rest to the
                          Default code; pure), holidays.py (rules like "4th Thu of Nov + 1",
                          observed Sat->Fri / Sun->Mon, the US seed list; pure)
+  templates/             fill.py (a text template's body filled for a note: {{date}}, {{time}},
+                         {{title}}, {{cursor}}, boxes made tasks; the twin of static/js/
+                         templates/template-text.js fillTemplate; pure)
   images/                formats.py: PNG/JPEG/GIF/WebP from magic bytes + size (SVG refused)
   notes/                 titles.py (title rules), hubs.py (FILE_KINDS: project, area,
                          resource; HUB_KINDS: project, area; a project's statuses and due

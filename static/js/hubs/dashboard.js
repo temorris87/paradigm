@@ -4,6 +4,7 @@
 // edits it: Edit ↗). An area's text shows in full only past its first line, which the head
 // already shows; a project's and a phase's is their Outcome section, a person's their Notes
 // (hub-sections.js). A project's phases are a section of their own (Phases, phase-cards.js).
+// The Templates area's head makes text and plan templates (+ Text template, + Plan template).
 //
 //   const dashboard = new Dashboard({ head, text });   text: { box, label, body, edit, more }
 //   dashboard.attach(app)      the NotesApp it works for (its plan, commands, renderer)
@@ -17,7 +18,8 @@ import { copyDigest, logStatusDialog } from "../status/status-commands.js";
 import { startOneOnOne } from "../people/topic-commands.js";
 import { DashHead } from "./dash-head.js";
 import { fieldsFor } from "./fields.js";
-import { openNeighbourPhase, togglePhaseDone } from "../plan/plan-commands.js";
+import { newPlanTemplateDialog, openNeighbourPhase, togglePhaseDone } from "../plan/plan-commands.js";
+import { newTemplateDialog } from "../templates/template-commands.js";
 import { hubLineControls } from "./hub-actions.js";
 import { openNoteMenu } from "../notes/note-actions.js";
 
@@ -54,6 +56,8 @@ export class Dashboard {
       // A phase's: Mark phase done / Reopen phase, the phase before and after, its project.
       onPhaseDone: (phase) => fromHead(() => togglePhaseDone(this.app, phase.id)),
       onNeighbour: (phase, step) => run(() => openNeighbourPhase(this.app, phase.id, step)),
+      onNewText: () => fromHead(() => newTemplateDialog(this.app)),
+      onNewPlan: () => fromHead(() => newPlanTemplateDialog(this.app)),
       onOpen: (id) => run(() => this.app.open(id)),
       controls: () => this.headControls,
     });

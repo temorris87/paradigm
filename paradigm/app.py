@@ -42,6 +42,7 @@ from paradigm.db.people_repo import PeopleRepository
 from paradigm.db.plan_repo import PlanRepository
 from paradigm.db.plan_templates_repo import PlanTemplateRepository
 from paradigm.db.records_repo import RecordRepository
+from paradigm.db.special_hubs_repo import TemplatesArea
 from paradigm.db.task_history import TaskHistory
 from paradigm.db.tasks_repo import TaskRepository
 from paradigm.db.templates_repo import TemplateRepository
@@ -158,6 +159,9 @@ def install_apis(server: ParadigmServer, config: Config, presence: Presence) -> 
         trash = TrashRepository(db, keep_days=config.trash_days, emails_dir=config.emails_dir)
         imports = ImportRepository(db)
         seed_if_empty(notes)
+        # After the seed: a new database still gets its welcome note first.
+        templates_area = TemplatesArea(db)
+        templates_area.ensure()
         empty_trash(trash)
         sweep_images(images, notes)
         # Whichever sweep deleted the images, this one or the one at the last stop (which
@@ -193,7 +197,7 @@ def install_apis(server: ParadigmServer, config: Config, presence: Presence) -> 
     CaptureApi(CaptureRepository(db, tasks, notes)).register(server.router)
     EmailsApi(EmailRepository(db, config.emails_dir)).register(server.router)
     PlansApi(PlanRepository(db), PlanTemplateRepository(db, tasks), notes).register(server.router)
-    TemplatesApi(TemplateRepository(db), notes).register(server.router)
+    TemplatesApi(TemplateRepository(db), notes, templates_area).register(server.router)
     files = FileRepository(db)
     FilesApi(files).register(server.router)
     TaskFilesApi(files).register(server.router)

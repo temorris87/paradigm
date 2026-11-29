@@ -119,10 +119,12 @@ How the app behaves. Kept up to date by each feature that changes it.
   and Archive, a divider, then People, Templates, Trash and the Settings gear (it replaced
   Window ▾, 2026-11-27; its Live note is `gn` or `:live`). All are 32 px icon buttons with the
   gear's look and focus ring. Each opens its page: Today, the Week, a landing page (`hubs.md`:
-  Landing pages), People, Templates, Trash, Settings. The page shown lights its icon
+  Landing pages), People, Templates (the Templates area's dashboard, feature 060), Trash,
+  Settings. The page shown lights its icon
   (`aria-current`, the selected fill); a dashboard lights its group's, so a project (and a task,
   its History or Plan over it) lights Projects, an area Areas, a person People, an archived hub
-  Archive, and a folder's page Resources. Today carries a danger badge with the overdue count
+  Archive, a folder's page Resources, and the Templates area and a plan template's page
+  Templates (feature 060). Today carries a danger badge with the overdue count
   and the Inbox an info badge with its notes, none at 0, redrawn as the data changes. Tooltips
   give the name, the count in words and the key where there is one ("Today · 4 overdue  g t",
   "Week  g w", "Inbox · 3 to file"). `static/js/layout/top-icons.js`. On a landing page the
@@ -349,7 +351,7 @@ How the app behaves. Kept up to date by each feature that changes it.
   (Tyson, 2026-11-22; `DASHBOARD_LAYOUT` in `hub-sections.js`, `wide` over both): Act on the
   left (Where I am, Tasks, Open questions; an area: Portfolio, Tasks, Open questions, Where I
   am) and Know on the right (Meetings, Decisions, Answered questions, Notes, Files, People; an
-  area: Weekly digest first, Plan templates); an area's Projects table spans both. No boxes: a heading with a rule; each row's date in a right-aligned column;
+  area: Weekly digest first; the Templates area has a layout of its own, hubs.md); an area's Projects table spans both. No boxes: a heading with a rule; each row's date in a right-aligned column;
   empty sections share one "Nothing yet:" line at the foot of their lane (in the note window
   too). `h`/`l` (and ←/→) cross between the lanes (below: Columns). Under 1100 px the lanes stack. A hub's linked folders
   are read again when its dashboard opens.

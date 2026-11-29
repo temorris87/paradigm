@@ -6,8 +6,7 @@ import { Plan } from "../../static/js/plan/plan-model.js";
 import { Folders } from "../../static/js/resources/folders-model.js";
 import { StatusLogs } from "../../static/js/status/status-model.js";
 import { Tasks } from "../../static/js/tasks/tasks-model.js";
-import { LANDING_PAGES, archiveRows, areaRows, firstLine, inboxRows, linkCounts, projectCounts, projectRows, resourceRows,
-  templateRows } from "../../static/js/pages/landing-model.js";
+import { LANDING_PAGES, archiveRows, areaRows, inboxRows, linkCounts, projectCounts, projectRows, resourceRows } from "../../static/js/pages/landing-model.js";
 import { landingPage } from "../../static/js/pages/landing-page.js";
 import { PAGE_VIEWS, PageViews } from "../../static/js/notes/page-views.js";
 import { NOTE_COMMANDS } from "../../static/js/notes/commands.js";
@@ -89,11 +88,6 @@ test("landing: Areas, Resources, Inbox, Archive and Templates", () => {
     "the local day, not the UTC date's text");
   assertEqual(archiveRows(ctx).map((row) => `${row.title}:${row.kind}:${row.archived}`).join(),
     "Old site:Project:2026-11-02,Ops:Area:2026-10-01");
-  assertEqual(templateRows(ctx.tree, {}, new Map([[12, "Kick-off notes"]])).map((row) => `${row.title}:${row.first}`).join(),
-    "Kick-off:Kick-off notes");
-  assertEqual(firstLine("\n\n# {{title}} notes\n\n- [ ] agenda"), "{{title}} notes");
-  assertEqual(firstLine("   \n- [ ] Book the room"), "Book the room");
-  assertEqual(firstLine(""), "");
 });
 
 test("landing: the groups' counts", () => {
@@ -180,7 +174,7 @@ test("landing: the Meetings-only keys (} { p) are listed and bound on Meetings o
   const actions = (page) => pageKeysFor(page).map((entry) => entry.action);
   for (const action of ["nextGroup", "previousGroup", "prepOnly"]) {
     assertTrue(actions("meetings").includes(action), `Meetings keeps ${action}`);
-    for (const page of ["projects", "areas", "resources", "inbox", "archive", "templates", "people", "trash"]) {
+    for (const page of ["projects", "areas", "resources", "inbox", "archive", "people", "trash"]) {
       assertTrue(!actions(page).includes(action), `${page} has no ${action}`);
       assertTrue(!viewTable(page).table.some((entry) => entry.action === action), `${page}'s ? list has no ${action}`);
     }

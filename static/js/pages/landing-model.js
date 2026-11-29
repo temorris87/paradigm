@@ -1,8 +1,8 @@
 // The landing pages the main window's top bar icons open (Projects, Areas, Resources, Inbox,
-// Archive, Templates): each page's rows, sort, filter counts and footnote, from what the app
+// Archive): each page's rows, sort, filter counts and footnote, from what the app
 // already reads (the notes tree, tasks, status logs, Resources' folders, linked files). Pure.
 //
-//   LANDING_PAGES                       [{ key, heading }] in the top bar's order, Templates last
+//   LANDING_PAGES                       [{ key, heading }] in the top bar's order
 //   projectRows(ctx, { view, name }, today)   view "active" | "archived"; name: words in the title.
 //                                       [{ id, title, phase, health, next, open, status, logged,
 //                                       area }], most at risk first, then by name; Archived
@@ -14,9 +14,6 @@
 //                                       linked }], each part by name
 //   inboxRows(ctx, { name })            [{ id, title, created, linksTo }], newest first
 //   archiveRows(ctx, { name })          [{ id, title, kind, archived }] by name
-//   templateRows(tree, { name }, firstLines)   [{ id, title, first }] by name; firstLines: Map
-//                                       id -> the template's first line (loaded by the page)
-//   firstLine(body)                     a text's first line with words, plain
 //   linkCounts(ctx)                     { inbox, projects, areas, resources, archive }: the
 //                                       groups' numbers (projects: the active ones; the
 //                                       Inbox's is the top bar's badge)
@@ -40,7 +37,6 @@ export const LANDING_PAGES = [
   { key: "areas", heading: "Areas" },
   { key: "resources", heading: "Resources" },
   { key: "archive", heading: "Archive" },
-  { key: "templates", heading: "Templates" },
 ];
 
 // Off track first, then at risk, then nothing logged yet (no word on it), on track, on hold.
@@ -158,16 +154,6 @@ export function inboxRows(ctx, { name = "" } = {}) {
 export function archiveRows({ tree }, { name = "" } = {}) {
   return hubsIn(tree, ARCHIVE_GROUP).filter((note) => named(note.title, name)).sort(byTitle)
     .map((note) => ({ id: note.id, title: note.title, kind: KIND_LABELS[note.kind] ?? "Note", archived: dayOf(note.archived_at) }));
-}
-
-export function templateRows(tree, { name = "" } = {}, firstLines = new Map()) {
-  return tree.children(null).filter((note) => note.kind === "template" && named(note.title, name)).sort(byTitle)
-    .map((note) => ({ id: note.id, title: note.title, first: firstLines.get(note.id) ?? "" }));
-}
-
-export function firstLine(body) {
-  const line = String(body ?? "").split("\n").map((each) => each.trim()).find((each) => /[\p{L}\p{N}]/u.test(each)) ?? "";
-  return line.replace(/^#+\s*|^[-*+]\s+(\[[ xX]\]\s+)?|^>\s*/, "").replace(/[*_`]/g, "").trim();
 }
 
 export function linkCounts({ tree }) {

@@ -6,15 +6,16 @@
 // 16 d" once stale), its Purpose on one line, Copy weekly digest / Log area status. A person:
 // their initials in a circle, name, "Role · Org" and email (a link); on the right NEXT 1:1
 // (still to come: people/one-on-one.js), "Before that: ..." when another meeting with them
-// comes first, their next on-call week (oncall/) and Start 1:1 notes. The card under it
-// (hub-line.js) holds the rest. A phase (Figma 65:1903): its name, state chip, "dates · Tasks
-// done/total done" and its slip; Mark phase done c (Reopen phase c), Open in note window ↗,
-// ‹ previous [ and next › ]; then its facts: Project (a link), Start, End ("(was …)" when it
-// moved), Next milestone.
+// comes first, their next on-call week (oncall/) and Start 1:1 notes. The Templates area
+// (ctx.templatesAreaId; Figma 66:1952): its name, "Area · every text and plan template lives
+// here", + Text template and + Plan template. The card under it (hub-line.js) holds the rest.
+// A phase (Figma 65:1903): its name, state chip, "dates · Tasks done/total done" and its
+// slip; Mark phase done c (Reopen phase c), Open in note window ↗, ‹ previous [ and next › ];
+// then its facts: Project (a link), Start, End ("(was …)" when it moved), Next milestone.
 //
 //   const head = new DashHead(headerElement, { onLog(note), onDigest(note), onEdit(note), onOneOnOne(person),
 //     onHistory(project), onMenu(button), onPhaseDone(phase), onNeighbour(phase, step), onOpen(id),
-//     controls: () => hub-line-controls });
+//     onNewText(), onNewPlan(), controls: () => hub-line-controls });
 //   head.show(ctx, note, body)     note: a project, an area, a phase or a person, else the head hides
 import { localDay } from "../meetings/meeting-days.js";
 import { StatusLogs, healthOf } from "../status/status-model.js";
@@ -35,9 +36,10 @@ export { outcomeLine };
 
 export class DashHead {
   constructor(root, { onLog, onDigest, onEdit, onOneOnOne = () => {}, onHistory = () => {}, onMenu = () => {},
-    onPhaseDone = () => {}, onNeighbour = () => {}, onOpen = () => {}, controls = () => NO_CONTROLS }) {
+    onPhaseDone = () => {}, onNeighbour = () => {}, onOpen = () => {}, onNewText = () => {}, onNewPlan = () => {},
+    controls = () => NO_CONTROLS }) {
     this.root = root;
-    this.handlers = { onLog, onDigest, onEdit, onOneOnOne, onHistory, onMenu, onPhaseDone, onNeighbour, onOpen };
+    this.handlers = { onLog, onDigest, onEdit, onOneOnOne, onHistory, onMenu, onPhaseDone, onNeighbour, onOpen, onNewText, onNewPlan };
     this.controls = controls;
     this.note = null;
   }
@@ -58,6 +60,10 @@ export class DashHead {
     if (!shown) return;
     if (note.kind === "project") {
       this.showProject(ctx, note);
+      return;
+    }
+    if (note.id === ctx.templatesAreaId) {
+      this.showTemplates(note);
       return;
     }
     const today = localDay(ctx.today ?? new Date());
@@ -87,6 +93,23 @@ export class DashHead {
     this.root.replaceChildren(main, actions);
   }
 }
+
+/** The Templates area: no health or status, its two ways to make a template. */
+DashHead.prototype.showTemplates = function showTemplates(area) {
+  const main = element("div", "dash-head__main");
+  main.append(element("h1", "dash-head__title", area.title));
+  const meta = element("div", "dash-head__meta");
+  meta.append(element("span", "dash-head__outcome", "Area · every text and plan template lives here"));
+  main.append(meta);
+  const actions = element("div", "dash-head__actions");
+  const text = button("+ Text template", "", "Text to put into other notes, or to fill a plan's phase notes: opens in the note window",
+    () => this.handlers.onNewText());
+  const plan = button("+ Plan template", "", "Phases, milestones, tasks and blocks in working days: opens its page",
+    () => this.handlers.onNewPlan());
+  plan.classList.add("dash-head__button--primary");
+  actions.append(text, plan);
+  this.root.replaceChildren(main, actions);
+};
 
 DashHead.prototype.showPerson = function showPerson(ctx, person) {
   this.root.hidden = false;

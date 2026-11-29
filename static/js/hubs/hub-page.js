@@ -130,9 +130,9 @@ export class HubPage {
     this.hub = note && note.kind !== "template" ? note : null;
     const shown = (sections) => sections.filter((section) => section && !this.hideSections.has(section.key)
       && (!section.reveal || this.revealed));
-    const lanes = this.dashboard ? dashboardFor(this.hub) : null;
+    const lanes = this.dashboard ? dashboardFor(this.hub, this.ctx) : null;
     this.lanes = lanes && { wide: shown(lanes.wide), cards: shown(lanes.cards), act: shown(lanes.act), know: shown(lanes.know),
-      emptyLine: lanes.emptyLine };
+      emptyLine: lanes.emptyLine, foot: lanes.foot };
     this.sections = this.lanes ? [...this.lanes.wide, ...this.lanes.cards, ...this.lanes.act, ...this.lanes.know]
       : shown(sectionsFor(this.hub));
     this.page.dataset.page = this.hub?.kind ?? "note";
@@ -188,7 +188,7 @@ export class HubPage {
     const rows = new Map(this.sections.map((section) => [section, section.rows(this.ctx, this.hub)]));
     const drawn = (sections) => sections.map((section) => this.drawn(section, rows.get(section)));
     this.panel.draw(this.lanes ? { wide: drawn(this.lanes.wide), cards: drawn(this.lanes.cards), act: drawn(this.lanes.act),
-      know: drawn(this.lanes.know), emptyLine: this.lanes.emptyLine, page: this.hub.kind } : drawn(this.sections));
+      know: drawn(this.lanes.know), emptyLine: this.lanes.emptyLine, foot: this.lanes.foot, page: this.hub.kind } : drawn(this.sections));
     this.sheet?.setSummary(sectionSummary(this.sections.map((section) => ({
       key: section.key, label: typeof section.label === "function" ? section.label(this.hub) : section.label,
       rows: rows.get(section) }))));

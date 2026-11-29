@@ -1,6 +1,7 @@
 // The main window (/): dashboards, Home, People, Meetings, the calendar, the timesheet, plan
 // templates, folders, a task's page, a project's History, the Live note, Settings and the
-// landing pages (Inbox, Projects, Areas, Resources, Archive, Templates), wide. A note opens in the note window (windows/note-window.js),
+// landing pages (Inbox, Projects, Areas, Resources, Archive), wide; the top bar's Templates
+// opens the Templates area's dashboard (spec 060). A note opens in the note window (windows/note-window.js),
 // and the Live page here shows it as it is typed there (live/live-page.js). No sidebar (spec 054):
 // the top bar has an icon per page (layout/top-icons.js), and the palette finds the rest.
 import { boot } from "./boot.js";
@@ -169,7 +170,8 @@ app.events.addEventListener("cursor", drawHints);
 drawHints();
 
 // The top bar's icons (layout/top-icons.js): each opens its page; the page shown (or its
-// dashboard's group) lit, Today's and the Inbox's counts, on every redraw.
+// dashboard's group) lit, Templates on the
+// Templates area and a plan template (spec 060), Today's and the Inbox's counts, on every redraw.
 const topBar = $(".topbar--main");
 topBar.addEventListener("click", (event) => {
   const icon = event.target.closest?.("[data-icon]");
@@ -179,7 +181,8 @@ topBar.addEventListener("click", (event) => {
 function drawIcons() {
   const { overdue } = navCounts({ tree: app.tree, meetings: app.meetings, records: app.records, tasks: app.tasks,
     sessions: app.sessions, timeSettings: app.timeSettings }, app.today());
-  drawTopIcons(topBar, { lit: litIcon({ view: app.views.shown, tree: app.tree, noteId: app.currentId }),
+  drawTopIcons(topBar, { lit: litIcon({ view: app.views.shown, tree: app.tree, noteId: app.currentId,
+    templatesAreaId: app.templatesArea?.id ?? null }),
     badges: iconBadges({ tree: app.tree, overdue }) });
 }
 app.events.addEventListener("redraw", drawIcons);

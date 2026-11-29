@@ -33,7 +33,7 @@ static/
                          the context column),
                          settings.css (the Settings page: its index and cards),
                          landing.css (the landing pages' columns: Projects, Areas, Resources,
-                         Inbox, Archive, Templates),
+                         Inbox, Archive),
                          chip.css (THE status chip: .chip and its tones), key-hints.css
                          (THE key cap .key, the key-hint bar at the foot, the ? list),
                          follow-hints.css (f's labels: a fixed layer, a key cap per target),
@@ -53,7 +53,8 @@ static/
                          markdown.css styles rendered notes under .md-doc)
   js/boot.js             what both windows start with (connection, NotesApp; no sidebar)
   js/main.js             the main window: its pages, the dashboard, the top bar's icons
-                         (top-icons.js) drawn on every redraw, the magnifying glass
+                         (top-icons.js) drawn on every redraw, the magnifying glass; Templates
+                         opens the Templates area's dashboard, lit there and on a plan template
   js/note-main.js        the note window
   js/layout/main-keys.js THE main window's own key table (: gt gw gp gh gn g, f H L ?)
   js/layout/page-history.js  the tab's history with the app's step in each entry: H and L
@@ -137,17 +138,20 @@ static/
                          :attendee :dropattendee :decision :question :answered :reopen :with
                          :dropwith :task :attach :template :diagram :dashboard :plan :phase :timecode :calendar :time :oncall :hub
                          :home :live :export :trash :trashed :find; the landing pages :projects
-                         :areas :resources :inboxed :archived :templates),
+                         :areas :resources :inboxed :archived; :templates opens the Templates
+                         area),
                          screen-note.js (the note on screen, which every "this note" command
                          acts on: a main-window page hides the dashboard; Live is the note
                          window's note; pure),
                          page-views.js (which page the main window shows: &home, &people,
                          &meetings, &trash, &calendar, &time, &live, &template=ID, &folder=ID,
                          &task=ID, &settings (the old &week=settings too), the landing pages
-                         &inbox &projects &areas &resources &archive &templates; the URL flag and Back),
+                         &inbox &projects &areas &resources &archive; the URL flag and Back;
+                         an old &templates goes to the Templates area: NotesApp.mainFromUrl),
                          hub-groups.js (THE PARA group table: Inbox, Projects, Areas,
-                         Resources; then People, Templates and the Archive, folded by
-                         default; phase, milestone and template kinds; landing: each group's
+                         Resources; then People and the Archive, folded by default; phase,
+                         milestone and template kinds (templates live in the Templates area,
+                         TEMPLATES_GROUP only labels them); landing: each group's
                          landing page, the top-bar icon lit on its dashboards),
                          headings.js, note-menu.js (THE note menu on the open note's crumb:
                          which items show for which note; pure), note-actions.js (what the
@@ -182,8 +186,9 @@ static/
                          hub-sections.js (THE section
                          table and each kind's order: Plan, Phases (a project's dashboard),
                          a phase's dashboard (DASHBOARD_LAYOUT.phase), Projects, Tasks, Questions,
-                         Decisions, Meetings, Files, Plan templates, Notes, People, Linked
-                         from; a meeting's Agreed in this meeting (its captures, in place of
+                         Decisions, Meetings, Files, Notes, People, Linked from; the Templates
+                         area's dashboard (DASHBOARD_LAYOUT.templates, by ctx.templatesAreaId):
+                         Plan Templates and Text Templates, a foot line; a meeting's Agreed in this meeting (its captures, in place of
                          its Questions and Decisions); a phase's Milestones; a plain note's Tasks and Files; a
                          person's They owe me, I owe, To raise (three cards in a row on the
                          dashboard), Backlinks (wide, with each note's context line), Notes
@@ -221,7 +226,7 @@ static/
                          key table of the People, Meetings, Trash and landing pages),
                          landing-model.js (the landing pages' rows, sort, counts: Projects and
                          Areas most at risk first, Resources' folders then notes, Inbox newest
-                         first, Archive, Templates; pure), landing-page.js (each a ListPage:
+                         first, Archive; pure), landing-page.js (each a ListPage:
                          Enter opens, a is New, F on the Inbox is File all…)
   js/people/             one-on-one.js (I owe them, to raise; still to come by the clock:
                          next together, the next 1:1, Before that, last together, this
@@ -340,14 +345,22 @@ static/
                          baseline, history; pure), phase-state.js (a phase's state: done,
                          late, current, upcoming; week n of m; its card's texts; the phases
                          before and after; pure), plan-rows.js (a chart's rows: project,
-                         the Plan page's (projectChartRows), area, template; Portfolio bars; pure),
+                         the Plan page's (projectChartRows), area, template (a block: a dashed
+                         bar, its template's rows under it, read-only); Portfolio bars; pure),
                          plan-page.js (&plan: the full Gantt over a dashboard, gp), plan-commands.js (dialogs: new phase /
-                         milestone, edit dates + why, history, apply / save templates),
-                         template-page.js (a plan template's page in the main window)
+                         milestone, edit dates + why, history, apply / save templates, + Plan
+                         template, + Block), template-page.js (a plan template's page in the
+                         main window: + Phase, + Milestone, + Block, + Task, Apply; the chart
+                         and the item cards: Note from template, Standard tasks; a block's)
   js/gantt/              gantt-model.js (axis, bars, drags; pure), gantt-view.js (the chart:
                          drag bars, ends, diamonds), gantt-keys.js (THE Gantt key table)
-  js/templates/          api.js, template-text.js ({{date}} {{time}} {{title}} {{cursor}};
-                         boxes become tasks; pure), template-commands.js
+  js/templates/          api.js (create, the Templates area), template-text.js ({{date}} as
+                         given, ISO "2026-11-30", {{time}} {{title}} {{cursor}}; boxes become tasks;
+                         pure; paradigm/templates/fill.py is its twin), templates-model.js (the
+                         text templates in the tree, first lines, a plan template's length and
+                         counts with its blocks, its outline, use, loops, the apply message;
+                         pure), template-lines.js (the text templates' first lines, read once
+                         per version for the dashboard), template-commands.js
   js/resources/          Resources' folders: api.js, folders-model.js (folders, the notes in
                          each; pure), folder-commands.js (new note / folder, rename, move,
                          trash, move a note to a folder; pickers), folder-page.js (a folder's

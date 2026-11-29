@@ -76,8 +76,8 @@ export class PlanPage {
     const tools = archived ? [] : [
       tool("+ Phase", "A stretch of the work, with its tasks and notes (p)", () => newPhaseDialog(app, note)),
       tool("+ Milestone", "A dated point to reach (m)", () => newMilestoneDialog(app, note)),
-      tool("Apply plan template…", "Make phases, milestones and tasks from a template on the area", () => applyTemplateDialog(app, note)),
-      tool("Save as plan template…", "Keep this plan on the area, to start other projects from", () => saveTemplateDialog(app, note)),
+      tool("Apply plan template…", "Make phases, milestones and tasks from a plan template", () => applyTemplateDialog(app, note)),
+      tool("Save as plan template…", "Keep this plan in the Templates area, to start other projects from", () => saveTemplateDialog(app, note)),
     ].map((button) => {
       button.addEventListener("click", () => app.guard(button.run()));
       return button;

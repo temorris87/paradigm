@@ -1,30 +1,40 @@
-// A plan template's page, in the main window (&template=ID): its Gantt chart in working days
-// from the start (drag a bar or a diamond to move it), and its phases and milestones with
-// their standard tasks, each with its buttons. Every change is saved at once.
+// A plan template's page, in the main window (&template=ID; Figma 66:2093): its head (+ Phase,
+// + Milestone, + Block, + Task, Apply to a project…), its Gantt chart in working days from the
+// start (drag a bar or a diamond to move it) and, on the right, a card per item: a phase's or
+// milestone's Kind, Start, Length, Note from template and Standard tasks; a block's At day,
+// Open the template ↗ and Remove. A block's own phases show under it on the chart, faint and
+// read-only. Every change is saved at once. Buttons only: no keys of its own past the chart's.
 //
 //   const page = new TemplatePage(section, { app: () => notesApp, onLeave() });
-//   page.show(ctx)      ctx.planTemplates, ctx.templateId
+//   page.show(ctx)      ctx.planTemplates, ctx.templateId, ctx.tree, ctx.plan
 //   page.focus()
 import { GanttView } from "../gantt/gantt-view.js";
 import { confirmDialog, formDialog } from "../ui/dialog.js";
 import { templateRows } from "./plan-rows.js";
-import { applyToProjectDialog } from "./plan-commands.js";
+import { addBlockDialog, applyToProjectDialog } from "./plan-commands.js";
+import { blockInUseRefusal, noteChoiceText, templateCounts, textTemplatesIn, usageText } from "../templates/templates-model.js";
+
+const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 export class TemplatePage {
   constructor(section, { app, onLeave }) {
     this.section = section;
     this.app = app;
     this.template = null;
+    this.templates = [];
     section.classList.add("plan-template");
     section.tabIndex = -1;
     this.head = element("header", "plan-template__head");
     this.chartBox = element("div", "plan-template__chart");
     this.items = element("div", "plan-template__items");
-    section.replaceChildren(this.head, this.chartBox, this.items);
+    this.items.setAttribute("aria-label", "Its items");
+    const body = element("div", "plan-template__body");
+    body.append(this.chartBox, this.items);
+    section.replaceChildren(this.head, body);
     this.chart = new GanttView(this.chartBox, {
       label: "Template plan",
-      onOpen: (row, mark) => this.run(this.editItem(mark?.id ?? row.id, row, mark)),
-      onDrop: (row, mark, span) => this.run(this.moved(mark ? mark.id : row.id, mark ? { start: span.start } : span)),
+      onOpen: (row, mark) => this.run(() => this.openRow(row, mark)),
+      onDrop: (row, mark, span) => this.run(() => this.moved(mark ? mark.id : row.id, mark ? { start: span.start } : span)),
       onAction: (action, row) => this.onAction(action, row),
     });
     section.addEventListener("keydown", (event) => {
@@ -36,7 +46,8 @@ export class TemplatePage {
   }
 
   show(ctx) {
-    this.template = (ctx.planTemplates ?? []).find((each) => each.id === ctx.templateId) ?? null;
+    this.templates = ctx.planTemplates ?? [];
+    this.template = this.templates.find((each) => each.id === ctx.templateId) ?? null;
     const template = this.template;
     if (!template) {
       this.head.replaceChildren(element("h2", "plan-template__title", "That plan template is gone"));
@@ -45,59 +56,117 @@ export class TemplatePage {
       return;
     }
     const area = ctx.tree.get(template.area_id);
-    const back = button("‹ " + (area?.title ?? "Area"), "Back to the area's dashboard", () => this.run(this.app().open(template.area_id)));
-    const used = (ctx.plan?.applied ? [...ctx.plan.applied.values()] : []).filter((each) => each.template_id === template.id).length;
-    const apply = button("Apply to a project…", "Make its phases, milestones and tasks in a project", () => this.run(applyToProjectDialog(this.app(), template)));
+    const back = button("‹ " + (area?.title ?? "Templates"), "Back to the Templates dashboard", () => this.run(() => this.app().open(template.area_id)));
+    const apply = button("Apply to a project…", "Make its phases, milestones and tasks in a project",
+      () => this.run(() => applyToProjectDialog(this.app(), template, { returnFocus: apply, fallbackFocus: () => this.focusApply() })));
     apply.classList.add("plan-template__button--primary");
+    apply.dataset.focusKey = "apply";
     const titles = element("div", "plan-template__titles");
     titles.append(element("h2", "plan-template__title", template.title),
-      element("p", "plan-template__summary", `Plan template · ${summary(template)} · used by ${used} project${used === 1 ? "" : "s"}`));
-    this.head.replaceChildren(back, titles, apply,
-      button("Rename…", "Rename the template", () => this.run(this.rename())),
-      button("Delete…", "Delete the template (projects made from it keep their plans)", () => this.run(this.remove())),
+      element("p", "plan-template__summary", summary(template, this.templates, ctx.plan)));
+    const tools = element("div", "plan-template__tools");
+    tools.append(
+      button("+ Phase", "A phase of the template (p on the chart)", () => this.run(() => this.addItem("phase"))),
+      button("+ Milestone", "A milestone of the template (m on the chart)", () => this.run(() => this.addItem("milestone"))),
+      button("+ Block", "Another plan template, placed at a working day", () => this.run(() => this.addBlock())),
+      button("+ Task", "A standard task of one of its phases or milestones", () => this.run(() => this.addTaskTo())),
+      apply,
+      button("Rename…", "Rename the template", () => this.run(() => this.rename())),
+      button("Delete…", "Delete the template (projects made from it keep their plans)", () => this.run(() => this.remove())));
+    this.head.replaceChildren(back, titles, tools,
       element("span", "plan-template__note", "Days are working days from the start: weekends and the timesheet's holidays are skipped when it is applied."));
     this.chartBox.hidden = false;
-    this.chart.draw({
-      rows: templateRows(template), mode: "offsets",
-      tools: [button("+ Phase", "A phase of the template (p)", () => this.run(this.addItem("phase"))),
-        button("+ Milestone", "A milestone of the template (m)", () => this.run(this.addItem("milestone")))],
-      empty: "Nothing in it yet: + Phase",
-    });
-    this.items.replaceChildren(...template.items.map((item) => this.itemNode(template, item)));
+    this.chart.draw({ rows: templateRows(template, this.templates), mode: "offsets", tools: [],
+      empty: "Nothing in it yet: + Phase, or + Block" });
+    const notes = textTemplatesIn(ctx.tree);
+    this.items.replaceChildren(...template.items.map((item) => (item.kind === "block" ? this.blockCard(item)
+      : this.itemCard(template, item, notes))));
   }
 
-  itemNode(template, item) {
+  itemCard(template, item, notes) {
     const node = element("section", `plan-template__item plan-template__item--${item.kind}`);
     const phase = template.items.find((each) => each.id === item.phase_id);
-    const when = item.kind === "phase" ? `days ${item.start}–${item.end}` : `day ${item.start}${phase ? ` · in ${phase.title}` : ""}`;
     const head = element("div", "plan-template__item-head");
     head.append(element("span", "plan-template__kind", item.kind === "phase" ? "Phase" : "◆ Milestone"),
-      element("span", "plan-template__item-title", item.title), element("span", "plan-template__when", when),
-      button("Edit…", "Its name and days", () => this.run(this.editItem(item.id))),
-      button("+ Task", "A task it brings to every project", () => this.run(this.addTask(item))),
-      button("Remove", "Take it out of the template", () => this.run(this.removeItem(item))));
-    node.append(head);
-    const tops = item.tasks.filter((task) => task.parent_id === null);
-    if (tops.length) {
-      const list = element("ul", "plan-template__tasks");
-      for (const task of tops) {
-        const li = element("li", "plan-template__task");
-        li.append(element("span", "", `☐ ${task.title}`), button("+ Subtask", "A subtask of it", () => this.run(this.addTask(item, task))),
-          button("×", `Take "${task.title}" out`, () => this.run(this.removeTask(task))));
-        const subs = item.tasks.filter((each) => each.parent_id === task.id);
-        if (subs.length) {
-          const inner = element("ul", "plan-template__tasks plan-template__tasks--sub");
-          for (const sub of subs) {
-            const subLi = element("li", "plan-template__task");
-            subLi.append(element("span", "", `☐ ${sub.title}`), button("×", `Take "${sub.title}" out`, () => this.run(this.removeTask(sub))));
-            inner.append(subLi);
-          }
-          li.append(inner);
-        }
-        list.append(li);
-      }
-      node.append(list);
+      element("span", "plan-template__item-title", item.title),
+      button("Edit…", "Its name and days", () => this.run(() => this.editItem(item.id))),
+      button("Remove", "Take it out of the template", () => this.run(() => this.removeItem(item))));
+    const facts = element("dl", "plan-template__facts");
+    fact(facts, "Kind", item.kind === "phase" ? "Phase" : `Milestone${phase ? ` in ${phase.title}` : ""}`);
+    fact(facts, "Start", `day ${item.start}`);
+    fact(facts, "Length", item.kind === "phase" ? plural(item.end - item.start + 1, "working day") : "—");
+    fact(facts, "Note from template", this.noteChoice(item, notes));
+    node.append(head, facts, this.tasksList(item));
+    return node;
+  }
+
+  /** Note from template ▾: the text template its note is filled from when applied, or none. */
+  noteChoice(item, notes) {
+    const select = element("select", "plan-template__select");
+    select.setAttribute("aria-label", `Note from template for "${item.title}"`);
+    select.title = "When the plan is applied, its note is this text template, filled in";
+    const options = [["", "None"], ...notes.map((note) => [String(note.id), `📄 ${note.title}`])];
+    // One gone from the tree (in the Trash) still says what it was; it is skipped on apply.
+    if (item.note_template_id && !notes.some((note) => note.id === item.note_template_id)) {
+      options.push([String(item.note_template_id), `📄 ${item.note_template_title ?? "A template"} (in the Trash)`]);
     }
+    for (const [value, text] of options) {
+      const option = element("option", "", text);
+      option.value = value;
+      select.append(option);
+    }
+    select.value = item.note_template_id ? String(item.note_template_id) : "";
+    select.addEventListener("change", () => this.run(() => this.setNoteTemplate(item, select.value ? Number(select.value) : null)));
+    return select;
+  }
+
+  tasksList(item) {
+    const box = element("div", "plan-template__standard");
+    const head = element("div", "plan-template__standard-head");
+    head.append(element("span", "plan-template__label", "Standard tasks"),
+      button("+ Task", "A task it brings to every project", () => this.run(() => this.addTask(item))));
+    box.append(head);
+    const tops = item.tasks.filter((task) => task.parent_id === null);
+    if (!tops.length) {
+      box.append(element("p", "plan-template__empty", "None yet"));
+      return box;
+    }
+    const list = element("ul", "plan-template__tasks");
+    for (const task of tops) {
+      const li = element("li", "plan-template__task");
+      li.append(element("span", "", `☐ ${task.title}`), button("+ Subtask", "A subtask of it", () => this.run(() => this.addTask(item, task))),
+        button("×", `Take "${task.title}" out`, () => this.run(() => this.removeTask(task))));
+      const subs = item.tasks.filter((each) => each.parent_id === task.id);
+      if (subs.length) {
+        const inner = element("ul", "plan-template__tasks plan-template__tasks--sub");
+        for (const sub of subs) {
+          const subLi = element("li", "plan-template__task");
+          subLi.append(element("span", "", `☐ ${sub.title}`), button("×", `Take "${sub.title}" out`, () => this.run(() => this.removeTask(sub))));
+          inner.append(subLi);
+        }
+        li.append(inner);
+      }
+      list.append(li);
+    }
+    box.append(list);
+    return box;
+  }
+
+  blockCard(item) {
+    const node = element("section", "plan-template__item plan-template__item--block");
+    const inner = this.templates.find((each) => each.id === item.block_template_id) ?? null;
+    const title = blockTitle(item, inner);
+    const head = element("div", "plan-template__item-head");
+    head.append(element("span", "plan-template__kind", "Block"), element("span", "plan-template__item-title", title));
+    const facts = element("dl", "plan-template__facts");
+    fact(facts, "Kind", "Block");
+    fact(facts, "At day", button(`day ${item.start}`, "The working day it starts on", () => this.run(() => this.editBlock(item))));
+    fact(facts, "Length", plural(inner ? templateCounts(inner, this.templates).days : item.end - item.start + 1, "working day"));
+    const actions = element("div", "plan-template__item-actions");
+    const open = button("Open the template ↗", "Its own page: change it there", () => this.app().showTemplate(item.block_template_id));
+    open.disabled = !inner;
+    actions.append(open, button("Remove", "Take the block out of this template", () => this.run(() => this.removeItem(item, title))));
+    node.append(head, facts, actions);
     return node;
   }
 
@@ -111,7 +180,7 @@ export class TemplatePage {
   addItem(kind) {
     const template = this.template;
     const phases = template.items.filter((item) => item.kind === "phase");
-    const end = template.items.length ? Math.max(...template.items.map((item) => item.end)) + 1 : 0;
+    const end = templateCounts(template, this.templates).days;
     return formDialog({
       title: kind === "phase" ? `New phase in "${template.title}"` : `New milestone in "${template.title}"`,
       fields: [
@@ -132,9 +201,42 @@ export class TemplatePage {
     });
   }
 
+  addBlock() {
+    return addBlockDialog(this.app(), this.template, { fallbackFocus: () => this.focus() });
+  }
+
+  /** The head's + Task: which phase or milestone it goes in, and the task. */
+  addTaskTo() {
+    const items = this.template.items.filter((item) => item.kind !== "block");
+    if (!items.length) throw new Error("E: add a phase or a milestone first: standard tasks belong to one");
+    return formDialog({
+      title: `New task in "${this.template.title}"`,
+      fields: [
+        { key: "item", label: "In", type: "select", options: items.map((item) => [String(item.id), `${item.title} (${item.kind})`]) },
+        { key: "title", label: "Task" },
+      ],
+      submit: "Add",
+      run: async ({ item, title }) => {
+        await this.app().planTemplatesApi.addTask(Number(item), title.trim());
+        await this.changed("");
+      },
+      fallbackFocus: () => this.focus(),
+    });
+  }
+
+  /** A row (or a diamond) opened on the chart: its own edit dialog; a block's rows are read-only. */
+  openRow(row, mark) {
+    if (row.readOnly) {
+      this.app().say("Part of a block: Open the template ↗ on the block's card to change it");
+      return undefined;
+    }
+    return this.editItem(mark?.id ?? row.id);
+  }
+
   editItem(itemId) {
     const item = this.template?.items.find((each) => each.id === itemId);
     if (!item) return undefined;
+    if (item.kind === "block") return this.editBlock(item);
     return formDialog({
       title: `"${item.title}"`,
       fields: [
@@ -153,23 +255,49 @@ export class TemplatePage {
     });
   }
 
+  editBlock(item) {
+    const title = blockTitle(item, this.templates.find((each) => each.id === item.block_template_id));
+    return formDialog({
+      title: `The "${title}" block`,
+      fields: [{ key: "start", label: "At day (working days from 0)", type: "number", value: String(item.start) }],
+      submit: "Save",
+      run: async ({ start }) => {
+        const day = wholeDay(start);
+        await this.app().planTemplatesApi.updateItem(item.id, { start: day });
+        await this.changed(`"${title}" starts on day ${day}`);
+      },
+      fallbackFocus: () => this.focus(),
+    });
+  }
+
+  async setNoteTemplate(item, noteId) {
+    await this.app().planTemplatesApi.updateItem(item.id, { note_template_id: noteId });
+    const name = this.app().tree.get(noteId)?.title ?? "the template";
+    await this.changed(noteChoiceText(item.title, noteId ? name : null));
+  }
+
   async moved(itemId, span) {
     const item = this.template?.items.find((each) => each.id === itemId);
     if (!item) return;
+    // A block moves by its start only: its length is its template's.
     const values = item.kind === "phase" ? { start: Math.max(span.start, 0), end: Math.max(span.end, 0) } : { start: Math.max(span.start, 0) };
+    if (item.kind === "block" && values.start === item.start) {
+      this.app().redraw();
+      return;
+    }
     await this.app().planTemplatesApi.updateItem(itemId, values);
     await this.changed("");
   }
 
-  removeItem(item) {
+  removeItem(item, title = item.title) {
     return confirmDialog({
       title: "Remove from the template",
-      text: `Take "${item.title}" out of "${this.template.title}"${item.tasks.length ? `, with its ${item.tasks.length} tasks` : ""}?`,
+      text: `Take "${title}" out of "${this.template.title}"${item.tasks?.length ? `, with its ${item.tasks.length} tasks` : ""}?`,
       confirm: "Remove",
       danger: true,
       run: async () => {
         await this.app().planTemplatesApi.removeItem(item.id);
-        await this.changed(`"${item.title}" taken out`);
+        await this.changed(`"${title}" taken out`);
       },
       fallbackFocus: () => this.focus(),
     });
@@ -209,11 +337,18 @@ export class TemplatePage {
 
   remove() {
     const template = this.template;
+    // Refused before asking (the server refuses it too, in a race): focus stays on the page.
+    const refused = blockInUseRefusal(this.templates, template.id);
+    if (refused) {
+      this.focus();
+      throw new Error(refused);
+    }
     return confirmDialog({
       title: "Delete plan template",
       text: `Delete "${template.title}"? Projects already made from it keep their plans.`,
       confirm: "Delete",
       danger: true,
+      // One used as a block in another is refused ("Used as a block in …"): the dialog says so.
       run: async () => {
         await this.app().planTemplatesApi.remove(template.id);
         await this.app().open(template.area_id);
@@ -224,14 +359,28 @@ export class TemplatePage {
   }
 
   onAction(action, row) {
-    if (action === "newPhase") return this.run(this.addItem("phase"));
-    if (action === "newMilestone") return this.run(this.addItem("milestone"));
-    if (action === "edit" && row) return this.run(this.editItem(row.kind === "phase" ? row.id : row.marks?.[0]?.id));
+    if (action === "newPhase") return this.run(() => this.addItem("phase"));
+    if (action === "newMilestone") return this.run(() => this.addItem("milestone"));
+    if (action === "edit" && row && !row.readOnly) {
+      return this.run(() => this.editItem(row.kind === "phase" || row.kind === "block" ? row.id : row.marks?.[0]?.id));
+    }
     return undefined;
   }
 
-  run(promise) {
-    Promise.resolve(promise).catch((error) => this.app().fail(error));
+  /** work: a function that opens a dialog or saves; a throw or a rejection goes to the status line. */
+  run(work) {
+    try {
+      Promise.resolve(work()).catch((error) => this.app().fail(error));
+    } catch (error) {
+      this.app().fail(error);
+    }
+  }
+
+  /** Back on Apply to a project… after its dialog, even when the head was drawn again meanwhile. */
+  focusApply() {
+    const apply = this.head.querySelector('[data-focus-key="apply"]');
+    if (apply) apply.focus();
+    else this.focus();
   }
 
   focus() {
@@ -240,10 +389,23 @@ export class TemplatePage {
   }
 }
 
+function blockTitle(item, inner) {
+  return item.block_title ?? inner?.title ?? "A missing template";
+}
+
 function wholeDay(text) {
   const value = Number(text);
   if (!Number.isInteger(value) || value < 0) throw new Error("Days are whole numbers from 0");
   return value;
+}
+
+function fact(list, label, value) {
+  const box = element("div", "plan-template__fact");
+  const body = element("dd", "plan-template__fact-value");
+  if (value instanceof Node) body.append(value);
+  else body.textContent = value;
+  box.append(element("dt", "plan-template__label", label), body);
+  list.append(box);
 }
 
 function button(text, title, onClick) {
@@ -254,14 +416,11 @@ function button(text, title, onClick) {
   return node;
 }
 
-/** "4 phases, 2 milestones, 12 tasks · 30 working days" */
-function summary(template) {
-  const phases = template.items.filter((item) => item.kind === "phase").length;
-  const milestones = template.items.length - phases;
-  const tasks = template.items.reduce((sum, item) => sum + item.tasks.length, 0);
-  const days = template.items.length ? Math.max(...template.items.map((item) => item.end)) + 1 : 0;
-  const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
-  return `${plural(phases, "phase")}, ${plural(milestones, "milestone")}, ${plural(tasks, "task")} · ${days} working days`;
+/** "Plan template · 6 working days · 3 phases · 1 block · used by 2 projects" */
+function summary(template, templates, plan) {
+  const counts = templateCounts(template, templates);
+  return ["Plan template", plural(counts.days, "working day"), plural(counts.phases, "phase"), plural(counts.blocks, "block"),
+    usageText(template, plan)].join(" · ");
 }
 
 function element(tag, className, text) {

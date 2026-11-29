@@ -46,6 +46,9 @@ test("top icons: the page shown lights its icon; a dashboard its group's", () =>
   assertEqual(lit("live", 2), null);
   assertEqual(lit(null, null), null);
   assertEqual(lit(null, 99), null, "a note gone");
+  // The Templates area (spec 060) and a plan template's page light Templates, not Areas.
+  assertEqual(litIcon({ view: null, tree: tree(), noteId: 1, templatesAreaId: 1 }), "templates", "the Templates area");
+  assertEqual(litIcon({ view: "template", tree: tree(), noteId: 1, templatesAreaId: 1 }), "templates", "a plan template");
 });
 
 test("top icons: Today's badge is the overdue count, the Inbox's its notes; none at 0", () => {

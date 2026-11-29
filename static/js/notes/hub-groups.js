@@ -15,8 +15,9 @@
 // project's phases (kind "phase", directly under it; they hold notes)
 // and milestones (kind "milestone", under the project or a phase; static/js/plan/).
 //
-// Templates (kind "template", static/js/templates/) are top-level notes in a group of their
-// own after People: text to put into other notes.
+// Text templates (kind "template", static/js/templates/) live under the Templates area (spec
+// 060), with the plan templates, not in a group of their own. TEMPLATES_GROUP is kept for
+// groupForKind's sake (a template's label).
 //
 // landing: the main window's page listing the group (pages/landing-page.js), whose icon on the
 // main window's top bar is lit on a dashboard in the group (layout/top-icons.js).
@@ -40,13 +41,12 @@ export function isRecordKind(kind) {
 
 export const PEOPLE_GROUP = { key: "people", label: "Person", kind: "person", heading: "People", foldedByDefault: true,
   landing: "people" };
-export const TEMPLATES_GROUP = { key: "templates", label: "Template", kind: "template", heading: "Templates", foldedByDefault: true,
-  landing: "templates" };
+export const TEMPLATES_GROUP = { key: "templates", label: "Template", kind: "template", heading: "Templates", foldedByDefault: true };
 // showsKind: its hubs say what they were ("Project"), since their group no longer does.
 export const ARCHIVE_GROUP = { key: "archive", heading: "Archive", foldedByDefault: true, showsKind: true, landing: "archive" };
 
-/** Every group, in order. */
-export const NAV_GROUPS = [...HUB_GROUPS, PEOPLE_GROUP, TEMPLATES_GROUP, ARCHIVE_GROUP];
+/** Every group, in order (templates are in the Templates area, spec 060). */
+export const NAV_GROUPS = [...HUB_GROUPS, PEOPLE_GROUP, ARCHIVE_GROUP];
 
 const KIND_GROUPS = [...HUB_GROUPS, PEOPLE_GROUP, TEMPLATES_GROUP];
 const HUB_KINDS = new Set(["project", "area"]);

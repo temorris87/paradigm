@@ -10,11 +10,12 @@
 //     onExpand: z (or a click on its ▸) on a row that opens in place (row.expanded set)
 //   panel.draw(sections)            one lane (the note window); h l cross its sections where
 //                                   they sit side by side (a phase's Tasks and Milestones)
-//   panel.draw({ wide, cards, act, know, emptyLine, page })  two lanes side by side (the main
+//   panel.draw({ wide, cards, act, know, emptyLine, foot, page })  two lanes side by side (the main
 //                                   window's dashboard), under the wide sections (full width)
 //                                   and the cards (a row of equal columns, each a lane of its
 //                                   own: a person's); emptyLine "foot": both lanes' empty
-//                                   sections on one line under them; page: the owner's kind, for
+//                                   sections on one line under them; foot: a line of words under
+//                                   everything (the Templates area's); page: the owner's kind, for
 //                                   its page-specific keys (hub-keys.js). With cards, every
 //                                   section draws its own empty line, and Tab / Shift+Tab move
 //                                   across the columns and down a column's sections (a
@@ -110,6 +111,8 @@ export class HubPanel {
       line.classList.add("hub__empties--foot");
       nodes.push(line);
     }
+    // A plain line under the lanes (the Templates area's): words, not an option.
+    if (!Array.isArray(layout) && layout.foot) nodes.push(element("p", "hub__foot", layout.foot));
     this.list.replaceChildren(...nodes);
     const again = this.againIndex(before, was);
     // Untouched, the panel starts on the first task, the row most likely acted on.
@@ -295,6 +298,7 @@ export class HubPanel {
     node.append(line);
     if (row.meta) node.append(element("div", "hub__meta", row.meta));
     if (row.context) node.append(element("div", "hub__context", row.context));
+    if (row.under?.text) node.append(element("div", `hub__under${row.under.mono ? " hub__under--mono" : ""}`, row.under.text));
     if (row.snippet) {
       const snippet = element("div", "hub__snippet md-doc");
       snippet.innerHTML = this.handlers.renderSnippet?.(row.snippet) ?? "";

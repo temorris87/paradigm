@@ -6,15 +6,18 @@
 //   TOP_ICONS                          [{ key, label, keyAction?, part }] in the bar's order;
 //                                      keyAction: the MAIN_KEYS action whose key the tooltip
 //                                      names; part: "pages" or "tools" (a divider between)
-//   litIcon({ view, tree, noteId })    the key of the icon to light, or null (pure): view is the
-//                                      PageViews key shown, or null for a dashboard
+//   litIcon({ view, tree, noteId, templatesAreaId })   the key of the icon to light, or null
+//                                      (pure): view is the PageViews key shown, or null for a
+//                                      dashboard; Templates on the Templates area (spec 060)
+//                                      and on a plan template's page
 //   iconBadges({ tree, overdue })      { today?, inbox? }: { count, tone } for each badge shown;
 //                                      none at 0 (pure)
 //   iconTitle(icon, badge)             the tooltip: "Today  g t", "Today · 4 overdue  g t" (pure)
 //   iconLabel(icon, badge)             the accessible name: "Today, 4 overdue" (pure)
 //   drawTopIcons(bar, { lit, badges }) the icons in bar (index.html's [data-icon] buttons): lit,
 //                                      badges, tooltips
-//   openIcon(notes, key)               a click on one: its page (notes: the NotesApp)
+//   openIcon(notes, key)               a click on one: its page (notes: the NotesApp); Templates
+//                                      is the Templates area's dashboard (showView, spec 060)
 import { groupOf } from "../notes/hub-groups.js";
 import { linkCounts } from "../pages/landing-model.js";
 import { capOf } from "../ui/key-hints.js";
@@ -40,7 +43,9 @@ const VIEW_ICONS = { home: "today", folder: "resources" };
 // Pages over a dashboard: the dashboard's group stays lit.
 const OVER_DASHBOARD = new Set(["task", "history", "plan"]);
 
-export function litIcon({ view = null, tree, noteId = null }) {
+export function litIcon({ view = null, tree, noteId = null, templatesAreaId = null }) {
+  if (view === "template") return "templates";
+  if (!view && noteId !== null && noteId === templatesAreaId) return "templates";
   if (view) {
     const key = VIEW_ICONS[view] ?? view;
     if (ICON_KEYS.has(key)) return key;

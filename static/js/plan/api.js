@@ -1,5 +1,5 @@
 // The plan endpoints (paradigm/api/plans.py): a project's phases and milestones, the history
-// of their dates, and the plan templates kept on areas.
+// of their dates, and the plan templates, all kept in the Templates area.
 import { call } from "../notes/api.js";
 
 export const planApi = {
@@ -18,16 +18,22 @@ export const planApi = {
 
 export const planTemplatesApi = {
   list: async () => (await call("/api/plan_templates")).templates,
-  create: (areaId, title) => call("/api/plan_template/create", { payload: { area_id: areaId, title } }),
+  // Always made in the Templates area (the server ignores any area_id).
+  create: (title) => call("/api/plan_template/create", { payload: { title } }),
   rename: (id, title) => call("/api/plan_template/rename", { payload: { id, title } }),
   remove: (id) => call("/api/plan_template/remove", { payload: { id } }),
-  addItem: (templateId, { kind, title, start, end = null, phaseId = null }) =>
-    call("/api/plan_template/item", { payload: { template_id: templateId, kind, title, start, end, phase_id: phaseId } }),
+  // kind "phase" | "milestone" (noteTemplateId: the text template its note is made from, or
+  // null) | "block" (blockTemplateId: the plan template placed at start; no title, no end).
+  addItem: (templateId, { kind, title = "", start, end = null, phaseId = null, blockTemplateId = null, noteTemplateId = null }) =>
+    call("/api/plan_template/item", { payload: { template_id: templateId, kind, title, start, end, phase_id: phaseId,
+      ...(kind === "block" ? { block_template_id: blockTemplateId } : { note_template_id: noteTemplateId }) } }),
+  // values: { title?, start?, end?, note_template_id? (null: none) }
   updateItem: (id, values) => call("/api/plan_template/item/update", { payload: { id, ...values } }),
   removeItem: (id) => call("/api/plan_template/item/remove", { payload: { id } }),
   addTask: (itemId, title, parentId = null) => call("/api/plan_template/task", { payload: { item_id: itemId, title, parent_id: parentId } }),
   removeTask: (id) => call("/api/plan_template/task/remove", { payload: { id } }),
-  // -> { phases, milestones, tasks }: how many were made
+  // -> { phases, milestones, tasks, notes }: how many were made; notes: the ids of the notes
+  // filled from a text template
   apply: (id, projectId, start) => call("/api/plan_template/apply", { payload: { id, project_id: projectId, start } }),
   saveFrom: (projectId, title) => call("/api/plan_template/save", { payload: { project_id: projectId, title } }),
 };

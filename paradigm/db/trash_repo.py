@@ -128,6 +128,10 @@ class TrashRepository:
                 # table and column come from the fixed list above, never from input.
                 conn.executemany("DELETE FROM {} WHERE {} = ?".format(table, column), ids)
             conn.executemany("UPDATE images SET note_id = NULL WHERE note_id = ?", ids)
+            # A text template gone for good: the plan items that brought a note from it bring none.
+            conn.executemany("UPDATE plan_items SET note_template_id = NULL WHERE note_template_id = ?", ids)
+            # The templates area gone for good (it was empty): the next start makes or finds one.
+            conn.executemany("DELETE FROM special_hubs WHERE note_id = ?", ids)
             conn.executemany("UPDATE record_sources SET source_id = NULL WHERE source_id = ?", ids)
             conn.executemany("UPDATE notes SET area_id = NULL WHERE area_id = ?", ids)
             conn.executemany("UPDATE notes SET parent_id = NULL WHERE parent_id = ?", ids)

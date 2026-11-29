@@ -48,7 +48,7 @@ const LANDING_COMMANDS = [
   { name: "resources", label: "Resources", help: "open the Resources page: its folders and notes" },
   { name: "inboxed", label: "Inbox", view: "inbox", help: "open the Inbox page: the notes not filed yet, newest first" },
   { name: "archived", label: "Archive", view: "archive", help: "open the Archive page: archived projects, areas, resources and people" },
-  { name: "templates", label: "Templates", help: "open the Templates page: the text to put into other notes" },
+  { name: "templates", label: "Templates", help: "open the Templates area: every text and plan template" },
 ].map(({ name, label, view = name, help }) => ({ name, label, min: name.length, usage: `:${name}`, help,
   run: (app) => app.showView(view, "push") }));
 
