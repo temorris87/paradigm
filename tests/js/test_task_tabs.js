@@ -255,7 +255,8 @@ test("task tabs: the chosen tab inside a focused list is underlined, not drawn a
     sheet.replaceSync(await (await fetch(`../../static/css/${file}`)).text());
     sheets.push(sheet);
   }
-  const before = document.adoptedStyleSheets;
+  // A copy: the live list would take in the sheets added below, and the restore would keep them.
+  const before = [...document.adoptedStyleSheets];
   const theme = document.documentElement.getAttribute("data-theme");
   document.adoptedStyleSheets = [...before, ...sheets];
   document.documentElement.setAttribute("data-theme", "nord-light");
