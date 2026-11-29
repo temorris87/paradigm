@@ -11,13 +11,14 @@ from paradigm.db.meetings_repo import MeetingRepository
 from paradigm.db.migrate import migrate
 from paradigm.db.notes_repo import NotFound, NoteRepository, NoNotesUnder, StaysInAHub
 from paradigm.db.people_repo import PeopleRepository
-from paradigm.db.plan_repo import HasMilestones, NotInAProject, PlanRepository
-from paradigm.db.plan_tasks_repo import PlanTaskRepository
+from paradigm.db.plan_repo import HasMilestones, NotInAProject, PlanRepository, scope_is_final
+from paradigm.db.plan_tasks_repo import PlanTaskRepository, reschedule_for_notes
 from paradigm.db.plan_templates_repo import BadPlan, PlanTemplateRepository
 from paradigm.db.records_repo import RecordRepository
 from paradigm.db.special_hubs_repo import TemplatesArea
 from paradigm.db.tasks_repo import TaskRepository
 from paradigm.db.templates_repo import TemplateRepository
+from paradigm.db.time_repo import TimeRepository
 from paradigm.db.trash_repo import TrashRepository
 from paradigm.files.folders import BadFolder, inside
 from paradigm.notes.days import add_working_days, working_days_between
@@ -84,6 +85,10 @@ class PlanTest(Repos):
         self.assertEqual(self.notes.get(design)["kind"], "phase")
         self.assertEqual(self.notes.get(live)["kind"], "milestone")
 
+        self.plan.set_dates(design, {"start": "2026-11-03"})                    # not finalized: not logged
+        self.assertEqual(self.plan.plan()["changes"], [])
+        self.plan.set_dates(design, {"start": "2026-11-02"})
+        self.assertEqual(self.plan.set_scope(project, True), "2026-11-21")      # moves are logged from here
         self.clock.now = "2026-11-10T09:00:00.000Z"
         made = self.plan.set_dates(design, {"end": "2026-11-20"}, "vendor late")
         self.assertEqual([(c["field"], c["old"], c["new"], c["reason"]) for c in made],
@@ -97,6 +102,23 @@ class PlanTest(Repos):
         self.assertEqual(self.plan.set_milestone_done(live, True)["done_day"], "2026-11-21")
         with self.assertRaises(HasMilestones):
             self.plan.unmake_phase(design)
+
+    def test_an_areas_milestone_is_always_finalized(self) -> None:
+        area = self.hub("Ops", "area")
+        project = self.hub("Pilot", "project")
+        design = self.plan.create_phase(project, "Design", "2026-11-02", "2026-11-13")
+        with self.db.transaction() as conn:
+            owned = conn.execute("INSERT INTO notes (parent_id, title, body, created_at, updated_at, title_shared) "
+                                 "VALUES (?, 'Audit', '', 'x', 'x', 1)", (area,)).lastrowid
+            conn.execute("INSERT INTO milestones (note_id, day, baseline_day) VALUES (?, '2026-12-01', '2026-12-01')",
+                         (owned,))
+            self.assertTrue(scope_is_final(conn, owned))
+            self.assertFalse(scope_is_final(conn, design))
+        self.assertEqual(len(self.plan.set_dates(owned, {"day": "2026-12-02"})), 1)
+        self.plan.set_scope(project, True)
+        with self.db.reading() as conn:
+            self.assertTrue(scope_is_final(conn, design))
+        self.assertEqual(self.plan.set_scope(project, False), "")
 
     def test_a_plain_note_becomes_a_phase(self) -> None:
         project = self.hub("Pilot", "project")
@@ -375,6 +397,21 @@ class PurgeTest(Repos):
         self.assertEqual(task["assignee_id"], None)
         with self.db.reading() as conn:
             self.assertEqual(conn.execute("SELECT count(*) FROM plan_roles WHERE project_id = ?", (gone,)).fetchone()[0], 0)
+
+    def test_purging_a_person_reworks_their_tasks_round_your_days_off(self) -> None:
+        plan_tasks = PlanTaskRepository(self.db, clock=self.clock)
+        project = self.hub("Northwind", "project")
+        phase = self.plan.create_phase(project, "Build", "2026-12-07", "2026-12-11")
+        person, _ = PeopleRepository(self.db, clock=self.clock).create("Ben Ortiz")
+        TimeRepository(self.db, clock=self.clock).add_time_off("time_off", "2026-12-08", "2026-12-08")
+        theirs = plan_tasks.create(phase, {"title": "API", "plan_days": 3, "assignee_id": person})
+        self.assertEqual((theirs["start"], theirs["end"]), ("2026-12-07", "2026-12-09"))
+        self.notes.delete(person, recursive=True)
+        self.clock.now = "2026-12-01T12:00:00.000Z"
+        TrashRepository(self.db, clock=self.clock, keep_days=7, replan=reschedule_for_notes).purge()
+        task = next(each for each in plan_tasks.tasks() if each["id"] == theirs["id"])
+        # Now yours, so it skips your day off.
+        self.assertEqual((task["assignee_id"], task["start"], task["end"]), (None, "2026-12-07", "2026-12-10"))
 
 
 if __name__ == "__main__":

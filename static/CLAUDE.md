@@ -352,9 +352,9 @@ static/
                          the roles' words, Who and After choices, a template task's schedule;
                          pure), plan-task-commands.js (Add / Edit Task, Roles, Fill Role),
                          plan-page.js (&plan: the full Gantt over a dashboard, gp; the Roles
-                         strip), plan-commands.js (dialogs: new phase /
-                         milestone, edit dates + why, history, apply / save templates, + Plan
-                         template, + Block), template-page.js (a plan template's page in the
+                         strip, the Scope Finalized switch), plan-commands.js (dialogs: new
+                         phase / milestone, edit dates + why, history, Back to planning?, apply /
+                         save templates, + Plan template, + Block), template-page.js (a plan template's page in the
                          main window: + Phase, + Milestone, + Block, + Task, Apply; the chart
                          and the item cards: Note from template, Standard tasks; a block's)
   js/gantt/              gantt-model.js (axis, bars, drags; pure), gantt-view.js (the chart:

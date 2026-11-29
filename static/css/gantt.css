@@ -341,10 +341,33 @@
   color: var(--text-strong);
 }
 
-.gantt__role {
+/* .chip.gantt__role: above chip.css's .chip (which loads later), so the smaller size holds. */
+.chip.gantt__role {
   height: auto;
   margin-top: 2px;
   font-size: var(--fs-xs);
+}
+
+/* A role task's second line: its chip, then "8 d · after …", one line like any other row. */
+.gantt__meta {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  min-width: 0;
+}
+
+.gantt__meta .chip.gantt__role {
+  flex: none;
+  align-self: center;
+  margin-top: 0;
+  line-height: 1;
+}
+
+.gantt__meta .gantt__note-line {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* .chip comes from chip.css, which loads later, so the extra class keeps the dash. */
@@ -391,12 +414,16 @@
   gap: var(--sp-2);
 }
 
+/* Wider than a plain dialog: a row holds the role, who fills it, a count and three buttons. */
+.dialog.plan-roles {
+  width: min(36rem, calc(100vw - 2rem));
+}
+
+/* A long name wraps rather than being cut: "Dev 1 → Grace Liu" is the point of the row. */
 .plan-roles__name {
   flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  min-width: 6rem;
+  overflow-wrap: anywhere;
   color: var(--text-strong);
 }
 
@@ -411,7 +438,15 @@
   font-size: var(--fs-sm);
 }
 
+.plan-roles__count {
+  flex: none;
+  white-space: nowrap;
+}
+
+/* The buttons keep their size and their one line: the name is what gives way, by wrapping. */
 .plan-roles__button {
+  flex: none;
+  white-space: nowrap;
   padding: var(--sp-0) var(--sp-2);
   border: 1px solid var(--border-default);
   border-radius: 4px;
@@ -433,6 +468,19 @@
 
 .plan-roles__add {
   display: flex;
+  align-items: center;
   gap: var(--sp-2);
   margin: 0 0 var(--sp-2);
+}
+
+/* The box takes the room; "Add role" stays on one line, so neither grows taller. */
+.plan-roles__add .dialog__input {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+}
+
+.plan-roles__add .dialog__button {
+  flex: none;
+  white-space: nowrap;
 }

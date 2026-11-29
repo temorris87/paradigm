@@ -21,3 +21,12 @@ ALTER TABLE tasks ADD COLUMN plan_end      TEXT NOT NULL DEFAULT '';
 ALTER TABLE plan_item_tasks ADD COLUMN plan_days     INTEGER;
 ALTER TABLE plan_item_tasks ADD COLUMN role_name     TEXT NOT NULL DEFAULT '';
 ALTER TABLE plan_item_tasks ADD COLUMN after_task_id INTEGER REFERENCES plan_item_tasks (id);
+-- Scope Finalized: the day a project's plan was finalized ('' = still being shaped, so its
+-- date moves carry the baseline along and are not logged). Projects that already have a plan
+-- start finalized, so they behave as before. Trashed ones too: restored later, their next
+-- move must still be logged, not carry the first-planned baseline along.
+ALTER TABLE notes ADD COLUMN scope_final_day TEXT NOT NULL DEFAULT '';
+UPDATE notes SET scope_final_day = date('now', 'localtime')
+    WHERE parent_id IS NULL AND kind = 'project'
+      AND (id IN (SELECT notes_in.parent_id FROM notes AS notes_in JOIN phases ON phases.note_id = notes_in.id)
+           OR id IN (SELECT notes_in.parent_id FROM notes AS notes_in JOIN milestones ON milestones.note_id = notes_in.id));

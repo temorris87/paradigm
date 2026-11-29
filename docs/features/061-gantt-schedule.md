@@ -1,6 +1,6 @@
 # 061 Gantt scheduling from estimates
 
-Status: built 2026-11-28
+Status: built 2026-11-28; the changes after the batch merge built 2026-11-29
 Backlog item: "Gantt scheduling from estimates: when building a Gantt chart, from scratch or from a plan, I can add tasks with an estimate and an assignee, including placeholders (Dev 1, Dev 2) that are filled in with real people later, and their dates are worked out automatically from each piece's length. (Figma first) (Settled 2026-11-28: tasks run side by side unless one is given a prerequisite task, then it starts after that one ends; dates skip weekends and time off, but each bar is drawn through those days as one solid rectangle, with no gaps.)"
 Decided with Tyson: 2026-11-28
 Lanes: backend, frontend
@@ -246,3 +246,109 @@ Thanksgiving holidays in the US seed list. Check 15 covers holidays.
     person: only Fill Role moves tasks to a person.
 - Seen in passing, not from this feature: dialogs don't keep focus inside them (Shift+Tab then
   Tab reaches the page body); there is no focus trap in `static/js/ui`.
+
+## Changes after the batch merge (Tyson, 2026-11-29)
+Decided after the browser re-check of batch 2026-11-28d. These are built on this branch, then
+merged again.
+
+### Scope Finalized (Tyson, 2026-11-29)
+A project's plan has a **Scope Finalized** toggle. Until it is on, the plan is still being
+shaped, so no date move is logged or counted. Once it is on, every move counts (Tyson, 2026-11-29).
+
+- **Data.** `notes.scope_final_day TEXT NOT NULL DEFAULT ''` holds the day it was finalized
+  ('' = not yet). It goes in migration `036_gantt_schedule.sql`, which isn't on `main` yet.
+  - The migration sets `scope_final_day` to today for every project that already has a
+    phase or a milestone, so their plans behave as before. As built (fix round), that includes
+    projects in the Trash: one restored after the upgrade logs its next move and keeps its
+    first-planned baseline.
+  - New projects start not finalized.
+- **Not finalized.** Any date change to a phase or milestone in that project moves its baseline
+  with it, and writes no `schedule_changes` row. That covers a hand edit (`/api/plan/dates`), a
+  phase that follows its tasks, and a template apply. So the "moved n×" badges, "keeps
+  slipping", the first-planned mark and the Date History stay empty.
+  - The Edit Dates dialog doesn't ask "Why?" when an end moves later.
+- **Turning it on** sets `scope_final_day` to the day, and re-baselines every phase and
+  milestone of the project at its current dates (baseline = current). From then on, every move
+  is logged and counted, hand edits and worked-out moves alike, as before this change.
+- **Turning it off** asks first: "Back to planning? Date moves stop being logged until you
+  finalize again; the history so far is kept." Then it clears the day. The history rows already
+  written stay.
+- **Milestones** owned by an area (not a project) are always treated as finalized, as now.
+- **On the Gantt page head** (project plans only, not area plans or templates), a switch labelled
+  **Scope Finalized**:
+  - It shows "· since 29 Nov" when on.
+  - It is a real checkbox (`role="switch"`), reached with Tab, and Space toggles it.
+  - It has no key of its own.
+- **Phase dashboards and project cards** need no change: with no rows logged they show no slip.
+- **The Date History modal:** while the scope isn't finalized, it says "Scope not finalized: date
+  moves aren't logged yet."
+- A scope creep report is a separate backlog item (Tyson, 2026-11-29); not in this feature.
+
+| Method | Path | Request JSON | Response JSON | Errors |
+|---|---|---|---|---|
+| POST | /api/plan/scope | `{"project_id": 3, "final": true}` | `{"project_id": 3, "scope_final_day": "2026-11-29"}` (`""` when turned off) | 400, 404 not a project |
+| GET | /api/plan | — | as before, plus `"scope": {"3": "2026-11-29", "7": ""}`: every live project's `scope_final_day`, keyed by id | — |
+
+### A template's role that is already filled (Tyson, 2026-11-29)
+Applying a plan template onto a project whose role of that name is already **filled** gives the
+task to that person (`assignee_id` = the role's person, role cleared), just as Fill Role does. An
+unfilled role keeps the task on the role.
+
+### Review nits made required
+- **Trash and unmake.** Trashing or restoring a phase, and unmaking one, work the project's
+  schedule out again, so followers of its tasks don't keep stale dates. Purging one does too.
+- **Archived projects.** `reschedule_all` skips archived projects (archive changes nothing).
+- **The "observed" holiday setting.** Changing it (`/api/time/settings`) reschedules, as the
+  holiday routes do.
+- **Follow-ups.** A follow-up logged with the outcome "closed" (`close_task`) runs the replan hook,
+  as `/api/task/done` does.
+- **Fill Role** moves only live tasks: none in trashed notes. Its `moved` count matches what it
+  moved.
+- **Edit Task's Who.** A person who isn't among the choices (trashed, say) is never turned into a
+  new role on save: Who keeps that person unless it is changed.
+- **Dates.** On-screen dates in the task labels and dialogs go through `static/js/ui/dates.js`,
+  not `plan-model.js`'s `shortDay`.
+- **Role chips.** `.gantt__role` really is the smaller size: raise its specificity above
+  `chip.css`'s `.chip`.
+
+### More acceptance checks
+17. A new project with phase Build: adding tasks one by one stretches Build, but its badge never
+    shows "moved", `t` says "Scope not finalized…", and there is no first-planned mark.
+18. Turning on Scope Finalized: the switch reads "Scope Finalized · since {today}". Adding a
+    5 d task that stretches Build now shows "+n d, moved 1×", one history row "Worked out from
+    its tasks", and the first-planned mark at the dates Build had when finalized.
+19. A hand edit of a milestone's day before finalizing logs nothing and asks no "Why?"; after
+    finalizing, it asks and logs.
+20. Turning the switch off asks "Back to planning?". Cancel leaves it on; confirming turns it off
+    and keeps the history rows.
+21. Existing projects with phases (made before migration 036) open finalized, and their old
+    history still shows.
+22. A template whose task has role Dev 1, applied to a project where Dev 1 → Grace Liu: the task
+    reads "· Grace Liu".
+23. Trashing a phase whose task is another phase's task's After: that follower starts with its
+    own phase at once.
+24. An archived project's tasks don't move when a holiday is added.
+
+### As built (changes after the batch merge, 2026-11-29)
+- Built as specified: `/api/plan/scope`, `scope` in `/api/plan` and `notes.scope_final_day` in
+  migration 036 are as the table above says, with one change: the migration finalizes every
+  project with a plan, trashed ones too (not only live ones).
+- **Where.** `plan_repo.py` holds the scope: `scopes()`, `set_scope()`, `scope_is_final()` (an
+  area's milestone: always true) and `_rebaseline()`; `write_dates` moves the baseline instead
+  of logging while the scope isn't final. Front end: `plan-model.js` gained `scopeOf`,
+  `scopeFinal` (a plan read without `scope` counts as finalized), `movesLogged` and
+  `savedText`; `plan-commands.js` gained `setScopeFinal` and `SCOPE_NOT_FINAL`; the switch is
+  in `plan-page.js`, styled in `dash-head.css`. `moveImpact` leaves out "nth move later" before
+  finalizing.
+- **The status line after a date save (fix round).** Before the scope is finalized nothing is
+  logged, so the line is worked out from the dates before and after the save
+  (`savedText`): `"Build": end Fri 4 Dec → Fri 11 Dec`, and `"Build" kept its dates` only when
+  nothing moved. Once finalized it shows the logged changes as before.
+- **Review nits.** Trash, restore and purge replan through
+  `plan_tasks_repo.reschedule_for_notes`, injected into `NoteRepository`, `TrashRepository`
+  (purge also makes a purged person's tasks yours) and `/api/phase/unmake`;
+  `FollowUpRepository` takes a `replan` hook for "closed"; `/api/plan/dates` on a phase replans
+  whenever a date really moved, logged or not. The open question above about a template's
+  filled role is settled: the task goes to the role's person.
+- **Focus.** A redraw keeps the focus on the Gantt's tool button or Roles pill that had it,
+  and the plan template page's head buttons keep it too.

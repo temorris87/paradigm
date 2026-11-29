@@ -184,7 +184,30 @@
 }
 
 .plan-template__task {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--sp-2);
   margin: var(--sp-0) 0;
+}
+
+/* The task's words take the room left and wrap there; its buttons keep one line beside them. */
+.plan-template__task-text {
+  flex: 1 1 6rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.plan-template__task-tools {
+  display: flex;
+  flex: none;
+  gap: var(--sp-1);
+  white-space: nowrap;
+}
+
+/* A task's subtasks go under it, the row's full width. */
+.plan-template__task > .plan-template__tasks--sub {
+  flex-basis: 100%;
 }
 
 /* A scheduled standard task's "· 3 d · Dev 1 · after Fix" (spec 061). */
@@ -194,8 +217,7 @@
   font-size: var(--fs-sm);
 }
 
-.plan-template__task > .plan-template__button {
-  margin-left: var(--sp-2);
+.plan-template__task-tools > .plan-template__button {
   padding: 0 var(--sp-2);
   font-size: var(--fs-xs);
 }

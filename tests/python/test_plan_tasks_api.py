@@ -60,7 +60,11 @@ class PlanTasksApiTest(unittest.TestCase):
         load = self.add("Load test", 5, after_id=form["id"])
         return api, form, sign_in, load
 
+    def finalize(self):
+        return self.post("/api/plan/scope", {"project_id": self.project, "final": True})
+
     def test_the_acceptance_walk(self) -> None:
+        self.finalize()
         api, form, sign_in, load = self.the_four()
         self.assertEqual((api["start"], api["end"], api["assignee_title"], api["role_id"]),
                          ("2026-11-23", "2026-11-25", "Ben Ortiz", None))

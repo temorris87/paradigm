@@ -129,13 +129,17 @@ _WITH_PERSON = ("SELECT notes.*, people.note_id IS NOT NULL AS is_person, "
 
 
 class NoteRepository:
-    def __init__(self, db: Database, clock: Clock = utc_now, capture: Optional[Callable] = None):
+    def __init__(self, db: Database, clock: Clock = utc_now, capture: Optional[Callable] = None,
+                 replan: Optional[Callable] = None):
         """capture: what a save does with its "@Name ?" topic lines, inside its transaction
         (capture_repo.store_captures; injected, since that code knows topics and people). It
-        refuses T:/Q:/D: captures, which rolls the whole save back."""
+        refuses T:/Q:/D: captures, which rolls the whole save back. replan: (conn, note ids,
+        now) after notes are trashed, since a trashed phase takes its tasks off the Gantt
+        (plan_tasks_repo.reschedule_for_notes)."""
         self._db = db
         self._clock = clock
         self._capture = capture
+        self._replan = replan
 
     def tree(self) -> List[Dict]:
         """Every live note without its body: enough to draw the tree and resolve links."""
@@ -360,6 +364,8 @@ class NoteRepository:
                 "UPDATE notes SET deleted_at = ?, updated_at = ? WHERE id = ?",
                 [(now, now, each) for each in ids],
             )
+            if self._replan is not None:
+                self._replan(conn, ids, now)
         return ids
 
     def _change(self, conn: sqlite3.Connection, note_id: int, assignment: str, values: tuple) -> None:

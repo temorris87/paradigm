@@ -8,7 +8,7 @@ on their own, stay entries of their own.
 import sqlite3
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import Callable, Dict, List, Optional, Sequence
 
 from paradigm.db.connection import Database
 from paradigm.db.emails_repo import drop_emails, remove_saved
@@ -18,6 +18,10 @@ from paradigm.db.notes_repo import (Clock, NoteError, NotFound, StaysInAHub, Tit
                                     check_title_free, utc_now)
 
 __all__ = ["TrashRepository", "NotFound", "StaysInAHub"]
+
+# Works the Gantt out again for the projects of these notes, in the caller's transaction:
+# (conn, note ids, now). plan_tasks_repo.reschedule_for_notes, injected by app.py.
+Replan = Callable[[sqlite3.Connection, Sequence[int], str], None]
 
 _ROWS = ("SELECT notes.id, notes.parent_id, notes.title, notes.kind, notes.deleted_at, notes.title_shared, notes.folder_id, "
          "people.note_id IS NOT NULL AS is_person, "
@@ -47,10 +51,13 @@ _OWN_ROWS = [("meeting_sources", "meeting_id"), ("hub_people", "hub_id"), ("hub_
 
 
 class TrashRepository:
-    def __init__(self, db: Database, clock: Clock = utc_now, keep_days: int = 7, emails_dir: Optional[Path] = None):
+    def __init__(self, db: Database, clock: Clock = utc_now, keep_days: int = 7, emails_dir: Optional[Path] = None,
+                 replan: Optional[Replan] = None):
         self._db = db
         self._clock = clock
         self.keep_days = keep_days
+        # replan: run after a phase is restored or purged, so the tasks following its tasks move.
+        self._replan = replan
         # Where the tasks' emails are saved (EmailRepository's folder); None: no files to remove.
         self._emails_dir = emails_dir
 
@@ -95,6 +102,8 @@ class TrashRepository:
             # A resource goes back into its folder, which comes back with it if trashed.
             if parent is None:
                 restore_folder_chain(conn, row["folder_id"])
+            if self._replan is not None:
+                self._replan(conn, batch, now)
         return {"id": note_id, "title": title, "renamed": title != row["title"]}
 
     def purge(self) -> int:
@@ -117,14 +126,21 @@ class TrashRepository:
             # A Gantt task elsewhere that followed one of them starts with its phase.
             conn.executemany("UPDATE tasks SET plan_after_id = NULL WHERE plan_after_id IN "
                              "(SELECT id FROM tasks WHERE note_id = ?)", ids)
+            # A person gone for good: their Gantt tasks become yours, so they skip your days off
+            # now. Their phases are replanned with the purged notes' own.
+            assigned = [row[0] for (note_id,) in ids for row in conn.execute(
+                "SELECT DISTINCT note_id FROM tasks WHERE assignee_id = ?", (note_id,))]
+            conn.executemany("UPDATE tasks SET assignee_id = NULL WHERE assignee_id = ?", ids)
+            # While the phases rows are still there to name their projects.
+            if self._replan is not None:
+                self._replan(conn, [each for (each,) in ids] + assigned, self._clock())
             conn.executemany("DELETE FROM tasks WHERE note_id = ?", ids)
             conn.executemany("UPDATE tasks SET delegate_id = NULL, follow_up = '' WHERE delegate_id = ?", ids)
             # Live and deleted tasks elsewhere may still name the note: as the person they're for,
             # or as the note a task was captured from (the task stays, without its source).
             conn.executemany("UPDATE tasks SET for_person_id = NULL WHERE for_person_id = ?", ids)
-            # A person gone for good: their Gantt tasks become yours, their roles not filled.
+            # A person gone for good leaves their roles not filled.
             # A project gone for good takes its roles, and no task keeps one of them.
-            conn.executemany("UPDATE tasks SET assignee_id = NULL WHERE assignee_id = ?", ids)
             conn.executemany("UPDATE plan_roles SET person_id = NULL WHERE person_id = ?", ids)
             conn.executemany("UPDATE tasks SET plan_role_id = NULL WHERE plan_role_id IN "
                              "(SELECT id FROM plan_roles WHERE project_id = ?)", ids)

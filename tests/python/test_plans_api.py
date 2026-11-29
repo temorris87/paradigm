@@ -34,6 +34,7 @@ class PlansApiTest(unittest.TestCase):
         self.assertEqual(phase["kind"], "phase")
         milestone = self.post("/api/milestone/create", {"owner_id": phase["id"], "title": "Sign-off",
                                                         "day": "2026-11-13"})["note"]
+        self.post("/api/plan/scope", {"project_id": project, "final": True})
         changes = self.post("/api/plan/dates", {"id": phase["id"], "end": "2026-11-20", "reason": "late"})["changes"]
         self.assertEqual(changes[0]["reason"], "late")
         self.post("/api/plan/dates", {"id": phase["id"], "start": "2026-12-01"}, 400)  # after its end

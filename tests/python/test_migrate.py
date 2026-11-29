@@ -157,6 +157,34 @@ class MigrateTest(unittest.TestCase):
         self.assertTrue({"plan_days", "role_name", "after_task_id"} <= template_columns)
         self.assertEqual(roles, 0)
 
+    def test_projects_with_a_plan_come_finalized_trashed_or_not_and_the_rest_not(self) -> None:
+        folder = Path(self.tmp.name) / "upto35"
+        folder.mkdir()
+        for number, path in migrations()[:35]:
+            (folder / path.name).write_text(path.read_text(encoding="utf-8"), encoding="utf-8")
+        migrate(self.db, folder)
+        with self.db.transaction() as conn:
+            for note_id, parent, title, kind, deleted in [(1, None, "Northwind", "project", None),
+                                                          (2, 1, "Build", None, None),
+                                                          (3, None, "Acme", "project", None),
+                                                          (4, None, "Old", "project", "x"),
+                                                          (5, 4, "Design", None, "x"),
+                                                          (6, None, "Pilot", "project", None),
+                                                          (7, 6, "Go-live", None, None)]:
+                conn.execute("INSERT INTO notes (id, parent_id, title, kind, created_at, updated_at, deleted_at) "
+                             "VALUES (?, ?, ?, ?, 'x', 'x', ?)", (note_id, parent, title, kind, deleted))
+            for phase in (2, 5):
+                conn.execute("INSERT INTO phases (note_id, start, end, baseline_start, baseline_end) "
+                             "VALUES (?, '2026-11-02', '2026-11-13', '2026-11-02', '2026-11-13')", (phase,))
+            conn.execute("INSERT INTO milestones (note_id, day, baseline_day) VALUES (7, '2026-12-18', '2026-12-18')")
+        migrate(self.db)
+        with self.db.reading() as conn:
+            days = dict(conn.execute("SELECT id, scope_final_day FROM notes WHERE parent_id IS NULL").fetchall())
+        self.assertEqual(len(days[1]), 10)                  # today, YYYY-MM-DD
+        self.assertEqual(days[6], days[1])                  # a milestone alone counts
+        self.assertEqual(days[3], "")                       # no plan
+        self.assertEqual(days[4], days[1])                  # trashed, so a restore logs its moves
+
     def test_foreign_keys_are_on(self) -> None:
         with self.db.reading() as conn:
             self.assertEqual(conn.execute("PRAGMA foreign_keys").fetchone()[0], 1)
