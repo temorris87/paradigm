@@ -359,6 +359,32 @@
 .hub__row--task.hub__row--depth-4 { padding-left: calc(var(--task-start) + 4 * var(--task-step)); }
 
 /* A mention's lines, rendered, under its row on a person's page. */
+/* A row's meta line (kind · hub · day) and its one context line under the title (a person's
+   Backlinks); the context is cut with an ellipsis rather than wrapped. */
+.hub__meta,
+.hub__context {
+  padding: 0 var(--sp-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-sm);
+}
+
+.hub__meta {
+  color: var(--text-faint);
+}
+
+.hub__context {
+  color: var(--text-dim);
+}
+
+/* A quiet line under a section's rows that says what they are; never selected. */
+.hub__caption {
+  padding: var(--sp-1) var(--sp-2) 0;
+  font-size: var(--fs-xs);
+  color: var(--text-faint);
+}
+
 .hub__snippet {
   margin: var(--sp-0) 0 var(--sp-1) var(--sp-4);
   padding-left: var(--sp-3);

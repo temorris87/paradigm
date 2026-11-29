@@ -15,7 +15,8 @@ static/
   css/                   dashboard.css (the main window's dashboard: sections flowing down
                          columns, long text folded under Show more),
                          person-cards.css (a person's dashboard: the three cards in a
-                         row, Notes and Together under them, stacked under 1400 px),
+                         row, Backlinks and, beside it, Notes over Together under them,
+                         stacked under 1400 px),
                          gantt.css, history.css (a project's History page: its bar, tabs, week
                          groups), plan-template.css, import-panel.css (the Week Plan's
                          Import panel over the greyed grid), folder-page.css, task-page.css (a
@@ -108,6 +109,10 @@ static/
                          now; pure), mentions.js (@mentions: found by the renderer, with their
                          line and the lines indented under it; which person a name reaches;
                          who mentions a person; rewriting a renamed person's; pure),
+                         backlink-context.js (a person's dashboard Backlinks row: the one
+                         plain line around the mention or link, trimmed; the kind word; pure),
+                         link-texts.js (the texts of the notes linking to the person shown,
+                         fetched once per change for those link lines),
                          capture.js (:t's words: a name first delegates, a name later is who I
                          owe, !day; "@Name ?" topic lines; T:/D:/Q: lines are no longer read;
                          pure), capture-model.js (capture by key, \t \q \d: the title from a
@@ -180,8 +185,8 @@ static/
                          from; a meeting's Agreed in this meeting (its captures, in place of
                          its Questions and Decisions); a phase's Milestones; a plain note's Tasks and Files; a
                          person's They owe me, I owe, To raise (three cards in a row on the
-                         dashboard), Notes and Together (Backlinks and Archived unfold under
-                         it); pure), dashboard.js (the main window: a hub's text
+                         dashboard), Backlinks (wide, with each note's context line), Notes
+                         and Together beside it (Archived unfolds under Together); pure), dashboard.js (the main window: a hub's text
                          rendered with Edit ↗, a project's or an area's Gantt chart),
                          project-facts.js (status, due, next meeting texts; a project's
                          head: due in n days, next milestone, its chip, initials; pure),

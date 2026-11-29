@@ -56,18 +56,30 @@ How the app behaves. Kept up to date by each feature that changes it.
     ☐ title, "Overdue 1 d" (danger) or "Due Mon" (caution), the hub and placement; To raise
     ○ topic, "added by hand" or "from {meeting}". Empty lines: "Delegate any task with d; it
     lands here.", "Nothing owed.", "Nothing to raise. a adds a topic."
-  - Under them, Notes (wide: the person's text rendered; Edit ↗ or Enter writes it in the
-    note window; none: "No notes. Edit ↗ to add some.") and Together (narrow, + Add to a hub):
-    a row per live hub they are on ("{kind} · {role}"; Role… r, Remove x), Last together
-    ("{title} · Tue 24 Nov", the last meeting that has ended), Meetings this month (this
-    calendar month's, cancelled left out), and a quiet "Backlinks n · Archived n" line that
-    Enter or a click unfolds into those two lists under it. Under 1400 px everything stacks
-    into one column.
+  - Under them, Backlinks front and centre (wide, unfolded; Tyson, 2026-11-28, feature 055,
+    Figma `64:3083`): "Backlinks n", a row per note that @mentions or [[links]] to them,
+    newest first by the day shown (a meeting's own day, else the note's last change), archived
+    ones last and muted. Each row: its title (a link), a meta line ("Meeting · Customer
+    portal v2 · Wed 25 Nov": kind, hub, day, "archived" if so) and one context line, the
+    plain text of the line around the first mention or link, trimmed to about 160 characters
+    at word ends with "…". A link's line comes from the note's text, fetched on demand
+    (`GET /api/note`, once per change); until it arrives, or if the line can't be found, it
+    reads "Links to {name}". Foot: "Every note that links or @mentions {first}, newest first
+    · Enter opens"; none: "No notes link here yet.". Enter opens the row's note.
+  - Beside it (narrow), Notes on top (the person's text rendered; Edit ↗ or Enter writes it
+    in the note window; none: "No notes. Edit ↗ to add some.") over Together (+ Add to a
+    hub): a row per live hub they are on ("{kind} · {role}"; Role… r, Remove x), Last
+    together ("{title} · Tue 24 Nov", the last meeting that has ended), Meetings this month
+    (this calendar month's, cancelled left out), and a quiet "Archived n" line that Enter or
+    a click unfolds into that list under it (it read "Backlinks n · Archived n" before
+    feature 055). Under 1400 px everything stacks into one column. A person in the note
+    window keeps its own section order.
   - Person keys (`static/js/hubs/hub-keys.js`, rows with page: "person"): j k move in a
-    card; Tab / Shift+Tab the next / previous card, then Notes, then Together (past the last
+    card; Tab / Shift+Tab the next / previous card, then Backlinks, Notes, Together (past the last
     or first, Tab leaves the panel as usual; Tab is taken only on the person page); `h` `l`
-    (and ← →) move across the columns as they sit on screen: the cards, then Notes and Together
-    under them (2026-11-28; feature 039, navigation.md's Columns); Space done; d delegate; a add a topic from any card; r mark the topic
+    (and ← →) move across the columns as they sit on screen: the cards, then Backlinks and the
+    right column (Notes, Together) under them (2026-11-28; feature 039, navigation.md's
+    Columns; `l` from a Backlinks row goes to Notes, feature 055); Space done; d delegate; a add a topic from any card; r mark the topic
     raised (on a hub row in Together, Role…); n Start 1:1 notes; o and Enter open the row's
     task page or note; ? all keys. Bar: j k move, h l columns, Tab next column, Space done, d delegate,
     a add topic, r raised, n 1:1 notes, o open, f follow, ? all keys. Elsewhere a and r keep their
