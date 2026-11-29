@@ -349,3 +349,5 @@ Features in build order. "build feature" takes the first unchecked item.
   the right column. (Figma first)
 - [ ] Gantt: the dashed "where it was first planned" mark is hard to see in the current color
   scheme. (Figma first)
+- [ ] Scope creep report: show where scope creep happened at the project level, from the date moves
+  logged after a project's Scope Finalized toggle is on. (Figma first)
