@@ -1,4 +1,4 @@
-// The landing pages the sidebar links to, each a ListPage (pages/list-page.js) in place of the
+// The landing pages the top bar's icons open, each a ListPage (pages/list-page.js) in place of the
 // dashboard, as People and Meetings: a title, a filter where it has one, "Filter by name /",
 // its New button, the table and a footnote. What each lists is pages/landing-model.js.
 //
@@ -178,7 +178,6 @@ export function landingPage(key, section, { app, today = () => new Date() }) {
  * the note window). */
 function openRow(app, id) {
   if (typeof id === "string" && id.startsWith("folder:")) {
-    app.navigator.hide({ refocus: false });
     app.showFolder(Number(id.slice("folder:".length)));
     return;
   }

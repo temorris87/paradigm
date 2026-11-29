@@ -1,9 +1,8 @@
-// The note hierarchy (pure) and the sidebar tree in a real page, with its keys.
-import { TREE_KEYS, treeAction } from "../../static/js/notes/tree-keys.js";
+// The note hierarchy (pure), the groups, the breadcrumb. (The note window's tree view went
+// with the sidebar, spec 054: the palette finds notes.)
 import { NoteTree } from "../../static/js/notes/tree-model.js";
-import { TreeView, addLabel } from "../../static/js/notes/tree-view.js";
 import { showBreadcrumb } from "../../static/js/notes/breadcrumb.js";
-import { ARCHIVE_GROUP, HUB_GROUPS, NAV_GROUPS, groupOf, hubsIn, isArchived } from "../../static/js/notes/hub-groups.js";
+import { ARCHIVE_GROUP, HUB_GROUPS, NAV_GROUPS, addLabel, groupOf, hubsIn, isArchived } from "../../static/js/notes/hub-groups.js";
 import { NOTE_COMMANDS, runNoteCommand } from "../../static/js/notes/commands.js";
 import { assertEqual, assertTrue, test } from "./harness.js";
 
@@ -35,97 +34,6 @@ test("tree model: a note whose parent is missing shows at the top", () => {
   assertEqual(tree.children(null).map((n) => n.id).join(), "1");
   assertEqual(tree.ancestors(1).length, 0);
 });
-
-test("tree keys: one table, modifiers left to the browser", () => {
-  const all = TREE_KEYS.flatMap((entry) => entry.keys);
-  assertEqual(new Set(all).size, all.length, "no key bound twice");
-  assertTrue(!all.includes("Tab"), "Tab is never bound");
-  assertEqual(treeAction({ key: "j" }), "next");
-  assertEqual(treeAction({ key: "j", ctrlKey: true }), null);
-  assertEqual(treeAction({ key: "x" }), null);
-});
-
-const STORE = ["paradigm.tree.expanded", "paradigm.tree.foldedGroups", "paradigm.tree.unfoldedGroups"];
-
-function withTree(body) {
-  STORE.forEach((key) => localStorage.removeItem(key));
-  const ul = document.createElement("ul");
-  document.body.append(ul);
-  const opened = [];
-  let left = 0;
-  const view = new TreeView(ul, { onOpen: (id) => opened.push(id), onLeave: () => { left += 1; } });
-  try {
-    body({ ul, view, opened, left: () => left });
-  } finally {
-    ul.remove();
-    STORE.forEach((key) => localStorage.removeItem(key));
-  }
-}
-
-const press = (ul, key) => document.activeElement.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
-const titles = (ul) => [...ul.querySelectorAll(".tree__title")].map((node) => node.textContent).join(",");
-const focusedId = () => Number(document.activeElement.dataset.id);
-const focusedGroup = () => document.activeElement.dataset.group;
-const headings = (ul) => [...ul.querySelectorAll(".tree__item--group > .tree__row")].map((row) => row.textContent).join(",");
-
-test("tree view: the open note's ancestors are expanded and it is selected", () => withTree(({ ul, view }) => {
-  view.show(new NoteTree(NOTES), 4);
-  assertEqual(titles(ul), "Inbox,projects,acme,Kickoff,Northwind");
-  assertEqual(ul.querySelector('[aria-selected="true"]').dataset.id, "4");
-  assertEqual(ul.querySelectorAll('[tabindex="0"]').length, 1);
-  assertEqual(ul.querySelector('[data-id="1"]').getAttribute("aria-expanded"), "true");
-  assertEqual(ul.querySelector('[data-id="5"]').hasAttribute("aria-expanded"), false);
-}));
-
-test("tree view: the open note moved under a closed branch is shown", () => withTree(({ ul, view }) => {
-  view.show(new NoteTree(NOTES), 5);
-  assertEqual(titles(ul), "Inbox,projects");
-  const moved = NOTES.map((note) => (note.id === 5 ? { ...note, parent_id: 3 } : note));
-  view.show(new NoteTree(moved), 5);
-  assertEqual(titles(ul), "projects,acme,Inbox,Kickoff,Northwind");
-}));
-
-test("tree view: j k move, h l close and open, Enter opens, Escape leaves", () => withTree(({ ul, view, opened, left }) => {
-  view.show(new NoteTree(NOTES), 5);
-  view.focus();
-  assertEqual(titles(ul), "Inbox,projects");
-  press(ul, "j");
-  assertEqual(focusedId(), 1);
-  press(ul, "l");
-  assertEqual(titles(ul), "Inbox,projects,acme,Northwind", "l opens the branch");
-  press(ul, "l");
-  assertEqual(focusedId(), 3, "l again goes to the first child");
-  press(ul, "h");
-  assertEqual(focusedId(), 1, "h on a closed branch goes to the parent");
-  press(ul, "h");
-  assertEqual(titles(ul), "Inbox,projects", "h closes the branch");
-  press(ul, "k");
-  assertEqual(focusedId(), 5);
-  press(ul, "k");
-  assertEqual(focusedGroup(), "inbox", "k reaches the group heading");
-  press(ul, "k");
-  assertEqual(focusedGroup(), "inbox", "stops at the top");
-  press(ul, "G");
-  assertEqual(focusedGroup(), "archive", "G: the last group (the Archive)");
-  press(ul, "g");
-  press(ul, "g");
-  press(ul, "j");
-  press(ul, "j");
-  assertEqual(focusedId(), 1);
-  press(ul, "Enter");
-  assertEqual(opened.join(), "1");
-  press(ul, "Escape");
-  assertEqual(left(), 1);
-}));
-
-test("tree view: clicking a title opens, clicking the arrow folds", () => withTree(({ ul, view, opened }) => {
-  view.show(new NoteTree(NOTES), 5);
-  ul.querySelector('[data-id="1"] .tree__twisty').click();
-  assertEqual(titles(ul), "Inbox,projects,acme,Northwind");
-  assertEqual(opened.length, 0);
-  ul.querySelector('[data-id="2"] .tree__title').click();
-  assertEqual(opened.join(), "2");
-}));
 
 test("breadcrumb: ancestors open their note, the note itself opens its menu", () => {
   const nav = document.createElement("nav");
@@ -163,53 +71,6 @@ test("hub groups: four in order, notes grouped by their top-level note", () => {
   assertEqual(hubsIn(tree, HUB_GROUPS[3]).length, 0);
 });
 
-test("tree view: groups with counts, hubs under them, empty ones marked", () => withTree(({ ul, view }) => {
-  view.show(new NoteTree(FILED), 3);
-  assertEqual(headings(ul), "▾Inbox+1,▾Projects+2,▾Areas+1,Resources+0,People+0,Templates+0,Archive0");
-  assertEqual(titles(ul), "Welcome,Acme,Beta,Health");
-  assertTrue(ul.querySelector('[data-group="resource"]').classList.contains("tree__item--empty"));
-  assertEqual(ul.querySelector('[data-id="1"]').getAttribute("aria-level"), "2");
-}));
-
-test("tree view: h l fold a group, Enter toggles it, folding is remembered", () => withTree(({ ul, view, opened }) => {
-  const tree = new NoteTree(FILED);
-  view.show(tree, 3);
-  view.focus();
-  press(ul, "j");
-  assertEqual(focusedGroup(), "project");
-  press(ul, "h");
-  assertEqual(titles(ul), "Welcome,Health", "h folds the group");
-  press(ul, "l");
-  assertEqual(titles(ul), "Welcome,Acme,Beta,Health", "l unfolds it");
-  press(ul, "l");
-  assertEqual(focusedId(), 1, "l again goes to the first hub");
-  press(ul, "h");
-  assertEqual(focusedGroup(), "project", "h on a hub goes to its group");
-  press(ul, "Enter");
-  assertEqual(titles(ul), "Welcome,Health", "Enter on a group folds it");
-  assertEqual(opened.length, 0, "and opens nothing");
-  const again = new TreeView(document.createElement("ul"), { onOpen() {}, onLeave() {} });
-  again.show(tree, 3);
-  assertEqual(titles(again.root), "Welcome,Health", "remembered");
-  view.show(tree, 2);
-  assertEqual(titles(ul), "Welcome,Acme,Kickoff,Beta,Health", "opening a note in a folded group unfolds it");
-}));
-
-test("tree view: a click on a group heading folds it", () => withTree(({ ul, view, opened }) => {
-  view.show(new NoteTree(FILED), 3);
-  ul.querySelector('[data-group="area"] .tree__heading').click();
-  assertEqual(titles(ul), "Welcome,Acme,Beta");
-  assertEqual(opened.length, 0);
-}));
-
-test("tree view: a note filed elsewhere is shown in its new group", () => withTree(({ ul, view }) => {
-  view.show(new NoteTree(FILED), 3);
-  view.setOpen("group:area", false);
-  const moved = FILED.map((note) => (note.id === 3 ? { ...note, kind: "area" } : note));
-  view.show(new NoteTree(moved), 3);
-  assertEqual(titles(ul), "Acme,Beta,Health,Welcome");
-}));
-
 test("breadcrumb: a project's note starts with Projects", () => {
   const nav = document.createElement("nav");
   showBreadcrumb(nav, new NoteTree(FILED), 2, () => {});
@@ -244,28 +105,6 @@ test("hub groups: an archived hub and its notes are in the Archive, not their gr
   assertEqual(hubsIn(tree, ARCHIVE_GROUP).map((note) => note.title).join(), "Gamma,Scratch");
 });
 
-test("tree view: the Archive is last, folded by default, its hubs labelled with their kind", () => withTree(({ ul, view }) => {
-  const tree = new NoteTree(ARCHIVED);
-  view.show(tree, 3);
-  assertEqual(headings(ul), "▾Inbox+1,▾Projects+2,▾Areas+1,Resources+0,People+0,Templates+0,▸Archive2");
-  assertEqual(titles(ul), "Welcome,Acme,Beta,Health", "folded");
-  view.setOpen("group:archive", true);
-  assertEqual(titles(ul), "Welcome,Acme,Beta,Health,Gamma,Scratch");
-  assertEqual([...ul.querySelectorAll(".tree__kind")].map((n) => n.textContent).join(), "Project,Inbox");
-  const again = new TreeView(document.createElement("ul"), { onOpen() {}, onLeave() {} });
-  again.show(tree, 3);
-  assertEqual(titles(again.root), "Welcome,Acme,Beta,Health,Gamma,Scratch", "unfolding is remembered");
-  view.setOpen("group:archive", false);
-  const third = new TreeView(document.createElement("ul"), { onOpen() {}, onLeave() {} });
-  third.show(tree, 3);
-  assertEqual(titles(third.root), "Welcome,Acme,Beta,Health", "and folding again");
-}));
-
-test("tree view: opening an archived note unfolds the Archive", () => withTree(({ ul, view }) => {
-  view.show(new NoteTree(ARCHIVED), 7);
-  assertEqual(titles(ul), "Welcome,Acme,Beta,Health,Gamma,Wrap-up,Scratch");
-}));
-
 test("breadcrumb: an archived note starts with Archive", () => {
   const nav = document.createElement("nav");
   showBreadcrumb(nav, new NoteTree(ARCHIVED), 7, () => {});
@@ -282,27 +121,9 @@ test("note commands: :arch[ive] and :resto[re]", () => {
   assertEqual(NOTE_COMMANDS.find((c) => c.name === "restore").min, 5);
 });
 
-test("tree view: + on a group (not the Archive) and a add there; a on a note adds under it", () => {
-  STORE.forEach((key) => localStorage.removeItem(key));
-  const ul = document.createElement("ul");
-  document.body.append(ul);
-  const calls = [];
-  const view = new TreeView(ul, { onOpen() {}, onLeave() {}, onAdd: (group) => calls.push(group.key), onAddUnder: (id) => calls.push(id) });
-  try {
-    view.show(new NoteTree(FILED), 1);
-    assertEqual(ul.querySelectorAll(".tree__add").length, NAV_GROUPS.length - 1);
-    ul.querySelector("[data-group=project] .tree__add").click();
-    view.focus();
-    press(ul, "a");
-    view.moveTo("group:area");
-    press(ul, "a");
-    view.moveTo("group:archive");
-    press(ul, "a");
-    assertEqual(calls.join(), "project,1,area");
-    assertEqual(addLabel(NAV_GROUPS[1]), "New project");
-    assertEqual(addLabel(NAV_GROUPS[0]), "New note");
-  } finally {
-    ul.remove();
-    STORE.forEach((key) => localStorage.removeItem(key));
-  }
+
+test("hub groups: a group's New is named for its kind", () => {
+  assertEqual(addLabel(NAV_GROUPS[1]), "New project");
+  assertEqual(addLabel(NAV_GROUPS[0]), "New note");
+  assertEqual(addLabel(HUB_GROUPS.find((group) => group.key === "resource")), "New note or folder");
 });

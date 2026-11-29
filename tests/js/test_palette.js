@@ -79,30 +79,12 @@ test("main keys: : and gt gw gp outside text boxes; a page-wide key clears a lis
   assertEqual(list("j"), "next", "after gt ran, the list's g is forgotten");
 });
 
-test("navigator: the save state says the worst that is true", async () => {
-  const { saveStateOf } = await import("../../static/js/layout/navigator-parts.js");
+test("note window: the save state on its bar says the worst that is true", async () => {
+  const { saveStateOf } = await import("../../static/js/notes/save-state.js");
   const key = (state) => saveStateOf(state).text;
   assertEqual([key({}), key({ dirty: true }), key({ dirty: true, saving: true }), key({ dirty: true, failed: true }),
     key({ dirty: true, offline: true }), key({ offline: true }), key({ conflict: true })].join(" | "),
     "Saved | Unsaved | Saving… | Not saved | Offline · kept here | Offline | Changed elsewhere");
-});
-
-test("navigator: a project's health dot and stale age; folders count their notes", async () => {
-  const { TreeView } = await import("../../static/js/notes/tree-view.js");
-  const { NoteTree } = await import("../../static/js/notes/tree-model.js");
-  const ul = document.createElement("ul");
-  document.body.append(ul);
-  try {
-    const view = new TreeView(ul, { onOpen() {}, onLeave() {} });
-    const tree = new NoteTree([{ id: 1, parent_id: null, title: "Bus", kind: "project" }, { id: 2, parent_id: null, title: "Loose" }]);
-    view.show(tree, 2, { health: new Map([[1, { key: "at_risk", stale: true, age: 16 }]]) });
-    const row = [...ul.querySelectorAll(".tree__row")].find((node) => node.textContent.includes("Bus"));
-    assertTrue(row.querySelector(".tree__health.health--at_risk") !== null);
-    assertEqual(row.querySelector(".tree__stale").textContent, "16 d");
-    assertTrue(ul.querySelector(".tree__count--pill") !== null, "the Inbox's count is a pill");
-  } finally {
-    ul.remove();
-  }
 });
 
 test("palette: the \"on\" label names the note on screen, none on a page with no note", () => {
@@ -142,6 +124,40 @@ test("palette: a note chosen from Go to… gets the focus once it is open, not t
   } finally {
     button.remove();
     editor.remove();
+    document.querySelector(".palette")?.remove();
+  }
+});
+
+test("palette: Escape after the magnifying glass puts the focus on the note or page, not the button", async () => {
+  const { openPalette } = await import("../../static/js/palette/palette.js");
+  const tree = new NoteTree([{ id: 1, parent_id: null, title: "Acme" }]);
+  const bar = document.createElement("header");
+  bar.className = "topbar";
+  const button = document.createElement("button");
+  bar.append(button);
+  const editor = document.createElement("textarea");
+  document.body.append(bar, editor);
+  const list = document.createElement("ul");
+  list.tabIndex = 0;
+  document.body.append(list);
+  const escape = async (role, from = button) => {
+    const app = { role, currentId: 1, tree, meetings: null, views: { shown: null },
+      focusNote: () => editor.focus(), guard: (promise) => promise, open: async () => true };
+    from.focus();
+    const closed = openPalette(app);
+    document.querySelector(".palette__box")
+      .dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+    await closed;
+    return document.activeElement;
+  };
+  try {
+    assertTrue(await escape("note") === editor, "note window: the editor has the focus");
+    assertTrue(await escape("main") === editor, "main window: the page has it, not the button");
+    assertTrue(await escape("main", list) === list, "opened by : on a page, the focus goes back there");
+  } finally {
+    bar.remove();
+    editor.remove();
+    list.remove();
     document.querySelector(".palette")?.remove();
   }
 });

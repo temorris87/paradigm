@@ -359,7 +359,7 @@ test("history: when a meeting has ended; a question's answer is its note's last 
 
 test("history keys: j k, Enter, 1-5, /, Esc; Enter or Esc in the search box goes back to the list", () => {
   const caps = HISTORY_KEYS.filter((entry) => entry.scope === "list" && entry.hint).map((entry) => entry.hint).join();
-  assertEqual(caps, "move,open,tab,search,sidebar,back to project");
+  assertEqual(caps, "move,open,tab,search,back to project");
   assertEqual(HISTORY_KEYS.filter((entry) => entry.scope === "search").map((entry) => entry.keys.join("+")).join(), "Enter+Escape");
 });
 

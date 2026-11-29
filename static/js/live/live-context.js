@@ -1,5 +1,5 @@
 // The Live page's context column (spec 049; Figma "Share · Live with a context column"): what
-// the meeting watching the screen share needs beside the note, in place of the sidebar. The
+// the meeting watching the screen share needs beside the note, in a 240 px column. The
 // kind and title, the hub with its health, a meeting's facts, and ON THIS NOTE:
 // the note's headings, the one the note window's cursor is under marked. Pure.
 //

@@ -13,8 +13,7 @@ tests/python/            unittest; helpers.py runs a real server on a free port
                          msg_fixture.py: writes sample Outlook .msg compound files, made-up
                          senders and subjects only, never a real email)
 tests/js/                index.html runner, harness.js, fakes.js, editor-helpers.js,
-                         sidebar-helpers.js (the main window's sidebar wired as main.js
-                         does: h from a page in, l back), highlight-helpers.js (a code
+                         highlight-helpers.js (a code
                          block's tokens as kind:text strings), reveals.js, test_*.js
                          (test_editor_vim_cases.js: key sequences checked against real Vim;
                          test_key_hints.js: every hint: key bound in its table;
@@ -39,7 +38,12 @@ tests/js/                index.html runner, harness.js, fakes.js, editor-helpers
                          subheadings, a project's and an area's Tasks, j k over them;
                          test_live_context.js: Live's context column: headings (fences
                          skipped, the renderer's ids), the marked heading, kind, hub,
-                         a meeting's facts, the navigator switched off and back;
+                         a meeting's facts, the column hidden on leaving;
+                         test_top_icons.js: the top bar's icons in order, the lit one per
+                         view (a dashboard its group's), the Today and Inbox badges,
+                         tooltips, a click's page, index.html with no sidebar or ☰, the
+                         note window's bar with no navigator, every page breakpoint
+                         --page-stack and no 60rem cap;
                          test_calendar_import_wiring.js: a real CalendarPage on a fake API
                          and storage: the panel, Plan without it, its Esc (also from the
                          tray), the panel taking the focus, uploads, gt/gc/j/k;

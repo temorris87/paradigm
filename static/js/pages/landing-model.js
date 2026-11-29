@@ -1,8 +1,8 @@
-// The landing pages the main window's sidebar links to (Projects, Areas, Resources, Inbox,
+// The landing pages the main window's top bar icons open (Projects, Areas, Resources, Inbox,
 // Archive, Templates): each page's rows, sort, filter counts and footnote, from what the app
 // already reads (the notes tree, tasks, status logs, Resources' folders, linked files). Pure.
 //
-//   LANDING_PAGES                       [{ key, heading }] in the sidebar's order, Templates last
+//   LANDING_PAGES                       [{ key, heading }] in the top bar's order, Templates last
 //   projectRows(ctx, { view, name }, today)   view "active" | "archived"; name: words in the title.
 //                                       [{ id, title, phase, health, next, open, status, logged,
 //                                       area }], most at risk first, then by name; Archived
@@ -18,7 +18,8 @@
 //                                       id -> the template's first line (loaded by the page)
 //   firstLine(body)                     a text's first line with words, plain
 //   linkCounts(ctx)                     { inbox, projects, areas, resources, archive }: the
-//                                       sidebar's numbers (projects: the active ones)
+//                                       groups' numbers (projects: the active ones; the
+//                                       Inbox's is the top bar's badge)
 //   RISK_ORDER                          health key -> its place in "most at risk first"
 import { ARCHIVE_GROUP, HUB_GROUPS, hubsIn } from "../notes/hub-groups.js";
 import { titleKey } from "../notes/titles.js";

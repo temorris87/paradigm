@@ -19,7 +19,6 @@ import { allPeople } from "../people/people-model.js";
 import { parseSheet } from "./sheet.js";
 import { cellPeople, changedTitle, pasteReplaces, pasteSummary, sheetName } from "./oncall-model.js";
 import { onCallAction } from "./oncall-keys.js";
-import { askForSidebar } from "../ui/sidebar-ask.js";
 
 export class OnCallPage {
   constructor({ root, api, app, changes, onMove = () => {}, today = () => new Date() }) {
@@ -50,7 +49,6 @@ export class OnCallPage {
     switch (action) {
       case "previousWeek": return this.onMove(-7);
       case "nextWeek": return this.onMove(7);
-      case "sidebar": return askForSidebar(this.root);
       case "thisWeek": return this.onMove(0);
       case "paste": return this.app().guard(this.paste(""));
       case "change": return this.app().guard(this.change(event.target.dataset.week, event.target.dataset.role));

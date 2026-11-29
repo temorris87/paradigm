@@ -35,7 +35,6 @@ import { taskPageAction } from "./task-page-keys.js";
 import { TaskEmails } from "./task-emails.js";
 import { card, drawSide, element, subtasksCard } from "./task-side.js";
 import { moveTarget, taskTree } from "./tasks-model.js";
-import { askForSidebar } from "../ui/sidebar-ask.js";
 
 // The notes closed in the note window: read again now, and once more after this long, for a
 // save sent as that window closed (keepalive) that lands after the first read.
@@ -314,9 +313,9 @@ export class TaskPage {
       case "last": return this.select(this.rows.length - 1);
       case "nextColumn": return this.select(this.columnStep(1));
       case "previousColumn": {
-        // No column on the left (the task itself, or stacked): h goes into the sidebar.
+        // No column on the left (the task itself, or stacked): h does nothing.
         const to = this.columnStep(-1);
-        return to === this.active ? askForSidebar(this.body) : this.select(to);
+        return to === this.active ? undefined : this.select(to);
       }
       default: break;
     }

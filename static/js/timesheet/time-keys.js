@@ -2,10 +2,9 @@
 // nothing else binds keys there. Keys typed in a text box or dialog are theirs; keys with Ctrl,
 // Alt or Cmd held are left to the browser, and Tab moves the focus on, as everywhere.
 export const TIME_KEYS = [
-  // h l no longer change the week (Tyson, 2026-11-28): h goes into the sidebar, as on every page.
+  // h l don't change the week (Tyson, 2026-11-28): [ ] do. h does nothing here (spec 054).
   { keys: ["["], action: "previousWeek", help: "the week before", hint: "week", label: "[ ]" },
   { keys: ["]"], action: "nextWeek", help: "the week after" },
-  { keys: ["h"], action: "sidebar", help: "into the sidebar, on the lit link (l comes back)", hint: "sidebar" },
   { keys: ["t"], action: "thisWeek", help: "this week", hint: "this week" },
   { keys: ["c"], action: "copy", help: "copy the grid", hint: "copy the grid" },
 ];

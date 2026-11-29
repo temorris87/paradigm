@@ -8,7 +8,7 @@
 
   /* Surfaces */
   --surface-page: ; /* the page behind everything: body, the editor, the Gantt's label column */
-  --surface-raised: ; /* panels and bars on the page: sidebar, cards, status bars, buttons, the cursor's band */
+  --surface-raised: ; /* panels and bars on the page: trays, cards, status bars, buttons, the cursor's band */
   --surface-sunken: ; /* wells set into the text: code, pre, table heads, callouts, the digest */
   --surface-hover: ; /* a hovered menu item, tree row, picker row or top-bar link */
   --surface-row-hover: ; /* a hovered row in a page's list (Today, list pages, a task page, sections) */
@@ -61,7 +61,7 @@
   --state-warning-solid: ; /* warning fills and borders (at risk health) */
   --state-caution-fg: ; /* due, pending, today and now */
   --state-caution-bg: ; /* a caution tint */
-  --state-caution-solid: ; /* caution fills: the Inbox count pill, warning callouts */
+  --state-caution-solid: ; /* caution fills: warning callouts, chip dots */
   --state-success-fg: ; /* done, saved, placed, on track */
   --state-success-bg: ; /* a success tint */
   --state-success-solid: ; /* success fills and borders: done marks, on-track health */

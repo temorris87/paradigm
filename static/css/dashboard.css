@@ -3,7 +3,7 @@
    sections in two lanes. */
 [data-role="main"] .app__note {
   gap: var(--sp-3);
-  padding: var(--sp-4) var(--sp-5) 3rem;
+  padding: var(--sp-4) var(--page-pad) 3rem;
 }
 
 .dash-head[hidden],
@@ -79,7 +79,7 @@
 /* The sections in two lanes (hub-sections.js DASHBOARD_LAYOUT): to act on (3 parts), to look
    up (2 parts). No box around a section: its heading's rule and the space between sections
    set them apart. Each lane is a column of its own, so a section never moves because another
-   one grew. Under 1400 px wide (the laptop) the lanes stack. */
+   one grew. Under 1100 px wide (--page-stack) the lanes stack. */
 [data-role="main"] .hub {
   border-top: none;
   padding-top: 0;
@@ -92,7 +92,7 @@
   column-gap: var(--sp-6);
 }
 
-@media (max-width: 1399.98px) {
+@media (max-width: 1099.98px) {
   [data-role="main"] .hub__list--lanes {
     grid-template-columns: minmax(0, 1fr);
   }

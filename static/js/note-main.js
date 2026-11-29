@@ -1,7 +1,6 @@
 // The note window (/note.html): one note at a time, written here, with its card and sections,
 // or a task's notes (?task=ID: tasks/task-notes-session.js).
-// Today, People, a hub's dashboard... show in the main window (the navigator's Today and Week,
-// the palette), and its Live page shows the note as it is typed here (live/live-sender.js).
+// Today, People, a hub's dashboard... show in the main window (the palette, Dashboard ↗), and its Live page shows the note as it is typed here (live/live-sender.js).
 import { boot } from "./boot.js";
 import { startLiveSender } from "./live/live-sender.js";
 import { setNotePath } from "./notes/app.js";

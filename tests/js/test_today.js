@@ -13,7 +13,6 @@ import { TodayPage } from "../../static/js/today/today-page.js";
 import { dayCapacity, firstFreeSlot, hoursText, workingSpans } from "../../static/js/week/capacity.js";
 import { countingReveals } from "./reveals.js";
 import { assertEqual, assertTrue, test } from "./harness.js";
-import { withSidebar } from "./sidebar-helpers.js";
 
 const T = "2026-11-01T12:00:00.000Z";
 // Monday 23 November 2026, 10:00.
@@ -261,34 +260,22 @@ test("context strip: the block on now and the next meeting within 2 h; nothing n
   assertEqual(later, null, "13:00: no block on, and no meeting before 15:00");
 });
 
-test("today: h from the leftmost column asks for the sidebar, onto the Today link; l comes back to the row it had", () => {
+test("today: h from the leftmost column does nothing; the cursor and the focus stay (spec 054)", () => {
   const section = document.createElement("section");
   document.body.append(section);
+  const press = (key) => document.activeElement.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
   try {
     const page = new TodayPage(section, { onOpen: () => {}, onLeave: () => {}, today: () => NOW, actions: {} });
     page.show(ctx());
     Object.assign(page.list.style, { display: "grid", gridTemplateColumns: "300px 400px 250px", alignItems: "start" });
-    withSidebar(section, ({ asked, panel, press, calls }) => {
-      page.focus();
-      press("h");
-      assertEqual(asked.length, 0, "Up next has Now on its left: h moves there");
-      const row = page.list.getAttribute("aria-activedescendant");
-      press("h");
-      assertEqual(asked.length, 1, "the leftmost column: the sidebar");
-      assertEqual(document.activeElement.dataset.link, "today", "on the lit link");
-      press("j");
-      assertEqual(document.activeElement.dataset.link, "week");
-      press("l");
-      assertEqual(document.activeElement, page.list, "l: back to the page");
-      assertEqual(page.list.getAttribute("aria-activedescendant"), row, "on the row it had");
-      assertTrue(!panel.contains(document.activeElement));
-      page.focus();
-      press("h");
-      press("j");
-      press("j");
-      press("Enter");
-      assertEqual(calls.join(), "inbox:push", "Enter on a link opens its page");
-    });
+    page.focus();
+    const first = page.list.getAttribute("aria-activedescendant");
+    press("h");
+    const row = page.list.getAttribute("aria-activedescendant");
+    assertTrue(row !== first, "Up next has Now on its left: h moves there");
+    press("h");
+    assertEqual(page.list.getAttribute("aria-activedescendant"), row, "the leftmost column: the cursor stays");
+    assertEqual(document.activeElement, page.list, "and the focus");
   } finally {
     section.remove();
   }
@@ -311,7 +298,7 @@ test("today: its first draw and a redraw never scroll to the cursor; j does", ()
   }
 });
 
-test("today: under 1400 px h opens the drawer on the lit link, and l closes it and comes back", () => {
+test("today: stacked (under 1100 px) h does nothing", () => {
   const section = document.createElement("section");
   document.body.append(section);
   try {
@@ -319,16 +306,11 @@ test("today: under 1400 px h opens the drawer on the lit link, and l closes it a
     page.show(ctx());
     Object.assign(page.list.style, { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", width: "600px" });
     for (const column of page.list.querySelectorAll(".today__col")) column.style.display = "contents";
-    withSidebar(section, ({ asked, nav, press }) => {
-      page.focus();
-      press("h");
-      assertEqual(asked.length, 1, "stacked: no column on the left, so the sidebar");
-      assertTrue(nav.isOpen, "the drawer opens");
-      assertEqual(document.activeElement.dataset.link, "today");
-      press("l");
-      assertTrue(!nav.isOpen, "and closes again");
-      assertEqual(document.activeElement, page.list);
-    }, { drawer: true });
+    page.focus();
+    const row = page.list.getAttribute("aria-activedescendant");
+    document.activeElement.dispatchEvent(new KeyboardEvent("keydown", { key: "h", bubbles: true, cancelable: true }));
+    assertEqual(page.list.getAttribute("aria-activedescendant"), row, "no column on the left: the cursor stays");
+    assertEqual(document.activeElement, page.list);
   } finally {
     section.remove();
   }

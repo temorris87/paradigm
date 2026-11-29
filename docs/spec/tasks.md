@@ -65,8 +65,8 @@ How the app behaves. Kept up to date by each feature that changes it.
     "· closed", newest first. The logs stay with a task through trash and restore, and go
     when the task is removed.
   - Width: at 1280 px (the main window's share with the note window on the right third) Notes
-    and the side column sit side by side and nothing scrolls sideways; under 1000 px the side
-    column goes under Notes.
+    and the side column sit side by side and nothing scrolls sideways; under 1100 px (feature 054) the
+    side column goes under Notes.
   - Schedule (`s` or the button): the task's estimate (or 30 min) in the first free slot from
     now, before its due day (`firstFreeSlot`, as the Week's `s`): `"{title}" placed Mon 30 Nov
     10:00–10:30`, or `E: No free 30 min before it is due` (`… in the next two weeks` with no due
@@ -168,8 +168,8 @@ How the app behaves. Kept up to date by each feature that changes it.
   (migration 029) and `POST /api/task/next` is gone. Planning from everything open is the
   Week tray's job (week.md). Questions and decisions roll up the same way as tasks. `- [ ]` in a note is plain Markdown again (a click still ticks it).
 - Plan (Tyson, 2026-11-22): a project's phases are notes (kind "phase", directly under the
-  project, in the tree tagged Phase, with notes under them) with a start and an end day; its
-  milestones are notes (kind "milestone", under the project or a phase, out of the tree)
+  project, with notes under them) with a start and an end day; its
+  milestones are notes (kind "milestone", under the project or a phase)
   with a day and reached or not. Not every note is on the plan: "Make it a phase…" on a
   plain note's menu (and "Make it a plain note"). The first dates are the baseline; every
   move is kept in `schedule_changes` with when and why ("Why it moved" in Edit dates…; a

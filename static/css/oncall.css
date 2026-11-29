@@ -223,6 +223,6 @@
 }
 
 /* One column (today.css): it stays just over Projects. */
-@media (max-width: 1399.98px) {
+@media (max-width: 1099.98px) {
   .today-oncall { order: 4; }
 }

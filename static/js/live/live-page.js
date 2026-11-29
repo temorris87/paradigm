@@ -9,14 +9,13 @@
 // page asks to leave (onClosed; the app shows the page under Live again). A meeting gets the card "Agreed in this meeting" beside its
 // Agenda and Notes (agreed-card.js).
 //
-// While it shows, the main window is what the meeting sees (spec 049): no navigator (the app's
-// navigator is switched off: :nav says so), no key-hint bar, and in the top bar only a dim
-// line (base.css, topbar.css on data-view="live"). The context
-// column takes the sidebar's place (context-column.js, live-context.js): the kind, title,
-// hub, a meeting's facts, and ON THIS NOTE with the cursor's heading marked.
+// While it shows, the main window is what the meeting sees (spec 049): no key-hint bar, and in
+// the top bar only a dim line (base.css, topbar.css on data-view="live"). The context column
+// stands at the left (context-column.js, live-context.js): the kind, title, hub, a meeting's
+// facts, and ON THIS NOTE with the cursor's heading marked.
 //
 //   const live = new LivePage(section, { changes, app, viewer, context, onNewNote, onClosed, ready, timers })
-//     app()            the NotesApp (its tree, meetings, status logs, navigator, renderer
+//     app()            the NotesApp (its tree, meetings, status logs, renderer
 //                      options, open)
 //     context          the context column's <aside>, or null (tests)
 //     viewer           <pd-image-viewer>: a click on an image opens it
@@ -26,8 +25,7 @@
 //     ready()          a promise for the app's start, or null: a new note waits for it, or
 //                      the start's own page (from the URL) would replace the Live page
 //   live.show() / live.focus()     a page of PageViews (notes/page-views.js)
-//   live.enter() / live.leave()    Live came into view / another page took its place: the
-//                                  sidebar off, and back
+//   live.leave()                   another page took Live's place: the context column hidden
 //   live.receive(message)          a message from the channel
 //
 // Each top-level block is its own node, kept while its HTML stays the same, so a keystroke
@@ -49,8 +47,6 @@ import { RELOAD_GRACE_MS } from "./live-return.js";
 const ID_PREFIX = "live-";
 // The sentinel in a URL, percent-encoded by the renderer.
 const ENCODED_CARET = /%EE%80%80/i;
-// What :nav says while Live has the sidebar off.
-export const NO_SIDEBAR = "E: no sidebar on Live";
 
 export class LivePage {
   constructor(section, { changes = null, app, viewer = null, context = null, onNewNote = () => {}, onClosed = () => {},
@@ -131,12 +127,7 @@ export class LivePage {
     this.draw();
   }
 
-  enter() {
-    this.app()?.navigator?.setOff(NO_SIDEBAR);
-  }
-
   leave() {
-    this.app()?.navigator?.setOff(null);
     if (this.contextRoot) this.contextRoot.hidden = true;
   }
 

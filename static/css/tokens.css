@@ -18,6 +18,13 @@
   --sp-4: 16px;
   --sp-5: 24px;
   --sp-6: 32px;
+  /* The page (spec 054): every main-window page fills the window up to --page-max, centred,
+     --page-pad from the window's sides. The note window's editor has the same padding. */
+  --page-max: 90rem;   /* 1440 */
+  --page-pad: var(--sp-6);
+  /* Where a page's columns stack. A var() can't sit in @media, so the rules write the number
+     (max-width: 1099.98px) and tests/js/test_top_icons.js holds them to this token. */
+  --page-stack: 1100px;
   /* Corner radii (the Figma Spacing collection; defined, not used yet). */
   --radius-sm: 4px;
   --radius-md: 6px;

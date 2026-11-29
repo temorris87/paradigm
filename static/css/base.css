@@ -42,13 +42,13 @@ a {
   outline-offset: 1px;
 }
 
-/* The sidebar comes after the note in the page (for Tab order) but shows on the left. The
-   key-hint bar (key-hints.css) is the note column's foot. */
+/* One column (spec 054: no sidebar): the page, and the key-hint bar (key-hints.css) at its
+   foot. */
 .app {
   display: grid;
-  grid-template-columns: minmax(14rem, 21rem) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr) auto;
-  grid-template-areas: "sidebar note" "sidebar hints";
+  grid-template-areas: "note" "hints";
   height: 100%;
 }
 
@@ -57,25 +57,7 @@ a {
   grid-template-rows: minmax(0, 1fr) 0;
 }
 
-.app__sidebar {
-  grid-area: sidebar;
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-3);
-  min-height: 0;
-  padding: var(--sp-5) var(--sp-3);
-  background: var(--surface-raised);
-  border-right: 1px solid var(--border-divider);
-  overflow: auto;
-}
-
-.app__title {
-  margin: 0 var(--sp-2);
-  font-size: var(--fs-lg);
-  color: var(--text-strong);
-  font-weight: 600;
-}
-
+/* The note window: the editor takes the full width, with the main window's page padding. */
 .app__note {
   grid-area: note;
   display: flex;
@@ -84,9 +66,7 @@ a {
   min-width: 0;
   min-height: 0;
   width: 100%;
-  max-width: 60rem;
-  margin: 0 auto;
-  padding: var(--sp-5) var(--sp-5);
+  padding: var(--sp-4) var(--page-pad) var(--sp-5);
 }
 
 .app__editor {
@@ -94,11 +74,17 @@ a {
   min-height: 12rem;
 }
 
-/* The main window (data-role="main", the left 2/3 of a wide screen): as wide as it is, its
-   dashboards in columns (dashboard.css). It never edits: the note window does. */
+/* The main window (data-role="main"): its one scroller. Every page fills it up to --page-max,
+   centred (tokens.css); the top bar (topbar.css) spans the whole width over it. Weak (:where),
+   so a part with a width of its own (Live's text) keeps it. */
 [data-role="main"] .app__note {
-  max-width: none;
   overflow: auto;
+}
+
+:where([data-role="main"] .app__note) > :where(:not(.topbar--main, .status-line)) {
+  width: 100%;
+  max-width: var(--page-max);
+  margin-inline: auto;
 }
 
 [data-role="main"] .app__editing {
@@ -130,31 +116,11 @@ a {
   color: var(--state-danger-fg);
 }
 
-/* Narrow (the note window, the laptop): one column; the sidebar becomes a drawer
-   (navigator.css). Keep the width in step with NARROW_QUERY in static/js/layout/navigator.js. */
-@media (max-width: 1399.98px) {
-  .app {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: "note" "hints";
-  }
-
-  .app__note {
-    padding: var(--sp-3) var(--sp-4);
-  }
-}
-
-/* Live (spec 049): the main window is what the meeting sees. No navigator (docked or drawer)
-   and no key-hint bar; the context column (live.css) takes the sidebar's place, 240 px wide,
-   once it has a note to show. Below 1000 px it folds away and the note keeps the width. */
-.app:has(> .app__note[data-view="live"]) > .app__sidebar,
-.app:has(> .app__note[data-view="live"]) > .navigator__backdrop,
+/* Live (spec 049): the main window is what the meeting sees. No key-hint bar; the context
+   column (live.css) stands at the left, 240 px wide, once it has a note to show. Below 1000 px
+   it folds away and the note keeps the width. */
 .app:has(> .app__note[data-view="live"]) > .key-hints {
   display: none;
-}
-
-.app:has(> .app__note[data-view="live"]) {
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-areas: "note" "hints";
 }
 
 @media (min-width: 1000px) {

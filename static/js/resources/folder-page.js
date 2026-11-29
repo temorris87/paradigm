@@ -16,7 +16,6 @@ import { linksInto } from "../notes/links.js";
 import { hubOf } from "../notes/hub-groups.js";
 import { openMenu } from "../ui/menu.js";
 import { folderAction } from "./folder-keys.js";
-import { askForSidebar } from "../ui/sidebar-ask.js";
 
 export class FolderPage {
   constructor(section, { app, onLeave }) {
@@ -58,7 +57,6 @@ export class FolderPage {
       if (!action) return;
       event.preventDefault();
       if (action === "leave") onLeave();
-      if (action === "sidebar") askForSidebar(event.target);
       if (action === "newNote" && this.folder) this.app().guard(newResourceDialog(this.app(), this.folder.id));
     });
   }

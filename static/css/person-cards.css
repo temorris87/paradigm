@@ -4,7 +4,7 @@
 
 /* A person's three cards (They owe me, I owe, To raise) in one row of equal widths, then
    Backlinks (two of those widths) and Notes over Together (one) under them; one column under
-   1400 px. Each card
+   1100 px. Each card
    is a lane of its own (hub-panel.js), so a card's rows never push another's. */
 [data-role="main"] .hub__list--cards {
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -116,7 +116,7 @@
   border-top: 1px solid var(--border-divider);
 }
 
-@media (max-width: 1399.98px) {
+@media (max-width: 1099.98px) {
   [data-role="main"] .hub__list--cards {
     grid-template-columns: minmax(0, 1fr);
   }

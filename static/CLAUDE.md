@@ -16,7 +16,7 @@ static/
                          columns, long text folded under Show more),
                          person-cards.css (a person's dashboard: the three cards in a
                          row, Backlinks and, beside it, Notes over Together under them,
-                         stacked under 1400 px),
+                         stacked under 1100 px),
                          gantt.css, history.css (a project's History page: its bar, tabs, week
                          groups), plan-template.css, import-panel.css (the Week Plan's
                          Import panel over the greyed grid), folder-page.css, task-page.css (a
@@ -41,15 +41,17 @@ static/
                          nord-light.css, the default and the only row in the table;
                          nord-dark.css, kept complete on disk, out of the table;
                          _template.css lists every token with what it is for, never
-                         loaded), base.css (the page grid; one column under 1400 px),
-                         one file per component (topbar.css, navigator.css...)
+                         loaded), base.css (the page grid: one column, no sidebar; each
+                         main-window page up to --page-max, centred; --page-pad and the
+                         1100 px --page-stack breakpoint in tokens.css), one file per
+                         component (topbar.css, dashboard.css...)
                          (export.css styles only the exported file, never the app; it sets
                          color-scheme normal over the theme's, as the export always had)
                          (editor.css is loaded inside <pd-editor>'s shadow root;
                          markdown.css styles rendered notes under .md-doc)
-  js/boot.js             what both windows start with (connection, navigator, NotesApp)
-  js/main.js             the main window: its pages, the dashboard, the sidebar links (h into
-                         them, l back), the top bar's People, Templates and Settings icons
+  js/boot.js             what both windows start with (connection, NotesApp; no sidebar)
+  js/main.js             the main window: its pages, the dashboard, the top bar's icons
+                         (top-icons.js) drawn on every redraw, the magnifying glass
   js/note-main.js        the note window
   js/layout/main-keys.js THE main window's own key table (: gt gw gp gh gn g, f H L ?)
   js/layout/page-history.js  the tab's history with the app's step in each entry: H and L
@@ -63,14 +65,11 @@ static/
                          its top, Back where that step was left, a redraw left be; fed by
                          page-history.js, placed by NotesApp.placeScroll (pure)
   js/layout/view-keys.js which key table each main-window view reads (its hint bar, its ?
-                         list; "sidebar" while the sidebar's links have the focus) and the
-                         note window's short fixed hints; pure
-  js/layout/navigator-parts.js  the note window's navigator: its pinned Today / Week and its save state
-  js/layout/sidebar-links.js  the main window's sidebar: links (Today, Week, Inbox, Projects,
-                         Areas, Resources, Archive, Trash), nothing folds; their counts and the
-                         lit link (litLink, linkDetails: pure); l back to where the focus came from;
-                         openLink and backFromSidebar, main.js's Enter and l
-  js/layout/sidebar-keys.js  THE sidebar links key table (j k gg G Enter l Esc; no h)
+                         list) and the note window's short fixed hints; pure
+  js/layout/top-icons.js the main window's top-bar icons (Today, Week, Inbox, Projects, Areas,
+                         Resources, Archive | People, Templates, Trash, Settings): THE icon
+                         table, the lit one (litIcon: a dashboard lights its group), the
+                         Today and Inbox badges, tooltips (all pure); drawing, openIcon
   js/live/               the Live page (&live): the note window's note rendered in the main
                          window as it is typed, with a caret where the cursor is:
                          caret.js (the cursor's sentinel in a field's raw text, bar or block,
@@ -89,16 +88,11 @@ static/
                          captures), live-context.js (the context column's model: kind, title,
                          hub and health, a meeting's facts, ON THIS NOTE's headings with the
                          renderer's ids, the cursor's heading; pure), context-column.js (the
-                         column in the sidebar's place while Live shows; the navigator is
-                         switched off and the hint bar hidden then)
+                         column at the window's left while Live shows; the hint bar hidden
+                         then)
   js/palette/            palette-model.js (groups for what is typed: Recent, Pages, Notes,
                          Commands with their keys; pure), palette.js (the dialog), recent.js
                          (the notes opened last, per browser)
-  js/layout/navigator.js the sidebar's panel (the main window's links, the note window's tree):
-                         docked at 1400 px and wider, a drawer
-                         over the note below that (inert while closed); NARROW_QUERY is the
-                         one breakpoint, kept in step with the CSS; setOff(reason) switches it
-                         off for a view with no sidebar (Live)
   js/notes/              app.js (NotesApp in either window: role "main" never edits and
                          sends other notes to the note window; role "note" sends pages to
                          the main window), api.js,
@@ -132,10 +126,10 @@ static/
                          page's copy: saves send links and mentions, stale notes caught
                          up after load), tasks.js (tasksIn: a text's "- [ ]" boxes: only
                          Markdown now, a template's become tasks; boxState/setBox; pure),
-                         tree-model.js, tree-view.js (the note window's sidebar; meetings,
-                         decisions, questions and milestones left out; phases tagged), tree-keys.js
-                         (THE tree key table), breadcrumb.js, commands.js (THE note ex
-                         commands: :e :new :child :rename :parent :nav :project :area
+                         tree-model.js, save-state.js (the note window's bar: Saved, Saving…,
+                         Unsaved, Offline, Not saved; saveStateOf pure),
+                         breadcrumb.js, commands.js (THE note ex
+                         commands: :e :new :child :rename :parent :project :area
                          :resource :inbox :inarea :archive :restore :people :newperson
                          :addperson :dropperson :org :job :email :phone :meetings :meeting :date
                          :attendee :dropattendee :decision :question :answered :reopen :with
@@ -152,7 +146,7 @@ static/
                          hub-groups.js (THE PARA group table: Inbox, Projects, Areas,
                          Resources; then People, Templates and the Archive, folded by
                          default; phase, milestone and template kinds; landing: each group's
-                         landing page, the sidebar link lit on its dashboards),
+                         landing page, the top-bar icon lit on its dashboards),
                          headings.js, note-menu.js (THE note menu on the open note's crumb:
                          which items show for which note; pure), note-actions.js (what the
                          menu, its dialogs and the Go to picker do: NotesApp methods),
@@ -215,7 +209,7 @@ static/
                          totals; pure), week-page.js
                          (&week: the bar, Plan | Timesheet | On call, time so far)
   js/pages/              list-page.js (a list page in place of the note: filters, search
-                         box, one-focus-stop listbox; h asks for the sidebar), page-keys.js (THE
+                         box, one-focus-stop listbox; h does nothing), page-keys.js (THE
                          key table of the People, Meetings, Trash and landing pages),
                          landing-model.js (the landing pages' rows, sort, counts: Projects and
                          Areas most at risk first, Resources' folders then notes, Inbox newest
@@ -293,13 +287,12 @@ static/
                          pressed and focused as a click would, labels drawn again on a
                          redraw; its keys: ui-keys.js's follow scope; installed before the
                          window's keys),
-                         sidebar-ask.js (h past a page's left edge: a "pd-sidebar" event the
-                         main window answers with its sidebar), key-sequence.js
+                         key-sequence.js
                          (two-key entries in a key table: gg, gp; pure), column-target.js
                          (h l on a page of columns: the nearest column that way with rows,
                          its row nearest in height; on a dashboard, only the lanes beside on
                          screen; sideBySide: stacked, l stays put; no column on the left:
-                         the active row, and the page sends h to the sidebar; Today,
+                         the active row, and h does nothing; Today,
                          dashboards, the task page; pure),
                          reselect.js (the cursor's row after a redraw dropped its own: the
                          next one down, else above; dashboards, Today; pure),

@@ -127,7 +127,7 @@
   padding-left: var(--sp-4);
 }
 
-@media (max-width: 1399.98px) {
+@media (max-width: 1099.98px) {
   .plan-template__items {
     grid-template-columns: minmax(0, 1fr);
   }
