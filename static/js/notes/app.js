@@ -602,14 +602,19 @@ export class NotesApp {
   /** Back or Forward (H, L or the browser's) landed on an entry: draw it. */
   onPopState() {
     this.history.popped();
+    // Only the latest popstate lands: an earlier one still drawing would place the scroll of
+    // the entry shown now before its page is drawn (the browser's Back pressed twice quickly).
+    const pop = this.pops = (this.pops ?? 0) + 1;
     // A message about the page left behind (an error on it) would read as about this one.
     this.clearStatus();
-    // Escape, H or L pressed while Back was on its way run once this page is drawn.
     // The scroll is placed once the entry is drawn in full: its first draws on the way (the
-    // dashboard under a page) would clamp the one Back returns to.
-    const drawn = this.openFromUrl("none").finally(() => {
+    // dashboard under a page) would clamp the one Back returns to. Escape, H or L pressed while
+    // Back was on its way run after the frame that re-applies it (spec 053), not in this tick.
+    const drawn = this.openFromUrl("none").finally(async () => {
+      if (pop !== this.pops) return;
       this.placeScroll({ landing: true });
-      this.history.landed();
+      await afterFrame();
+      if (pop === this.pops) this.history.landed();
     });
     this.guard(drawn);
     return drawn;
@@ -1437,6 +1442,12 @@ export class NotesApp {
       this.editor.showMessage(text, { error });
     }
   }
+}
+
+/** Resolves after the next frame, once requestAnimationFrame callbacks set before it have run
+ * (placeScroll's re-apply). */
+function afterFrame() {
+  return new Promise((resolve) => requestAnimationFrame(() => resolve()));
 }
 
 function groupLabel(tree, id) {

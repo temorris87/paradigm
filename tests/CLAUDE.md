@@ -52,7 +52,9 @@ tests/js/                index.html runner, harness.js, fakes.js, editor-helpers
                          without a host;
                          test_page_scroll.js: a page gone to opens at its top, Back to
                          where it was left, a redraw keeps it, Live left alone, first
-                         draws never scroll to the cursor and a move does; reveals.js
+                         draws never scroll to the cursor and a move does, quick H H,
+                         L L and fast browser Forward keep the page passed through its
+                         own scroll, a slow H stores the live one; reveals.js
                          counts scrollIntoView calls for it)
                          markdown-sample.html: dev-only page rendering every Markdown construct
 ```

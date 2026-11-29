@@ -75,6 +75,10 @@ const inSidebar = () => Boolean(sidebarLinks?.contains(document.activeElement));
 const keysView = (app) => (inSidebar() ? "sidebar" : app?.views?.shown ?? null);
 const drawHints = () => drawKeyHints(hintBar, viewHints(keysView(appNow()), weekTab(), hintOptions(appNow())));
 
+// The app places the scroller on Back and Forward itself (layout/page-history.js): the browser
+// moving it too, before popstate, would make the page being left read another page's scroll.
+if ("scrollRestoration" in window.history) window.history.scrollRestoration = "manual";
+
 const app = boot({
   role: "main",
   kind: "",

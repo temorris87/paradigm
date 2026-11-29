@@ -53,7 +53,9 @@ static/
   js/layout/main-keys.js THE main window's own key table (: gt gw gp gh gn g, f H L ?)
   js/layout/page-history.js  the tab's history with the app's step in each entry: H and L
                          say when there is no earlier or later page; whenSettled holds H, L
-                         and Escape until a pending Back lands; a "#" link's entry is a step
+                         and Escape until a pending Back lands; a page passed through (a
+                         waiting key, or left within QUICK_MS of landing) keeps its earlier
+                         scroll, not the live one; a "#" link's entry is a step
                          on, an older build's as far as the tab moved; the first and last
                          steps kept in sessionStorage for reloads (pure)
   js/layout/scroll-memory.js  where main.app__note scrolls after a draw: a page gone to at

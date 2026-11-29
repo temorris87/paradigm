@@ -375,6 +375,15 @@ How the app behaves. Kept up to date by each feature that changes it.
   entry left keeps its scroll in its state (`scroll`), so Back after a reload in the same tab
   still finds it. `static/js/layout/scroll-memory.js` (pure), `layout/page-history.js`,
   `NotesApp.placeScroll` (`notes/app.js`).
+- Fast Back and Forward keep each page's own scroll (feature 053): `H H`, `L L` or the
+  browser's Back and Forward pressed quickly never store a scroll for the page passed through
+  other than its own, so a later Back to it opens where it was left. A page just landed on and
+  not yet settled keeps the scroll it was meant to get, not the live one; a waiting `H` or `L`
+  runs after the frame that re-applies the scroll. A page left within half a second of landing
+  (about a double click), its scroller not moved since, counts as passed through and keeps its
+  earlier scroll; a slower press, or a page scrolled after landing, stores the live scroll as
+  before. Only the latest of several quick popstates places its scroll. The main window sets
+  `history.scrollRestoration = "manual"`, so the browser never moves the scroller itself.
 - Live page (Tyson, 2026-11-26; `&live`, `static/js/live/`): the main window shows the note
   open in the note window, rendered as on a dashboard (math, Mermaid, images, links) under its
   breadcrumb title, updated as it is typed (every keystroke, not on save, at most every 50 ms),
