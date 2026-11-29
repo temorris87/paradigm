@@ -65,6 +65,9 @@ tests/js/                index.html runner, harness.js, fakes.js, editor-helpers
                          test_leader_menu.js: the \ menu's lines per kind and place, its
                          keys, a resting pointer, and the editor's leader event with and
                          without a host;
+                         test_archive_control.js: which heads have Archive / Restore (none
+                         on the Templates area or a nested note), a click flipping it, a
+                         409 shown with nothing redrawn, the Archive rows' Restore and r;
                          test_person_backlinks.js: a person's Backlinks: the context line
                          (mention and link, trimmed), kind · hub · day, a meeting's own
                          day, LinkTexts fetched once per change, the layout, Tab and l;

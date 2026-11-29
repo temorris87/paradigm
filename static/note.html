@@ -30,7 +30,7 @@
   <div class="app" data-role="note">
     <main class="app__note">
       <!-- The bar (spec 054, Figma 63:1203): the breadcrumb, the save state, the palette (Go to a
-           note), Dashboard ↗. No navigator: the palette finds notes. -->
+           note), Archive / Restore, Dashboard ↗. No navigator: the palette finds notes. -->
       <header class="topbar topbar--note">
         <nav class="crumbs" aria-label="Where this note is"></nav>
         <span class="topbar__save" role="status" title="Whether this note's changes are saved"></span>
@@ -42,6 +42,8 @@
             </g>
           </svg>
         </button>
+        <!-- Archive, or Restore: a whole project, area, resource or person (spec 070). -->
+        <button type="button" class="topbar__page topbar__archive" hidden>Archive</button>
         <button type="button" class="topbar__page topbar__dashboard" title="This note's hub on the dashboard (the main window)">Dashboard ↗</button>
       </header>
       <section class="context-strip" aria-label="Now" hidden></section>

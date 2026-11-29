@@ -20,8 +20,36 @@
 }
 
 .list-page--archive .list-page__row {
-  grid-template-columns: minmax(12rem, 2fr) 8rem 8rem;
+  /* A fixed last column: the head row's 4th cell is empty, and an `auto` column there would be
+     0px wide while the rows' Restore makes it ~72px, so the headings would drift off their cells. */
+  grid-template-columns: minmax(12rem, 2fr) 8rem 8rem 6rem;
   align-items: center;
+}
+
+/* An Archive row's Restore, at its right end (spec 070). */
+.landing__actions {
+  justify-self: end;
+}
+
+.landing__restore {
+  padding: var(--sp-0) var(--sp-3);
+  border: 1px solid var(--border-default);
+  border-radius: 4px;
+  background: none;
+  color: var(--link-secondary);
+  font: inherit;
+  font-size: var(--fs-sm);
+  cursor: pointer;
+}
+
+.landing__restore:hover {
+  border-color: var(--border-focus);
+  color: var(--text-strong);
+}
+
+.landing__restore:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 1px;
 }
 
 /* The bar's button at the size of its search box (list-page.css), as on People. */

@@ -109,14 +109,15 @@ test("top icons: index.html has a button per icon, the magnifying glass, and no 
   assertTrue(doc.querySelector(".live-context") !== null, "Live keeps its context column");
 });
 
-test("note window: no navigator; its bar is the breadcrumb, the save state, the magnifying glass, Dashboard ↗", async () => {
+test("note window: no navigator; its bar is the breadcrumb, the save state, the magnifying glass, Archive (spec 070), Dashboard ↗", async () => {
   const doc = new DOMParser().parseFromString(await (await fetch("../../static/note.html")).text(), "text/html");
   for (const gone of [".app__sidebar", ".topbar__nav", ".tree", ".navigator__pins", ".navigator__save", ".navigator__backdrop"]) {
     assertEqual(doc.querySelector(gone), null, gone);
   }
   const bar = doc.querySelector(".topbar");
   assertEqual([...bar.children].map((node) => node.className.split(" ").at(-1)).join(),
-    "crumbs,topbar__save,topbar__goto,topbar__dashboard");
+    "crumbs,topbar__save,topbar__goto,topbar__archive,topbar__dashboard");
+  assertTrue(bar.querySelector(".topbar__archive").hidden, "Archive hides until the note is one it archives");
   assertTrue(bar.querySelector(".topbar__goto svg") !== null, "Go to is a magnifying glass");
   assertTrue(!NOTE_COMMANDS.some((command) => command.name === "nav"), ":nav is gone");
 });

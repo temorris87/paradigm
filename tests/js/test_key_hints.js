@@ -82,7 +82,7 @@ test("view keys: a project's ? list names each key once; g h is HUB_KEYS' and st
 test("key hints: a bar from a table: a cap and its words per hint, in table order", () => {
   assertEqual(hintsOf(TODAY_KEYS).map(({ cap, words }) => `${cap}=${words}`).join(),
     "j k=move,h l=columns,Space=done,s=schedule into next free slot,d=delegate,z=snooze to tomorrow,o=open");
-  assertEqual(hintsOf(PAGE_KEYS, { scope: "list" }).map(({ cap }) => cap).join(), "j k,Enter,/,o,n,F,a");
+  assertEqual(hintsOf(PAGE_KEYS, { scope: "list" }).map(({ cap }) => cap).join(), "j k,Enter,/,o,n,F,r,a");
   assertEqual(hintsOf(TIME_KEYS, { without: ["copy"] }).map(({ cap }) => cap).join(), "[ ],t");
   const bar = document.createElement("footer");
   drawKeyHints(bar, hintsOf(TIME_KEYS));
@@ -216,7 +216,7 @@ test("view keys: ? is the main window's, never in a text box", () => {
 });
 
 test("keys dialog: lists a table as it groups its keys; Escape closes it, the focus goes back", async () => {
-  assertEqual(keyGroups(PAGE_KEYS).map((group) => `${group.name}:${group.rows.length}`).join(), "list:14,search:1");
+  assertEqual(keyGroups(PAGE_KEYS).map((group) => `${group.name}:${group.rows.length}`).join(), "list:15,search:1");
   const groups = viewKeyGroups("people");
   assertEqual(groups.map((group) => group.name).join("|"), "People: The list|People: The search box|Anywhere in this window");
   const row = document.createElement("button");

@@ -131,7 +131,8 @@ How the app behaves. Kept up to date by each feature that changes it.
   breadcrumb is its name. On Live it shows only a dim "Live · the note window's note as it is
   typed" (no brand, breadcrumb, magnifying glass or icons: Tyson, 2026-11-28); `:` still opens
   the palette. The note window's bar (Figma `63:1203`): the breadcrumb, the save state, the
-  magnifying glass (the palette, to go to a note) and Dashboard ↗. Opened by a click on the
+  magnifying glass (the palette, to go to a note), Archive / Restore on a whole project, area,
+  resource or person (feature 070, `hubs.md`) and Dashboard ↗. Opened by a click on the
   magnifying glass, the palette gives the focus back to the page or the note when it closes, so
   `j`, `i` and `:` work at once; opened by `:`, back to where the focus was. The palette
   (`static/js/palette/`; the field, Go to…, `:find`, or `:` anywhere in the main window outside
