@@ -34,6 +34,9 @@ tests/js/                index.html runner, harness.js, fakes.js, editor-helpers
                          browser, palette, image viewer, capture sheet, \ menu, follow
                          mode, Import panel) closes on Esc with nothing chosen, the focus
                          back, and no Esc reaching the page behind;
+                         test_task_groups.js: the task groups' boundaries (today, Sunday,
+                         delegated with no day), the rows' words, Show all past the
+                         subheadings, a project's and an area's Tasks, j k over them;
                          test_live_context.js: Live's context column: headings (fences
                          skipped, the renderer's ids), the marked heading, kind, hub,
                          a meeting's facts, the navigator switched off and back;

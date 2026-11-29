@@ -360,8 +360,12 @@ static/
                          level, never rolled up past their project; subtasks nest up to
                          MAX_TASK_DEPTH; taskTree, J/K's moveTarget; waiting on; the calendar's
                          open list of mine and its filter; today's blocks; pure),
-                         task-commands.js, task-page.js (a task's page in the main window,
-                         &task=ID: breadcrumb, head, Notes | the side column; one listbox,
+                         task-groups.js (THE grouping of every task list: Late Tasks,
+                         Follow Up, Due This Week, Later, No Due Date; the rows' "was due
+                         Tue" / "due Thu" / "Name · Fri"; Show all's limit past the
+                         subheadings; pure), task-commands.js, task-page.js (a task's page
+                         in the main window, &task=ID: breadcrumb, head, Notes | the side
+                         column; one listbox,
                          data-follow="enter": follow mode presses Enter after a row's click),
                          task-head.js (title, chips, Done / Schedule / Delegate / Edit… / ···,
                          the facts row), task-side.js (the cards, their order, Subtasks),

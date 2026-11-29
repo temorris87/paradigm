@@ -15,7 +15,13 @@
 //                              snippet?, at?, task?, file?, template?, addSubtask?, next?,
 //                              health?, statusEntry?, statusHistory?, box?, bar?, pre?,
 //                              cellClasses?, folder?, tip?, chip?, chips?, bullet?, doc?,
-//                              reveal?, inert?, meta?, context? }]
+//                              reveal?, inert?, meta?, context?, subheading?, count?, group?,
+//                              overdue? }]
+//                              subheading: a task group's key ("late", ... "done"): a line
+//                              heading the rows under it (title, count), not a row the cursor
+//                              stops on (tasks/task-groups.js); group: a task row's group;
+//                              overdue: a Late Tasks row, or a follow-up whose day is gone by
+//                              (the note window's "1 late", with no red dot on the row)
 //                              chips: [{ text, tone }] shared chips before the detail;
 //                              bullet: a mark before the title ("○" a topic); doc: Markdown
 //                              drawn as the whole row (a person's Notes); reveal: the row
@@ -82,7 +88,8 @@ import { contextLine, kindLabel, linkLine } from "../notes/backlink-context.js";
 import { resolveLink } from "../notes/resolve.js";
 import { hubLinks, peopleOn, rolesText, workText } from "../people/people-model.js";
 import { isOpen, peopleOf, recordsOn } from "../records/records-model.js";
-import { estimateText, openCount, subtaskText, taskTree, tasksOn, waitingOn } from "../tasks/tasks-model.js";
+import { openCount, subtaskText, taskTree, tasksOn, waitingOn } from "../tasks/tasks-model.js";
+import { dueText as groupDueText, followText, groupTasks, wasDueText } from "../tasks/task-groups.js";
 import { Files, fileDir, filesOn, folderSummary, foldersOf } from "../files/files-model.js";
 import { Plan, daysBetween, milestonesOf, nextMilestone, phasesOf, shortDay, slipOf, slipText } from "../plan/plan-model.js";
 import { initials, outcomeLine, projectFactsText, statusText } from "./project-facts.js";
@@ -272,8 +279,10 @@ export const HUB_SECTIONS = [
     // Its tasks and those of the notes inside it (never a project's on its area); subtasks
     // show as a count until the row is opened in place (z), then every level under it with
     // + Add subtask. Enter on a task opens its own page (the main window).
-    rows: (ctx, owner) => tasksOn(ctx.tree, ctx.tasks, owner).filter((entry) => owner.kind !== "meeting" || entry.task.source_id !== owner.id)
-      .flatMap((entry) => taskRows(ctx, owner, entry)),
+    // Grouped under subheadings (Late Tasks, Follow Up, ...: tasks/task-groups.js), done ones last.
+    rows: (ctx, owner) => groupedTaskRows(ctx, owner,
+      tasksOn(ctx.tree, ctx.tasks, owner).filter((entry) => owner.kind !== "meeting" || entry.task.source_id !== owner.id),
+      (entry, key) => taskRows(ctx, owner, entry, { delegate: key !== "follow" })),
     detail: (rows) => counted(rows.filter((row) => row.depth === 0 && row.task && !row.done).length, "open"),
     empty: (owner) => owner.kind === "meeting" ? "No action items from this meeting yet" : "No tasks yet",
     add: { label: "New task" },
@@ -456,9 +465,9 @@ export const HUB_SECTIONS = [
     key: "openTasks",
     label: "Tasks",
     base: "tasks",
-    // Open tasks only, each with what to chase (a chip) and what it takes; done ones are on History.
-    rows: (ctx, owner) => tasksOn(ctx.tree, ctx.tasks, owner).filter((entry) => !entry.task.done)
-      .flatMap((entry) => openTaskRows(ctx, owner, entry)),
+    // Open tasks only, grouped as every task list (no estimates: spec 057); done ones are on History.
+    rows: (ctx, owner) => groupedTaskRows(ctx, owner, tasksOn(ctx.tree, ctx.tasks, owner).filter((entry) => !entry.task.done),
+      (entry) => openTaskRows(ctx, owner, entry)),
     detail: (rows) => counted(rows.filter((row) => row.depth === 0 && row.task && !row.done).length, "open"),
     empty: () => "No open tasks",
     add: { label: "Task" },
@@ -795,7 +804,7 @@ function milestoneRow(ctx, { note, milestone, phase }) {
   };
 }
 
-function taskRows(ctx, owner, entry) {
+function taskRows(ctx, owner, entry, { delegate = true } = {}) {
   const { task, note, archived } = entry;
   const open = ctx.expanded?.has(task.id) ?? false;
   // Closed, a row shows who has it and its subtasks; opened (z), where it is and its next
@@ -804,7 +813,7 @@ function taskRows(ctx, owner, entry) {
     id: note.id,
     title: task.title || "(no text)",
     depth: 0,
-    detail: [subtaskText(entry), delegateText(ctx, task), open && note.id !== owner.id ? `in ${note.title}` : "",
+    detail: [subtaskText(entry), delegate ? delegateText(ctx, task) : "", open && note.id !== owner.id ? `in ${note.title}` : "",
       open ? nextBlockText(ctx, task.id) : "", archived ? "archived" : ""].filter(Boolean).join(" · "),
     date: task.done ? `done ${shortDay(task.done_day, localDay(ctx.today ?? new Date()))}`.trim() : dueText(ctx, task),
     muted: task.done || archived,
@@ -851,49 +860,48 @@ function outcomeRows(ctx, hub) {
   return [{ id: hub.id, title: first, depth: 0, detail: "", snippet: rest, outcome: true, actions: [{ key: "edit", label: "Edit" }] }];
 }
 
-/** An open task on a project's page: its chip (late, waiting on someone, due) and what it takes;
- * opened (z), where it is too; in an archived note, "archived" (why it is muted, with no actions). */
+/** An open task on a project's page: its subtask count; opened (z), where it is too; in an
+ * archived note, "archived" (why it is muted, with no actions). No estimate (spec 057). */
 function openTaskRows(ctx, owner, entry) {
   const [row, ...rest] = taskRows(ctx, owner, entry);
   const where = row.expanded && entry.note.id !== owner.id ? `in ${entry.note.title}` : "";
-  const detail = [subtaskText(entry), effortText(ctx, entry.task), where, entry.archived ? "archived" : ""];
-  return [{ ...row, detail: detail.filter(Boolean).join(" · "), date: "", chip: taskChip(ctx, entry.task), late: false }, ...rest];
+  const detail = [subtaskText(entry), where, entry.archived ? "archived" : ""];
+  return [{ ...row, detail: detail.filter(Boolean).join(" · ") }, ...rest];
 }
 
-/** "2 d late" (danger), "Ben Ortiz · follow up Fri" (info), "due Fri" (caution today, else neutral), or null. */
-export function taskChip(ctx, task) {
+/**
+ * A task section's rows under its groups' subheadings ({ subheading: key, title, count }: a
+ * line, not a row the cursor stops on), then the done ones under "Done". Each top row says
+ * what its group asks of it in its date column: "was due Tue" (quiet: no red dot; overdue
+ * keeps the note window's "1 late"), "Ben Ortiz · Fri", "due Thu".
+ */
+function groupedTaskRows(ctx, owner, entries, rowsOf) {
   const today = localDay(ctx.today ?? new Date());
-  if (task.due && task.due < today) return { text: `${daysBetween(task.due, today)} d late`, tone: "danger" };
-  if (task.delegate_id !== null && task.delegate_id !== undefined) {
-    const person = ctx.tree.get(task.delegate_id);
-    const follow = task.follow_up ? `follow up ${soonText(task.follow_up, today)}` : "";
-    return { text: [person?.title ?? "", follow].filter(Boolean).join(" · "), tone: "info" };
+  const heading = (key, title, count) => ({ id: owner.id, title, depth: 0, detail: "", subheading: key, count });
+  const out = [];
+  for (const group of groupTasks(entries.filter((entry) => !entry.task.done), today, { taskOf: (entry) => entry.task })) {
+    out.push(heading(group.key, group.label, group.tasks.length));
+    for (const entry of group.tasks) {
+      const [row, ...rest] = rowsOf(entry, group.key);
+      out.push({ ...row, ...groupedRowText(ctx, entry.task, group.key, today), group: group.key }, ...rest);
+    }
   }
-  if (task.due) return { text: task.due === today ? "due today" : `due ${soonText(task.due, today)}`, tone: task.due === today ? "caution" : "neutral" };
-  return null;
+  const done = entries.filter((entry) => entry.task.done);
+  if (done.length) out.push(heading("done", "Done", done.length), ...done.flatMap((entry) => rowsOf(entry, "done")));
+  return out;
 }
 
-/** "45 min · placed Fri" (its estimate, where its next block is), or "2 h placed" (its blocks from today on). */
-function effortText(ctx, task) {
-  const today = localDay(ctx.today ?? new Date());
-  const blocks = (ctx.sessions ?? []).filter((session) => session.task_id === task.id && session.day >= today)
-    .sort((a, b) => `${a.day} ${a.start}`.localeCompare(`${b.day} ${b.start}`));
-  if (task.estimate_min) return [estimateText(task.estimate_min), blocks.length ? `placed ${soonText(blocks[0].day, today)}` : ""].filter(Boolean).join(" · ");
-  const placed = blocks.reduce((sum, session) => sum + Math.max(0, clockMinutes(session.end) - clockMinutes(session.start)), 0);
-  return placed ? `${estimateText(placed)} placed` : "";
-}
-
-function clockMinutes(time) {
-  const match = /^(\d{2}):(\d{2})$/.exec(String(time ?? ""));
-  return match ? Number(match[1]) * 60 + Number(match[2]) : 0;
-}
-
-/** "today", "Fri" within the week ahead, else "4 Dec". */
-function soonText(day, today) {
-  const away = daysBetween(today, day);
-  if (away === 0) return "today";
-  if (away > 0 && away < 7) return dayText(day, { today }).split(" ")[0];
-  return shortDay(day, today);
+function groupedRowText(ctx, task, key, today) {
+  const row = { late: false };
+  if (key === "late") return { ...row, overdue: true, date: wasDueText(task.due, today) };
+  if (key === "follow") {
+    // The delegate and the day are the row's date; its detail drops "→ Name, follow up …".
+    // A follow-up day gone by still counts as late in the note window's bar, as before.
+    return { ...row, overdue: Boolean(task.follow_up && task.follow_up < today),
+      date: followText(ctx.tree.get(task.delegate_id)?.title ?? "", task.follow_up, today) };
+  }
+  if (key === "week" || key === "later") return { ...row, date: groupDueText(task.due, today) };
+  return { ...row, date: "" };
 }
 
 /** A project's open questions: a "?" chip, the title, "asked 22 Nov · 4 d". */

@@ -1,9 +1,9 @@
 // The Today page (the start page, &home), in place of a dashboard: three columns.
 //   1. Now: the task block on now (time left, a bar, Done / Open note / +15 min), or the next
 //      one; then the day: meetings, blocks, free gaps, and a Log status reminder.
-//   2. Up next: first "Follow up today · n" (the follow-ups due today or carried from a day
-//      past), then "Then · ranked": one list ranked across every project (today-model.js
-//      upNext); its keys are in the window's key-hint bar (layout/view-keys.js), which follows
+//   2. Up next: one list ranked across every project (today-model.js upNext), under the
+//      subheadings Follow Up (the follow-ups due today or carried from a day past), Late Tasks,
+//      Due This Week, Later and Open questions, each with its count (spec 057); its keys are in the window's key-hint bar (layout/view-keys.js), which follows
 //      the cursor (onCursor: a follow-up row has keys of its own).
 //   3. Who is on call this week (the rota, oncall/), Projects with their latest status, the
 //      Inbox.
@@ -30,7 +30,7 @@
 import { localDay } from "../meetings/meeting-days.js";
 import { nextMeeting, inboxNotes } from "./today-facts.js";
 import { todayAction } from "./today-keys.js";
-import { dayTimeline, freeLeft, freeLeftText, nowBlock, projectRows, restIsFree, upNext } from "./today-model.js";
+import { UP_NEXT_GROUPS, dayTimeline, freeLeft, freeLeftText, nowBlock, projectRows, restIsFree, upNext } from "./today-model.js";
 import { ImportPanel } from "../calendar/import-panel.js";
 import { lastImportedText, showsPanel } from "../calendar/import-state.js";
 import { calendarPicker, planWithoutDay, setPlanWithout } from "../calendar/import-upload.js";
@@ -228,17 +228,20 @@ export class TodayPage {
     const heading = element("h2", "today-next__heading", "Up next");
     heading.id = "today-heading-next";
     part.setAttribute("aria-labelledby", heading.id);
-    const follow = items.filter((item) => item.group === "followup");
-    const ranked = items.filter((item) => item.group !== "followup");
+    const ranked = items.filter((item) => item.group !== "follow");
     heading.append(element("span", "today__detail", `ranked across every project · ${ranked.length}`));
     part.append(heading);
     const rows = element("div", "today-next__rows");
     if (!items.length) rows.append(element("p", "today__empty", "Nothing urgent: nothing overdue, due soon or waiting on you."));
-    // With no follow-up due, neither label shows: Up next is the ranked list alone.
-    if (follow.length) rows.append(element("h3", "today-next__group", `Follow up today · ${follow.length}`));
-    for (const item of follow) rows.append(this.upNextRow(item, register));
-    if (follow.length && ranked.length) rows.append(element("h3", "today-next__group", "Then · ranked"));
-    for (const item of ranked) rows.append(this.upNextRow(item, register));
+    // A subheading per group with items (a heading, not an option: j k pass over it).
+    for (const { key, label } of UP_NEXT_GROUPS) {
+      const group = items.filter((item) => item.group === key);
+      if (!group.length) continue;
+      const title = element("h3", `today-next__group today-next__group--${key}`, label);
+      title.append(element("span", "today-next__group-count", ` · ${group.length}`));
+      rows.append(title);
+      for (const item of group) rows.append(this.upNextRow(item, register));
+    }
     part.append(rows);
     return part;
   }
@@ -254,7 +257,10 @@ export class TodayPage {
       glyph.dataset.action = "done";
       glyph.title = "Followed up… (Space)";
     }
-    node.append(chip(item.reason.toUpperCase(), toneOf(item.reasonKind)), glyph,
+    // A late task's "was due Tue" is quiet text, never a red chip (spec 057); the rest are chips.
+    const reason = item.reasonKind === "overdue" ? element("span", "today-next__was", item.reason)
+      : chip(item.reason.toUpperCase(), toneOf(item.reasonKind));
+    node.append(reason, glyph,
       title, element("span", "today-next__estimate", item.estimate || ""),
       element("span", `today-next__place${item.placed ? " today-next__place--placed" : ""}`, item.place));
     return this.option(node, register("next", item.key, item), "next");

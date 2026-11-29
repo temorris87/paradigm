@@ -18,10 +18,13 @@ How the app behaves. Kept up to date by each feature that changes it.
   through) and task blocks. The tray ("To plan · N", counting every row) holds every open,
   top-level task of mine in a live hub that isn't on hold, and on notes outside any hub, each
   once, in the first group that takes it (Tyson, 2026-11-26; it replaced Next actions):
-  Overdue (oldest first, "was due Fri 20 Nov"), Due this week (today to the Sunday shown, "due
+  Late Tasks (oldest first, "was due Fri 20 Nov"), Follow Up (delegated, follow-up on or
+  before Sunday), Due This Week (today to the Sunday shown, "due
   Wed" or "due today"; due before the Monday shown, as when next week is shown: "due Fri 27
-  Nov"), Due later (soonest first, "due Tue 8 Dec"), No due date (by hub title, then the hub's
-  own order), Follow-ups (delegated, follow-up on or before Sunday). Each row has where it is,
+  Nov"), Later (soonest first, "due Tue 8 Dec"), No Due Date (by hub title, then the hub's
+  own order): every task list's names and order, each subheading with its count (Tyson,
+  2026-11-28; feature 057: it renamed Overdue, Follow-ups and Due later, and moved Follow Up
+  up from last). Each row has where it is,
   when due, how much is placed from today on ("1.5 h placed", "placed Mon", "not placed": a
   block on a past day doesn't count) and its estimate ("est?"; set in Edit…: "1.5 h",
   "45 min"). Done, delegated-without-follow-up, archived, on-hold, trashed tasks and subtasks

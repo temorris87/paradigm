@@ -232,9 +232,13 @@
   text-transform: uppercase;
 }
 
-.cal-group--overdue .cal-group__label { color: var(--state-danger-fg); }
+.cal-group--late .cal-group__label { color: var(--state-danger-fg); }
 .cal-group--week .cal-group__label { color: var(--state-caution-fg); }
 .cal-group--follow .cal-group__label { color: var(--state-warning-fg); }
+
+.cal-group__count {
+  font-weight: 400;
+}
 
 .cal-group__rows {
   margin: 0;

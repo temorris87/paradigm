@@ -72,7 +72,7 @@ test("follow-ups: the date box reads days, words and offsets; today, earlier and
 
 test("follow-ups: Up next starts with today's and carried ones, oldest first; later ones stay off Today", () => {
   const items = upNext(ctx(), NOW);
-  const follow = items.filter((item) => item.group === "followup");
+  const follow = items.filter((item) => item.group === "follow");
   assertEqual(follow.map((item) => `${item.reason}:${item.title}`).join(" | "),
     "from 16 Nov:Old one | from Wed:Load-test numbers | Today:Send the export");
   assertEqual(follow.map((item) => item.reasonKind).join(), "carried,carried,followup");
@@ -81,18 +81,19 @@ test("follow-ups: Up next starts with today's and carried ones, oldest first; la
   assertEqual(navCounts(ctx(), NOW).overdue, 1, "follow-ups don't count as overdue");
 });
 
-test("follow-ups: the page labels the two groups; none due, no labels", () => {
+test("follow-ups: the page labels its groups, Follow Up first; none due, no Follow Up", () => {
   const section = document.createElement("section");
   document.body.append(section);
   try {
     const page = new TodayPage(section, { onOpen: () => {}, onLeave: () => {}, today: () => NOW });
     page.show(ctx());
     const labels = () => [...section.querySelectorAll(".today-next__group")].map((node) => node.textContent).join(" | ");
-    assertEqual(labels(), "Follow up today · 3 | Then · ranked");
+    assertEqual(labels(), "Follow Up · 3 | Late Tasks · 1");
     const chips = [...section.querySelectorAll(".today-next__row .chip")].map((node) => node.textContent);
     assertEqual(chips.slice(0, 3).join(), "FROM 16 NOV,FROM WED,TODAY");
     page.show(ctx(TASKS.filter((each) => each.delegate_id === null)));
-    assertEqual(labels(), "", "no follow-up due: Up next as before");
+    assertEqual(labels(), "Late Tasks · 1", "no follow-up due: no Follow Up heading");
+    assertEqual(section.querySelector(".today-next__was").textContent, "was due 20 Nov", "a late task's quiet line, not a chip");
   } finally {
     section.remove();
   }

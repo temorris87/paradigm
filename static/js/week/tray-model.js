@@ -1,10 +1,11 @@
 // What the Week page's tray and "due" strip show, from the tasks, their blocks and the plan.
 // Pure.
 //
-//   trayGroups(data, today, monday, filter)   [{ key, label, items: [item] }]: Overdue, Due this
-//                                     week, Due later, No due date, Follow-ups (empty groups
+//   trayGroups(data, today, monday, filter)   [{ key, label, items: [item] }]: Late Tasks,
+//                                     Follow Up, Due This Week, Later, No Due Date (every task
+//                                     list's names and order: tasks/task-groups.js; empty groups
 //                                     left out). Every open top-level task of mine (delegated
-//                                     with a follow-up by Sunday: Follow-ups) in live hubs that
+//                                     with a follow-up by Sunday: Follow Up) in live hubs that
 //                                     aren't on hold, and on notes outside any hub; each once.
 //                                     filter { hubId, text }: hubId a hub (an area with its
 //                                     projects), OTHER_NOTES (only notes outside any hub) or
@@ -22,6 +23,7 @@
 //                                     hours off its room: settings.off, week/capacity.js)
 import { hubScope } from "../people/people-model.js";
 import { milestonesOf } from "../plan/plan-model.js";
+import { groupLabel } from "../tasks/task-groups.js";
 import { estimateText, taskEntries } from "../tasks/tasks-model.js";
 import { dayText } from "../ui/dates.js";
 import { minutes } from "../calendar/week-model.js";
@@ -59,7 +61,8 @@ export function trayGroups({ tree, tasks, sessions = [] }, today, monday, { hubI
     && words.every((word) => `${entry.task.title} ${entry.note.title} ${entry.hub?.title ?? ""}`.toLowerCase().includes(word)));
   const mine = live.filter((entry) => entry.task.delegate_id === null);
   const taken = new Set();
-  const group = (key, label, entries, metaOf) => {
+  const group = (key, entries, metaOf) => {
+    const label = groupLabel(key);
     const items = entries.filter((entry) => !taken.has(entry.task.id)).map((entry) => {
       taken.add(entry.task.id);
       return { entry, meta: metaOf(entry), estimate: estimateText(entry.task.estimate_min), est: Boolean(entry.task.estimate_min) };
@@ -77,21 +80,22 @@ export function trayGroups({ tree, tasks, sessions = [] }, today, monday, { hubI
   const dueInWeek = (day) => day === today ? "today" : day < monday ? dayText(day, { today, weekday: true }) : weekdayOf(day);
   const hubText = (entry) => entry.hub?.title ?? entry.note.title;
   const byDue = (a, b) => a.task.due.localeCompare(b.task.due);
-  const groups = [
-    group("overdue", "Overdue", mine.filter((entry) => entry.task.due && entry.task.due < today).sort(byDue),
-      (entry) => [[hubText(entry)], [`was due ${dayText(entry.task.due, { today, weekday: true })}`], place(entry)]),
-    group("week", "Due this week", mine.filter((entry) => entry.task.due >= today && entry.task.due <= sunday).sort(byDue),
-      (entry) => [[hubText(entry)], [`due ${dueInWeek(entry.task.due)}`], place(entry)]),
-    group("later", "Due later", mine.filter((entry) => entry.task.due > sunday).sort(byDue),
-      (entry) => [[hubText(entry)], [`due ${dayText(entry.task.due, { today, weekday: true })}`], place(entry)]),
-    // Sorted by hub title only: a stable sort keeps each hub's own order (taskEntries').
-    group("undated", "No due date", mine.filter((entry) => !entry.task.due).sort((a, b) => hubText(a).localeCompare(hubText(b))),
-      (entry) => [[hubText(entry)], place(entry)]),
-  ];
   const follow = live.filter((entry) => entry.task.delegate_id !== null && entry.task.follow_up && entry.task.follow_up <= sunday)
     .sort((a, b) => a.task.follow_up.localeCompare(b.task.follow_up));
-  groups.push(group("follow", "Follow-ups", follow, (entry) => [[`→ ${tree.get(entry.task.delegate_id)?.title ?? "someone"}`],
-    [`follow up ${dayText(entry.task.follow_up, { today, relative: true })}`, entry.task.follow_up < today ? "unplaced" : undefined]]));
+  // The shown week's Sunday bounds Due This Week (the tray plans the week on screen).
+  const groups = [
+    group("late", mine.filter((entry) => entry.task.due && entry.task.due < today).sort(byDue),
+      (entry) => [[hubText(entry)], [`was due ${dayText(entry.task.due, { today, weekday: true })}`], place(entry)]),
+    group("follow", follow, (entry) => [[`→ ${tree.get(entry.task.delegate_id)?.title ?? "someone"}`],
+      [`follow up ${dayText(entry.task.follow_up, { today, relative: true })}`, entry.task.follow_up < today ? "unplaced" : undefined]]),
+    group("week", mine.filter((entry) => entry.task.due >= today && entry.task.due <= sunday).sort(byDue),
+      (entry) => [[hubText(entry)], [`due ${dueInWeek(entry.task.due)}`], place(entry)]),
+    group("later", mine.filter((entry) => entry.task.due > sunday).sort(byDue),
+      (entry) => [[hubText(entry)], [`due ${dayText(entry.task.due, { today, weekday: true })}`], place(entry)]),
+    // Sorted by hub title only: a stable sort keeps each hub's own order (taskEntries').
+    group("undated", mine.filter((entry) => !entry.task.due).sort((a, b) => hubText(a).localeCompare(hubText(b))),
+      (entry) => [[hubText(entry)], place(entry)]),
+  ];
   return groups.filter((each) => each.items.length);
 }
 
