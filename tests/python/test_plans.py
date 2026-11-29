@@ -12,6 +12,7 @@ from paradigm.db.migrate import migrate
 from paradigm.db.notes_repo import NotFound, NoteRepository, NoNotesUnder, StaysInAHub
 from paradigm.db.people_repo import PeopleRepository
 from paradigm.db.plan_repo import HasMilestones, NotInAProject, PlanRepository
+from paradigm.db.plan_tasks_repo import PlanTaskRepository
 from paradigm.db.plan_templates_repo import BadPlan, PlanTemplateRepository
 from paradigm.db.records_repo import RecordRepository
 from paradigm.db.special_hubs_repo import TemplatesArea
@@ -352,6 +353,28 @@ class PurgeTest(Repos):
             for table in ("phases", "milestones", "schedule_changes", "tasks", "plan_templates", "plan_items",
                           "file_folders", "files", "file_links"):
                 self.assertEqual(conn.execute("SELECT count(*) FROM " + table).fetchone()[0], 0, table)
+
+    def test_purge_takes_a_projects_roles_and_frees_a_persons_tasks(self) -> None:
+        plan_tasks = PlanTaskRepository(self.db, clock=self.clock)
+        kept = self.hub("Northwind", "project")
+        gone = self.hub("Acme", "project")
+        kept_phase = self.plan.create_phase(kept, "Build", "2026-11-23", "2026-12-04")
+        gone_phase = self.plan.create_phase(gone, "Build", "2026-11-23", "2026-12-04")
+        person, _ = PeopleRepository(self.db, clock=self.clock).create("Ben Ortiz")
+        role = plan_tasks.create_role(kept, "QA")
+        plan_tasks.fill_role(role["id"], person)
+        mine = plan_tasks.create(kept_phase, {"title": "API", "plan_days": 2, "assignee_id": person})
+        lead = plan_tasks.create(gone_phase, {"title": "Spec", "plan_days": 2, "role_name": "Dev 1"})
+        plan_tasks.create(gone_phase, {"title": "Form", "plan_days": 2, "after_id": lead["id"]})
+        self.notes.delete(gone, recursive=True)
+        self.notes.delete(person, recursive=True)
+        self.clock.now = "2026-12-01T12:00:00.000Z"
+        self.assertGreater(TrashRepository(self.db, clock=self.clock, keep_days=7).purge(), 0)
+        self.assertEqual([(each["name"], each["person_id"]) for each in plan_tasks.roles()], [("QA", None)])
+        task = next(each for each in plan_tasks.tasks() if each["id"] == mine["id"])
+        self.assertEqual(task["assignee_id"], None)
+        with self.db.reading() as conn:
+            self.assertEqual(conn.execute("SELECT count(*) FROM plan_roles WHERE project_id = ?", (gone,)).fetchone()[0], 0)
 
 
 if __name__ == "__main__":

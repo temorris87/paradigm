@@ -6,6 +6,9 @@
 //                                          onAction(action, row), onActive(row) });
 //     row.note: a second line under its label, in its tone (row.noteTone: done | late | warn)
 //     row.done: a phase marked done, its bar in the done colour
+//     row.kind "task" (spec 061): a scheduled task, indented under its phase; row.role { text,
+//       filled } its role's chip (dashed when not filled), row.unfilled its bar dashed and pale;
+//       row.follows the key of the row it comes after: a thin elbow line from that bar's end
 //   chart.draw({ rows, mode: "dates" | "offsets", today, tools: [button nodes], empty })
 //   chart.focus()
 //
@@ -13,7 +16,7 @@
 // diamond moves the milestone. Each drop is one change (the page records it). A click with no
 // drag opens the row. The chart is one focus stop (a listbox of its rows); its keys are in
 // gantt-keys.js.
-import { barBox, chartAxis, dayAt, dragged, fitDayPx, markLeft, ticksFor } from "./gantt-model.js";
+import { barBox, chartAxis, dayAt, dragged, elbowSegments, fitDayPx, markLeft, ticksFor } from "./gantt-model.js";
 import { chip } from "../ui/chip.js";
 import { toneOf } from "../ui/chip-tones.js";
 import { ganttAction } from "./gantt-keys.js";
@@ -60,7 +63,9 @@ export class GanttView {
       this.list.removeAttribute("aria-activedescendant");
       return;
     }
+    this.bars = new Map();
     this.list.replaceChildren(...head, ...rows.flatMap((row, index) => this.rowNodes(row, index)));
+    this.drawLinks();
     const again = rows.findIndex((row) => row.key === activeKey);
     this.active = Math.max(0, Math.min(again >= 0 ? again : this.active, rows.length - 1));
     this.markActive();
@@ -90,6 +95,12 @@ export class GanttView {
     label.setAttribute("role", "option");
     label.dataset.index = String(index);
     label.append(element("span", "gantt__name", row.label));
+    if (row.role) {
+      const role = chip(row.role.text, "task", { title: row.role.filled ? "A role of the project, filled" : "A role of the project, not filled yet" });
+      if (!row.role.filled) role.classList.add("gantt__role--unfilled");
+      role.classList.add("gantt__role");
+      label.append(role);
+    }
     // A row that keeps slipping says so in a danger chip; any other slip stays a quiet line.
     if (row.badge) label.append(row.late ? chip(row.badge, toneOf("late")) : element("span", "gantt__badge", row.badge));
     if (row.note) label.append(element("span", `gantt__note-line gantt__note-line--${row.noteTone ?? "dim"}`, row.note));
@@ -108,8 +119,9 @@ export class GanttView {
       track.append(ghost);
     }
     if (row.kind !== "milestone" && Number.isFinite(row.start)) {
-      const bar = element("div", `gantt__bar gantt__bar--${row.kind}${row.muted ? " gantt__bar--muted" : ""}${row.late ? " gantt__bar--late" : ""}${row.done ? " gantt__bar--done" : ""}`);
+      const bar = element("div", `gantt__bar gantt__bar--${row.kind}${row.muted ? " gantt__bar--muted" : ""}${row.late ? " gantt__bar--late" : ""}${row.done ? " gantt__bar--done" : ""}${row.unfilled ? " gantt__bar--unfilled" : ""}`);
       place(bar, barBox(this.axis, row, this.dayPx));
+      this.bars.set(row.key, { track, bar, row });
       bar.title = [row.label, row.detail].filter(Boolean).join("\n");
       bar.append(element("span", "gantt__bar-text", row.label));
       if (row.draggable) {
@@ -136,6 +148,31 @@ export class GanttView {
     }
     if (this.axis.today !== null) track.append(this.todayLine("gantt__today"));
     return [label, track];
+  }
+
+  /** After lines: drawn once the rows are laid out, over the tracks (under the sticky labels). */
+  drawLinks() {
+    const links = [...this.bars.values()].filter(({ row }) => row.follows && this.bars.has(row.follows));
+    if (!links.length) return;
+    const layer = element("div", "gantt__links");
+    layer.setAttribute("aria-hidden", "true");
+    layer.style.setProperty("left", `${LABEL_PX}px`);
+    const middle = ({ track, bar }) => track.offsetTop + bar.offsetTop + bar.offsetHeight / 2;
+    for (const to of links) {
+      const from = this.bars.get(to.row.follows);
+      const fromBox = barBox(this.axis, from.row, this.dayPx);
+      const toBox = barBox(this.axis, to.row, this.dayPx);
+      const below = to.track.offsetTop > from.track.offsetTop;
+      const edge = to.track.offsetTop + to.bar.offsetTop + (below ? 0 : to.bar.offsetHeight);
+      for (const segment of elbowSegments({ x: fromBox.left + fromBox.width, y: middle(from) }, { x: toBox.left, y: edge })) {
+        const line = element("span", `gantt__link gantt__link--${segment.kind}`);
+        line.style.setProperty("left", `${segment.left}px`);
+        line.style.setProperty("top", `${segment.top}px`);
+        line.style.setProperty(segment.kind === "h" ? "width" : "height", `${segment.length}px`);
+        layer.append(line);
+      }
+    }
+    this.list.append(layer);
   }
 
   startDrag(event, row, mark, node) {

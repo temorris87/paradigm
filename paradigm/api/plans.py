@@ -6,7 +6,12 @@ GET  /api/plan                  -> {phases: [{id, start, end, baseline_start, ba
                                               tasks_done, tasks_total}],
                                     milestones: [{id, day, baseline_day, done_day}],
                                     changes: [{id, note_id, field, old, new, changed_at, reason}],
-                                    applied: [{project_id, template_id, title, applied_at}]}
+                                    applied: [{project_id, template_id, title, applied_at}],
+                                    tasks: [Task], roles: [Role]}
+                                    Task: {id, phase_id, project_id, title, plan_days, assignee_id,
+                                    assignee_title, role_id, role_name, role_filled, after_id, start,
+                                    end, done}: a task on the Gantt (plan_tasks_repo.py)
+                                    Role: {id, project_id, name, person_id, person_title, tasks}
 POST /api/phase/create          {project_id, title, start, end}       -> {note}
 POST /api/phase/make            {id, start, end}  a plain note in a project becomes a phase -> {note}
 POST /api/phase/unmake          {id}              back to a plain note                       -> {note}
@@ -14,10 +19,22 @@ POST /api/phase/done            {id, done}  done: today, else ''  -> {ok, done_d
 POST /api/milestone/create      {owner_id, title, day}  (owner: a project or a phase)  -> {note}
 POST /api/milestone/done        {id, done}                            -> milestone
 POST /api/plan/dates            {id, start?, end?, day?, reason?}     -> {changes: [...]}
+                                (a phase: its tasks' dates are worked out again)
+POST /api/plan/task/create      {phase_id, title, plan_days, assignee_id?, role_id?, role_name?, after_id?}
+                                -> {task}; 404 phase, 409 "That would make a loop"
+POST /api/plan/task/update      {id, any of title, plan_days, assignee_id, role_id, role_name, after_id}
+                                (null clears) -> {task}; role_name makes or reuses a role and wins
+                                over role_id; a person clears the role, a role the person
+POST /api/plan/task/unplan      {id}  off the Gantt, the task stays   -> {ok}
+POST /api/plan/role/create      {project_id, name}   409 name taken   -> {role}
+POST /api/plan/role/update      {id, name}                            -> {role}
+POST /api/plan/role/fill        {id, person_id}  its tasks move to the person -> {role, moved}
+POST /api/plan/role/remove      {id}             its tasks become yours -> {ok}
 GET  /api/plan_templates        -> {templates: [{id, area_id, title, days, blocks, used_as_block,
                                     items: [{id, kind, title, start, end, phase_id, block_template_id,
                                     block_title, note_template_id, note_template_title,
-                                    tasks: [{id, parent_id, title}]}]}]}
+                                    tasks: [{id, parent_id, title, plan_days, role_name,
+                                    after_task_id}]}]}]}
                                     days: working days, blocks included; blocks: its block items;
                                     used_as_block: how many other templates place it as a block
 POST /api/plan_template/create  {title}  (area_id ignored: the templates area) -> template
@@ -28,7 +45,9 @@ POST /api/plan_template/item    {template_id, kind, title, start, end?, phase_id
                                 400 "A template can't contain itself"; 404 unknown template -> template
 POST /api/plan_template/item/update {id, title?, start?, end?, note_template_id? (null clears)} -> template
 POST /api/plan_template/item/remove {id}                              -> template
-POST /api/plan_template/task    {item_id, title, parent_id?}          -> template
+POST /api/plan_template/task    {item_id, title, parent_id?, plan_days?, role_name?, after_task_id?}
+                                -> template (a length only on a phase's own task; 409 loop)
+POST /api/plan_template/task/update {id, title?, plan_days?, role_name?, after_task_id?} -> {task}
 POST /api/plan_template/task/remove {id}                              -> template
 POST /api/plan_template/apply   {id, project_id, start}  -> {phases, milestones, tasks}: made,
                                     notes: [ids of the notes filled from a text template]
@@ -40,6 +59,8 @@ from typing import Dict
 from paradigm.api.answers import answering
 from paradigm.db.notes_repo import NoteRepository, StaysInAHub, TitleTaken
 from paradigm.db.plan_repo import BadTitle, BadWhen, HasMilestones, NotFound, NotInAProject, NotPlanned, PlanRepository
+from paradigm.db.plan_tasks_repo import (PLAN_TASK_FIELDS, AfterLoop, BadSchedule, NotAPerson, PlanTaskRepository,
+                                         RoleTaken)
 from paradigm.db.plan_templates_repo import BadPlan, BlockInUse, NotAnArea, PlanTemplateRepository, TemplateLoop
 from paradigm.db.tasks_repo import BadTask, NoTasksHere
 from paradigm.web.requests import BadRequest, bool_field, int_field, optional_int_field, read_json
@@ -47,14 +68,19 @@ from paradigm.web.router import Router
 
 _answer = answering({NotFound: 404, TitleTaken: 409, NotInAProject: 400, NotPlanned: 400, HasMilestones: 400,
                      NotAnArea: 400, BadPlan: 400, BadWhen: 400, BadTitle: 400, BadTask: 400, NoTasksHere: 400,
-                     StaysInAHub: 400, BadRequest: 400, TemplateLoop: 400, BlockInUse: 409})
+                     StaysInAHub: 400, BadRequest: 400, TemplateLoop: 400, BlockInUse: 409, AfterLoop: 409,
+                     RoleTaken: 409, BadSchedule: 400, NotAPerson: 400})
+# The plan task fields that are ids, and so whole numbers or null.
+_ID_FIELDS = ("assignee_id", "role_id", "after_id")
 
 
 class PlansApi:
-    def __init__(self, plan: PlanRepository, templates: PlanTemplateRepository, notes: NoteRepository):
+    def __init__(self, plan: PlanRepository, templates: PlanTemplateRepository, notes: NoteRepository,
+                 plan_tasks: PlanTaskRepository):
         self._plan = plan
         self._templates = templates
         self._notes = notes
+        self._plan_tasks = plan_tasks
 
     def register(self, router: Router) -> None:
         routes = [
@@ -63,19 +89,25 @@ class PlansApi:
             ("POST", "/api/phase/done", self.phase_done),
             ("POST", "/api/milestone/create", self.create_milestone), ("POST", "/api/milestone/done", self.done),
             ("POST", "/api/plan/dates", self.dates),
+            ("POST", "/api/plan/task/create", self.create_plan_task), ("POST", "/api/plan/task/update", self.update_plan_task),
+            ("POST", "/api/plan/task/unplan", self.unplan_task),
+            ("POST", "/api/plan/role/create", self.create_role), ("POST", "/api/plan/role/update", self.rename_role),
+            ("POST", "/api/plan/role/fill", self.fill_role), ("POST", "/api/plan/role/remove", self.remove_role),
             ("GET", "/api/plan_templates", self.templates), ("POST", "/api/plan_template/create", self.create_template),
             ("POST", "/api/plan_template/rename", self.rename_template),
             ("POST", "/api/plan_template/remove", self.remove_template),
             ("POST", "/api/plan_template/item", self.add_item), ("POST", "/api/plan_template/item/update", self.update_item),
             ("POST", "/api/plan_template/item/remove", self.remove_item),
             ("POST", "/api/plan_template/task", self.add_task), ("POST", "/api/plan_template/task/remove", self.remove_task),
+            ("POST", "/api/plan_template/task/update", self.update_task),
             ("POST", "/api/plan_template/apply", self.apply), ("POST", "/api/plan_template/save", self.save),
         ]
         for method, path, handler in routes:
             router.add(method, path, _answer(handler))
 
     def plan(self, req: BaseHTTPRequestHandler) -> Dict:
-        return dict(self._plan.plan(), applied=self._templates.applied())
+        return dict(self._plan.plan(), applied=self._templates.applied(), tasks=self._plan_tasks.tasks(),
+                    roles=self._plan_tasks.roles())
 
     def create_phase(self, req: BaseHTTPRequestHandler) -> Dict:
         p = read_json(req)
@@ -109,6 +141,34 @@ class PlansApi:
         p = read_json(req)
         values = {key: p[key] for key in ("start", "end", "day") if key in p}
         return {"changes": self._plan.set_dates(int_field(p, "id"), values, p.get("reason", ""))}
+
+    def create_plan_task(self, req: BaseHTTPRequestHandler) -> Dict:
+        p = read_json(req)
+        return {"task": self._plan_tasks.create(int_field(p, "phase_id"), _plan_task_values(p))}
+
+    def update_plan_task(self, req: BaseHTTPRequestHandler) -> Dict:
+        p = read_json(req)
+        return {"task": self._plan_tasks.update(int_field(p, "id"), _plan_task_values(p))}
+
+    def unplan_task(self, req: BaseHTTPRequestHandler) -> Dict:
+        self._plan_tasks.unplan(int_field(read_json(req), "id"))
+        return {"ok": True}
+
+    def create_role(self, req: BaseHTTPRequestHandler) -> Dict:
+        p = read_json(req)
+        return {"role": self._plan_tasks.create_role(int_field(p, "project_id"), p.get("name"))}
+
+    def rename_role(self, req: BaseHTTPRequestHandler) -> Dict:
+        p = read_json(req)
+        return {"role": self._plan_tasks.rename_role(int_field(p, "id"), p.get("name"))}
+
+    def fill_role(self, req: BaseHTTPRequestHandler) -> Dict:
+        p = read_json(req)
+        return self._plan_tasks.fill_role(int_field(p, "id"), int_field(p, "person_id"))
+
+    def remove_role(self, req: BaseHTTPRequestHandler) -> Dict:
+        self._plan_tasks.remove_role(int_field(read_json(req), "id"))
+        return {"ok": True}
 
     def templates(self, req: BaseHTTPRequestHandler) -> Dict:
         return {"templates": self._templates.list()}
@@ -144,7 +204,16 @@ class PlansApi:
 
     def add_task(self, req: BaseHTTPRequestHandler) -> Dict:
         p = read_json(req)
-        return self._templates.add_task(int_field(p, "item_id"), p.get("title"), optional_int_field(p, "parent_id"))
+        return self._templates.add_task(int_field(p, "item_id"), p.get("title"), optional_int_field(p, "parent_id"),
+                                        p.get("plan_days"), p.get("role_name", ""),
+                                        optional_int_field(p, "after_task_id"))
+
+    def update_task(self, req: BaseHTTPRequestHandler) -> Dict:
+        p = read_json(req)
+        values = {key: p[key] for key in ("title", "plan_days", "role_name") if key in p}
+        if "after_task_id" in p:
+            values["after_task_id"] = optional_int_field(p, "after_task_id")
+        return {"task": self._templates.update_task(int_field(p, "id"), values)}
 
     def remove_task(self, req: BaseHTTPRequestHandler) -> Dict:
         return self._templates.remove_task(int_field(read_json(req), "id"))
@@ -156,3 +225,12 @@ class PlansApi:
     def save(self, req: BaseHTTPRequestHandler) -> Dict:
         p = read_json(req)
         return self._templates.save_from(int_field(p, "project_id"), p.get("title"))
+
+
+def _plan_task_values(p: Dict) -> Dict:
+    """The plan task fields the request has; ids checked as whole numbers or null."""
+    values = {key: p[key] for key in PLAN_TASK_FIELDS if key in p}
+    for key in _ID_FIELDS:
+        if key in p:
+            values[key] = optional_int_field(p, key)
+    return values

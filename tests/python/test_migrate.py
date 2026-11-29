@@ -136,6 +136,27 @@ class MigrateTest(unittest.TestCase):
                                 (2, None, "Review", "", 1, "2026-11-20"),
                                 (3, 1, "Outline", "", 0, "")])
 
+    def test_gantt_scheduling_comes_to_existing_tasks_unscheduled(self) -> None:
+        folder = Path(self.tmp.name) / "upto35"
+        folder.mkdir()
+        for number, path in migrations()[:35]:
+            (folder / path.name).write_text(path.read_text(encoding="utf-8"), encoding="utf-8")
+        self.assertEqual(migrate(self.db, folder), 35)
+        with self.db.transaction() as conn:
+            conn.execute("INSERT INTO notes (id, title, kind, created_at, updated_at) "
+                         "VALUES (1, 'Northwind', 'project', 'x', 'x')")
+            conn.execute("INSERT INTO tasks (id, note_id, title, due, position, created_at) "
+                         "VALUES (1, 1, 'Draft', '2026-12-01', 1, 'x')")
+        migrate(self.db)
+        with self.db.reading() as conn:
+            row = conn.execute("SELECT plan_days, assignee_id, plan_role_id, plan_after_id, plan_start, plan_end, due "
+                               "FROM tasks").fetchone()
+            template_columns = {each[1] for each in conn.execute("PRAGMA table_info(plan_item_tasks)")}
+            roles = conn.execute("SELECT count(*) FROM plan_roles").fetchone()[0]
+        self.assertEqual(tuple(row), (None, None, None, None, "", "", "2026-12-01"))
+        self.assertTrue({"plan_days", "role_name", "after_task_id"} <= template_columns)
+        self.assertEqual(roles, 0)
+
     def test_foreign_keys_are_on(self) -> None:
         with self.db.reading() as conn:
             self.assertEqual(conn.execute("PRAGMA foreign_keys").fetchone()[0], 1)

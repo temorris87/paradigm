@@ -214,6 +214,36 @@
   font-size: var(--fs-sm);
 }
 
+/* Over the full plan's chart (spec 061): "Roles", then a pill per role; one not filled is
+   dashed. */
+.plan-page__roles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.plan-page__roles[hidden] {
+  display: none;
+}
+
+.plan-page__roles-label {
+  color: var(--text-heading);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+/* .chip comes from chip.css, which loads later, so the extra class keeps the dash. */
+.chip.plan-page__role--unfilled {
+  border: 1px dashed var(--kind-task-solid);
+  background: var(--surface-page);
+}
+
+.plan-page__role:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 1px;
+}
+
 /* The full plan: the chart and its legend | the chosen phase's date history. */
 .plan-page__body {
   display: grid;
@@ -252,6 +282,8 @@
 }
 
 .plan-page__key--bar .plan-page__swatch { background: var(--chart-gantt-bar); }
+.plan-page__key--task .plan-page__swatch { background: var(--kind-task-solid); }
+.plan-page__key--role .plan-page__swatch { background: var(--kind-task-bg); border: 1px dashed var(--kind-task-solid); }
 .plan-page__key--baseline .plan-page__swatch { border-bottom: 1px dashed var(--text-dim); height: 0; }
 .plan-page__key--today .plan-page__swatch { width: 2px; height: 10px; background: var(--chart-today-line); }
 .plan-page__key--due .plan-page__swatch { width: 0; height: 10px; border-left: 1px dashed var(--state-danger-solid); }

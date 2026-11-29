@@ -6,7 +6,9 @@
 //   projectChartRows(tree, plan, note, today, { archived })  projectRows for the Plan page,
 //                                               with a second line under a phase's label
 //                                               (done, or the slack before the due date) and
-//                                               the due date on the Milestones row
+//                                               the due date on the Milestones row; each
+//                                               phase followed by its scheduled tasks (spec
+//                                               061, plan-tasks-model.js taskRows)
 //   areaRows(tree, plan, areaId, today)         a bar per live project: the span of its plan
 //   templateRows(template, templates)           a template's phases, blocks and milestones, in
 //                                               working days from 0 (the chart's "offsets"
@@ -14,11 +16,12 @@
 //                                               is followed by its template's rows, shifted to
 //                                               its day, kind "inner" and readOnly
 //   weekdaysBetween(start, end)                 weekdays from one day to another, both counted
-// Row keys: "phase:ID", "milestones:ID", "project:ID", "item:ID", "items:ID"; a block's rows
+// Row keys: "phase:ID", "task:ID" (a scheduled task), "milestones:ID", "project:ID", "item:ID", "items:ID"; a block's rows
 // "item:ID>TEMPLATE:ITEM" (deeper blocks add another ">TEMPLATE:ITEM"). A phase row's done:
 // marked done (its bar in the done colour).
 import { projectsIn } from "../hubs/hub-areas.js";
 import { templateDays } from "../templates/templates-model.js";
+import { taskRows } from "./plan-tasks-model.js";
 import { dayNumber, daysBetween, milestonesOf, phasesOf, projectSpan, projectSlipping, shortDay, slipOf, slipText } from "./plan-model.js";
 
 function mark(plan, { note, milestone }, today, draggable) {
@@ -74,7 +77,7 @@ export function projectChartRows(tree, plan, note, today, { archived = false } =
     if (own) own.marks = [...own.marks, due];
     else rows.push({ key: `milestones:${note.id}`, id: note.id, kind: "milestone", label: "Milestones", start: NaN, end: NaN, marks: [due] });
   }
-  return rows;
+  return rows.flatMap((row) => (row.kind === "phase" ? [row, ...taskRows(plan, row.id, today)] : [row]));
 }
 
 export function areaRows(tree, plan, areaId, today) {

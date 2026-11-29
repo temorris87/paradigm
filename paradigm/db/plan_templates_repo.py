@@ -7,20 +7,26 @@ plan_templates, plan_items, plan_item_tasks and project_plans tables.
 Applying one makes real phases, milestones and tasks in a project, counting working days
 (weekends and the timesheet's holidays skipped) from a start day, every block expanded in
 place, and fills the notes from their text templates. Saving one goes the other way: a
-project's phases, milestones and their tasks become a template in the templates area."""
+project's phases, milestones and their tasks become a template in the templates area.
+
+A phase's task may bring a length, a role by name and the task it follows (036_gantt_schedule.sql):
+applied, it goes on the project's Gantt and the dates are worked out (plan_tasks_repo.py)."""
 import sqlite3
 from datetime import date, datetime, timedelta
-from typing import Callable, Dict, List, Optional, Set
+from typing import Callable, Dict, List, Optional, Set, Tuple
 
 from paradigm.db.connection import Database
 from paradigm.db.notes_repo import NoteError, NotFound, live_note_row, utc_now
 from paradigm.db.plan_blocks import TemplateLoop, block_end, expand, length, used_as_block, would_loop
 from paradigm.db.plan_repo import NotInAProject, insert_milestone, insert_phase
+from paradigm.db.plan_tasks_repo import AfterLoop, ensure_role, reschedule_project, set_plan_fields
 from paradigm.db.special_hubs_repo import area_in
 from paradigm.db.tasks_repo import TaskRepository, close_task
 from paradigm.db.time_repo import holiday_dates
 from paradigm.notes.days import add_working_days, local_today, working_days_between
 from paradigm.notes.meetings import BadWhen, clean_day
+from paradigm.notes.schedule import BadSchedule, clean_plan_days, clean_role_name
+from paradigm.notes.schedule import would_loop as after_loops
 from paradigm.notes.tasks import clean_task_title
 from paradigm.notes.titles import BadTitle, clean_title
 from paradigm.templates.fill import day_text, fill_template
@@ -28,7 +34,7 @@ from paradigm.templates.fill import day_text, fill_template
 Clock = Callable[[], str]
 
 __all__ = ["PlanTemplateRepository", "NotAnArea", "BadPlan", "BlockInUse", "TemplateLoop", "NotFound", "BadWhen",
-           "BadTitle", "NotInAProject"]
+           "BadTitle", "NotInAProject", "AfterLoop", "BadSchedule"]
 
 # The longest a template may run, in working days (about four years).
 MAX_OFFSET = 1000
@@ -106,7 +112,8 @@ class PlanTemplateRepository:
             if users:
                 raise BlockInUse("Used as a block in {}".format(", ".join(users)))
             items = "SELECT id FROM plan_items WHERE template_id = ?"
-            conn.execute("UPDATE plan_item_tasks SET parent_id = NULL WHERE item_id IN ({})".format(items), (template_id,))
+            conn.execute("UPDATE plan_item_tasks SET parent_id = NULL, after_task_id = NULL WHERE item_id IN ({})".format(
+                items), (template_id,))
             conn.execute("DELETE FROM plan_item_tasks WHERE item_id IN ({})".format(items), (template_id,))
             conn.execute("UPDATE plan_items SET phase_id = NULL WHERE template_id = ?", (template_id,))
             conn.execute("DELETE FROM plan_items WHERE template_id = ?", (template_id,))
@@ -179,12 +186,19 @@ class PlanTemplateRepository:
         with self._db.transaction() as conn:
             row = _item_row(conn, item_id)
             conn.execute("UPDATE plan_items SET phase_id = NULL WHERE phase_id = ?", (item_id,))
-            conn.execute("UPDATE plan_item_tasks SET parent_id = NULL WHERE item_id = ?", (item_id,))
+            conn.execute("UPDATE plan_item_tasks SET parent_id = NULL, after_task_id = NULL WHERE item_id = ?", (item_id,))
+            # Tasks of other items that followed one of its tasks start with their phase.
+            conn.execute("UPDATE plan_item_tasks SET after_task_id = NULL WHERE after_task_id IN "
+                         "(SELECT id FROM plan_item_tasks WHERE item_id = ?)", (item_id,))
             conn.execute("DELETE FROM plan_item_tasks WHERE item_id = ?", (item_id,))
             conn.execute("DELETE FROM plan_items WHERE id = ?", (item_id,))
             return _template(conn, _template_row(conn, row["template_id"]))
 
-    def add_task(self, item_id: int, title: object, parent_id: Optional[int] = None) -> Dict:
+    def add_task(self, item_id: int, title: object, parent_id: Optional[int] = None, plan_days: object = None,
+                 role_name: object = "", after_task_id: Optional[int] = None) -> Dict:
+        """A task on a phase or milestone (or a subtask, one level deep). A phase's task may
+        have a length (plan_days), a role by name ('' = You) and an After, another task of
+        the same template with a length."""
         title = clean_task_title(title)
         with self._db.transaction() as conn:
             row = _item_row(conn, item_id)
@@ -194,17 +208,39 @@ class PlanTemplateRepository:
                 parent = conn.execute("SELECT * FROM plan_item_tasks WHERE id = ?", (parent_id,)).fetchone()
                 if parent is None or parent["item_id"] != item_id or parent["parent_id"] is not None:
                     raise BadPlan("A subtask goes under a task of the same item, one level deep")
+            plan = _clean_task_plan(conn, row, parent_id, None, plan_days, role_name, after_task_id)
             position = conn.execute("SELECT ifnull(max(position), 0) + 1 FROM plan_item_tasks WHERE item_id = ?",
                                     (item_id,)).fetchone()[0]
-            conn.execute("INSERT INTO plan_item_tasks (item_id, parent_id, title, position) VALUES (?, ?, ?, ?)",
-                         (item_id, parent_id, title, position))
+            conn.execute("INSERT INTO plan_item_tasks (item_id, parent_id, title, position, plan_days, role_name, "
+                         "after_task_id) VALUES (?, ?, ?, ?, ?, ?, ?)", (item_id, parent_id, title, position, *plan))
             return _template(conn, _template_row(conn, row["template_id"]))
+
+    def update_task(self, task_id: int, values: Dict[str, object]) -> Dict:
+        """Changes any of a template task's title, plan_days (None: no length, and so no role
+        or After, and the tasks that followed it follow none), role_name, after_task_id.
+        Returns the task."""
+        with self._db.transaction() as conn:
+            row = _template_task_row(conn, task_id)
+            item = _item_row(conn, row["item_id"])
+            title = clean_task_title(values["title"]) if "title" in values else row["title"]
+            plan_days = values.get("plan_days", row["plan_days"])
+            if plan_days is None:
+                plan = (None, "", None)
+                conn.execute("UPDATE plan_item_tasks SET after_task_id = NULL WHERE after_task_id = ?", (task_id,))
+            else:
+                plan = _clean_task_plan(conn, item, row["parent_id"], task_id, plan_days,
+                                        values.get("role_name", row["role_name"]),
+                                        values.get("after_task_id", row["after_task_id"]))
+            conn.execute("UPDATE plan_item_tasks SET title = ?, plan_days = ?, role_name = ?, after_task_id = ? "
+                         "WHERE id = ?", (title, *plan, task_id))
+            return _template_task(_template_task_row(conn, task_id))
 
     def remove_task(self, task_id: int) -> Dict:
         with self._db.transaction() as conn:
             row = conn.execute("SELECT * FROM plan_item_tasks WHERE id = ?", (task_id,)).fetchone()
             if row is None:
                 raise NotFound("No such template task: {}".format(task_id))
+            conn.execute("UPDATE plan_item_tasks SET after_task_id = NULL WHERE after_task_id = ?", (task_id,))
             conn.execute("DELETE FROM plan_item_tasks WHERE parent_id = ?", (task_id,))
             conn.execute("DELETE FROM plan_item_tasks WHERE id = ?", (task_id,))
             return _template(conn, _template_row(conn, _item_row(conn, row["item_id"])["template_id"]))
@@ -239,16 +275,21 @@ class PlanTemplateRepository:
                 item["made_title"] = item["title"]
                 counts["milestones"] += 1
             filled = []
+            # {(block path, template task id): task made}: an After is in the same template copy.
+            made_tasks: Dict[tuple, int] = {}
             for item in items:
                 note_id = made_notes[item["key"]]
                 made: Dict[int, int] = {}
                 for task in item["tasks"]:
                     made[task["id"]] = self._tasks.insert(conn, note_id, task["title"], made.get(task["parent_id"]))
+                    made_tasks[(item["key"][0], task["id"])] = made[task["id"]]
                     counts["tasks"] += 1
                 body = _text_template_body(conn, item["note_template_id"])
                 if body is not None:
                     counts["tasks"] += self._fill_note(conn, note_id, body, day(item["start"]), item["made_title"])
                     filled.append(note_id)
+            _schedule_made_tasks(conn, project_id, items, made_tasks)
+            reschedule_project(conn, project_id, now)
             conn.execute("INSERT INTO project_plans (project_id, template_id, title, applied_at) VALUES (?, ?, ?, ?) "
                          "ON CONFLICT (project_id) DO UPDATE SET template_id = excluded.template_id, "
                          "title = excluded.title, applied_at = excluded.applied_at",
@@ -312,25 +353,100 @@ class PlanTemplateRepository:
                     "INSERT INTO plan_items (template_id, kind, title, start, end, phase_id, position) "
                     "VALUES (?, 'milestone', ?, ?, ?, ?, ?)",
                     (template_id, row["title"], at, at, item_of.get(row["parent_id"]), position)).lastrowid
+            copied: Dict[int, int] = {}
             for note_id, item_id in item_of.items():
-                _copy_tasks(conn, note_id, item_id)
+                copied.update(_copy_tasks(conn, note_id, item_id))
+            _copy_afters(conn, copied)
             return _template(conn, _template_row(conn, template_id))
 
 
-def _copy_tasks(conn: sqlite3.Connection, note_id: int, item_id: int) -> None:
-    rows = conn.execute("SELECT * FROM tasks WHERE note_id = ? AND removed_at IS NULL ORDER BY parent_id IS NOT NULL, "
-                        "position, id", (note_id,)).fetchall()
+def _copy_tasks(conn: sqlite3.Connection, note_id: int, item_id: int) -> Dict[int, int]:
+    """A note's tasks copied onto a template item, with their length and role (a person's task
+    is saved as You). Returns {task id: template task id} of the top-level ones."""
+    rows = conn.execute("SELECT tasks.*, plan_roles.name AS role_name FROM tasks "
+                        "LEFT JOIN plan_roles ON plan_roles.id = tasks.plan_role_id "
+                        "WHERE note_id = ? AND removed_at IS NULL ORDER BY parent_id IS NOT NULL, "
+                        "position, tasks.id", (note_id,)).fetchall()
+    phase = conn.execute("SELECT 1 FROM phases WHERE note_id = ?", (note_id,)).fetchone() is not None
     made: Dict[int, int] = {}
     for position, row in enumerate(rows, 1):
         parent = made.get(row["parent_id"]) if row["parent_id"] is not None else None
         if row["parent_id"] is not None and parent is None:
             continue
+        scheduled = phase and row["parent_id"] is None and row["plan_days"] is not None
         made_id = conn.execute(
-            "INSERT INTO plan_item_tasks (item_id, parent_id, title, position) VALUES (?, ?, ?, ?)",
-            (item_id, parent, row["title"], position)).lastrowid
+            "INSERT INTO plan_item_tasks (item_id, parent_id, title, position, plan_days, role_name) "
+            "VALUES (?, ?, ?, ?, ?, ?)",
+            (item_id, parent, row["title"], position, row["plan_days"] if scheduled else None,
+             (row["role_name"] or "") if scheduled else "")).lastrowid
         # Templates hold one level of subtasks: a subtask's own subtasks are left out.
         if row["parent_id"] is None:
             made[row["id"]] = made_id
+    return made
+
+
+def _copy_afters(conn: sqlite3.Connection, copied: Dict[int, int]) -> None:
+    """Each saved scheduled task's After, as the template task its After was saved as."""
+    for task_id, template_task_id in copied.items():
+        after = conn.execute("SELECT plan_after_id FROM tasks WHERE id = ? AND plan_days IS NOT NULL",
+                             (task_id,)).fetchone()
+        if after is not None and after[0] in copied:
+            conn.execute("UPDATE plan_item_tasks SET after_task_id = ? WHERE id = ? AND plan_days IS NOT NULL",
+                         (copied[after[0]], template_task_id))
+
+
+def _schedule_made_tasks(conn: sqlite3.Connection, project_id: int, items: List[Dict],
+                         made_tasks: Dict[tuple, int]) -> None:
+    """The tasks just made from a phase's template tasks with a length: on the project's Gantt,
+    each role made in the project by name (or its own of that name reused)."""
+    for item in items:
+        if item["kind"] != "phase":
+            continue
+        path = item["key"][0]
+        for task in item["tasks"]:
+            if task["plan_days"] is None or task["parent_id"] is not None:
+                continue
+            role_id = ensure_role(conn, project_id, task["role_name"]) if task["role_name"] else None
+            after = made_tasks.get((path, task["after_task_id"])) if task["after_task_id"] is not None else None
+            set_plan_fields(conn, made_tasks[(path, task["id"])], task["plan_days"], role_id, after)
+
+
+def _clean_task_plan(conn: sqlite3.Connection, item: sqlite3.Row, parent_id: Optional[int], task_id: Optional[int],
+                     plan_days: object, role_name: object, after_task_id: object) -> Tuple:
+    """(plan_days, role_name, after_task_id) for a template task, checked: only a phase's
+    top-level task has a length, and only one with a length a role or an After."""
+    role_name = "" if role_name in (None, "") else clean_role_name(role_name)
+    if plan_days is None:
+        if role_name or after_task_id is not None:
+            raise BadSchedule("Give the task a length in working days first")
+        return None, "", None
+    plan_days = clean_plan_days(plan_days)
+    if item["kind"] != "phase" or parent_id is not None:
+        raise BadSchedule("Only a phase's own task has a length, not a milestone's or a subtask")
+    if after_task_id is not None:
+        if not isinstance(after_task_id, int) or isinstance(after_task_id, bool):
+            raise BadSchedule("after_task_id must be a whole number or null")
+        after_of = {row[0]: row[1] for row in conn.execute(
+            "SELECT plan_item_tasks.id, plan_item_tasks.after_task_id FROM plan_item_tasks "
+            "JOIN plan_items ON plan_items.id = plan_item_tasks.item_id "
+            "WHERE plan_items.template_id = ? AND plan_item_tasks.plan_days IS NOT NULL", (item["template_id"],))}
+        if after_task_id not in after_of and after_task_id != task_id:
+            raise BadSchedule("After must be another task of the same template with a length")
+        if task_id is not None and after_loops(after_of, task_id, after_task_id):
+            raise AfterLoop()
+    return plan_days, role_name, after_task_id
+
+
+def _template_task_row(conn: sqlite3.Connection, task_id: int) -> sqlite3.Row:
+    row = conn.execute("SELECT * FROM plan_item_tasks WHERE id = ?", (task_id,)).fetchone()
+    if row is None:
+        raise NotFound("No such template task: {}".format(task_id))
+    return row
+
+
+def _template_task(row: sqlite3.Row) -> Dict:
+    return {"id": row["id"], "parent_id": row["parent_id"], "title": row["title"], "plan_days": row["plan_days"],
+            "role_name": row["role_name"], "after_task_id": row["after_task_id"]}
 
 
 def _holidays(conn: sqlite3.Connection, start: date, working_days: int) -> Set[date]:
@@ -421,8 +537,7 @@ def _template(conn: sqlite3.Connection, row: sqlite3.Row) -> Dict:
     for task in conn.execute("SELECT plan_item_tasks.* FROM plan_item_tasks JOIN plan_items ON plan_items.id = item_id "
                              "WHERE template_id = ? ORDER BY plan_item_tasks.parent_id IS NOT NULL, "
                              "plan_item_tasks.position, plan_item_tasks.id", (row["id"],)):
-        tasks.setdefault(task["item_id"], []).append(
-            {"id": task["id"], "parent_id": task["parent_id"], "title": task["title"]})
+        tasks.setdefault(task["item_id"], []).append(_template_task(task))
     return {"id": row["id"], "area_id": row["area_id"], "title": row["title"],
             "days": length(conn, row["id"]), "blocks": sum(1 for item in items if item["kind"] == "block"),
             "used_as_block": len(used_as_block(conn, row["id"])),

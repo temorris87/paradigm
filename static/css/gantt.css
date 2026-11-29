@@ -54,6 +54,7 @@
 }
 
 .gantt__grid {
+  position: relative; /* the After lines' layer is placed over it */
   display: grid;
   grid-template-columns: var(--gantt-label, 220px) var(--gantt-track, 800px);
   row-gap: 2px;
@@ -313,4 +314,125 @@
 
 .gantt__track--inner .gantt__mark {
   cursor: default;
+}
+
+/* A scheduled task (spec 061): indented under its phase, its bar in the task colour, drawn
+   through the weekends and days off inside it as one solid block. A role not filled: pale,
+   with a dashed edge; its chip dashed too. */
+.gantt__label--task {
+  padding-left: var(--sp-5);
+}
+
+.gantt__bar--task {
+  background: var(--kind-task-solid);
+  color: var(--text-strong);
+  cursor: pointer;
+}
+
+.gantt__bar--unfilled {
+  background: var(--kind-task-bg);
+  border: 1px dashed var(--kind-task-solid);
+  color: var(--kind-task-fg);
+}
+
+.gantt__bar--task.gantt__bar--done {
+  background: var(--chart-gantt-done);
+  border: none;
+  color: var(--text-strong);
+}
+
+.gantt__role {
+  height: auto;
+  margin-top: 2px;
+  font-size: var(--fs-xs);
+}
+
+/* .chip comes from chip.css, which loads later, so the extra class keeps the dash. */
+.chip.gantt__role--unfilled {
+  border: 1px dashed var(--kind-task-solid);
+  background: var(--surface-page);
+}
+
+/* An After: a thin elbow from the end of the task it follows down to its own start. */
+.gantt__links {
+  position: absolute;
+  top: 0;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.gantt__link {
+  position: absolute;
+}
+
+.gantt__link--h {
+  height: 0;
+  border-top: 1px solid var(--text-dim);
+}
+
+.gantt__link--v {
+  width: 0;
+  border-left: 1px solid var(--text-dim);
+}
+
+/* The Roles dialog (plan-task-commands.js): a row per role, the Add box under them. */
+.plan-roles__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  margin: var(--sp-2) 0;
+  padding: 0;
+  list-style: none;
+}
+
+.plan-roles__row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.plan-roles__name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-strong);
+}
+
+.plan-roles__name--unfilled {
+  color: var(--kind-task-fg);
+}
+
+.plan-roles__count,
+.plan-roles__empty {
+  flex-shrink: 100;
+  color: var(--text-dim);
+  font-size: var(--fs-sm);
+}
+
+.plan-roles__button {
+  padding: var(--sp-0) var(--sp-2);
+  border: 1px solid var(--border-default);
+  border-radius: 4px;
+  background: var(--surface-raised);
+  color: var(--text-control);
+  font: inherit;
+  font-size: var(--fs-sm);
+  cursor: pointer;
+}
+
+.plan-roles__button:hover {
+  border-color: var(--border-focus);
+}
+
+.plan-roles__button:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 1px;
+}
+
+.plan-roles__add {
+  display: flex;
+  gap: var(--sp-2);
+  margin: 0 0 var(--sp-2);
 }

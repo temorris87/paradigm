@@ -8,12 +8,13 @@ export const GANTT_KEYS = [
   { keys: ["k", "ArrowUp"], action: "previous", help: "previous row" },
   { keys: ["gg", "Home"], action: "first", help: "first row" },
   { keys: ["G", "End"], action: "last", help: "last row" },
-  { keys: ["Enter"], action: "open", help: "open the row: a phase or milestone's note, a project's dashboard", hint: "open" },
-  { keys: ["e"], action: "edit", help: "Edit dates… (asks why when an end moves later)", hint: "edit dates" },
+  { keys: ["Enter"], action: "open", help: "open the row: a phase or milestone's note, a task's page, a project's dashboard", hint: "open" },
+  { keys: ["e"], action: "edit", help: "Edit dates… (asks why when an end moves later); on a task row, Edit Task", hint: "edit dates" },
   { keys: [" "], action: "done", help: "mark a milestone done, or not done", hint: "done" },
-  { keys: ["t"], action: "history", help: "the row's date history (timeline)" },
+  { keys: ["t"], action: "history", help: "the row's date history (timeline); on a task row, its page's history" },
   { keys: ["p"], action: "newPhase", help: "+ Phase", hint: "phase" },
   { keys: ["m"], action: "newMilestone", help: "+ Milestone (in the chosen phase, if one is)", hint: "milestone" },
+  { keys: ["a"], action: "addTask", help: "Add Task: a scheduled task in the chosen row's phase (or the first)", hint: "task" },
 ];
 
 const read = keyReader(GANTT_KEYS);

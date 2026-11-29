@@ -26,6 +26,9 @@
 //     cancel: "Cancel",                 // the safe button's label ("Keep the meeting")
 //     submitKey: "", cancelKey: "",     // a key cap on the buttons ("Enter", "Esc")
 //     anchor: null,                     // an element to open under (an On call cell), not centred
+//     extra: { text, title, run },      // a third button, on the left (Edit Task's Remove): run()
+//                                       // closes it with what it returned (null: stays closed
+//                                       // too); a throw shows here and keeps it open
 //     live: (values) => "...",          // a line under the fields, worked out again as they
 //                                       // change (Edit dates' knock-on effect), in red; or
 //                                       // { text, plain: true }: dim, not a warning (a preview)
@@ -44,7 +47,7 @@ import { keyCap } from "./key-hints.js";
 
 export function formDialog({ title, text = "", lines = [], fields = [], submit = "OK", danger = false, run = async (values) => values,
   returnFocus = null, fallbackFocus = () => {}, live = null, safeFocus = false, cancel: cancelLabel = "Cancel",
-  submitKey = "", cancelKey = "", anchor = null }) {
+  submitKey = "", cancelKey = "", anchor = null, extra = null }) {
   return new Promise((resolve) => {
     const before = document.activeElement;
     const dialog = element("dialog", "dialog");
@@ -73,6 +76,12 @@ export function formDialog({ title, text = "", lines = [], fields = [], submit =
     cancel.type = "button";
     if (cancelKey) cancel.append(" ", keyCap(cancelKey));
     const buttons = element("div", "dialog__buttons");
+    const other = extra ? element("button", "dialog__button dialog__button--extra", extra.text) : null;
+    if (other) {
+      other.type = "button";
+      if (extra.title) other.title = extra.title;
+      buttons.append(other);
+    }
     buttons.append(cancel, ok);
     form.append(error, buttons);
     dialog.append(form);
@@ -108,6 +117,13 @@ export function formDialog({ title, text = "", lines = [], fields = [], submit =
       resolve(result);
     };
     cancel.addEventListener("click", () => finish(null));
+    other?.addEventListener("click", async () => {
+      try {
+        finish(await extra.run());
+      } catch (failure) {
+        show(error, failure?.message ?? String(failure));
+      }
+    });
     dialog.addEventListener("cancel", (event) => {
       event.preventDefault();
       finish(null);

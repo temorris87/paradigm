@@ -181,6 +181,12 @@
   cursor: pointer;
 }
 
+/* A third button, kept apart on the left (Edit Task's Remove). */
+.dialog__button--extra {
+  margin-right: auto;
+  color: var(--state-danger-fg);
+}
+
 /* A key cap on a button (Save Enter, Cancel Esc). */
 .dialog__button .key {
   margin-left: var(--sp-1);
