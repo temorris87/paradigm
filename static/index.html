@@ -46,8 +46,9 @@
   <!-- The main window: dashboards and pages, wide. Notes are written in the note window. -->
   <div class="app" data-role="main">
     <main class="app__note">
-      <!-- The top bar (spec 054, Figma 63:1142): the brand and the breadcrumb, the palette, the
-           pages' icons, then People, Templates, Trash and Settings (layout/top-icons.js). -->
+      <!-- The top bar (spec 054, Figma 63:1142; spec 064, Figma 73:2084): the brand and the
+           breadcrumb, the palette, then three groups of icons (layout/top-icons.js): Today and
+           Week; the PARA pages; People, Templates, Trash and Settings. Pinned (topbar.css). -->
       <header class="topbar topbar--main">
         <span class="topbar__brand">Paradigm</span>
         <nav class="crumbs" aria-label="Where this is"></nav>
@@ -63,7 +64,7 @@
           </svg>
         </button>
         <span class="topbar__divider" aria-hidden="true"></span>
-        <div class="topbar__icons" role="group" aria-label="Pages">
+        <div class="topbar__icons" role="group" aria-label="Days">
           <button type="button" class="topbar__icon" data-icon="today" aria-label="Today" title="Today">
             <svg class="topbar__icon-svg" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">
               <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -81,6 +82,9 @@
               </g>
             </svg>
           </button>
+        </div>
+        <span class="topbar__divider" aria-hidden="true"></span>
+        <div class="topbar__icons" role="group" aria-label="PARA">
           <button type="button" class="topbar__icon" data-icon="inbox" aria-label="Inbox" title="Inbox">
             <svg class="topbar__icon-svg" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">
               <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">

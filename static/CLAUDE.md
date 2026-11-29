@@ -69,7 +69,7 @@ static/
                          page-history.js, placed by NotesApp.placeScroll (pure)
   js/layout/view-keys.js which key table each main-window view reads (its hint bar, its ?
                          list) and the note window's short fixed hints; pure
-  js/layout/top-icons.js the main window's top-bar icons (Today, Week, Inbox, Projects, Areas,
+  js/layout/top-icons.js the main window's top-bar icons (Today, Week | Inbox, Projects, Areas,
                          Resources, Archive | People, Templates, Trash, Settings): THE icon
                          table, the lit one (litIcon: a dashboard lights its group), the
                          Today and Inbox badges, tooltips (all pure); drawing, openIcon
@@ -298,7 +298,8 @@ static/
                          keys-dialog.js (the ? list),
                          follow-hints.js (f's follow mode: labels for n targets, reading
                          order, what typed letters reach; pure), follow-overlay.js (the
-                         targets in view, cut to the boxes that clip them, their labels, its keys, a target clicked or
+                         targets in view, cut to the boxes that clip them and below the
+                         pinned top bar, their labels, its keys, a target clicked or
                          pressed and focused as a click would, labels drawn again on a
                          redraw; its keys: ui-keys.js's follow scope; installed before the
                          window's keys),

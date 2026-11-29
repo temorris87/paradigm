@@ -495,6 +495,34 @@ test("follow overlay: a row half scrolled out of its list gets its label inside 
   }
 });
 
+test("follow overlay: a row partly under the pinned top bar gets its label below the bar; one wholly under it none (spec 064)", () => {
+  const box = fixedBox({ width: "300px", height: "200px" });
+  const place = (node, styles) => {
+    for (const [name, value] of Object.entries({ position: "absolute", left: "0", margin: "0", padding: "0", ...styles })) {
+      node.style.setProperty(name, value);
+    }
+    return node;
+  };
+  const pinned = place(document.createElement("div"), { top: "0", height: "40px", width: "300px", "z-index": "2", background: "white" });
+  pinned.className = "topbar--main";
+  const inBar = place(rowButton("Crumb", "20px"), { top: "10px", "z-index": "3" });
+  pinned.append(inBar);
+  const hidden = place(rowButton("Hidden", "20px"), { top: "10px" });
+  const half = place(rowButton("Half", "30px"), { top: "25px" });
+  box.append(hidden, half, pinned);
+  try {
+    const barBottom = pinned.getBoundingClientRect().bottom;
+    const found = collectTargets(box);
+    const halfBox = found.find((each) => each.node === half);
+    assertTrue(halfBox, "the half-hidden row still gets a label");
+    assertTrue(halfBox.top >= barBottom, `its label sits below the bar (${halfBox.top} >= ${barBottom})`);
+    assertTrue(!found.some((each) => each.node === hidden), "a row wholly under the bar gets none");
+    assertTrue(found.some((each) => each.node === inBar && each.top < barBottom), "the bar's own controls keep theirs");
+  } finally {
+    box.remove();
+  }
+});
+
 test("follow overlay: a row button shown only on hover (opacity 0) gets a label; one inside a hidden-by-opacity box does not", () => {
   const box = fixedBox({ width: "300px" });
   const row = document.createElement("div");

@@ -78,7 +78,11 @@ a {
    centred (tokens.css); the top bar (topbar.css) spans the whole width over it. Weak (:where),
    so a part with a width of its own (Live's text) keeps it. */
 [data-role="main"] .app__note {
+  /* The pinned top bar's height (topbar.css): its 2rem icons, its padding and its rule. Rows
+     scrolled into view (j/k, scrollIntoView) land below it, not under it (spec 064). */
+  --topbar-main-height: calc(2rem + 2 * var(--sp-3) + 1px);
   overflow: auto;
+  scroll-padding-top: var(--topbar-main-height);
 }
 
 :where([data-role="main"] .app__note) > :where(:not(.topbar--main, .status-line)) {

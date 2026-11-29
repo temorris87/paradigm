@@ -1,7 +1,7 @@
 /* The bar above the page (spec 054). The main window (Figma 63:1142): the brand and the
-   breadcrumb, then the magnifying glass (the palette), a divider, the pages' icons (Today, Week,
-   Inbox, Projects, Areas, Resources, Archive), a divider, People, Templates, Trash and the
-   gear. The note window (Figma 63:1203): the breadcrumb, the save state, the magnifying glass,
+   breadcrumb, then the magnifying glass (the palette), and three groups of icons with a divider
+   before each (spec 064, Figma 73:2084): Today and Week; Inbox, Projects, Areas, Resources and
+   Archive; People, Templates, Trash and the gear. The note window (Figma 63:1203): the breadcrumb, the save state, the magnifying glass,
    Dashboard ↗. */
 .topbar {
   display: flex;
@@ -43,14 +43,37 @@
   max-width: none;
 }
 
-/* The main window's bar: across the whole window (over the page's --page-max), a rule under it. */
+/* The main window's bar: across the whole window (over the page's --page-max), a rule under it.
+   Pinned (spec 064): the page scrolls under it, so it is opaque. Its z-index is over the page's
+   own layers (the Week grid's, the Gantt's, the Import panel's: 5 at most) and under the menus
+   (30), the follow hints (90) and the connection banner (100); dialogs and the palette are in
+   the top layer. Rows scrolled into view land below it: base.css's scroll-padding-top, which
+   is --topbar-main-height. */
 .topbar--main {
   /* A page taller than the window must not squash the bar (a flex child of .app__note). */
   flex: none;
+  position: sticky;
+  /* Sticky offsets count from the scroller's padding edge, so the bar would stick at
+     .app__note's top padding (--sp-4): taking it back pins the bar flush at the window's top. */
+  top: calc(-1 * var(--sp-4));
+  z-index: 10;
   gap: var(--sp-1);
+  /* The negative top margin takes back .app__note's top padding in the flow (the bar starts at 0). */
   margin: calc(-1 * var(--sp-4)) calc(-1 * var(--page-pad)) 0;
   padding: var(--sp-3) var(--page-pad);
   border-bottom: 1px solid var(--border-divider);
+  background: var(--surface-page);
+}
+
+/* The scroller's scroll-padding-top (base.css) leaves a band at the top that the pinned bar sits
+   in, so focusing one of its controls (the crumb after the note menu closes, an icon on Tab)
+   would make the browser scroll the page until the control left that band. Moving each
+   control's scroll box down by the bar's height puts it inside the snapport already: focus
+   never scrolls the page. */
+.topbar--main,
+.topbar--main * {
+  scroll-margin-top: calc(-1 * var(--topbar-main-height));
+  scroll-margin-bottom: var(--topbar-main-height);
 }
 
 .topbar__brand {
@@ -203,4 +226,17 @@
 .app__note[data-view="live"] .topbar--main .topbar__icons,
 .app__note[data-view="live"] .topbar--main .topbar__divider {
   display: none;
+}
+
+/* Live keeps the bar as it was before spec 064 (spec 064: "when Live hides the bar, nothing
+   changes"): its dim line scrolls away with the note instead of staying over what the meeting
+   reads. With no pinned bar there is no band to keep rows out of, so the height is 0. */
+[data-role="main"] .app__note[data-view="live"] {
+  --topbar-main-height: 0px;
+}
+
+.app__note[data-view="live"] .topbar--main {
+  position: static;
+  z-index: auto;
+  background: none;
 }

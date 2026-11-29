@@ -1,11 +1,12 @@
-// The main window's top bar icons (spec 054): Today, Week, Inbox, Projects, Areas, Resources,
-// Archive, then People, Templates, Trash and Settings. They took the sidebar's place. The page
-// shown lights its icon; a dashboard lights its group's (a project lights Projects). Today
-// carries the overdue count, the Inbox the notes not filed yet.
+// The main window's top bar icons (spec 054), in three groups (spec 064): Today and Week; Inbox,
+// Projects, Areas, Resources and Archive; then People, Templates, Trash and Settings. They took
+// the sidebar's place. The page shown lights its icon; a dashboard lights its group's (a project
+// lights Projects). Today carries the overdue count, the Inbox the notes not filed yet.
 //
 //   TOP_ICONS                          [{ key, label, keyAction?, part }] in the bar's order;
 //                                      keyAction: the MAIN_KEYS action whose key the tooltip
-//                                      names; part: "pages" or "tools" (a divider between)
+//                                      names; part: "days", "para" or "tools" (the bar's
+//                                      groups in index.html, a divider between each)
 //   litIcon({ view, tree, noteId, templatesAreaId })   the key of the icon to light, or null
 //                                      (pure): view is the PageViews key shown, or null for a
 //                                      dashboard; Templates on the Templates area (spec 060)
@@ -24,13 +25,13 @@ import { capOf } from "../ui/key-hints.js";
 import { MAIN_KEYS } from "./main-keys.js";
 
 export const TOP_ICONS = [
-  { key: "today", label: "Today", keyAction: "today", part: "pages" },
-  { key: "week", label: "Week", keyAction: "week", part: "pages" },
-  { key: "inbox", label: "Inbox", part: "pages" },
-  { key: "projects", label: "Projects", part: "pages" },
-  { key: "areas", label: "Areas", part: "pages" },
-  { key: "resources", label: "Resources", part: "pages" },
-  { key: "archive", label: "Archive", part: "pages" },
+  { key: "today", label: "Today", keyAction: "today", part: "days" },
+  { key: "week", label: "Week", keyAction: "week", part: "days" },
+  { key: "inbox", label: "Inbox", part: "para" },
+  { key: "projects", label: "Projects", part: "para" },
+  { key: "areas", label: "Areas", part: "para" },
+  { key: "resources", label: "Resources", part: "para" },
+  { key: "archive", label: "Archive", part: "para" },
   { key: "people", label: "People", part: "tools" },
   { key: "templates", label: "Templates", part: "tools" },
   { key: "trash", label: "Trash", part: "tools" },
