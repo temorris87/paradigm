@@ -50,6 +50,57 @@ class PlansApiTest(unittest.TestCase):
         note = self.post("/api/template/create", {"title": "Site visit", "body": "- [ ] Photos"})["note"]
         self.assertEqual(note["kind"], "template")
 
+    def test_phase_done_and_its_plan_fields(self) -> None:
+        project = self.hub("Pilot", "project")
+        phase = self.post("/api/phase/create", {"project_id": project, "title": "Build", "start": "2026-11-16",
+                                                "end": "2026-12-04"})["note"]
+        self.post("/api/task/create", {"note_id": phase["id"], "title": "Write the API"})
+        _, plan = self.running.get_json("/api/plan")
+        entry = plan["phases"][0]
+        self.assertEqual((entry["done_day"], entry["tasks_done"], entry["tasks_total"]), ("", 0, 1))
+        done = self.post("/api/phase/done", {"id": phase["id"], "done": True})
+        self.assertTrue(done["ok"])
+        self.assertRegex(done["done_day"], r"^\d{4}-\d{2}-\d{2}$")
+        _, plan = self.running.get_json("/api/plan")
+        self.assertEqual(plan["phases"][0]["done_day"], done["done_day"])
+        self.assertEqual(self.post("/api/phase/done", {"id": phase["id"], "done": False}),
+                         {"ok": True, "done_day": ""})
+        self.post("/api/phase/done", {"id": project, "done": True}, 404)
+        self.post("/api/phase/done", {"id": 9999, "done": True}, 404)
+        self.post("/api/phase/done", {"id": phase["id"], "done": "yes"}, 400)
+        self.post("/api/phase/done", {"done": True}, 400)
+
+    def test_meetings_and_records_made_under_a_phase(self) -> None:
+        project = self.hub("Pilot", "project")
+        phase = self.post("/api/phase/create", {"project_id": project, "title": "Build", "start": "2026-11-16",
+                                                "end": "2026-12-04"})["note"]
+        made = self.post("/api/meeting/create", {"hub_id": project, "name": "Build sync", "day": "2026-11-24",
+                                                 "phase_id": phase["id"]})
+        self.assertEqual((made["note"]["parent_id"], made["note"]["kind"]), (phase["id"], "meeting"))
+        for kind in ("decision", "question"):
+            made = self.post("/api/record/create", {"parent_id": phase["id"], "kind": kind, "title": "On " + kind,
+                                                    "day": "2026-11-24", "phase_id": phase["id"]})
+            self.assertEqual((made["note"]["parent_id"], made["note"]["kind"]), (phase["id"], kind))
+        other = self.hub("Rollout", "project")
+        self.post("/api/meeting/create", {"hub_id": other, "name": "Sync", "day": "2026-11-24",
+                                          "phase_id": phase["id"]}, 400)       # not a phase of that hub
+        self.post("/api/record/create", {"parent_id": other, "kind": "decision", "title": "Nope",
+                                         "day": "2026-11-24", "phase_id": phase["id"]}, 400)
+        self.post("/api/meeting/create", {"hub_id": project, "name": "Sync", "day": "2026-11-24",
+                                          "phase_id": "Build"}, 400)
+        meeting = self.post("/api/meeting/create", {"hub_id": project, "name": "Kickoff", "day": "2026-11-16"})["note"]
+        moved = self.post("/api/note/move", {"id": meeting["id"], "parent_id": phase["id"]})
+        self.assertEqual(moved["parent_id"], phase["id"])
+
+    def test_an_archived_projects_phase_is_not_marked_done(self) -> None:
+        project = self.hub("Pilot", "project")
+        phase = self.post("/api/phase/create", {"project_id": project, "title": "Build", "start": "2026-11-16",
+                                                "end": "2026-12-04"})["note"]
+        self.post("/api/note/archive", {"id": project, "archived": True})
+        self.post("/api/phase/done", {"id": phase["id"], "done": True}, 400)
+        _, plan = self.running.get_json("/api/plan")
+        self.assertEqual(plan["phases"][0]["done_day"], "")
+
     def test_files(self) -> None:
         project = self.hub("Pilot", "project")
         with tempfile.TemporaryDirectory() as folder:

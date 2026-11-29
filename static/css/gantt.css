@@ -185,6 +185,11 @@
   box-shadow: inset 0 -3px 0 var(--state-danger-solid);
 }
 
+/* A phase marked done (spec 059). */
+.gantt__bar--done {
+  background: var(--chart-gantt-done);
+}
+
 .gantt__edge {
   position: absolute;
   top: 0;

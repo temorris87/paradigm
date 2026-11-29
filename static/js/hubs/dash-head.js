@@ -7,11 +7,15 @@
 // their initials in a circle, name, "Role · Org" and email (a link); on the right NEXT 1:1
 // (still to come: people/one-on-one.js), "Before that: ..." when another meeting with them
 // comes first, their next on-call week (oncall/) and Start 1:1 notes. The card under it
-// (hub-line.js) holds the rest.
+// (hub-line.js) holds the rest. A phase (Figma 65:1903): its name, state chip, "dates · Tasks
+// done/total done" and its slip; Mark phase done c (Reopen phase c), Open in note window ↗,
+// ‹ previous [ and next › ]; then its facts: Project (a link), Start, End ("(was …)" when it
+// moved), Next milestone.
 //
 //   const head = new DashHead(headerElement, { onLog(note), onDigest(note), onEdit(note), onOneOnOne(person),
-//     onHistory(project), onMenu(button), controls: () => hub-line-controls });
-//   head.show(ctx, note, body)     note: a project, an area or a person, else the head hides
+//     onHistory(project), onMenu(button), onPhaseDone(phase), onNeighbour(phase, step), onOpen(id),
+//     controls: () => hub-line-controls });
+//   head.show(ctx, note, body)     note: a project, an area, a phase or a person, else the head hides
 import { localDay } from "../meetings/meeting-days.js";
 import { StatusLogs, healthOf } from "../status/status-model.js";
 import { fieldsFor } from "./fields.js";
@@ -26,6 +30,7 @@ import { NO_CONTROLS } from "./hub-line-controls.js";
 import { areaOf } from "./hub-areas.js";
 import { HEAD_HEALTH, dueFact, headStatus, initials, milestoneFact, outcomeLine } from "./project-facts.js";
 import { peopleOn } from "../people/people-model.js";
+import { neighbourPhases, phaseChip, phaseDates, phaseMilestone, phaseSlip, phaseTaskEntries, phaseTasks } from "../plan/phase-state.js";
 
 export { outcomeLine };
 
@@ -33,9 +38,10 @@ export { outcomeLine };
 const MAX_AVATARS = 5;
 
 export class DashHead {
-  constructor(root, { onLog, onDigest, onEdit, onOneOnOne = () => {}, onHistory = () => {}, onMenu = () => {}, controls = () => NO_CONTROLS }) {
+  constructor(root, { onLog, onDigest, onEdit, onOneOnOne = () => {}, onHistory = () => {}, onMenu = () => {},
+    onPhaseDone = () => {}, onNeighbour = () => {}, onOpen = () => {}, controls = () => NO_CONTROLS }) {
     this.root = root;
-    this.handlers = { onLog, onDigest, onEdit, onOneOnOne, onHistory, onMenu };
+    this.handlers = { onLog, onDigest, onEdit, onOneOnOne, onHistory, onMenu, onPhaseDone, onNeighbour, onOpen };
     this.controls = controls;
     this.note = null;
   }
@@ -43,6 +49,10 @@ export class DashHead {
   show(ctx, note, body) {
     if (note?.kind === "person") {
       this.showPerson(ctx, note);
+      return;
+    }
+    if (note?.kind === "phase" && ctx.plan?.phase(note.id)) {
+      this.showPhase(ctx, note);
       return;
     }
     const shown = Boolean(note) && (note.kind === "project" || note.kind === "area") && ctx.tree.parentId(note.id) === null;
@@ -151,6 +161,55 @@ DashHead.prototype.showProject = function showProject(ctx, project) {
     button("History", "g h", "Done tasks, earlier meetings, every decision and answer, by week", () => this.handlers.onHistory(project)),
     menu);
   this.root.replaceChildren(main, actions, this.facts(ctx, project, today));
+};
+
+DashHead.prototype.showPhase = function showPhase(ctx, note) {
+  this.root.hidden = false;
+  this.root.classList.add("dash-head--project");
+  this.note = note;
+  const today = localDay(ctx.today ?? new Date());
+  const phase = ctx.plan.phase(note.id);
+  const main = element("div", "dash-head__main");
+  main.append(element("h1", "dash-head__title", note.title));
+  const meta = element("div", "dash-head__meta dash-head__status");
+  const state = phaseChip(phase, today);
+  const entries = ctx.tasks ? phaseTaskEntries(ctx.tree, ctx.tasks, ctx.plan, note.id) : [];
+  const tasks = phaseTasks(phase, { done: entries.filter((entry) => entry.task.done).length, total: entries.length });
+  const slip = phaseSlip(ctx.plan, note.id);
+  meta.append(chip(state.text, state.tone, { dot: true }),
+    element("span", "dash-head__status-text", `${phaseDates(phase, today)} · Tasks ${tasks.done}/${tasks.total} done`),
+    element("span", `dash-head__slip${slip.later ? " dash-head__slip--later" : ""}`, `· ${slip.text}`));
+  main.append(meta);
+  const actions = element("div", "dash-head__actions");
+  const done = button(phase.done_day ? "Reopen phase" : "Mark phase done", "c",
+    phase.done_day ? "It is not done after all: open it again" : "This phase is done (today)", () => this.handlers.onPhaseDone(note));
+  done.classList.add("dash-head__button--primary");
+  const { project, previous, next } = neighbourPhases(ctx.tree, ctx.plan, note.id);
+  if (project?.archived_at) done.disabled = true;
+  actions.append(done, button("Open in note window ↗", "", "Write its text in the note window", () => this.handlers.onEdit(note)));
+  if (previous) actions.append(button(`‹ ${previous.title}`, "[", "The phase before this one", () => this.handlers.onNeighbour(note, -1)));
+  if (next) actions.append(button(`${next.title} ›`, "]", "The phase after this one", () => this.handlers.onNeighbour(note, 1)));
+  this.root.replaceChildren(main, actions, this.phaseFacts(ctx, note, phase, project, today));
+};
+
+/** PROJECT (a link), START, END ("(was …)" when it moved), NEXT MILESTONE. */
+DashHead.prototype.phaseFacts = function phaseFacts(ctx, note, phase, project, today) {
+  const row = element("dl", "dash-facts");
+  const fact = (label, value) => {
+    const box = element("div", "dash-facts__fact");
+    const body = element("dd", "dash-facts__value");
+    if (value instanceof Node) body.append(value);
+    else body.textContent = value || "—";
+    box.append(element("dt", "dash-facts__label", label), body);
+    row.append(box);
+  };
+  fact("Project", project ? factButton(project.title, "Back to the project (Esc)", () => this.handlers.onOpen(project.id)) : "");
+  fact("Start", dayText(phase.start, { today }));
+  const was = phase.baseline_end && phase.baseline_end !== phase.end ? ` (was ${dayText(phase.baseline_end, { today })})` : "";
+  fact("End", `${dayText(phase.end, { today })}${was}`);
+  const milestone = phaseMilestone(ctx.tree, ctx.plan, note.id, today);
+  fact("Next milestone", milestone && !milestone.done ? milestone.text.replace(/^Next: /, "") : "");
+  return row;
 };
 
 /** DUE, NEXT MILESTONE, AREA, PEOPLE, TIME CODE: small caps over each value ("—" when empty). */

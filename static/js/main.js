@@ -65,6 +65,7 @@ const hintOptions = (app) => {
   const note = app?.tree?.get(app.currentId);
   return { logStatus: Boolean(app?.tree && statusHubOf(app)),
     project: note?.kind === "project" && app.tree.parentId(note.id) === null,
+    phase: note?.kind === "phase",
     person: note?.kind === "person",
     // Today's bar follows its cursor: a follow-up row has keys of its own.
     followUp: app?.views?.shown === "home" && app.views.pages.home?.activeItem?.()?.kind === "followup" };
@@ -160,7 +161,6 @@ const app = boot({
       status: $(".status-line"),
       dashboard: new Dashboard({
         head: $(".dash-head"),
-        strip: $(".plan-strip"),
         text: { box: $(".dash-text"), label: $(".dash-text__label"), body: $(".dash-text__body"), edit: $(".dash-text__edit"),
           more: $(".dash-text__more") },
       }),

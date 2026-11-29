@@ -3,9 +3,10 @@ meeting's title is its note's: /api/note/rename renames it, and its text is the 
 
 GET  /api/meetings            -> {meetings: [{id, day, time, end_time, cancelled, location,
                                  join_url, attendees: [person ids]}]}
-POST /api/meeting/create      {hub_id, name, day, time?, end_time?}   -> {note, meeting}
-                              (the note is called name, directly under the hub; meetings in
-                              one hub may share a name)
+POST /api/meeting/create      {hub_id, name, day, time?, end_time?, phase_id?}   -> {note, meeting}
+                              (the note is called name, directly under the hub, or under
+                              phase_id when given: a phase directly in that hub, else 400;
+                              meetings in one hub may share a name)
 POST /api/meeting/update      {id, day, time?, end_time?}  -> {note, meeting} ('' or no time: none;
                               no end_time: it keeps its length)
 POST /api/meeting/cancel      {id, cancelled}              -> {note, meeting}
@@ -20,17 +21,18 @@ from typing import Dict
 
 from paradigm.api.answers import answering
 from paradigm.db.meetings_repo import (BadTitle, BadWhen, Conflict, HubArchived, MeetingRepository, NotAHub,
-                                       NotAMeeting, NotAPerson, NotAttending, NotFound)
+                                       NotAMeeting, NotAPerson, NotAttending, NotFound, StaysInAHub)
 from paradigm.db.notes_repo import NoteRepository, TitleTaken
 from paradigm.notes.links import BadLinks, clean_links
 from paradigm.notes.mentions import BadMentions, clean_mentions
-from paradigm.web.requests import BadRequest, bool_field, int_field, int_list_field, read_json, str_field
+from paradigm.web.requests import (BadRequest, bool_field, int_field, int_list_field, optional_int_field, read_json,
+                                   str_field)
 from paradigm.web.responses import send_json
 from paradigm.web.router import Router
 
 _STATUS = {NotFound: 404, NotAttending: 404, TitleTaken: 409, NotAMeeting: 400, NotAPerson: 400,
            NotAHub: 400, HubArchived: 400, BadWhen: 400, BadTitle: 400, BadLinks: 400, BadMentions: 400,
-           BadRequest: 400}
+           StaysInAHub: 400, BadRequest: 400}
 _answer = answering(_STATUS)
 
 
@@ -55,7 +57,7 @@ class MeetingsApi:
         payload = read_json(req)
         note_id, meeting = self._meetings.create(int_field(payload, "hub_id"), payload.get("name"),
                                                  payload.get("day"), payload.get("time", ""),
-                                                 payload.get("end_time", ""))
+                                                 payload.get("end_time", ""), optional_int_field(payload, "phase_id"))
         return {"note": self._notes.get(note_id), "meeting": meeting}
 
     def update(self, req: BaseHTTPRequestHandler) -> Dict:

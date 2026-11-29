@@ -17,7 +17,8 @@ Clock = Callable[[], str]
 __all__ = ["NoteRepository", "NoteError", "NotFound", "Conflict", "TitleTaken", "BadTitle",
            "HasChildren", "WouldCycle", "LastNote", "BadKind", "NotAProject", "NotAnArea",
            "NotTopLevel", "NotArchived", "AreaArchived", "IsAPerson", "StaysInAHub", "NoNotesUnder",
-           "BadProjectField", "HoldsHubThings", "NotAResource", "live_note_row", "check_title_free", "top_note_row", "refuse_notes_under"]
+           "BadProjectField", "HoldsHubThings", "NotAResource", "live_note_row", "check_title_free", "top_note_row", "refuse_notes_under",
+           "phase_in_hub"]
 
 
 class NoteError(Exception):
@@ -383,8 +384,9 @@ def _in_hub_only(row: sqlite3.Row) -> bool:
 
 
 def _check_hub_place(conn: sqlite3.Connection, row: sqlite3.Row, parent_id: Optional[int]) -> None:
-    """A meeting, decision or question may move to another hub (directly under it), a phase
-    to another project, a milestone to a project or a phase; nowhere else."""
+    """A meeting, decision or question may move to another hub (directly under it) or to a
+    phase of its own hub, a phase to another project, a milestone to a project or a phase;
+    nowhere else."""
     parent = None if parent_id is None else _live_row(conn, parent_id)
     kind = _kind(row)
     if kind == "phase":
@@ -395,10 +397,22 @@ def _check_hub_place(conn: sqlite3.Connection, row: sqlite3.Row, parent_id: Opti
         if parent is None or not (_is_project(parent) or parent["is_phase"]):
             raise StaysInAHub('"{}" is a milestone: it goes in a project or one of its phases'.format(row["title"]))
         return
+    if parent is not None and parent["is_phase"] and parent["parent_id"] == _top_row(conn, row["id"])["id"]:
+        return
     if parent is None or parent["parent_id"] is not None or parent["is_person"] or parent["is_template"] \
             or parent["kind"] not in HUB_KINDS:
-        raise StaysInAHub('"{}" is a {}: it goes directly in a project or an area'.format(
-            row["title"], kind))
+        raise StaysInAHub('"{}" is a {}: it goes directly in a project or an area, or in a phase of its own '
+                          'project'.format(row["title"], kind))
+
+
+def _phase_in(conn: sqlite3.Connection, hub: sqlite3.Row, phase_id: int) -> sqlite3.Row:
+    """A phase directly in hub: where a meeting, decision or question made in hub may go
+    instead of the hub itself."""
+    phase = _live_row(conn, phase_id)
+    if not phase["is_phase"] or phase["parent_id"] != hub["id"]:
+        raise StaysInAHub('"{}" is not a phase of "{}": it can only go in the hub or one of its phases'.format(
+            phase["title"], hub["title"]))
+    return phase
 
 
 def _is_project(row: sqlite3.Row) -> bool:
@@ -498,5 +512,6 @@ def _subtree(conn: sqlite3.Connection, note_id: int) -> List[int]:
 # For the other repositories that make or check notes inside their own transactions.
 live_note_row = _live_row
 check_title_free = _check_free
+phase_in_hub = _phase_in
 top_note_row = _top_row
 refuse_notes_under = _refuse_notes_under

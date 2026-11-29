@@ -18,6 +18,7 @@
 //             row(key, sectionKey, owner, row), command(action, owner) }
 //             (hub-actions.js); menu: a heading's "···" button (back() refocuses the list); command: "logStatus", "plan",
 //             "newTask", "editOutcome", "projectHistory" (with the History tab to open on),
+//             "applyTemplate" (a project's Phases), on a phase "phaseDone", "previousPhase", "nextPhase",
 //             and on a person "addTopic" and "oneOnOne";
 //             row keys besides the row's buttons: "addSubtask", "openFile", "openFolder",
 //             "openTemplate", "openTask"
@@ -135,8 +136,8 @@ export class HubPage {
       : shown(sectionsFor(this.hub));
     this.page.dataset.page = this.hub?.kind ?? "note";
     this.showLabels(note);
-    // A project's dashboard has its head's facts row instead of the card (dash-head.js).
-    const headed = this.dashboard && note?.kind === "project" && tree.parentId(note.id) === null;
+    // A project's and a phase's dashboards have their head's facts row instead of the card (dash-head.js).
+    const headed = this.dashboard && ((note?.kind === "project" && tree.parentId(note.id) === null) || isPhase(tree, note?.id));
     showHubLine(this.line, this.ctx, carded && !headed ? note : null, (id) => this.onOpen(id), this.controls);
     this.section.hidden = !this.hasPanel;
     this.redraw();
@@ -169,8 +170,10 @@ export class HubPage {
       more: Math.max(0, counted.length - limit),
       total: counted.length,
       empty: section.empty(hub),
-      add: section.add?.label ?? null,
+      // live: nothing is added to an archived owner (a project's Phases).
+      add: section.live && hub.archived_at ? null : section.add?.label ?? null,
       addPlain: Boolean(section.add?.plain),
+      tools: section.tools ? section.tools(hub) : null,
       menu: section.menu?.label ?? null,
     };
   }

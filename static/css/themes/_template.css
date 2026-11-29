@@ -88,7 +88,7 @@
   --chart-capacity-meeting: ; /* the meetings part of a day's capacity bar */
   --chart-capacity-focus: ; /* the focus part of a day's capacity bar, and its total */
   --chart-capacity-free: ; /* the free part (the bar's track) */
-  --chart-gantt-bar: ; /* Gantt and plan-strip bars, the current phase */
+  --chart-gantt-bar: ; /* Gantt bars, the current phase */
   --chart-gantt-project: ; /* a project's bar on the Gantt and the Portfolio */
   --chart-gantt-done: ; /* a done phase */
   --chart-milestone: ; /* milestone marks and the milestone kind */

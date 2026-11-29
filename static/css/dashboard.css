@@ -7,7 +7,6 @@
 }
 
 .dash-head[hidden],
-.plan-strip[hidden],
 .dash-text[hidden] {
   display: none;
 }
@@ -105,7 +104,8 @@
 
 /* A project's page (Figma): Outcome, Tasks... each in a card; the empty ones on one line
    under both columns. */
-[data-page="project"] .hub__lane > .hub__section {
+[data-page="project"] .hub__lane > .hub__section,
+[data-page="phase"] .hub__lane > .hub__section {
   padding: var(--sp-2) var(--sp-3) var(--sp-3);
   border: 1px solid var(--border-divider);
   border-radius: var(--radius-md);

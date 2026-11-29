@@ -7,7 +7,7 @@ A phase sits directly under its project, and may hold notes. A milestone sits un
 project or one of its phases, and holds none. The first dates set are the baseline; every
 change after that is written to schedule_changes with when and why."""
 import sqlite3
-from typing import Callable, Dict, List, Optional
+from typing import Callable, Dict, List, Optional, Tuple
 
 from paradigm.db.connection import Database
 from paradigm.db.notes_repo import (NoteError, NotFound, check_title_free, live_note_row, top_note_row,
@@ -51,7 +51,8 @@ class PlanRepository:
                                       " ORDER BY day, note_id").fetchall()
             changes = conn.execute("SELECT schedule_changes.* FROM schedule_changes " +
                                    live.format("schedule_changes") + " ORDER BY schedule_changes.id").fetchall()
-        return {"phases": [_phase(row) for row in phases], "milestones": [_milestone(row) for row in milestones],
+            counts = _phase_task_counts(conn)
+        return {"phases": [_phase(row, counts.get(row["note_id"], (0, 0))) for row in phases], "milestones": [_milestone(row) for row in milestones],
                 "changes": [_change(row) for row in changes]}
 
     def create_phase(self, project_id: int, title: object, start: object, end: object) -> int:
@@ -78,7 +79,9 @@ class PlanRepository:
                          (note_id, start, end, start, end))
 
     def unmake_phase(self, note_id: int) -> None:
-        """A phase goes back to being a plain note (its date history goes with it)."""
+        """A phase goes back to being a plain note (its date history goes with it). Its
+        milestones, meetings, decisions and questions only go in a project or a phase, so
+        while it holds any it stays a phase."""
         with self._db.transaction() as conn:
             row = _phase_row(conn, note_id)
             inside = conn.execute(
@@ -87,6 +90,13 @@ class PlanRepository:
             if inside:
                 raise HasMilestones("It has {} milestone{} in it: move them to the project first".format(
                     inside, "" if inside == 1 else "s"))
+            held = conn.execute(
+                "SELECT count(*) FROM notes WHERE parent_id = ? AND deleted_at IS NULL AND (id IN "
+                "(SELECT note_id FROM meetings) OR id IN (SELECT note_id FROM decisions) "
+                "OR id IN (SELECT note_id FROM questions))", (row["note_id"],)).fetchone()[0]
+            if held:
+                raise HasMilestones("It has {} meeting{}, decision{} or question{} in it: move them to the project "
+                                    "first".format(held, *(["" if held == 1 else "s"] * 3)))
             conn.execute("DELETE FROM schedule_changes WHERE note_id = ?", (note_id,))
             conn.execute("DELETE FROM phases WHERE note_id = ?", (note_id,))
 
@@ -119,6 +129,20 @@ class PlanRepository:
                     (note_id, field, row[field], value, now, reason)).lastrowid
                 made.append(_change(conn.execute("SELECT * FROM schedule_changes WHERE id = ?", (change_id,)).fetchone()))
         return made
+
+    def set_phase_done(self, note_id: int, done: bool) -> str:
+        """Marks a phase done on today (done already: it keeps its day), or reopens it.
+        Returns its done_day, '' when open. Not a phase: NotFound; in an archived project:
+        NotInAProject, as a new milestone there is."""
+        with self._db.transaction() as conn:
+            live_note_row(conn, note_id)
+            row = conn.execute("SELECT * FROM phases WHERE note_id = ?", (note_id,)).fetchone()
+            if row is None:
+                raise NotFound("That note is not a phase")
+            _check_live(top_note_row(conn, note_id))
+            done_day = (row["done_day"] or self._today()) if done else ""
+            conn.execute("UPDATE phases SET done_day = ? WHERE note_id = ?", (done_day, note_id))
+            return done_day
 
     def set_milestone_done(self, note_id: int, done: bool) -> Dict:
         with self._db.transaction() as conn:
@@ -177,9 +201,22 @@ def _phase_row(conn: sqlite3.Connection, note_id: int) -> sqlite3.Row:
     return row
 
 
-def _phase(row: sqlite3.Row) -> Dict:
+def _phase_task_counts(conn: sqlite3.Connection) -> Dict[int, Tuple[int, int]]:
+    """{phase id: (done, total)}: the live top-level tasks on each phase note and on its
+    live milestones; subtasks are the task's own steps, so they are not counted."""
+    rows = conn.execute(
+        "SELECT phases.note_id AS phase_id, sum(tasks.done) AS done, count(tasks.id) AS total FROM phases "
+        "JOIN notes AS owner ON owner.deleted_at IS NULL AND (owner.id = phases.note_id OR "
+        "(owner.parent_id = phases.note_id AND owner.id IN (SELECT note_id FROM milestones))) "
+        "JOIN tasks ON tasks.note_id = owner.id AND tasks.parent_id IS NULL AND tasks.removed_at IS NULL "
+        "GROUP BY phases.note_id").fetchall()
+    return {row["phase_id"]: (row["done"] or 0, row["total"]) for row in rows}
+
+
+def _phase(row: sqlite3.Row, counts: Tuple[int, int] = (0, 0)) -> Dict:
     return {"id": row["note_id"], "start": row["start"], "end": row["end"],
-            "baseline_start": row["baseline_start"], "baseline_end": row["baseline_end"]}
+            "baseline_start": row["baseline_start"], "baseline_end": row["baseline_end"],
+            "done_day": row["done_day"], "tasks_done": counts[0], "tasks_total": counts[1]}
 
 
 def _milestone(row: sqlite3.Row) -> Dict:

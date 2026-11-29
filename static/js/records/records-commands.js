@@ -2,7 +2,7 @@
 // NotesApp (static/js/notes/app.js) and what was typed after the command; errors are thrown
 // for the app to show. app.today() is the local day's Date.
 import { localDay, parseDay } from "../meetings/meeting-days.js";
-import { splitNames } from "../meetings/meetings-commands.js";
+import { placeName, splitNames } from "../meetings/meetings-commands.js";
 import { shortTitle } from "../meetings/meetings-model.js";
 import { hubOf, isDecisionOrQuestion, isHub, isMeeting, meetingOf } from "../notes/hub-groups.js";
 import { screenNoteId } from "../notes/screen-note.js";
@@ -33,17 +33,22 @@ export function defaultDay(app, meeting) {
 /**
  * Makes a decision or question in parent's hub (parent: a hub, or a note or meeting in one,
  * which it then came from) and opens it; peopleIds are on it from the start. strict (from a
- * dialog): an open note that can't be saved first is an error to show there.
+ * dialog): an open note that can't be saved first is an error to show there. under (a phase's
+ * id): the server makes it under that phase of the hub, in the same request.
  */
-export async function makeRecord(app, kind, parent, title, day, { peopleIds = [], strict = false } = {}) {
+export async function makeRecord(app, kind, parent, title, day, { peopleIds = [], strict = false, under = null } = {}) {
   if (!(await app.saveBeforeSwitching())) {
     if (strict) throw new Error("This note's changes could not be saved first");
     return;
   }
-  const { note } = await app.recordsApi.create(parent.id, kind, title, day);
+  const { note } = await app.recordsApi.create(parent.id, kind, title, day, { phaseId: under });
   if (peopleIds.length) await app.recordsApi.involve(note.id, peopleIds);
   await app.refreshTree();
   await app.open(note.id);
+  if (under !== null) {
+    app.say(`${capital(WHAT[kind])} "${note.title}" made in ${placeName(app, hubOf(app.tree, note.id) ?? parent, under)}`);
+    return;
+  }
   const name = isMeeting(app.tree, parent.id) ? shortTitle(parent, app.meetings.get(parent.id)) : parent.title;
   const from = isHub(app.tree, parent.id) ? `in ${parent.title}` : `from ${name}`;
   app.say(`${capital(WHAT[kind])} "${note.title}" made ${from}`);

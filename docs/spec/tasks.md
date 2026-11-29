@@ -165,7 +165,9 @@ How the app behaves. Kept up to date by each feature that changes it.
   end, or a diamond; click opens it in the note window; its keys are in
   `static/js/gantt/gantt-keys.js` (`e` Edit dates…, `t` date history (it was `h`, 2026-11-28), Space a milestone done,
   `p` / `m` new). An area's chart has a bar per project. The note window lists the same as
-  the project's Plan section; a phase's page has Tasks, Milestones, Files, Notes.
+  the project's Plan section; a phase's page has Tasks, Milestones, Files, Notes. A phase can be
+  marked done (`phases.done_day`, migration 034; `POST /api/phase/done`; Tyson, 2026-11-28),
+  and in the main window it has a dashboard of its own (hubs.md, Phase dashboard).
 - Status log (Tyson, 2026-11-22): a project or area keeps dated entries with a health (on
   track, at risk, blocked; shown as "Off track" everywhere since 2026-11-27, Figma's word,
   still stored as `blocked`) and a few words (`status_logs`), never in its text. Log status… (the

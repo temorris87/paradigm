@@ -2,7 +2,7 @@
 // tables stay the only source of keys: this only points at them), and the note window's
 // short fixed list, which has no table of its own. Pure.
 //
-//   viewTable(view, weekTab, { logStatus, project, person, followUp })  { name, table, without?, words?,
+//   viewTable(view, weekTab, { logStatus, project, phase, person, followUp })  { name, table, without?, words?,
 //                              field?, barWithout?, bar? } of a view: view is the PageViews key
 //                              ("home", "week"...), "sidebar" while the sidebar's links have the
 //                              focus, or null for the dashboard; weekTab the Week
@@ -10,6 +10,7 @@
 //                              whether the dashboard's note is a project or an area (only they
 //                              keep a status log: S is left out elsewhere); project whether it
 //                              is a project's (its own bar, and the rows only: "project" keeps);
+//                              phase whether it is a phase's dashboard (its own bar: [ ] c);
 //                              person whether it is a person's page: rows of a table can be
 //                              page-specific (page: / notOn:); followUp whether Today's
 //                              cursor is on a follow-up row (its bar reads followHint:)
@@ -76,6 +77,15 @@ const VIEW_TABLES = {
   sidebar: { name: "Sidebar", table: SIDEBAR_KEYS },
 };
 
+// A phase's dashboard (spec 059): the sections' keys, [ ] and c; no status log or History of its own.
+const PHASE = {
+  name: "Phase",
+  table: keysFor("phase"),
+  without: ["logStatus", "projectHistory"],
+  bar: { next: "move", toggle: "done", newTask: "new task", delegate: "delegate", phaseDone: "phase done",
+    previousPhase: "prev/next phase", plan: "Gantt" },
+};
+
 // Keys only a project's page has (hub-keys.js only: "project").
 const PROJECT_ONLY = HUB_KEYS.filter((entry) => entry.only === "project").map((entry) => entry.action);
 // A project's page: its bar as Figma draws it (projectHint:).
@@ -101,11 +111,12 @@ const SCOPE_NAMES = { list: "The list", search: "The search box" };
 // The window's keys every view's bar ends with.
 const EVERY_BAR = ["follow", "keys"];
 
-export function viewTable(view, weekTab = "plan", { logStatus = false, project = false, person = false, followUp = false } = {}) {
+export function viewTable(view, weekTab = "plan", { logStatus = false, project = false, phase = false, person = false, followUp = false } = {}) {
   if (view === "week") return WEEK_TABLES[weekTab] ?? WEEK_TABLES.plan;
   if (view === "home" && followUp) return TODAY_FOLLOW_UP;
   if (VIEW_TABLES[view]) return VIEW_TABLES[view];
   if (project) return PROJECT_DASHBOARD;
+  if (phase) return PHASE;
   if (person) return PERSON;
   return logStatus ? DASHBOARD : PLAIN_DASHBOARD;
 }

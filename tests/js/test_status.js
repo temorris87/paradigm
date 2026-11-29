@@ -1,13 +1,12 @@
 // Status logs (health, staleness, since last log, the digest), the Plan strip and key sequences.
 import { NoteTree } from "../../static/js/notes/tree-model.js";
 import { Plan } from "../../static/js/plan/plan-model.js";
-import { planStrip, portfolioBars, weekdaysBetween } from "../../static/js/plan/plan-rows.js";
+import { portfolioBars, weekdaysBetween } from "../../static/js/plan/plan-rows.js";
 import { Records } from "../../static/js/records/records-model.js";
 import { logStatusDialog } from "../../static/js/status/status-commands.js";
 import { StatusLogs, digest, digestHtml, firstSentence, healthOf, sinceLastLog } from "../../static/js/status/status-model.js";
 import { Tasks } from "../../static/js/tasks/tasks-model.js";
 import { outcomeLine } from "../../static/js/hubs/dash-head.js";
-import { PlanStrip } from "../../static/js/hubs/plan-strip.js";
 import { keyReader } from "../../static/js/ui/key-sequence.js";
 import { assertEqual, assertTrue, test } from "./harness.js";
 
@@ -72,37 +71,14 @@ test("status: the weekly digest, as Markdown and as HTML", () => {
   assertEqual(digestHtml("## A & B\n- **X** — fine.\nOpen: Y"), "<h2>A &amp; B</h2><ul><li><strong>X</strong> — fine.</li></ul><p>Open: Y</p>");
 });
 
-test("plan strip: phases as wide as their working days, the current one late, today inside it", () => {
+test("portfolio: a bar per live project; one with no plan has none", () => {
   const plan = new Plan({ phases: [
     { id: 5, start: "2026-11-02", end: "2026-11-13", baseline_start: "2026-11-02", baseline_end: "2026-11-06" },
     { id: 6, start: "2026-11-16", end: "2026-11-20", baseline_start: "2026-11-16", baseline_end: "2026-11-20" }] });
   assertEqual(weekdaysBetween("2026-11-02", "2026-11-13"), 10);
-  const strip = planStrip(tree(), plan, 2, "2026-11-09");
-  assertEqual(strip.segments.map((each) => `${each.label}:${each.state}:${each.days}`).join(), "Design · +7 d:current:10,Cutover:future:5");
-  assertTrue(strip.segments[0].late);
-  assertTrue(strip.todayAt > 0.3 && strip.todayAt < 0.4, String(strip.todayAt));
-  assertEqual(planStrip(tree(), plan, 2, "2026-11-25").segments.map((each) => each.state).join(), "done,done");
-  assertEqual(planStrip(tree(), new Plan(), 2, "2026-11-25"), null);
   const bars = portfolioBars(tree(), plan, 1, "2026-11-09");
   assertEqual(bars.map((bar) => `${bar.label}${bar.muted ? " (muted)" : ""}`).join(), "Cache (muted),Event bus,Gateway");
   assertTrue(bars[1].width > 0 && bars[2].width === 0, "a project with no plan has no bar");
-});
-
-test("plan strip: a project with no phases offers + Phase and Apply plan template…; an area has none", () => {
-  const root = document.createElement("section");
-  const ran = [];
-  const strip = new PlanStrip(root, { onOpen: () => ran.push("open"), onPlan: () => ran.push("plan"),
-    onAddPhase: () => ran.push("phase"), onApplyTemplate: () => ran.push("template") });
-  const ctx = { tree: tree(), plan: new Plan(), today: new Date(2026, 10, 25) };
-  strip.show(ctx, ctx.tree.get(3));
-  assertTrue(!root.hidden, "a project always has its strip");
-  assertEqual(root.querySelector(".plan-strip__empty").textContent, "No phases yet");
-  for (const button of root.querySelectorAll("button")) button.click();
-  assertEqual(ran.join(), "plan,phase,template", "Gantt in the card's head, over the strip");
-  strip.show(ctx, { ...ctx.tree.get(3), archived_at: T });
-  assertEqual(root.querySelectorAll(".plan-strip__add").length, 0, "nothing is added to an archived project");
-  strip.show(ctx, ctx.tree.get(1));
-  assertTrue(root.hidden, "an area's plan is its Portfolio");
 });
 
 test("key sequences: gg waits for its second key; a stray second key means nothing", () => {

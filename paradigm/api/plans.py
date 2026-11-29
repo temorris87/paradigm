@@ -2,13 +2,15 @@
 plan templates kept on areas. A phase's or milestone's title and text are its note's
 (/api/note/rename, /api/note/save).
 
-GET  /api/plan                  -> {phases: [{id, start, end, baseline_start, baseline_end}],
+GET  /api/plan                  -> {phases: [{id, start, end, baseline_start, baseline_end, done_day,
+                                              tasks_done, tasks_total}],
                                     milestones: [{id, day, baseline_day, done_day}],
                                     changes: [{id, note_id, field, old, new, changed_at, reason}],
                                     applied: [{project_id, template_id, title, applied_at}]}
 POST /api/phase/create          {project_id, title, start, end}       -> {note}
 POST /api/phase/make            {id, start, end}  a plain note in a project becomes a phase -> {note}
 POST /api/phase/unmake          {id}              back to a plain note                       -> {note}
+POST /api/phase/done            {id, done}  done: today, else ''  -> {ok, done_day}; not a phase: 404
 POST /api/milestone/create      {owner_id, title, day}  (owner: a project or a phase)  -> {note}
 POST /api/milestone/done        {id, done}                            -> milestone
 POST /api/plan/dates            {id, start?, end?, day?, reason?}     -> {changes: [...]}
@@ -51,6 +53,7 @@ class PlansApi:
         routes = [
             ("GET", "/api/plan", self.plan), ("POST", "/api/phase/create", self.create_phase),
             ("POST", "/api/phase/make", self.make_phase), ("POST", "/api/phase/unmake", self.unmake_phase),
+            ("POST", "/api/phase/done", self.phase_done),
             ("POST", "/api/milestone/create", self.create_milestone), ("POST", "/api/milestone/done", self.done),
             ("POST", "/api/plan/dates", self.dates),
             ("GET", "/api/plan_templates", self.templates), ("POST", "/api/plan_template/create", self.create_template),
@@ -81,6 +84,10 @@ class PlansApi:
         note_id = int_field(read_json(req), "id")
         self._plan.unmake_phase(note_id)
         return {"note": self._notes.get(note_id)}
+
+    def phase_done(self, req: BaseHTTPRequestHandler) -> Dict:
+        p = read_json(req)
+        return {"ok": True, "done_day": self._plan.set_phase_done(int_field(p, "id"), bool_field(p, "done"))}
 
     def create_milestone(self, req: BaseHTTPRequestHandler) -> Dict:
         p = read_json(req)

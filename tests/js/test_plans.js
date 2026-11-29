@@ -140,18 +140,15 @@ function withPlanPage(noteId, { dashboard, style = () => {} }, body) {
   }
 }
 
-test("phase page: t on a moved milestone opens its date history; h there moves to the Tasks column", () => {
-  // hub.css: [data-page="phase"] .hub__lane--page, Tasks and Milestones side by side.
-  const style = (section) => Object.assign(section.querySelector(".hub__lane--page").style,
+test("phase dashboard: Tasks over Milestones in the left lane; t on a moved milestone opens its date history", () => {
+  // dashboard.css: the two lanes side by side.
+  const style = (section) => Object.assign(section.querySelector(".hub__list").style,
     { display: "grid", gridTemplateColumns: "300px 300px", alignItems: "start" });
   withPlanPage(3, { dashboard: true, style }, ({ press, active, dialog }) => {
     assertEqual(active(), "Draw it", "it starts on the phase's task");
-    press("l");
-    assertEqual(active(), "◆ Sign-off", "l: the milestone beside");
-    press("h");
-    assertEqual(active(), "Draw it", "h moves column; it opens nothing");
-    assertTrue(!dialog(), "no date history on h");
-    press("l");
+    press("j");
+    press("j");
+    assertEqual(active(), "◆ Sign-off", "its milestone, under its Tasks");
     press("t");
     assertEqual(dialog()?.querySelector("h2, .dialog__title")?.textContent, 'Date history of "Sign-off"');
     assertTrue(dialog().textContent.includes("+7 d, moved 1×"), dialog().textContent);

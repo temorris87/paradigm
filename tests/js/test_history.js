@@ -10,7 +10,6 @@ import { focusFirst } from "../../static/js/hubs/dashboard.js";
 import { HubPanel } from "../../static/js/hubs/hub-panel.js";
 import { DASHBOARD_LAYOUT, HUB_SECTIONS } from "../../static/js/hubs/hub-sections.js";
 import { dueFact, headStatus, initials, milestoneFact } from "../../static/js/hubs/project-facts.js";
-import { stripSummary } from "../../static/js/hubs/plan-strip.js";
 import { Meetings } from "../../static/js/meetings/meetings-model.js";
 import { NotesApp } from "../../static/js/notes/app.js";
 import { noteMenuItems } from "../../static/js/notes/note-menu.js";
@@ -179,11 +178,6 @@ test("project menu: in the main window, ··· also holds the area and the statu
   assertTrue(!keys(2, "note").includes("area"), "the note window keeps its card");
   assertTrue(!keys(1, "main").includes("status"), "an area has none");
   assertEqual(noteMenuItems(tree, 2, { window: "main" }).find((item) => item.key === "status").label, "Put on hold");
-});
-
-test("plan strip: the phases in one line", () => {
-  assertEqual(stripSummary({ segments: [{ state: "done", title: "A" }, { state: "current", title: "Build" }, { state: "future", title: "C" }] }),
-    "3 phases · now Build · 1 done");
 });
 
 // ---- the project page: now and next ------------------------------------------------------

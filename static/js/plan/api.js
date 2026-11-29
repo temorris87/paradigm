@@ -10,6 +10,8 @@ export const planApi = {
   unmakePhase: (id) => call("/api/phase/unmake", { payload: { id } }),
   createMilestone: (ownerId, title, day) => call("/api/milestone/create", { payload: { owner_id: ownerId, title, day } }),
   setMilestoneDone: (id, done) => call("/api/milestone/done", { payload: { id, done } }),
+  // Mark a phase done (today) or reopen it -> { ok, done_day } ("" when reopened)
+  phaseDone: (id, done) => call("/api/phase/done", { payload: { id, done } }),
   // values: { start?, end? } of a phase, { day? } of a milestone -> { changes }
   setDates: (id, values, reason = "") => call("/api/plan/dates", { payload: { id, ...values, reason } }),
 };

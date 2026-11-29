@@ -6,9 +6,10 @@ export const meetingsApi = {
   // -> [{ id, day, time, end_time, cancelled, location, join_url, attendees: [person ids],
   //      agenda_version }]
   list: async () => (await call("/api/meetings")).meetings,
-  // -> { note, meeting }: the note is called name, directly under the hub
-  create: (hubId, name, day, time, endTime = "") =>
-    call("/api/meeting/create", { payload: { hub_id: hubId, name, day, time, end_time: endTime } }),
+  // -> { note, meeting }: the note is called name, directly under the hub, or under phaseId
+  // (a phase directly in that hub) when given
+  create: (hubId, name, day, time, endTime = "", { phaseId = null } = {}) =>
+    call("/api/meeting/create", { payload: { hub_id: hubId, name, day, time, end_time: endTime, phase_id: phaseId } }),
   // -> { note, meeting }; endTime undefined: it keeps its length
   update: (id, day, time, endTime) => call("/api/meeting/update", { payload: { id, day, time, end_time: endTime } }),
   // -> { note, meeting }: a cancelled meeting stays, struck through, and never counts as time

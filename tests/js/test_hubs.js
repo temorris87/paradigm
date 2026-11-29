@@ -360,7 +360,7 @@ test("hub card: its buttons call the controls with the hub", () => {
 
 test("hub sections: add buttons; link rows can be changed", () => {
   const withAdd = HUB_SECTIONS.filter((each) => each.add).map((each) => each.key).join();
-  assertEqual(withAdd, "where,digest,projects,questions,openQuestions,plan,milestones,tasks,owe,raise,waiting,personNotes,together,files,templates,decisions,notes,meetings,upcomingMeetings,outcome,openTasks,projectQuestions,nextMeetings,latestDecisions,projectPeople,people,active");
+  assertEqual(withAdd, "where,digest,projects,questions,openQuestions,plan,phases,phaseTasks,phaseMilestones,phaseOutcome,phaseMeetings,phaseDecisions,phaseQuestions,phaseFiles,milestones,tasks,owe,raise,waiting,personNotes,together,files,templates,decisions,notes,meetings,upcomingMeetings,outcome,openTasks,projectQuestions,nextMeetings,latestDecisions,projectPeople,people,active");
   const projectRows = section("projects").rows({ tree: tree(), today: TODAY }, tree().get(1));
   assertEqual(projectRows.map((row) => row.actions.map((action) => action.key).join("+")).join(), "remove,remove");
 });
@@ -397,7 +397,7 @@ test("dashboard: every lane's section is in the table; a project's and an area's
     for (const key of [...(lanes.wide ?? []), ...(lanes.cards ?? []), ...lanes.act, ...lanes.know]) assertTrue(keys.has(key), `${kind}: ${key}`);
   }
   const lanes = (kind) => ["wide", "act", "know"].map((lane) => dashboardFor({ kind })[lane].map((each) => each.key).join()).join(" | ");
-  assertEqual(lanes("project"), " | openTasks,projectQuestions | outcome,nextMeetings,latestDecisions,projectPeople,notes,files,projectAnswered",
+  assertEqual(lanes("project"), "phases | openTasks,projectQuestions | outcome,nextMeetings,latestDecisions,projectPeople,notes,files,projectAnswered",
     "now and next: its status in the head, the rest on History");
   assertEqual(dashboardFor({ kind: "project" }).emptyLine, "foot", "a project's empty sections share one line under both columns");
   assertEqual(dashboardFor({ kind: "area" }).emptyLine, "lane");
@@ -433,7 +433,9 @@ test("dashboard: two lanes; arrows cross between them; split sections act as the
     hub.show({ tree: tree(), today: TODAY, tasks: new Tasks([hubTask(1, 2, "Draft the plan")]) }, 2);
     // dashboard.css's two lanes at 1400 px and wider (the test page loads no CSS).
     Object.assign(section.querySelector(".hub__list").style, { display: "grid", gridTemplateColumns: "300px 200px", alignItems: "start" });
-    const lanes = [...section.querySelectorAll(".hub__lane")];
+    // The Phases row spans both lanes, over them (dashboard.css).
+    section.querySelector(".hub__lane--wide").style.gridColumn = "1 / -1";
+    const lanes = [...section.querySelectorAll(".hub__lane:not(.hub__lane--wide)")];
     assertEqual(lanes.length, 2);
     assertEqual(headings(lanes[0]), "Tasks");
     assertEqual(headings(lanes[1]), "Notes", "Notes has rows");
@@ -456,6 +458,9 @@ test("dashboard: two lanes; arrows cross between them; split sections act as the
     assertTrue(lanes[0].contains(section.querySelector("[aria-selected=true]")), "no wrap past the first lane");
     press("g");
     press("g");
+    assertEqual(section.querySelector("[aria-selected=true] .hub__label")?.textContent, "Phases", "the Phases card first");
+    press("j");
+    press("j");
     press("j");
     press("j");
     assertEqual(section.querySelector("[aria-selected=true]").textContent, "Open and upcoming only · 0 doneHistory ↗");

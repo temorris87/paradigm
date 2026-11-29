@@ -10,7 +10,9 @@
 //   areaRows(tree, plan, areaId, today)         a bar per live project: the span of its plan
 //   templateRows(template)                      a template's phases and milestones, in working
 //                                               days from 0 (the chart's "offsets" mode)
-// Row keys: "phase:ID", "milestones:ID", "project:ID", "item:ID", "items:ID".
+//   weekdaysBetween(start, end)                 weekdays from one day to another, both counted
+// Row keys: "phase:ID", "milestones:ID", "project:ID", "item:ID", "items:ID". A phase row's
+// done: marked done (its bar in the done colour).
 import { projectsIn } from "../hubs/hub-areas.js";
 import { dayNumber, daysBetween, milestonesOf, phasesOf, projectSpan, projectSlipping, shortDay, slipOf, slipText } from "./plan-model.js";
 
@@ -29,7 +31,7 @@ export function projectRows(tree, plan, projectId, today, { draggable = true } =
   const rows = phasesOf(tree, plan, projectId).map(({ note, phase }) => {
     const slip = slipOf(plan, note.id);
     return {
-      key: `phase:${note.id}`, id: note.id, kind: "phase", label: note.title, draggable,
+      key: `phase:${note.id}`, id: note.id, kind: "phase", label: note.title, draggable, done: Boolean(phase.done_day),
       start: dayNumber(phase.start), end: dayNumber(phase.end),
       baseline: { start: dayNumber(phase.baseline_start), end: dayNumber(phase.baseline_end) },
       badge: slip.moves ? `${slipText(slip)}${slip.keepsSlipping ? " · keeps slipping" : ""}` : "",
@@ -109,36 +111,6 @@ export function weekdaysBetween(start, end) {
     if (weekday !== 0 && weekday !== 6) count += 1;
   }
   return Math.max(1, count);
-}
-
-/** The dashboard's Plan strip: a project's phases side by side, each as wide as its working
- * days: done, current (late: it ends past its baseline) or to come, and where today falls
- * (null: outside the plan). Null when it has no phases. */
-export function planStrip(tree, plan, projectId, today) {
-  const phases = phasesOf(tree, plan, projectId);
-  if (!phases.length) return null;
-  const milestones = milestonesOf(tree, plan, projectId);
-  const segments = phases.map(({ note, phase }) => {
-    const slip = slipOf(plan, note.id);
-    const state = phase.end < today ? "done" : phase.start <= today ? "current" : "future";
-    const late = state !== "done" && slip.days > 0;
-    const marked = milestones.some((entry) => entry.phase?.id === note.id && !entry.milestone.done_day);
-    const label = state === "done" ? `${note.title} ✓` : late ? `${note.title} · ${slip.moves ? slipText(slip) : `+${slip.days} d`}` : `${note.title}${marked ? " ◆" : ""}`;
-    return { id: note.id, title: note.title, label, state, late, start: phase.start, end: phase.end,
-      days: weekdaysBetween(phase.start, phase.end) };
-  });
-  const total = segments.reduce((sum, segment) => sum + segment.days, 0);
-  let before = 0;
-  let todayAt = null;
-  for (const segment of segments) {
-    if (today < segment.start && todayAt === null && before > 0) todayAt = before / total;
-    if (today >= segment.start && today <= segment.end) {
-      const into = today === segment.start ? 0 : weekdaysBetween(segment.start, today) - 0.5;
-      todayAt = (before + Math.min(into, segment.days)) / total;
-    }
-    before += segment.days;
-  }
-  return { segments, total, todayAt };
 }
 
 /** An area's Portfolio: a bar per live project over the span of all their plans, in parts of
