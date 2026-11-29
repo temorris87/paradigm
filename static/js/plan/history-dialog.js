@@ -58,7 +58,8 @@ export function openHistoryDialog({ title, rows, baseline, notice = "" }) {
         element("span", "history-dialog__why", row.why));
       list.append(item);
     }
-    list.append(element("li", "history-dialog__baseline", baseline));
+    // Not finalized, the baseline only follows the dates, so there is no "first planned" to show.
+    if (!notice) list.append(element("li", "history-dialog__baseline", baseline));
     const close = element("button", "dialog__button", "Close");
     close.type = "button";
     const buttons = element("div", "dialog__buttons");

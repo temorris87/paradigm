@@ -198,8 +198,8 @@ How the app behaves. Kept up to date by each feature that changes it.
   drag that ends later asks). The slip shows as "+9 d, moved 3×", red ("keeps slipping")
   once moved later 3 times; History lists the moves. The main window's Plan page (`&plan`,
   `gp`) draws a project's plan as a Gantt chart (weeks, today, the baseline as a dashed outline): drag a bar, either
-  end, or a diamond; Enter opens it in the note window, a click on a bar or diamond its Date History
-  (feature 062), a click on a label only chooses the row; its keys are in
+  end, or a diamond; Enter opens it in the note window, a click on a phase's bar or a diamond its Date History
+  (feature 062), a click on a scheduled task's bar its task page (061), a click on a label only chooses the row; its keys are in
   `static/js/gantt/gantt-keys.js` (`e` Edit dates…, `t` Date History (it was `h`, 2026-11-28), Space a milestone done,
   `p` / `m` new). An area's chart has a bar per project; a click on one opens the project. The note window lists the same as
   the project's Plan section; a phase's page has Tasks, Milestones, Files, Notes. A phase can be

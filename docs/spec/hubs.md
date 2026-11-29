@@ -398,10 +398,11 @@ How the app behaves. Kept up to date by each feature that changes it.
     diamond, opens "{name} · Date History" in a modal: its changes newest first (the day, "End
     +2 d → Wed 2 Dec", the reason under them), then "First planned 23 Nov – 4 Dec · the
     baseline"; with no changes, "No date changes yet."; before the project's scope is
-    finalized, "Scope not finalized: date moves aren't logged yet." (tasks.md, Scope
-    Finalized). Esc or Close shuts it, the row still chosen. A click on a label only chooses
-    the row; Enter still opens its note. On an area's chart a click on a project's bar opens
-    that project. A template has no history: its clicks only choose, and its `?` list leaves
+    finalized, only "Scope not finalized: date moves aren't logged yet." (tasks.md, Scope
+    Finalized), with no first-planned line, and Edit Dates says the same. Esc or Close shuts
+    it, the row still chosen. A click on a label only chooses the row; Enter still opens its
+    note. A click on a scheduled task's bar opens the task's page (feature 061). On an area's
+    chart a click on a project's bar opens that project. A template has no history: its clicks only choose, and its `?` list leaves
     out `t`.
   - Where it was first planned: a dashed orange outline (`--state-warning-fg`, 2 px) around
     the old span, a little taller than the bar and behind it; a moved milestone's is a dashed

@@ -350,3 +350,13 @@ test("plan page: on an area's chart a click on a project's bar opens the project
     assertEqual(dialog(), null, "an area's chart has no date history");
   });
 });
+
+test("date history: before the scope is finalized, only the notice, no first-planned line", async () => {
+  const shown = openHistoryDialog({ title: "Build · Date History", rows: [], baseline: "First planned 23 Nov – 4 Dec · the baseline",
+    notice: "Scope not finalized: date moves aren't logged yet." });
+  const dialog = document.querySelector("dialog.history-dialog");
+  assertEqual(dialog.querySelectorAll(".history-dialog__baseline").length, 0);
+  assertTrue(dialog.textContent.includes("Scope not finalized"), "the notice shows");
+  dialog.querySelector(".dialog__button").click();
+  await shown;
+});

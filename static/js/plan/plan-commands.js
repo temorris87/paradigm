@@ -104,8 +104,9 @@ export function editDatesDialog(app, noteId) {
   const slip = slipText(slipOf(app.plan, noteId));
   return formDialog({
     title: `Dates of "${note.title}"`,
-    text: [firstPlanned(app, phase, milestone) + ".",
-      slip ? `Now ${slip}.` : ""].filter(Boolean).join(" "),
+    // Before the scope is finalized the baseline only follows the dates: no "first planned" yet.
+    text: movesLogged(app.tree, app.plan, noteId)
+      ? [firstPlanned(app, phase, milestone) + ".", slip ? `Now ${slip}.` : ""].filter(Boolean).join(" ") : SCOPE_NOT_FINAL,
     fields: movesLogged(app.tree, app.plan, noteId) ? [...fields, { key: "reason", label: "Why it moved (kept in its history)",
       optional: true, placeholder: "vendor late, scope added…" }] : fields,
     submit: "Save dates",
