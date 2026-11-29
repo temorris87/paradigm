@@ -6,7 +6,7 @@ import { boxState, setBox, tasksIn } from "../../static/js/notes/tasks.js";
 import { NoteTree } from "../../static/js/notes/tree-model.js";
 import { HUB_SECTIONS } from "../../static/js/hubs/hub-sections.js";
 import { Tasks, hubChoices, openCount, openTasks, subtaskText, taskEntries, tasksOn, todayTasks, waitingOn } from "../../static/js/tasks/tasks-model.js";
-import { gridHtml, gridText } from "../../static/js/timesheet/copy.js";
+import { hoursText } from "../../static/js/timesheet/hours.js";
 import { forgetPlaced, frameBorder, isWideScreen, isZoomed, noteWindowBox, noteWindowUrl, placeNoteWindow, placeOnFirstLoad } from "../../static/js/windows/note-window.js";
 import { assertEqual as same, assertTrue, test } from "./harness.js";
 
@@ -254,12 +254,35 @@ test("note window: placed again on its first load only", () => {
   assertTrue(placeOnFirstLoad(win, { storage, mode: "auto" }));
 });
 
-test("timesheet: the grid copies as text and HTML", () => {
-  const report = { days: ["2026-11-23", "2026-11-24", "2026-11-25", "2026-11-26", "2026-11-27"],
-    rows: [{ code: "A<1", hours: [1.5, 0, 0, 0, 0], total: 1.5 }], totals: [1.5, 0, 0, 0, 0], total: 1.5 };
-  assertEqual(gridText(report).split("\n")[0], "Code\tMon 11/23\tTue 11/24\tWed 11/25\tThu 11/26\tFri 11/27\tTotal");
-  assertEqual(gridText(report).split("\n")[1], "A<1\t1.50\t\t\t\t\t1.50");
-  assertTrue(gridHtml(report).includes("<th>A&lt;1</th>") || gridHtml(report).includes("<td>A&lt;1</td>"));
+test("timesheet: a cell's hours have two decimals, and none is an empty cell", () => {
+  assertEqual(hoursText(1.5), "1.50");
+  assertEqual(hoursText(8), "8.00");
+  assertEqual(hoursText(0), "");
+});
+
+test("timesheet: the day heads are just Mon … Fri, the full date on hover; each code stands alone", async () => {
+  const { TimePage } = await import("../../static/js/timesheet/time-page.js");
+  const root = document.createElement("div");
+  const bar = document.createElement("div");
+  const main = document.createElement("div");
+  root.append(bar, main);
+  const days = ["2026-11-23", "2026-11-24", "2026-11-25", "2026-11-26", "2026-11-27"];
+  const api = { week: async () => ({ days, rows: [{ code: "PRJ-101", hours: [1.5, 0, 2, 0, 1], total: 4.5 }],
+    totals: [1.5, 0, 2, 0, 1], total: 4.5, default_code: "ADM-1", unbooked_hours: 0, warnings: [], pto: [], not_counted: [],
+    details: { "PRJ-101": [{ day: "2026-11-23", label: "Kickoff", hub: "Northwind launch", minutes: 90 }] } }) };
+  const page = new TimePage({ root, bar, main, api, changes: { listen() {} }, today: () => new Date(2026, 10, 25) });
+  page.show();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  const heads = [...main.querySelectorAll(".time-grid thead th")];
+  assertEqual(heads.map((head) => head.textContent).join(), "Code,Mon,Tue,Wed,Thu,Fri,Total");
+  assertEqual(heads[1].title, "Mon 23 Nov");
+  assertEqual(heads[1].getAttribute("aria-label"), "Mon 23 Nov");
+  // Days after today stay faint.
+  assertEqual(heads.map((head) => head.classList.contains("time-grid__num--projected")).join(), "false,false,false,false,true,true,false");
+  assertEqual(main.querySelector(".time-grid__hub"), null);
+  assertEqual(main.querySelector("tbody .time-grid__code").textContent, "PRJ-101");
+  assertEqual([...main.querySelectorAll("tbody tr")][0].querySelectorAll("td")[0].textContent, "1.50");
+  assertEqual([...bar.querySelectorAll("button")].filter((button) => /copy/i.test(button.textContent)).length, 0, "no Copy");
 });
 
 test("the Time page loads its week the first time it is shown", async () => {

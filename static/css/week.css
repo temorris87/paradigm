@@ -94,11 +94,6 @@
 .week-bar__value--meetings { color: var(--kind-meeting-fg); }
 .week-bar__value--free { color: var(--text-strong); }
 
-.week-bar__primary {
-  margin-left: auto;
-  border-color: var(--border-primary);
-}
-
 /* The calendar's own bar under it holds Show weekend, the import and its status. */
 .week-view .cal-bar {
   padding: var(--sp-1) var(--sp-4);
@@ -334,13 +329,6 @@
 .time-grid__code-name {
   font-family: var(--font-mono);
   color: var(--text-strong);
-}
-
-.time-grid__hub {
-  margin-left: var(--sp-2);
-  font-family: var(--font-ui);
-  font-size: var(--fs-xs);
-  color: var(--text-dim);
 }
 
 .time-grid__total--heavy {

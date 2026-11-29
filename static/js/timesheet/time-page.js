@@ -1,18 +1,18 @@
 // The timesheet page, in the main window (&time): the week's hours by time code (Monday to Friday, each day exactly the
 // working day) and how they were made. Its settings (codes, hours, holidays, time off) are on
 // the Settings page (timesheet/time-settings.js). The sums are the server's
-// (paradigm/timesheet/report.py); this page shows them and copies them.
+// (paradigm/timesheet/report.py); this page shows them.
 //
 //   const page = new TimePage({ root, bar, main, api: timeApi, changes, isShown(), today: () => new Date(),
 //                               onMove?(days) });
-//     onMove: the week page (week/week-page.js) holds it: the week, the tabs and Copy are its,
+//     onMove: the week page (week/week-page.js) holds it: the week and the tabs are its,
 //             and this page's bar keeps only the status
 //   page.show() / page.focus()      when its page comes into view (loads it the first time;
 //                                   its own scroller, main, back at its top: spec 047)
-//   page.setMonday(day) / page.copy()
+//   page.setMonday(day)
 import { addDays, dateOf, localDay } from "../meetings/meeting-days.js";
-import { copyGrid, hoursText } from "./copy.js";
 import { dayText } from "../ui/dates.js";
+import { hoursText } from "./hours.js";
 import { timeAction } from "./time-keys.js";
 import { KIND_LABELS } from "./time-settings.js";
 
@@ -64,14 +64,13 @@ export class TimePage {
       return node;
     };
     const week = element("h1", "time-bar__week");
-    const copy = make("Copy", "Copy the grid: paste it into the timesheet, Excel or an email (c)", () => this.run(this.copy()));
     const status = element("span", "time-bar__status");
     status.setAttribute("role", "status");
     const weekControls = [make("‹", "The week before ([)", () => this.moveWeek(-7)), make("This week", "This week (t)", () => this.thisWeek()),
       make("›", "The week after (])", () => this.moveWeek(7)), week];
     if (this.onMove) bar.replaceChildren(status);
-    else bar.replaceChildren(...weekControls, copy, status);
-    return { week, copy, status };
+    else bar.replaceChildren(...weekControls, status);
+    return { week, status };
   }
 
   moveWeek(days) {
@@ -107,9 +106,8 @@ export class TimePage {
     const projected = report.days.map((day) => day > today);
     const table = element("table", "time-grid");
     const head = element("tr", "");
-    head.append(element("th", "", "Code"), ...report.days.map((day, index) => element("th", numClass(projected[index]), screenDay(day))),
+    head.append(element("th", "", "Code"), ...report.days.map((day, index) => dayHead(day, projected[index])),
       element("th", "time-grid__num", "Total"));
-    const hubs = codeHubs(report);
     // The Default code past 30% of the week: too much of it isn't booked to anything.
     const heavy = report.total > 0 ? (report.rows.find((row) => row.code === report.default_code)?.total ?? 0) / report.total > 0.3 : false;
     const body = report.rows.map((row) => {
@@ -118,7 +116,6 @@ export class TimePage {
       const name = element("span", "time-grid__code-name", row.code);
       name.title = row.code; // the full code when a long one is cut with "…"
       code.append(name);
-      if (hubs[row.code]) code.append(element("span", "time-grid__hub", hubs[row.code]));
       const total = element("td", `time-grid__num time-grid__total${heavy && row.code === report.default_code ? " time-grid__total--heavy" : ""}`,
         row.total.toFixed(2));
       line.append(code, ...row.hours.map((hours, index) => element("td", numClass(projected[index]), hoursText(hours))), total);
@@ -190,12 +187,6 @@ export class TimePage {
     if (inside && !this.root.contains(document.activeElement)) this.focus();
   }
 
-  async copy() {
-    if (!this.report) return;
-    await copyGrid(this.report);
-    this.say("Copied: paste it into the timesheet, Excel or an email");
-  }
-
   onKey(event) {
     const action = timeAction(event);
     if (!action) return;
@@ -203,7 +194,6 @@ export class TimePage {
     if (action === "previousWeek") this.moveWeek(-7);
     else if (action === "nextWeek") this.moveWeek(7);
     else if (action === "thisWeek") this.thisWeek();
-    else if (action === "copy") this.run(this.copy());
   }
 
   run(promise) {
@@ -220,13 +210,12 @@ function numClass(projected) {
   return `time-grid__num${projected ? " time-grid__num--projected" : ""}`;
 }
 
-/** Each code's hub, as its meetings and blocks name it most. */
-function codeHubs(report) {
-  return Object.fromEntries(Object.entries(report.details).map(([code, items]) => {
-    const counts = new Map();
-    for (const item of items) if (item.hub) counts.set(item.hub, (counts.get(item.hub) ?? 0) + item.minutes);
-    return [code, [...counts].sort((a, b) => b[1] - a[1])[0]?.[0] ?? ""];
-  }));
+/** A day's column head: just "Mon" (the Week head has the dates), the full date on hover and for screen readers. */
+function dayHead(day, projected) {
+  const head = element("th", numClass(projected), dayText(day, { short: true }));
+  head.title = screenDay(day);
+  head.setAttribute("aria-label", screenDay(day));
+  return head;
 }
 
 function mondayOf(day) {
@@ -255,7 +244,7 @@ function element(tag, className, text) {
   return node;
 }
 
-/** A day on screen: "Mon 9 Nov" (the clipboard copy keeps copy.js's "Mon 11/9"). */
+/** A day on screen: "Mon 9 Nov". */
 function screenDay(day) {
   return dayText(day);
 }

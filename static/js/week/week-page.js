@@ -89,15 +89,13 @@ export class WeekPage {
     const summary = element("p", "week-bar__summary");
     const onCall = make("", "Who is on call this week", () => this.show("oncall"), "week-bar__oncall");
     onCall.hidden = true;
-    const copy = make("Copy for timesheet", "Copy the grid: paste it into the timesheet, Excel or an email (c)",
-      () => this.timesheet?.run(this.timesheet.copy()), "cal-button week-bar__primary");
     // The buttons first, at the bar's edge: the range's width changes with the week, and they
     // must stay under the pointer for click after click. The range has a fixed width (week.css).
     bar.replaceChildren(make("‹", "The week before ([)", () => this.moveWeek(-7), "cal-button week-bar__move"),
       make("This week", "This week (t)", () => this.moveWeek(0), "cal-button week-bar__move"),
       make("›", "The week after (])", () => this.moveWeek(7), "cal-button week-bar__move"),
-      range, switcher, summary, onCall, copy);
-    return { range, tabs, summary, onCall, copy };
+      range, switcher, summary, onCall);
+    return { range, tabs, summary, onCall };
   }
 
   show(view = this.view) {
@@ -108,7 +106,6 @@ export class WeekPage {
     this.timeBody.hidden = plan || onCall;
     this.onCallBody.hidden = !onCall;
     for (const tab of this.bar.tabs) tab.setAttribute("aria-selected", String(tab.dataset.view === view));
-    this.bar.copy.hidden = view !== "timesheet";
     this.bar.summary.hidden = !plan;
     this.drawRange();
     if (plan) this.calendar.show();

@@ -166,7 +166,7 @@ How the app behaves. Kept up to date by each feature that changes it.
   leaves that week out keeps the change; Clear rota… takes changes too. After a save, or `]`
   `[` `t` on a cell, the focus stays on that cell. A change made in another main window shows
   in an open On call tab without a reload (it redraws on the "changed" message).
-- Timesheet (the Week page's Timesheet, `:time`): a code per row (with its hub) x Mon-Fri, each
+- Timesheet (the Week page's Timesheet, `:time`): a code per row x Mon-Fri, each
   day exactly the working day (8.00 h) in quarter hours: holidays, time off and sick time first,
   then meetings and task blocks inside the working hours (not lunch), overlaps shared evenly,
   largest-remainder rounding, the rest to the Default code (its total orange past 30% of the
@@ -176,8 +176,11 @@ How the app behaves. Kept up to date by each feature that changes it.
   the chosen code (click a row). The whole grid (Code, Mon-Fri, Total) fits with no sideways
   scroll at 1280 px and wider: number cells about 4.5rem with tabular figures, codes never
   wrap, a very long one cut with "…" and its full code as its title (2026-11-27). Clicking a
-  tab or a row leaves the focus on the Timesheet, where `[` `]` `t` and `c` are heard. Copy for
-  timesheet (`c`) puts it on the clipboard as HTML and tab-separated text. Its settings (the
+  tab or a row leaves the focus on the Timesheet, where `[` `]` `t` are heard. The column
+  heads read just Mon, Tue, Wed, Thu, Fri (the Week head has the dates), the full date ("Mon 23
+  Nov") on hover and for screen readers; each code stands alone, with no project name beside it.
+  There is no copy of the grid: no Copy for timesheet button and no `c`, since the time entry
+  system can't take it in (Tyson, 2026-11-28). Its settings (the
   codes, the working day and lunch, holiday rules (US federal ones seeded; observed Sat->Fri,
   Sun->Mon), time off and sick days) moved from the Week's Settings tab to the Settings page
   (the gear, `g ,`, `:settings`; Tyson, 2026-11-27; see `navigation.md`). Its keys live in `js/timesheet/time-keys.js`.
