@@ -351,3 +351,21 @@ Features in build order. "build feature" takes the first unchecked item.
   scheme. (Figma first) (done 2026-11-29)
 - [ ] Scope creep report: show where scope creep happened at the project level, from the date moves
   logged after a project's Scope Finalized toggle is on. (Figma first)
+- [ ] Week: dragging Sick or Time Off onto the calendar works like other items: it sets the start
+  time where it's dropped, and I can then drag it. Today it always ends at 5, but sometimes I need
+  a doctor's appointment earlier in the day, or I take only part of the day off and work the rest.
+  It shows on the calendar as a time block, so I can't schedule other things there. (Figma first)
+- [ ] Task planner widgets: Late Tasks, Follow Up, Due This Week, Later and No Due Date use icons
+  with numbers. Remove All as an option from every task filter: it overloads the UI.
+  (Figma first)
+- [ ] Project page: the Outcome pushes vital information down, yet it's only a simple reminder of
+  what the project is about that I don't always need to read. Find ways to resolve this, perhaps
+  like the Purpose on the Area page. (Figma first)
+- [ ] Project page: the Gantt chart's title still shows "Gantt g p"; remove the key binding from
+  the title. (Figma first)
+- [ ] Decisions and questions sit in tabs side by side on the UI component, with icons like the
+  task box uses. It shows Decisions when there are no open questions, otherwise the open
+  questions. (Figma first)
+- [ ] Gantt redesign for planning a build with user stories: roleplay as a user planning one out
+  with the Gantt chart, then ask me questions based on the findings. There is so much friction
+  here that it needs working through and redesigning. (Figma first)
