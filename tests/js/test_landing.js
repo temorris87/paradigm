@@ -160,7 +160,7 @@ test("landing page: h on its list does nothing; a page with no rows says Nothing
   }
 });
 
-test("landing: Archived projects sort by name, as its footnote says, not most at risk first", () => {
+test("landing: Archived projects sort by name, not most at risk first", () => {
   const ctx = context();
   const archived = (id, title) => ({ id, parent_id: null, title, kind: "project", status: "active", archived_at: "2026-11-02 10:00:00",
     updated_at: T });
@@ -233,4 +233,28 @@ test("landing: :projects and the Projects link both reach the page with a push",
   const app = { showView: (key, history) => shown.push(`${key}:${history}`) };
   findCommand(NOTE_COMMANDS, "projects").run(app, {});
   assertEqual(shown.join(), "projects:push");
+});
+
+test("landing pages: no help line under the list, and no / cap in the Projects filter (spec 069)", () => {
+  const section = document.createElement("section");
+  document.body.append(section);
+  try {
+    const app = { guard: () => {}, leaveView: () => {}, newInGroup: () => {} };
+    for (const key of ["projects", "areas", "resources", "inbox", "archive"]) {
+      section.replaceChildren();
+      const page = landingPage(key, section, { app: () => app, today: () => TODAY });
+      page.show(context());
+      assertTrue(section.querySelectorAll(".list-page__row:not(.list-page__head)").length > 0, `${key} has rows`);
+      assertEqual(section.querySelector(".list-page__foot"), null, `${key} draws no help line`);
+      if (key === "projects") {
+        [...section.querySelectorAll(".list-page__pills button")].find((each) => each.textContent.startsWith("Archived")).click();
+        assertEqual(section.querySelector(".list-page__foot"), null, "nor with Archived on");
+        const box = section.querySelector(".list-page__label--search-inline input");
+        assertEqual(box.getAttribute("aria-label"), "Filter by name");
+        assertEqual(box.parentElement.querySelector(".key"), null, "no / cap in the filter");
+      }
+    }
+  } finally {
+    section.remove();
+  }
 });
