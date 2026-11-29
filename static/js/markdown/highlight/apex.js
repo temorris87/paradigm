@@ -1,4 +1,5 @@
-// Apex: Java-like, but keywords and built-in types ignore case and strings are single-quoted.
+// Apex: Java-like, but keywords ignore case (built-in types count only capitalised, so "id"
+// and "date" can be variables) and strings are single-quoted.
 // A "[SELECT ...]" or "[FIND ...]" is SOQL or SOSL up to its "]", over as many lines as it
 // takes: the state then holds the query's language and its own state. A "[" that ends its line
 // may open a query on the next one (the common layout), so it carries a "bracket" state.
@@ -23,6 +24,7 @@ const APEX_CONFIG = {
   keywords: words(KEYWORDS, true),
   types: words(TYPES, true),
   caseInsensitive: true,
+  capitalBuiltins: true,
   capitalTypes: true,
   loneCapitalTypes: true,
   lineComment: ["//"],
@@ -54,7 +56,8 @@ function queryHook(text, at, tokens) {
 function setTypeHook(text, at, tokens) {
   SET_TYPE.lastIndex = at;
   if (!SET_TYPE.test(text)) return null;
-  tokens.push({ from: at, to: at + 3, kind: "type" });
+  // Capitalised like the other built-in types; a lower-case "set<" is plain, not the keyword.
+  if (text[at] === "S") tokens.push({ from: at, to: at + 3, kind: "type" });
   return { end: at + 3 };
 }
 

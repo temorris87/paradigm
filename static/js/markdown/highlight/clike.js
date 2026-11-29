@@ -6,6 +6,10 @@
 //
 // `stop` is a closing character (Apex's "]" round a query): met outside strings and comments
 // at bracket depth 0, the scan ends there with `stopped` set and `end` at that character.
+//
+// A name after a member dot ("accMap.get", "Array.from") is a method or field: plain, never a
+// keyword or a type. A dot ending its line carries { mode: "member" } to the next. Configs with
+// `keywordsAfterDot` (the queries) keep their words as they are.
 const IDENT = /[A-Za-z_$][\w$]*/y;
 const NUMBER = /(?:0[xX][\da-fA-F_]+|(?:\d[\d_]*(?:\.\d[\d_]*)?|\.\d[\d_]*)(?:[eE][+-]?\d+)?)[A-Za-z]?/y;
 const DOTTED = /@[A-Za-z_][\w]*(?:\.[A-Za-z_][\w]*)*/y;
@@ -35,6 +39,7 @@ export function scan(config, text, from, state, stop) {
     if (end > start && kind) tokens.push({ from: start, to: end, kind });
   };
   let at = from;
+  let member = state?.mode === "member" && !config.keywordsAfterDot;
   if (state?.mode === "comment") {
     const close = text.indexOf(config.blockComment[1], at);
     if (close < 0) return { tokens: [{ from: at, to: text.length, kind: "comment" }], state, end: text.length, stopped: false };
@@ -50,6 +55,12 @@ export function scan(config, text, from, state, stop) {
   while (at < text.length) {
     const char = text[at];
     if (stop && char === stop && depth === 0) return { tokens, state: null, end: at, stopped: true };
+    if (/\s/.test(char)) {
+      at += 1;
+      continue;
+    }
+    const afterDot = member;
+    member = false;
     const hooked = config.hook?.(text, at, tokens);
     if (hooked) {
       if (hooked.state) return { tokens, state: hooked.state, end: text.length, stopped: false };
@@ -115,21 +126,30 @@ export function scan(config, text, from, state, stop) {
         at = result.end;
         continue;
       }
-      push(at, at + word.length, classify(config, word));
+      if (!afterDot) push(at, at + word.length, classify(config, word));
       at += word.length;
       continue;
     }
     if (char === "[") depth += 1;
     else if (char === "]") depth = Math.max(0, depth - 1);
+    else if (char === "." && !config.keywordsAfterDot) member = isMemberDot(text, at);
     at += 1;
   }
-  return { tokens, state: null, end: text.length, stopped: false };
+  return { tokens, state: member ? { mode: "member" } : null, end: text.length, stopped: false };
+}
+
+// A dot that reaches a member: right after a value ("a.b", "f().b") or leading its line ("  .b"
+// in a chain). Not a spread or range ("...this"), nor Python's "from . import".
+function isMemberDot(text, at) {
+  if (text[at - 1] === "." || text[at + 1] === ".") return false;
+  return at === 0 || !/\s/.test(text[at - 1]) || text.slice(0, at).trim() === "";
 }
 
 function classify(config, word) {
   const key = config.caseInsensitive ? word.toLowerCase() : word;
   if (config.keywords.has(key)) return "keyword";
-  if (config.types?.has(key)) return "type";
+  // Apex ignores case, but a built-in type is written capitalised: "id" and "date" are variables.
+  if (config.types?.has(key) && (!config.capitalBuiltins || /^[A-Z]/.test(word))) return "type";
   // A capitalised name is a class or type; an ALL_CAPS one is a constant and stays plain.
   // With loneCapitalTypes, a lone capital ("class A extends B", a generic's T) is a type too;
   // Python leaves it off, where "X" is as often data as a class.

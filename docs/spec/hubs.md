@@ -207,8 +207,13 @@ How the app behaves. Kept up to date by each feature that changes it.
   `lwc`/`js`/`javascript`, `css`, `java`, `python`/`py`. Keywords (bold), types, strings, numbers,
   comments, annotations (`@isTest`, `@AuraEnabled`, `@api`, decorators), and in markup tags,
   attributes and expressions (`{!...}`, LWC `{prop}`); a `/* */` comment or a multi-line string
-  stays coloured over its lines. Apex, SOQL and SOSL keywords ignore case; an Apex `[SELECT ...]`
-  or `[FIND ...]` is coloured as SOQL or SOSL. Plain code in such a block is body text, so the
+  stays coloured over its lines. Apex, SOQL and SOSL keywords ignore case; Apex built-in types
+  count only capitalised (`Id`, `Date`, `List<…>`), so `id` and `date` as variables stay plain
+  (052). A name after a member dot (`accMap.get`, `Database.update`, `Array.from`, `this.list`,
+  the dot ending one line or leading the next) is plain, never a keyword or type, while the
+  name before it keeps its colour; a spread or range (`...this`) is not a member dot (052). An
+  Apex `[SELECT ...]` or `[FIND ...]` is coloured as SOQL or SOSL, whose keywords stay coloured
+  after a dot too; `update accs;` stays a keyword. Plain code in such a block is body text, so the
   tokens stand apart (Tyson, 2026-11-28); a block with no language, or one not coloured (`text`),
   stays in the code colour with no label, and `mermaid` still draws its diagram. A rendered
   coloured block shows its fence word, lower-cased, dim in its top-right corner (Tyson,
