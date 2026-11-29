@@ -2,7 +2,7 @@
    under them (hub-sections.js DASHBOARD_LAYOUT person, drawn by hub-panel.js). */
 
 /* A person's three cards (They owe me, I owe, To raise) in one row of equal widths, then Notes
-   (two of those widths) and Together (one) under them; one column under 1400 px. Each card
+   (two of those widths) and Together (one) under them; one column under 1100 px. Each card
    is a lane of its own (hub-panel.js), so a card's rows never push another's. */
 [data-role="main"] .hub__list--cards {
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -92,7 +92,7 @@
   margin-left: auto;
 }
 
-@media (max-width: 1399.98px) {
+@media (max-width: 1099.98px) {
   [data-role="main"] .hub__list--cards {
     grid-template-columns: minmax(0, 1fr);
   }

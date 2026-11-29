@@ -4,8 +4,7 @@
 //
 //   viewTable(view, weekTab, { logStatus, project, person, followUp })  { name, table, without?, words?,
 //                              field?, barWithout?, bar? } of a view: view is the PageViews key
-//                              ("home", "week"...), "sidebar" while the sidebar's links have the
-//                              focus, or null for the dashboard; weekTab the Week
+//                              ("home", "week"...), or null for the dashboard; weekTab the Week
 //                              page's "plan" | "timesheet" | "oncall"; logStatus
 //                              whether the dashboard's note is a project or an area (only they
 //                              keep a status log: S is left out elsewhere); project whether it
@@ -38,7 +37,6 @@ import { SETTINGS_KEYS } from "../settings/settings-keys.js";
 import { TODAY_KEYS } from "../today/today-keys.js";
 import { capOf, hintsOf, keyGroups } from "../ui/key-hints.js";
 import { MAIN_KEYS } from "./main-keys.js";
-import { SIDEBAR_KEYS } from "./sidebar-keys.js";
 
 const WEEK_TABLES = {
   // Its gt is the tray's (Figma, Tyson 2026-11-27): it shadows the window's gt (Today) here only.
@@ -72,8 +70,6 @@ const VIEW_TABLES = {
   // Nothing is made in the Archive: archiving is a hub's own command.
   archive: { name: "Archive", table: pageKeysFor("archive"), without: ["add"] },
   templates: { name: "Templates", table: pageKeysFor("templates") },
-  // Not a page: the main window's sidebar links while they have the focus (main.js asks for it).
-  sidebar: { name: "Sidebar", table: SIDEBAR_KEYS },
 };
 
 // Keys only a project's page has (hub-keys.js only: "project").
@@ -89,7 +85,7 @@ const PERSON = {
   name: "Person",
   table: keysFor("person"),
   without: ["logStatus", ...PROJECT_ONLY],
-  bar: { next: "move", previousLane: "columns, sidebar", nextColumn: "next column", toggle: "done", delegate: "delegate", addTopic: "add topic",
+  bar: { next: "move", previousLane: "columns", nextColumn: "next column", toggle: "done", delegate: "delegate", addTopic: "add topic",
     raised: "raised", oneOnOne: "1:1 notes", openRow: "open" },
 };
 

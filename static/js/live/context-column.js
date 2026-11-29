@@ -1,4 +1,4 @@
-// The Live page's context column (spec 049), in the sidebar's place while Live shows: drawn
+// The Live page's context column (spec 049), at the window's left while Live shows: drawn
 // from live-context.js's model. Its ON THIS NOTE entries are buttons: a click hands the entry
 // to onPick (the page scrolls to it).
 //

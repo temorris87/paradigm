@@ -13,8 +13,9 @@ How the app behaves. Kept up to date by each feature that changes it.
   window: Active (live hubs with their role, meetings attended, decisions and questions
   they're on), Archived (the same, archived), Backlinks (notes that @mention them, with the
   lines, or [[link]] to them); the main window's person page is below (2026-11-27).
-  `:people`, the palette or the top bar's People icon (left of the gear; it left the sidebar,
-  Tyson, 2026-11-28, feature 045) opens the People page (filters: hub, organisation, sort,
+  `:people`, the palette or the top bar's People icon (it left the sidebar, Tyson,
+  2026-11-28, feature 045; with Templates, Trash and the gear after the page icons since
+  feature 054) opens the People page (filters: hub, organisation, sort,
   name); its keys live in `static/js/pages/page-keys.js`. Archived people leave the People
   page and are muted; links survive trash and archive.
 - @mentions: `@PriyaShah` (the full name without spaces) or `@Priya` (a first name only one
@@ -61,8 +62,8 @@ How the app behaves. Kept up to date by each feature that changes it.
     a row per live hub they are on ("{kind} · {role}"; Role… r, Remove x), Last together
     ("{title} · Tue 24 Nov", the last meeting that has ended), Meetings this month (this
     calendar month's, cancelled left out), and a quiet "Backlinks n · Archived n" line that
-    Enter or a click unfolds into those two lists under it. Under 1400 px everything stacks
-    into one column.
+    Enter or a click unfolds into those two lists under it. Under 1100 px everything stacks
+    into one column (feature 054).
   - Person keys (`static/js/hubs/hub-keys.js`, rows with page: "person"): j k move in a
     card; Tab / Shift+Tab the next / previous card, then Notes, then Together (past the last
     or first, Tab leaves the panel as usual; Tab is taken only on the person page); `h` `l`

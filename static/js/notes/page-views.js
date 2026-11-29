@@ -23,7 +23,7 @@
 // a link, a command or a button opens it afresh, so Projects starts on Active, while Back
 // keeps what the page had), enter({ back, step }) (called when it comes into view: the
 // calendar loads then, not on every redraw; back: Back reached it, at history step step),
-// leave() (called when another page or none takes its place: Live gives the sidebar back)
+// leave() (called when another page or none takes its place: Live hides its context column)
 // and crumbs(ctx) -> [{ label, open? }]
 // (its own crumb trail, "Projects › Acme › History"; else its label alone): a ListPage
 // (static/js/pages/list-page.js), the Today page (static/js/today/today-page.js)...; main carries
@@ -41,7 +41,7 @@ export const PAGE_VIEWS = [
   { key: "live", label: "Live note" },
   { key: "history", label: "History" },
   { key: "settings", label: "Settings" },
-  // The landing pages the sidebar links to (pages/landing-page.js), and Templates (the top bar).
+  // The landing pages the top bar's icons open (pages/landing-page.js).
   { key: "inbox", label: "Inbox" },
   { key: "projects", label: "Projects" },
   { key: "areas", label: "Areas" },

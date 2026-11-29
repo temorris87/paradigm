@@ -23,9 +23,9 @@ export const HUB_KEYS = [
   { keys: ["{"], action: "previousSection", help: "this section's heading, then the previous one's" },
   { keys: ["Tab"], action: "nextColumn", page: "person", help: "person: the next card (They owe me, I owe, To raise), then Notes, then Together" },
   { keys: ["S-Tab"], action: "previousColumn", page: "person", help: "person: the card before" },
-  // From the leftmost column (or with one column), h goes into the sidebar.
-  { keys: ["h", "ArrowLeft"], action: "previousLane", help: "the column on the left, the row nearest in height; from the leftmost, into the sidebar",
-    hint: "columns, sidebar", projectHint: "columns, sidebar", label: "h l" },
+  // From the leftmost column (or with one column), h does nothing (spec 054).
+  { keys: ["h", "ArrowLeft"], action: "previousLane", help: "the column on the left, the row nearest in height",
+    hint: "columns", projectHint: "columns", label: "h l" },
   { keys: ["l", "ArrowRight"], action: "nextLane", help: "the column on the right, the row nearest in height" },
   { keys: ["Enter"], action: "open", help: "open the row's note (a task: its own page; a file: open it); on a heading, fold or unfold it; Show all", hint: "open" },
   { keys: ["o"], action: "openRow", page: "person", help: "person: open the row's task page or note (as Enter)" },

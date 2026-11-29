@@ -1,4 +1,4 @@
-/* The landing pages the sidebar links to (static/js/pages/landing-page.js): Projects, Areas,
+/* The landing pages the top bar's icons open (static/js/pages/landing-page.js): Projects, Areas,
    Resources, Inbox, Archive, Templates. The page itself is list-page.css; these are each
    page's columns and its cells. */
 .list-page--projects .list-page__row {

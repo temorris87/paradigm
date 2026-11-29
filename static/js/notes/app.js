@@ -1,24 +1,23 @@
 // The notes app, in either of its two windows (static/js/windows/note-window.js):
-//   role "main"   the main window: the tree, Home, People, Meetings, the calendar, the
+//   role "main"   the main window: Home, People, Meetings, the calendar, the
 //                 timesheet, and the dashboards of hubs and people (their card, text, plan
 //                 chart and sections). It never edits text: any other note it opens goes to
 //                 the note window.
-//   role "note"   the note window: the tree (a drawer), the breadcrumb and the editor on the
+//   role "note"   the note window: the breadcrumb and the editor on the
 //                 open note, its card and sections. Pages it asks for (Home, a dashboard...)
 //                 show in the main window, and the main window's Live page shows the
 //                 open note as it is typed (static/js/live/).
 // It owns what the editor's events mean here: saving, note commands.
 //
-//   const app = new NotesApp({ editor, tree: ulElement, crumbs: navElement, navigator,
+//   const app = new NotesApp({ editor, crumbs: navElement,
 //                              hub: { page, line, section, labels },
 //                              agenda: { editor, field }, home: { section, button },
 //                              people: { section, button }, meetings: { section, button },
 //                              api: notesApi, imagesApi, peopleApi, meetingsApi, recordsApi,
 //                              linksApi });
 //
-// navigator (static/js/layout/navigator.js) holds the sidebar: a drawer on narrow windows. The
-// note window's sidebar is the tree (tree); the main window's is a list of links to its pages
-// (sidebar: layout/sidebar-links.js, drawn by main.js on each redraw), and it has no tree.
+// Neither window has a sidebar (spec 054): the main window's top bar has an icon per page
+// (layout/top-icons.js, drawn by main.js on each redraw); the palette finds notes in both.
 // hub (static/js/hubs/hub-page.js) is the card, the text boxes' labels and the sections.
 // agenda is a meeting's second text box (agenda.js), over the minutes.
 // home, people and meetings are the Home, People and Meetings pages (static/js/home/,
@@ -38,11 +37,10 @@ import { showBreadcrumb } from "./breadcrumb.js";
 import { registerNoteCommands, runNoteCommand } from "./commands.js";
 import { NO_NOTE, liveBodyOf, screenNoteId } from "./screen-note.js";
 import { headingLine } from "./headings.js";
-import { groupOf, hubOf, isArchived, isHub, isPerson, topNoteOf } from "./hub-groups.js";
+import { addLabel, groupOf, hubOf, isArchived, isHub, isPerson, topNoteOf } from "./hub-groups.js";
 import { captureText, parseTaskText, toPayload, topicLines } from "./capture.js";
 import { NoteCaptures } from "./capture-actions.js";
 import { PrepBox } from "../hubs/prep.js";
-import { triageInbox } from "../triage/triage.js";
 import { ContextStrip } from "../today/context-strip.js";
 import { AgendaField } from "./agenda.js";
 import { mentionCompletions, rewriteMentionsOf } from "./mention-actions.js";
@@ -66,7 +64,6 @@ import { People } from "../people/people-model.js";
 import { peoplePage } from "../people/people-page.js";
 import { endedCount } from "../people/one-on-one.js";
 import { Records } from "../records/records-model.js";
-import { TreeView, addLabel } from "./tree-view.js";
 import { NO_TRASH } from "../trash/trash-model.js";
 import { trashPage } from "../trash/trash-page.js";
 import { newPersonDialog } from "../people/people-page.js";
@@ -81,10 +78,9 @@ import { scanFolders } from "../files/file-commands.js";
 import { newTemplateDialog } from "../templates/template-commands.js";
 import { Folders } from "../resources/folders-model.js";
 import { addInFolderMenu } from "../resources/folder-commands.js";
-import { StatusLogs, healthOf } from "../status/status-model.js";
-import { navCounts } from "../today/today-model.js";
+import { StatusLogs } from "../status/status-model.js";
 import { Rota } from "../oncall/oncall-model.js";
-import { drawPins, drawSaveState, saveStateOf } from "../layout/navigator-parts.js";
+import { drawSaveState, saveStateOf } from "./save-state.js";
 import { returnTo, viewUnderLive } from "../live/live-return.js";
 import { PageHistory } from "../layout/page-history.js";
 
@@ -105,10 +101,10 @@ const SESSIONS_AHEAD_DAYS = 120;
 const UNSAVED = "E37: No write since last change (:w to save, or ! to drop the changes)";
 
 export class NotesApp {
-  constructor({ role = "note", editor, tree, crumbs, navigator, hub, agenda = {}, home, people, meetings, trash, goTo, api, trashApi,
+  constructor({ role = "note", editor, crumbs, hub, agenda = {}, home, people, meetings, trash, goTo, api, trashApi,
                 imagesApi, peopleApi, meetingsApi, recordsApi, linksApi, tasksApi = null, calendarApi = null,
                 planApi = null, planTemplatesApi = null, filesApi = null, templatesApi = null, foldersApi = null, statusApi = null,
-                timeApi = null, onCallApi = null, capturesApi = null, capture = {}, extraPages = {}, pins = null, sidebar = null, saveState = null, connection = null, prep = null, contextStrip = null,
+                timeApi = null, onCallApi = null, capturesApi = null, capture = {}, extraPages = {}, saveState = null, connection = null, prep = null, contextStrip = null,
                 buttons = {}, status = null, dashboard = null, location = window.location, history = window.history,
                 today = () => new Date(), changes = new Changes() }) {
     this.role = role;
@@ -127,8 +123,6 @@ export class NotesApp {
     this.timeApi = timeApi;
     this.onCallApi = onCallApi;
     this.onCall = new Rota();
-    this.pins = pins;
-    this.sidebar = sidebar;
     this.contextStrip = contextStrip ? new ContextStrip(contextStrip, { onOpen: (id) => this.guard(this.open(id)) }) : null;
     // The strip's bar and "left" move on with the clock.
     if (this.contextStrip) setInterval(() => this.drawContext(), 60 * 1000);
@@ -170,7 +164,6 @@ export class NotesApp {
     this.meetings = new Meetings();
     this.today = today;
     this.crumbs = crumbs;
-    this.navigator = navigator;
     this.api = api;
     this.location = location;
     // The main window's one scroller: a page gone to opens at its top, Back returns to where
@@ -217,22 +210,6 @@ export class NotesApp {
       if (was) this.guard(this.saveAfterReconnect());
     });
     this.labels = hub.labels ?? {};
-    this.treeView = tree ? new TreeView(tree, {
-      // The drawer closes even when the note can't be opened, so the editor's message shows.
-      onOpen: (id) => this.open(id).finally(() => this.navigator.hide()),
-      onLeave: () => this.navigator.hide(),
-      onAdd: (group, anchor) => this.guard(this.newInGroup(group, anchor)),
-      onAddUnder: (id) => this.guard(newNoteDialog(this, id, { heading: `New note under "${this.tree.get(id).title}"` })),
-      onOpenFolder: (id) => {
-        this.navigator.hide({ refocus: false });
-        this.showFolder(id);
-      },
-      onAddInFolder: (id, anchor) => addInFolderMenu(this, id, anchor),
-      onFileAll: () => {
-        this.navigator.hide({ refocus: false });
-        this.guard(triageInbox(this));
-      },
-    }) : null;
     // The main window draws a project's plan as a chart over its sections, not as a list.
     this.dashboard?.attach(this);
     this.hubPage = new HubPage({
@@ -258,20 +235,11 @@ export class NotesApp {
     for (const [key, button] of Object.entries({ home: home?.button, people: people?.button, meetings: meetings?.button,
       trash: trash?.button })) {
       button?.addEventListener("click", () => {
-        this.navigator.hide({ refocus: false });
         if (this.views.shown === key) this.leaveView();
         else this.showView(key, "push");
       });
     }
     goTo?.addEventListener("click", () => this.guard(openPalette(this)));
-    buttons.today?.addEventListener("click", () => {
-      this.navigator.hide({ refocus: false });
-      this.showView("home", "push");
-    });
-    buttons.week?.addEventListener("click", () => {
-      this.navigator.hide({ refocus: false });
-      this.calendarCommand();
-    });
     buttons.palette?.addEventListener("click", () => this.guard(openPalette(this)));
     buttons.dashboard?.addEventListener("click", () => this.dashboardCommand());
     this.images = new NoteImages({ editor, api: imagesApi, currentId: () => this.currentId });
@@ -719,17 +687,6 @@ export class NotesApp {
     const id = this.currentId;
     this.captures?.sync(id);
     this.endedAtDraw = endedCount(this.tree, this.meetings, this.today());
-    // While a page (Home, Calendar...) is shown, no tree row is the current one.
-    const now = this.today();
-    if (this.treeView) {
-      const health = new Map(this.tree.children(null).filter((note) => note.kind === "project" && !note.archived_at)
-        .map((note) => {
-          const state = healthOf(this.statusLogs, note, now);
-          return [note.id, { key: state.key, stale: state.stale || (state.never && state.key !== "on_hold"), age: state.age }];
-        }));
-      this.treeView.show(this.tree, id, { marked: !this.views.shown, folders: this.folders, health });
-    }
-    this.drawPins(now);
     showBreadcrumb(this.crumbs, this.tree, id, (target) => this.guard(this.open(target)),
       (button) => openNoteMenu(this, button));
     if (this.taskNotes?.active) this.taskNotes.drawCrumbs(this.crumbs);
@@ -771,24 +728,7 @@ export class NotesApp {
     if (top > scroller.scrollTop + 1) requestAnimationFrame(() => { scroller.scrollTop = top; });
   }
 
-  /** The navigator's Today and Week rows, with what is overdue and what is free this week. */
-  drawPins(now) {
-    if (!this.pins) return;
-    const counts = navCounts({ tree: this.tree, meetings: this.meetings, records: this.records, tasks: this.tasks,
-      sessions: this.sessions, timeSettings: this.timeSettings }, now);
-    const active = this.role === "main" && (this.views.shown === "home" || this.views.shown === "week") ? this.views.shown : null;
-    drawPins(this.pins, { ...counts, active,
-      onToday: () => {
-        this.navigator.hide({ refocus: false });
-        this.showView("home", "push");
-      },
-      onWeek: () => {
-        this.navigator.hide({ refocus: false });
-        this.calendarCommand();
-      } });
-  }
-
-  /** The navigator's foot (the note window): whether the open note's changes are saved. */
+  /** The note window's bar: whether the open note's changes are saved. */
   showSaveState() {
     if (!this.saveStateNode || !this.session) return;
     const sessions = [this.session, this.agenda?.session, this.taskNotes?.session].filter(Boolean);
@@ -948,8 +888,8 @@ export class NotesApp {
     this.say(`"${made.title}" made in ${where}`);
   }
 
-  /** The + on a tree group: a new note there (a person in People; in Resources, a note or a
-   * folder). back(): where the focus goes when that menu closes (a landing page's list). */
+  /** New in a group (a landing page's New): a note there (a person in People; in Resources, a
+   * note or a folder). back(): where the focus goes when that menu closes (a landing page's list). */
   newInGroup(group, anchor = null, { back = null } = {}) {
     if (group.folders && anchor) return addInFolderMenu(this, null, anchor, { back });
     if (group.kind === "person") return newPersonDialog(this);
@@ -1304,18 +1244,6 @@ export class NotesApp {
       else this.hubPage.focus();
     } else if (this.hubPage.editorHidden) this.hubPage.focus();
     else this.editor.focus();
-  }
-
-  navCommand() {
-    // A view with no sidebar (Live) says so instead.
-    if (!this.navigator.show()) return Promise.reject(new Error(this.navigator.off));
-    return undefined;
-  }
-
-  /** The sidebar: the main window's lit link, the note window's tree. */
-  focusTree() {
-    if (this.sidebar) this.sidebar.focus();
-    else this.treeView?.focus();
   }
 
   async exportCommand() {

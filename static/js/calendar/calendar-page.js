@@ -45,7 +45,6 @@ import { DAY_MINUTES, DEFAULT_LENGTH, STEP, calendarBlocks, clock, shownDays, sn
 import { Plan } from "../plan/plan-model.js";
 import { dayCapacity, dayOff, firstFreeSlot, isWorkingDay, offChip, timeOffDays } from "../week/capacity.js";
 import { dueChips } from "../week/tray-model.js";
-import { askForSidebar } from "../ui/sidebar-ask.js";
 
 // Blocks are read this far ahead of today too: how much of a task is placed already.
 const PLACED_AHEAD_DAYS = 60;
@@ -546,7 +545,6 @@ export class CalendarPage {
     switch (action) {
       case "previousWeek": return this.moveWeek(-7);
       case "nextWeek": return this.moveWeek(7);
-      case "sidebar": return askForSidebar(this.root);
       case "today": return this.goToday();
       case "weekend": return this.toggleWeekend();
       case "tray": return this.focusTray();

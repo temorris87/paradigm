@@ -1,6 +1,7 @@
 // What both windows start with: their link to the server (so Paradigm keeps running while
-// either is open), the banner when it stops, the image viewer, the notes navigator, and the
-// NotesApp in their role. main.js starts the main window, note-main.js the note window.
+// either is open), the banner when it stops, the image viewer, and the NotesApp in their role.
+// Neither has a sidebar (spec 054): the top bar's icons and the palette go everywhere.
+// main.js starts the main window, note-main.js the note window.
 //
 //   const app = boot({ role, kind, build(common) -> NotesApp options });
 import { Connection } from "./connection/connection.js";
@@ -8,7 +9,6 @@ import { mountBanner } from "./connection/banner.js";
 import { tabId } from "./connection/tab-id.js";
 import "./editor/pd-editor.js";
 import "./images/viewer.js";
-import { Navigator } from "./layout/navigator.js";
 import { calendarApi } from "./calendar/api.js";
 import { filesApi } from "./files/api.js";
 import { meetingsApi } from "./meetings/api.js";
@@ -37,19 +37,10 @@ export function boot({ role, kind, options }) {
 
   const editor = document.querySelector(".app__editor");
 
-  const navigator = new Navigator({
-    panel: document.querySelector(".app__sidebar"),
-    button: document.querySelector(".topbar__nav"),
-    backdrop: document.querySelector(".navigator__backdrop"),
-    onShow: () => app.focusTree(),
-    onHide: () => app.focusNote(),
-  });
   app = new NotesApp({
     role,
     editor,
-    tree: document.querySelector(".tree"),
     crumbs: document.querySelector(".crumbs"),
-    navigator,
     hub: {
       page: document.querySelector(".app__note"),
       line: document.querySelector(".hub-line"),
@@ -66,12 +57,12 @@ export function boot({ role, kind, options }) {
       field: document.querySelector(".app__agenda"),
     },
     goTo: document.querySelector(".topbar__goto"),
-    pins: document.querySelector(".navigator__pins"),
     prep: document.querySelector(".prep"),
     contextStrip: document.querySelector(".context-strip"),
     // The note window's capture sheet (docked in the editor) and the strip under the editor.
     capture: { sheet: document.querySelector(".capture-sheet"), strip: document.querySelector(".capture-strip") },
-    saveState: document.querySelector(".navigator__save"),
+    // The note window's bar: Saved / Saving… (notes/save-state.js).
+    saveState: document.querySelector(".topbar__save"),
     connection,
     ...APIS,
     ...options(() => app),

@@ -42,7 +42,6 @@ import { cellPeople } from "../oncall/oncall-model.js";
 import { chip } from "../ui/chip.js";
 import { toneOf } from "../ui/chip-tones.js";
 import { columnTarget, sideBySide } from "../ui/column-target.js";
-import { askForSidebar } from "../ui/sidebar-ask.js";
 
 const MINUTE_MS = 60 * 1000;
 // Which column each part's rows sit in, left to right: h l move across them.
@@ -388,7 +387,11 @@ export class TodayPage {
       case "nextSection": return this.moveTo(this.partStart(1));
       case "previousSection": return this.moveTo(this.partStart(-1));
       case "nextColumn": return this.moveTo(this.columnStep(1));
-      case "previousColumn": return this.leftOrSidebar(this.columnStep(-1));
+      case "previousColumn": {
+        // From the leftmost column (or stacked) h does nothing.
+        const to = this.columnStep(-1);
+        return to === this.active ? undefined : this.moveTo(to);
+      }
       case "leave": return this.onLeave();
       case "pending": return undefined;
       case "fileAll": return this.actions.fileAll?.();
@@ -443,13 +446,6 @@ export class TodayPage {
     const rows = this.options.map((option, index) => ({ column: PART_COLUMNS[option.part] ?? 0,
       top: nodes.get(index)?.getBoundingClientRect().top ?? 0 }));
     return columnTarget(rows, this.active, direction);
-  }
-
-  /** h: the row in the column on the left; with none there (the leftmost, or stacked), the
-   * sidebar. */
-  leftOrSidebar(index) {
-    if (index === this.active) askForSidebar(this.list);
-    else this.moveTo(index);
   }
 
   moveTo(index) {

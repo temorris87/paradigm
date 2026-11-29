@@ -2,7 +2,7 @@
    (box, title, chips; Done, Schedule, Delegate, Edit, ···), the facts row, then two columns:
    Notes, the main one, and a side column of cards about 24rem wide (Subtasks, Emails, Files,
    From, History). At 1280 px, the main window's share beside the note window, they sit side
-   by side; under 1000 px the side column goes under Notes. */
+   by side; under 1100 px the side column goes under Notes. */
 .task-view[hidden] {
   display: none;
 }
@@ -213,7 +213,7 @@
   min-width: 0;
 }
 
-@media (max-width: 999.98px) {
+@media (max-width: 1099.98px) {
   .task-page__columns {
     grid-template-columns: minmax(0, 1fr);
   }

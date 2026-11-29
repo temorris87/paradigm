@@ -45,8 +45,8 @@ How the app behaves. Kept up to date by each feature that changes it.
   alone. An
   empty slot makes a meeting there. A block that has passed is time worked. Plan's footer:
   each code's hours so far, the week projected, Timesheet ↗. Its keys live in
-  `js/calendar/calendar-keys.js`: `[` `]` the week (`h` `l` no longer do, settled 2026-11-28; `h` from the tray goes into the
-  sidebar, as on Timesheet and On call), `t` this week, `w` the
+  `js/calendar/calendar-keys.js`: `[` `]` the week (`h` `l` no longer do, settled 2026-11-28; `h` does nothing, as on Timesheet
+  and On call: no sidebar since feature 054), `t` this week, `w` the
   weekend, `g t` the tray (its focused row, else the first; on To file it shows To plan
   first), `g c` the calendar (the chosen block, else the first), `j` `k` the next or previous
   tray row or block (by day, then time), `s` schedule, Enter the block's menu (on a button,
@@ -55,7 +55,7 @@ How the app behaves. Kept up to date by each feature that changes it.
   block menu, `? all keys`. On the Plan tab `g t` is the tray's, not Today: the tab's table
   is read before the window's, wherever the focus is on the Week page (its bar, tabs, arrows,
   or nowhere in particular), and the `?` list leaves the window's `g t` out there. The keys
-  reach the calendar from anywhere on the Week page; in the navigator, on the other Week tabs
+  reach the calendar from anywhere on the Week page; on the top bar, on the other Week tabs
   and everywhere else `g t` is still Today (Figma wins, Tyson, 2026-11-27).
 - Days off on Plan (Tyson, 2026-11-26): a holiday, time off or a sick day gets a chip first in
   its "due" cell: the holiday's name ("Thanksgiving"), "Time off" or "Sick"; a part day adds its
@@ -88,7 +88,7 @@ How the app behaves. Kept up to date by each feature that changes it.
   (404). An event is its uid + day:
   known ones follow Outlook (time, end, place, Join link; a moved day; cancelled, declined or
   gone from an export that covers it: cancelled; back on), new ones of a series with meetings
-  go into that hub, the rest wait in the sidebar's To file tab (hub guessed from the newest
+  go into that hub, the rest wait in the tray's To file tab (hub guessed from the newest
   meeting of that name; File, File all, Don't import; each tells Today, whose "to file" rows
   follow without a reload; the focus goes to the same button on the next row left, else the
   one before, else the list, and File all skips the rows filed with it, 2026-11-28) and show

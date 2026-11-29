@@ -1,10 +1,9 @@
-// Resources as notes in folders: the folders model, the tree's folder rows, the pickers.
+// Resources as notes in folders: the folders model, the pickers.
 import { Folders, countIn, folderOf, notesIn } from "../../static/js/resources/folders-model.js";
 import { folderTargets } from "../../static/js/resources/folder-commands.js";
 import { noteMenuItems } from "../../static/js/notes/note-menu.js";
 import { NoteTree } from "../../static/js/notes/tree-model.js";
-import { TreeView, addLabel } from "../../static/js/notes/tree-view.js";
-import { HUB_GROUPS } from "../../static/js/notes/hub-groups.js";
+import { HUB_GROUPS, addLabel } from "../../static/js/notes/hub-groups.js";
 import { assertEqual, assertTrue, test } from "./harness.js";
 
 const FOLDERS = [
@@ -56,51 +55,4 @@ test("folders: a resource's menu can move it to a folder; Resources' + makes a n
   assertEqual(addLabel(HUB_GROUPS.find((group) => group.key === "resource")), "New note or folder");
 });
 
-const STORE = ["paradigm.tree.expanded", "paradigm.tree.foldedGroups", "paradigm.tree.unfoldedGroups", "paradigm.tree.openFolders"];
 
-function withTree(body) {
-  STORE.forEach((key) => localStorage.removeItem(key));
-  const ul = document.createElement("ul");
-  document.body.append(ul);
-  const calls = [];
-  const view = new TreeView(ul, { onOpen: (id) => calls.push(`open ${id}`), onLeave() {},
-    onOpenFolder: (id) => calls.push(`folder ${id}`), onAddInFolder: (id) => calls.push(`add in ${id}`) });
-  try {
-    body({ ul, view, calls });
-  } finally {
-    ul.remove();
-    STORE.forEach((key) => localStorage.removeItem(key));
-  }
-}
-
-const shown = (ul) => [...ul.querySelector('[data-group="resource"]').querySelectorAll(".tree__title")].map((n) => n.textContent).join(",");
-const press = (key) => document.activeElement.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
-
-test("tree: Resources shows its folders, then the notes in none; opening a note opens its folders", () => withTree(({ ul, view }) => {
-  view.show(tree(), 10, { folders: folders() });
-  assertEqual(shown(ul), "Archive docs,Standards,Lost,Useful commands", "folders closed");
-  view.show(tree(), 12, { folders: folders() });
-  assertEqual(shown(ul), "Archive docs,Standards,Electrical,Cable sizing,Copper,Lost,Useful commands");
-  assertEqual(ul.querySelector('[data-group="resource"] .tree__count').textContent, "3", "the count is its notes");
-}));
-
-test("tree: a folder's keys: l/h fold, Enter opens its page, a adds in it, h from a note goes to its folder", () => withTree(({ ul, view, calls }) => {
-  view.show(tree(), 11, { folders: folders() });
-  view.moveTo(11);
-  press("h");
-  assertEqual(document.activeElement.dataset.folder, "2", "from a note in a folder, h goes to the folder");
-  press("h");
-  assertEqual(shown(ul), "Archive docs,Standards,Electrical,Lost,Useful commands", "h folds it");
-  press("l");
-  assertEqual(shown(ul), "Archive docs,Standards,Electrical,Cable sizing,Lost,Useful commands");
-  press("Enter");
-  press("a");
-  assertEqual(calls.join("|"), "folder 2|add in 2");
-  press("k");
-  press("k");
-  assertEqual(document.activeElement.dataset.folder, "3");
-  press("h");
-  assertEqual(document.activeElement.dataset.group, "resource", "a top folder's parent is Resources");
-  ul.querySelector('[data-folder="1"] .tree__title').click();
-  assertEqual(calls.at(-1), "folder 1", "a click on the name opens its page");
-}));

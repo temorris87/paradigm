@@ -1,10 +1,10 @@
-// PARA groups: THE table of what a top-level note can be filed as, in the navigator's order
+// PARA groups: THE table of what a top-level note can be filed as, in the top bar's order
 // (label names one of them: "a Project"). A note with no kind waits in the Inbox. Projects and
 // areas are hubs; a resource is a plain note, sorted into folders (static/js/resources/). Pure.
 // Keep the kinds in step with paradigm/notes/hubs.py (FILE_KINDS, HUB_KINDS).
 //
 // Archived hubs (archived_at set on the top-level note) leave their group for the Archive,
-// which the navigator shows last and folded until it is opened. A hub keeps its kind there,
+// which comes last. A hub keeps its kind there,
 // so restoring it puts it back in its group.
 //
 // People (kind "person", static/js/people/) are top-level notes too, in their own group
@@ -12,14 +12,14 @@
 //
 // Meetings (kind "meeting", static/js/meetings/), decisions and questions (kinds "decision"
 // and "question", static/js/records/) are notes inside a hub, never at the top. So are a
-// project's phases (kind "phase", directly under it; they hold notes, and show in the tree)
+// project's phases (kind "phase", directly under it; they hold notes)
 // and milestones (kind "milestone", under the project or a phase; static/js/plan/).
 //
 // Templates (kind "template", static/js/templates/) are top-level notes in a group of their
-// own after People, folded by default: text to put into other notes.
+// own after People: text to put into other notes.
 //
-// landing: the main window's page listing the group (pages/landing-page.js), whose link in the
-// main window's sidebar is lit on a dashboard in the group (layout/sidebar-links.js).
+// landing: the main window's page listing the group (pages/landing-page.js), whose icon on the
+// main window's top bar is lit on a dashboard in the group (layout/top-icons.js).
 export const HUB_GROUPS = [
   { key: "inbox", label: "Inbox", kind: null, heading: "Inbox", command: "inbox", asWhat: "in the Inbox", landing: "inbox" },
   { key: "project", label: "Project", kind: "project", heading: "Projects", command: "project", asWhat: "a project",
@@ -45,11 +45,18 @@ export const TEMPLATES_GROUP = { key: "templates", label: "Template", kind: "tem
 // showsKind: its hubs say what they were ("Project"), since their group no longer does.
 export const ARCHIVE_GROUP = { key: "archive", heading: "Archive", foldedByDefault: true, showsKind: true, landing: "archive" };
 
-/** Every group the navigator shows, in order. */
+/** Every group, in order. */
 export const NAV_GROUPS = [...HUB_GROUPS, PEOPLE_GROUP, TEMPLATES_GROUP, ARCHIVE_GROUP];
 
 const KIND_GROUPS = [...HUB_GROUPS, PEOPLE_GROUP, TEMPLATES_GROUP];
 const HUB_KINDS = new Set(["project", "area"]);
+
+/** A group's New: "New project", "New person", "New note" (the Inbox), "New note or folder"
+ * (Resources). */
+export function addLabel(group) {
+  if (group.folders) return "New note or folder";
+  return group.kind ? `New ${group.label.toLowerCase()}` : "New note";
+}
 
 export function groupForKind(kind) {
   return KIND_GROUPS.find((group) => group.kind === (kind ?? null)) ?? HUB_GROUPS[0];

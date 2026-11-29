@@ -37,8 +37,8 @@
 //                                    block on now, as nowBlock; next: { note, meeting, start }
 //                                    the next meeting starting within 2 h), or null with neither
 //   navCounts(ctx, now)              { overdue, freeMin }: overdue items in Up next (never a
-//                                    follow-up), and the free
-//                                    working time left this week from now (the navigator's pins)
+//                                    follow-up; the top bar's Today badge), and the free
+//                                    working time left this week from now
 import { areaOf } from "../hubs/hub-areas.js";
 import { addDays, dateOf, localDay } from "../meetings/meeting-days.js";
 import { allMeetings, shortTitle } from "../meetings/meetings-model.js";

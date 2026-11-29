@@ -1,13 +1,11 @@
-// The main window's sidebar links (layout/sidebar-links.js, its keys) and the landing pages they
-// open (pages/landing-model.js, landing-page.js): rows, sort, counts, the lit link, h and l.
+// The landing pages the top bar's icons open (pages/landing-model.js, landing-page.js): rows,
+// sort, counts. The icons themselves: test_top_icons.js.
 import { NoteTree } from "../../static/js/notes/tree-model.js";
 import { localDay } from "../../static/js/meetings/meeting-days.js";
 import { Plan } from "../../static/js/plan/plan-model.js";
 import { Folders } from "../../static/js/resources/folders-model.js";
 import { StatusLogs } from "../../static/js/status/status-model.js";
 import { Tasks } from "../../static/js/tasks/tasks-model.js";
-import { SIDEBAR_KEYS, sidebarAction } from "../../static/js/layout/sidebar-keys.js";
-import { SIDEBAR_LINKS, SidebarLinks, linkDetails, litLink } from "../../static/js/layout/sidebar-links.js";
 import { LANDING_PAGES, archiveRows, areaRows, firstLine, inboxRows, linkCounts, projectCounts, projectRows, resourceRows,
   templateRows } from "../../static/js/pages/landing-model.js";
 import { landingPage } from "../../static/js/pages/landing-page.js";
@@ -19,7 +17,6 @@ import { CALENDAR_KEYS, calendarAction } from "../../static/js/calendar/calendar
 import { TIME_KEYS, timeAction } from "../../static/js/timesheet/time-keys.js";
 import { ONCALL_KEYS, onCallAction } from "../../static/js/oncall/oncall-keys.js";
 import { pageAction, pageKeysFor } from "../../static/js/pages/page-keys.js";
-import { SIDEBAR_EVENT, askForSidebar } from "../../static/js/ui/sidebar-ask.js";
 import { assertEqual, assertTrue, test } from "./harness.js";
 
 const TODAY = "2026-11-28";
@@ -99,43 +96,16 @@ test("landing: Areas, Resources, Inbox, Archive and Templates", () => {
   assertEqual(firstLine(""), "");
 });
 
-test("sidebar: the links in order, their counts, and the lit one", () => {
-  const ctx = context();
-  assertEqual(SIDEBAR_LINKS.map((link) => link.label).join(), "Today,Week,Inbox,Projects,Areas,Resources,Archive,Trash");
-  const counts = linkCounts(ctx);
+test("landing: the groups' counts", () => {
+  const counts = linkCounts(context());
   assertEqual(Object.values(counts).join(), "2,3,1,2,2", "inbox, active projects, areas, resources, archive");
-  const details = linkDetails({ tree: ctx.tree, trash: ctx.trash, overdue: 2, freeMin: 24 * 60 });
-  assertEqual(`${details.today.text}|${details.today.tone}`, "2 overdue|late");
-  assertEqual(details.week.text, "24 h free");
-  assertEqual(details.trash.text, "1");
-  assertEqual(linkDetails({ tree: ctx.tree }).today.text, "", "nothing overdue: no chip");
-  const lit = (view, noteId = null) => litLink({ view, tree: ctx.tree, noteId });
-  assertEqual(lit("home"), "today");
-  assertEqual(lit("week"), "week");
-  assertEqual(lit("projects"), "projects");
-  assertEqual(lit("folder"), "resources", "a folder's page is in Resources");
-  assertEqual(lit(null, 2), "projects", "a project's dashboard lights Projects");
-  assertEqual(lit(null, 1), "areas");
-  assertEqual(lit(null, 7), "archive", "an archived hub lights Archive");
-  assertEqual(lit("task", 3), "projects", "a task over its project's dashboard");
-  assertEqual(lit(null, 13), null, "a person: People is the top bar's");
-  assertEqual(lit("people", 2), null);
-  assertEqual(lit("templates", 2), null);
-  assertEqual(lit("settings", 2), null);
 });
 
-test("sidebar: with the focus on its links, the bar and the ? list are the sidebar's keys", () => {
-  assertEqual(viewTable("sidebar").name, "Sidebar");
-  const bar = viewHints("sidebar").map(({ cap, words }) => `${cap} ${words}`);
-  assertTrue(bar.includes("j k move") && bar.includes("Enter open") && bar.includes("l back to the page"), bar.join());
-  assertTrue(!bar.some((hint) => hint.startsWith("[ ]")), "not the Week's keys");
-});
-
-test("sidebar: every landing page is a page view with its key table; the commands don't take over the singulars", () => {
+test("landing: every landing page is a page view with its key table; the commands don't take over the singulars", () => {
   for (const { key, heading } of LANDING_PAGES) {
     assertEqual(PAGE_VIEWS.find((view) => view.key === key)?.label, heading, key);
     assertEqual(viewTable(key).name, heading);
-    assertTrue(viewHints(key).some(({ cap, words }) => cap === "h" && words === "sidebar"), `${key}: h sidebar`);
+    assertTrue(!viewHints(key).some(({ cap }) => cap === "h"), `${key}: no h`);
   }
   assertTrue(!viewHints("archive").some(({ cap }) => cap === "a"), "nothing is made in the Archive");
   assertTrue(viewHints("inbox").some(({ cap, words }) => cap === "F" && words === "file all…"), "the Inbox: F File all…");
@@ -157,22 +127,13 @@ test("sidebar: every landing page is a page view with its key table; the command
   assertEqual(names.length, new Set(names).size, "each name once");
 });
 
-test("sidebar keys: j k gg G Enter l Esc; h does nothing there", () => {
-  const key = (k, more = {}) => sidebarAction({ key: k, ...more });
-  assertEqual([key("j"), key("k"), key("G", { shiftKey: true }), key("Enter"), key("l"), key("Escape"), key("h")].join(),
-    "next,previous,last,open,back,leave,");
-  assertEqual(key("g"), "pending");
-  assertEqual(key("g"), "first");
-  assertTrue(SIDEBAR_KEYS.every((entry) => entry.help));
-});
-
-test("week keys: h and l no longer change the week; [ ] still do; h asks for the sidebar", () => {
+test("week keys: h and l don't change the week; [ ] do; h is nothing (spec 054)", () => {
   const target = document.createElement("div");
   const event = (k) => ({ key: k, target });
   for (const [name, read] of [["plan", calendarAction], ["time", timeAction], ["oncall", onCallAction]]) {
     assertEqual(read(event("[")), "previousWeek", name);
     assertEqual(read(event("]")), "nextWeek", name);
-    assertEqual(read(event("h")), "sidebar", name);
+    assertEqual(read(event("h")), null, `${name}: h is nothing`);
     assertEqual(read(event("l")), null, `${name}: l is nothing`);
   }
   for (const table of [CALENDAR_KEYS, TIME_KEYS, ONCALL_KEYS]) {
@@ -180,55 +141,14 @@ test("week keys: h and l no longer change the week; [ ] still do; h asks for the
   }
   for (const tab of ["plan", "timesheet", "oncall"]) {
     const bar = viewHints("week", tab).map(({ cap, words }) => `${cap} ${words}`);
-    assertTrue(bar.includes("[ ] week") && bar.includes("h sidebar"), `${tab}: ${bar}`);
+    assertTrue(bar.includes("[ ] week") && !bar.some((hint) => hint.startsWith("h ")), `${tab}: ${bar}`);
   }
-  assertEqual(pageAction({ key: "h" }, "list", "people"), "sidebar", "the list pages too");
+  assertEqual(pageAction({ key: "h" }, "list", "people"), null, "the list pages too");
 });
 
-test("sidebar: drawn links, one tab stop on the lit one; j k move, l goes back where the focus came from", () => {
-  const page = document.createElement("button");
-  const root = document.createElement("div");
-  document.body.append(page, root);
-  const calls = [];
-  const links = new SidebarLinks(root, { onOpen: (key) => calls.push(`open ${key}`), onBack: (to) => calls.push(to === page ? "back page" : "back ?"),
-    onLeave: () => calls.push("leave") });
-  const press = (k) => document.activeElement.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true, cancelable: true }));
-  try {
-    links.draw({ lit: "projects", details: { projects: { text: "3", tone: "" } } });
-    const buttons = [...root.querySelectorAll("[data-link]")];
-    assertEqual(buttons.length, 8);
-    assertEqual(buttons.filter((node) => node.tabIndex === 0).map((node) => node.dataset.link).join(), "projects", "one tab stop");
-    assertEqual(root.querySelector("[aria-current=page]").dataset.link, "projects");
-    assertEqual(root.querySelector("[data-link=projects] .navigator__link-detail").textContent, "3");
-    assertEqual(root.querySelectorAll(".navigator__part").length, 3, "pages, groups, the foot");
-    page.focus();
-    links.focus();
-    assertEqual(document.activeElement.dataset.link, "projects", "the lit link takes the focus");
-    press("j");
-    assertEqual(document.activeElement.dataset.link, "areas");
-    press("k");
-    press("k");
-    assertEqual(document.activeElement.dataset.link, "inbox");
-    press("G");
-    assertEqual(document.activeElement.dataset.link, "trash");
-    press("Enter");
-    press("l");
-    press("Escape");
-    assertEqual(calls.join("|"), "open trash|back page|leave");
-    links.draw({ lit: "today" });
-    assertEqual(document.activeElement.dataset.link, "trash", "a redraw keeps the focus on its link");
-  } finally {
-    page.remove();
-    root.remove();
-  }
-});
-
-test("landing page: h on its list asks for the sidebar; a page with no rows says Nothing here yet", () => {
+test("landing page: h on its list does nothing; a page with no rows says Nothing here yet", () => {
   const section = document.createElement("section");
   document.body.append(section);
-  const asked = [];
-  const listen = (event) => asked.push(event.type);
-  window.addEventListener(SIDEBAR_EVENT, listen);
   try {
     const app = { guard: () => {}, leaveView: () => {}, newInGroup: () => {} };
     const page = landingPage("resources", section, { app: () => app, today: () => new Date(2026, 10, 28) });
@@ -236,12 +156,12 @@ test("landing page: h on its list asks for the sidebar; a page with no rows says
     assertEqual(section.querySelector(".list-page__empty")?.textContent, "Nothing here yet");
     assertEqual(section.querySelector(".list-page__add")?.textContent, "+ New resource");
     page.focus();
-    document.activeElement.dispatchEvent(new KeyboardEvent("keydown", { key: "h", bubbles: true, cancelable: true }));
-    assertEqual(asked.join(), SIDEBAR_EVENT);
-    askForSidebar(null);
-    assertEqual(asked.length, 1, "nothing asks with no node");
+    const focused = document.activeElement;
+    const event = new KeyboardEvent("keydown", { key: "h", bubbles: true, cancelable: true });
+    focused.dispatchEvent(event);
+    assertTrue(!event.defaultPrevented, "h is not the list's");
+    assertEqual(document.activeElement, focused, "the focus stays");
   } finally {
-    window.removeEventListener(SIDEBAR_EVENT, listen);
     section.remove();
   }
 });
@@ -302,7 +222,7 @@ test("landing: the Projects link and :projects always open Active; Back keeps th
     projects.show(ctx);
     assertTrue(segment().startsWith("Archived"), "Back keeps what page history restores");
     views.show("home", "push");
-    views.show("projects", "push"); // the sidebar link, :projects, the palette
+    views.show("projects", "push"); // the top bar's icon, :projects, the palette
     projects.show(ctx);
     assertTrue(segment().startsWith("Active"), "opened afresh: Active");
     [...section.querySelectorAll(".list-page__pills button")].find((each) => each.textContent.startsWith("Archived")).click();

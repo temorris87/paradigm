@@ -15,7 +15,6 @@ import { SIDE_CARDS, dueChip, fileDetail, freeSlotFor, headChips, historyRows, n
 import { Meetings } from "../../static/js/meetings/meetings-model.js";
 import { countingReveals } from "./reveals.js";
 import { assertEqual as same, assertTrue, test } from "./harness.js";
-import { withSidebar } from "./sidebar-helpers.js";
 
 const assertEqual = (actual, expected, message = "") => same(JSON.stringify(actual), JSON.stringify(expected), message);
 
@@ -550,22 +549,16 @@ test("task page: s puts a block in the first free slot and says where", () => wi
 }, { taskId: 20 }));
 
 
-test("task page: h on the task (the left column) asks for the sidebar; l comes back to it", () => withPage(({ page, section }) => {
+test("task page: h on the task (the left column) does nothing (spec 054)", () => withPage(({ page, section }) => {
   sideBySide(section);
-  withSidebar(section, ({ asked, press }) => {
-    page.focus();
-    press("l");
-    same(selected(section), "Get quotes");
-    press("h");
-    same(asked.length, 0, "the side column: h goes back to the task");
-    same(selected(section), "Book van");
-    press("h");
-    same(asked.length, 1, "the left column: the sidebar");
-    same(document.activeElement.dataset.link, "projects", "on the lit link (the task's project)");
-    press("l");
-    same(document.activeElement, section.querySelector(".task-page__body"), "back to the page");
-    same(selected(section), "Book van", "on the row it had");
-  }, { lit: "projects" });
+  page.focus();
+  press(section, "l");
+  same(selected(section), "Get quotes");
+  press(section, "h");
+  same(selected(section), "Book van", "the side column: h goes back to the task");
+  press(section, "h");
+  same(selected(section), "Book van", "the left column: the cursor stays");
+  same(document.activeElement, section.querySelector(".task-page__body"), "and the focus");
 }));
 
 test("task page: its first draw and a redraw never scroll to the cursor; j does", () => countingReveals((reveals) => {

@@ -1,5 +1,5 @@
 // THE key table for the list pages drawn in place of the note (People, Meetings, Trash, and the
-// landing pages the sidebar links to: Projects, Areas, Resources, Inbox, Archive, Templates). Their
+// landing pages the top bar's icons open: Projects, Areas, Resources, Inbox, Archive, Templates). Their
 // key handling (static/js/pages/list-page.js) and any help listing both read it; nothing else
 // binds keys there. "list" keys work on the list, "search" keys in the search box (where
 // every other key types). A row with page: works on that page only (People's o and n, Meetings' } { p) and is listed
@@ -18,8 +18,6 @@ export const PAGE_KEYS = [
   { scope: "list", keys: ["G", "End"], action: "last", help: "last row" },
   { scope: "list", keys: ["Enter"], action: "open", help: "open the row's note", hint: "open" },
   { scope: "list", keys: ["/"], action: "search", help: "go to the search box", hint: "search" },
-  // One column: h has no column to go to, so it goes into the sidebar (ui/sidebar-ask.js).
-  { scope: "list", keys: ["h"], action: "sidebar", help: "into the sidebar, on the lit link (l comes back)", hint: "sidebar" },
   { scope: "list", keys: ["}"], action: "nextGroup", page: "meetings", help: "the next day's first row (Meetings)" },
   { scope: "list", keys: ["{"], action: "previousGroup", page: "meetings", help: "this day's first row, then the day before (Meetings)" },
   { scope: "list", keys: ["p"], action: "prepOnly", page: "meetings", help: "Meetings: only those with something to prep, or all again" },

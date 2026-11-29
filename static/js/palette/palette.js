@@ -88,7 +88,11 @@ export function openPalette(app, query = "") {
       done = true;
       dialog.close();
       dialog.remove();
-      restoreFocus(before, () => app.focusNote());
+      // Opened from the top bar (a click on the magnifying glass), the focus goes back to the
+      // page or the note, not to the button: the click moved it there, and the page's keys
+      // (j, i, :) don't reach past the bar. Opened by a key, it goes back where it was.
+      const fromBar = Boolean(before?.closest?.(".topbar"));
+      restoreFocus(fromBar ? null : before, () => app.focusNote());
       resolve();
       if (then) app.guard(Promise.resolve().then(then));
     };

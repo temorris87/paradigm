@@ -276,12 +276,6 @@
   cursor: pointer;
 }
 
-@media (max-width: 1399.98px) {
-  .dash-head {
-    flex-direction: column;
-  }
-}
-
 /* A person's head: avatar, name, "Role · Org" and email | NEXT 1:1, Before that, Start 1:1 notes. */
 .dash-head__main--person {
   flex-direction: row;
@@ -432,7 +426,7 @@
   font-size: var(--fs-xs);
 }
 
-@media (max-width: 1399.98px) {
+@media (max-width: 1099.98px) {
   .plan-page__body {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -546,4 +540,25 @@
 .dash-facts__more {
   color: var(--text-dim);
   font-size: var(--fs-xs);
+}
+
+@media (max-width: 1099.98px) {
+  .dash-head {
+    flex-direction: column;
+  }
+
+  /* Stacked, a project's head must not wrap into a second column: the facts row goes under the
+     title and the buttons, as wide as the head (flex-basis 100% would be a height here). */
+  .dash-head--project {
+    flex-wrap: nowrap;
+  }
+
+  .dash-head--project .dash-head__main,
+  .dash-head--project .dash-facts {
+    align-self: stretch;
+  }
+
+  .dash-head--project .dash-facts {
+    flex-basis: auto;
+  }
 }

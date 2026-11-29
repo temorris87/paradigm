@@ -9,7 +9,6 @@ import { LinkIndex, indexTexts } from "../../static/js/notes/link-index.js";
 import { Links } from "../../static/js/notes/links.js";
 import { splitTyped } from "../../static/js/notes/mention-actions.js";
 import { contextAt, mentionName, mentionsIn, mentionsOf, personForMention, rewriteMentions } from "../../static/js/notes/mentions.js";
-import { TreeView } from "../../static/js/notes/tree-view.js";
 import { NoteTree } from "../../static/js/notes/tree-model.js";
 import { vimAt, type } from "./editor-helpers.js";
 import { assertEqual, assertTrue, test } from "./harness.js";
@@ -106,21 +105,6 @@ test("link index: a save sends links and mentions of every field; a catch-up rea
   assertEqual(sent[1][0].mentions[0].field, "agenda");
   assertEqual(index.mentions.map((m) => `${m.id}:${m.name}`).join(), "3:Sam");
   assertEqual(JSON.stringify(indexTexts({ body: "x", agenda: undefined })), '{"links":[],"mentions":[]}');
-});
-
-test("tree: meetings, decisions and questions are not in it; the hub stands in for them", () => {
-  const root = document.createElement("ul");
-  document.body.append(root);
-  try {
-    const view = new TreeView(root, { onOpen() {}, onLeave() {} });
-    view.show(tree(), 3);
-    const titles = [...root.querySelectorAll(".tree__title")].map((n) => n.textContent);
-    assertTrue(titles.includes("Plan") && !titles.includes("Weekly sync"), titles.join());
-    assertEqual(root.querySelector("[tabindex='0'] .tree__title")?.textContent, "Rollout");
-  } finally {
-    root.remove();
-    localStorage.removeItem("paradigm.tree.expanded");
-  }
 });
 
 // ---- the editor --------------------------------------------------------------------------

@@ -36,7 +36,6 @@
 import { chip } from "../ui/chip.js";
 import { columnTarget, laneColumns } from "../ui/column-target.js";
 import { hubAction } from "./hub-keys.js";
-import { askForSidebar } from "../ui/sidebar-ask.js";
 
 const MAX_DEPTH = 6;
 // A section with nothing to draw: no rows, and no footer to keep it in its column.
@@ -321,9 +320,9 @@ export class HubPanel {
       case "previousSection": return this.moveTo(this.headingIndex(-1));
       case "nextLane": return this.moveTo(this.laneTarget(1));
       case "previousLane": {
-        // No lane on the left (the leftmost, or one lane): h goes into the sidebar.
+        // No lane on the left (the leftmost, or one lane): h does nothing.
         const to = this.laneTarget(-1);
-        return to === this.active ? askForSidebar(this.list) : this.moveTo(to);
+        return to === this.active ? undefined : this.moveTo(to);
       }
       case "open":
       case "openRow": return this.activate(option);

@@ -9,12 +9,10 @@
   <link rel="stylesheet" href="/css/themes/nord-light.css">
   <link rel="stylesheet" href="/css/base.css">
   <link rel="stylesheet" href="/css/connection-banner.css">
-  <link rel="stylesheet" href="/css/tree.css">
   <link rel="stylesheet" href="/css/breadcrumb.css">
   <link rel="stylesheet" href="/css/topbar.css">
   <link rel="stylesheet" href="/css/prep.css">
   <link rel="stylesheet" href="/css/context-strip.css">
-  <link rel="stylesheet" href="/css/navigator.css">
   <link rel="stylesheet" href="/css/markdown.css">
   <link rel="stylesheet" href="/css/hub.css">
   <link rel="stylesheet" href="/css/sheet.css">
@@ -31,10 +29,19 @@
   <!-- The note window: one note at a time, written here. Pages show in the main window. -->
   <div class="app" data-role="note">
     <main class="app__note">
-      <header class="topbar">
-        <button type="button" class="topbar__nav" aria-controls="navigator" aria-label="Notes" title="Notes">☰</button>
+      <!-- The bar (spec 054, Figma 63:1203): the breadcrumb, the save state, the palette (Go to a
+           note), Dashboard ↗. No navigator: the palette finds notes. -->
+      <header class="topbar topbar--note">
         <nav class="crumbs" aria-label="Where this note is"></nav>
-        <button type="button" class="topbar__page topbar__goto" title="The palette: go to a note or a page, or run a command">Go to…</button>
+        <span class="topbar__save" role="status" title="Whether this note's changes are saved"></span>
+        <button type="button" class="topbar__icon topbar__goto" aria-label="Go to a note" title="The palette: go to a note or a page, or run a command  :">
+          <svg class="topbar__icon-svg" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">
+            <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="10.5" cy="10.5" r="6"/>
+              <path d="M15 15l5.5 5.5"/>
+            </g>
+          </svg>
+        </button>
         <button type="button" class="topbar__page topbar__dashboard" title="This note's hub on the dashboard (the main window)">Dashboard ↗</button>
       </header>
       <section class="context-strip" aria-label="Now" hidden></section>
@@ -61,15 +68,6 @@
     </main>
     <!-- The keys of the view shown (ui/key-hints.js), at the foot of the page. -->
     <footer class="key-hints" aria-label="Keys"></footer>
-    <div class="navigator__backdrop" hidden></div>
-    <nav class="app__sidebar" id="navigator" aria-label="Notes">
-      <h1 class="app__title">Paradigm</h1>
-      <div class="navigator__pins" role="group" aria-label="Pages"></div>
-      <ul class="tree" aria-label="Notes"></ul>
-      <footer class="navigator__foot">
-        <span class="navigator__save" role="status" title="Whether this note's changes are saved"></span>
-      </footer>
-    </nav>
   </div>
   <pd-image-viewer></pd-image-viewer>
 </body>

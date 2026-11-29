@@ -64,8 +64,6 @@ export const NOTE_COMMANDS = [
     run: (app, { arg }) => app.parentCommand(arg) },
   { name: "find", label: "Go to a note…", min: 3, usage: ":fin[d] [{text}]", help: "the palette: a note to open from every note, narrowed by the text",
     run: (app, { arg }) => openPalette(app, arg.trim()) },
-  { name: "nav", label: "Sidebar", min: 3, usage: ":nav", help: "go to the sidebar: the main window's links, the note window's notes tree (on a narrow window it slides in)",
-    run: (app) => app.navCommand() },
   ...FILING_COMMANDS,
   { name: "inarea", onNote: true, label: "Put in an area…", min: 6, usage: ":inarea [{area}]", help: "put this project in an area (with no area: take it out)",
     run: (app, { arg }) => app.inAreaCommand(arg) },

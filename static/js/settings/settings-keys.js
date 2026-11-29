@@ -4,7 +4,6 @@
 import { keyReader } from "../ui/key-sequence.js";
 
 export const SETTINGS_KEYS = [
-  { keys: ["h"], action: "sidebar", help: "into the sidebar, on the lit link (l comes back)", hint: "sidebar" },
   { keys: ["Escape"], action: "leave", help: "back to the page before", hint: "back" },
   // Space is the checkbox's own; Enter toggles a switch too (Key hints).
   { keys: ["Enter"], action: "toggle", help: "on a switch: turns it on or off (Space too)" },

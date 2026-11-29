@@ -1,11 +1,10 @@
 // Live's context column (spec 049): the headings (levels, fences skipped, the renderer's ids),
 // the cursor's heading, the kind, hub and meeting facts (static/js/live/live-context.js); the
-// column on the Live page; the navigator switched off while Live shows, and back on leaving.
+// column on the Live page, hidden again on leaving.
 import { AGREED_KEY, currentEntry, headingsOf, hubLine, kindLabel, liveContext, meetingFacts, tocEntries }
   from "../../static/js/live/live-context.js";
-import { LivePage, NO_SIDEBAR } from "../../static/js/live/live-page.js";
+import { LivePage } from "../../static/js/live/live-page.js";
 import { ContextColumn, FOOT_TEXT } from "../../static/js/live/context-column.js";
-import { Navigator } from "../../static/js/layout/navigator.js";
 import { Meetings } from "../../static/js/meetings/meetings-model.js";
 import { PageViews } from "../../static/js/notes/page-views.js";
 import { NoteTree } from "../../static/js/notes/tree-model.js";
@@ -110,34 +109,7 @@ test("live context: the whole model for a meeting and for a plain note", () => {
   assertEqual(json([plain.kind, plain.title, plain.hub.title, plain.facts.length, plain.toc.length]), json(["Note", "Plain", "Acme", 0, 0]));
 });
 
-function withNavigatorOn(body) {
-  const root = document.createElement("div");
-  root.innerHTML = `<button class="b">☰</button><div class="bd"></div><nav class="p"></nav>`;
-  document.body.append(root);
-  const media = Object.assign(new EventTarget(), { matches: true });
-  const shown = [];
-  const nav = new Navigator({ panel: root.querySelector(".p"), button: root.querySelector(".b"), backdrop: root.querySelector(".bd"),
-    onShow: () => shown.push("show"), media });
-  try {
-    body({ nav, shown, panel: root.querySelector(".p") });
-  } finally {
-    root.remove();
-  }
-}
-
-test("navigator: switched off it closes, stays inert and refuses to show; back on it shows", () => withNavigatorOn(({ nav, shown, panel }) => {
-  nav.show();
-  nav.setOff(NO_SIDEBAR);
-  assertTrue(!nav.isOpen, "closed");
-  assertTrue(panel.inert, "inert");
-  assertEqual(nav.show(), false);
-  assertEqual(nav.off, NO_SIDEBAR);
-  nav.setOff(null);
-  assertEqual(nav.show(), true);
-  assertEqual(shown.join(" "), "show show");
-}));
-
-test("page views: the page left is told, so Live can give the sidebar back", () => {
+test("page views: the page left is told, so Live can hide its context column", () => {
   const main = document.createElement("main");
   const calls = [];
   const page = (name) => ({ section: document.createElement("section"), focus() {}, show() {},
@@ -156,17 +128,15 @@ function withLive(body) {
   const aside = document.createElement("aside");
   aside.hidden = true;
   document.body.append(section, aside);
-  const offs = [];
   const tree = new NoteTree([
     { id: 1, parent_id: null, title: "Acme", kind: "project" },
     { id: 2, parent_id: 1, title: "Kickoff", kind: "meeting" },
   ]);
   const app = { tree, meetings: new Meetings([{ id: 2, day: "2026-12-02", time: "13:00", end_time: "14:00", attendees: [] }]),
-    statusLogs: new StatusLogs(), today: () => TODAY, markdownOptions: () => ({}), guard: () => {},
-    navigator: { setOff: (reason) => offs.push(reason) } };
+    statusLogs: new StatusLogs(), today: () => TODAY, markdownOptions: () => ({}), guard: () => {} };
   const page = new LivePage(section, { app: () => app, context: aside });
   try {
-    body({ page, section, aside, offs });
+    body({ page, section, aside });
   } finally {
     section.remove();
     aside.remove();
@@ -208,11 +178,10 @@ test("live page: a click on a heading scrolls Live to it", () => withLive(({ pag
   assertEqual(scrolled, heading);
 }));
 
-test("live page: entering switches the sidebar off, leaving gives it back and hides the column", () => withLive(({ page, aside, offs }) => {
-  page.enter();
+test("live page: leaving hides the column", () => withLive(({ page, aside }) => {
   page.receive(meetingLive());
+  assertTrue(!aside.hidden);
   page.leave();
-  assertEqual(json(offs), json([NO_SIDEBAR, null]));
   assertTrue(aside.hidden, "the column goes with Live");
 }));
 

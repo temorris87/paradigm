@@ -12,10 +12,10 @@ export const TODAY_KEYS = [
   { keys: ["G", "End"], action: "last", help: "last row" },
   { keys: ["}"], action: "nextSection", help: "first row of the next part (Up next, the day, Projects, Inbox)" },
   { keys: ["{"], action: "previousSection", help: "first row of the part before" },
-  // From the leftmost column (or with the columns stacked), h goes into the sidebar.
+  // From the leftmost column (or with the columns stacked), h does nothing (spec 054).
   { keys: ["h", "ArrowLeft"], action: "previousColumn",
-    help: "the column on the left (Now, Next, the side), the row nearest in height; from the leftmost, into the sidebar",
-    hint: "columns, sidebar", followHint: "columns, sidebar", label: "h l" },
+    help: "the column on the left (Now, Next, the side), the row nearest in height",
+    hint: "columns", followHint: "columns", label: "h l" },
   { keys: ["l", "ArrowRight"], action: "nextColumn", help: "the column on the right, the row nearest in height" },
   { keys: [" "], action: "done", help: "tick the task done (a follow-up: Followed up…; a question: Answer…)", hint: "done",
     followHint: "followed up…" },

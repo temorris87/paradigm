@@ -5,21 +5,20 @@ How the app behaves. Kept up to date by each feature that changes it.
 - PARA hubs: only top-level notes are hubs, and only projects and areas (`notes.kind`:
   project, area; NULL is the Inbox). `:project` etc. on a nested note moves it to the top;
   moving a hub under a note unfiles it. Groups never appear in paths or links, and top-level titles stay unique.
-  The note window's tree's top level is the four groups (folded state remembered per browser). Each group
-  but the Archive has a + on its heading (a new project, area, ... or person); `a` in the
-  tree does the same on a group, and makes a note under the one it is on. The People and
-  Meetings pages have New person / New meeting buttons (`a` too), and so does each landing
-  page (below). The main window has no tree since feature 045: its sidebar is links.
+  The People and Meetings pages have New person / New meeting buttons (`a` too), and so does
+  each landing page (below): a new project, area, resource, ... or person. Neither window has a
+  tree since feature 054 (Tyson, 2026-11-28): the main window's top bar has an icon per group
+  (`navigation.md`: Top bar and palette), and the palette finds notes.
 - Landing pages (Tyson, 2026-11-28; feature 045; Figma `58:1016`; `static/js/pages/landing-page.js`,
-  `landing-model.js`): the main window's sidebar links open Inbox (`&inbox`), Projects
+  `landing-model.js`): the main window's top-bar icons open Inbox (`&inbox`), Projects
   (`&projects`), Areas (`&areas`), Resources (`&resources`) and Archive (`&archive`), and the
-  top bar's Templates icon opens Templates (`&templates`). Each is a list page in the People and
+  Templates icon opens Templates (`&templates`). Each is a list page in the People and
   Meetings pattern (Tyson, 2026-11-28): a title, filters, "Filter by name /", a New button, a
   table with one focus stop and its rows as a listbox, and a footnote. `Enter` opens a row, `a`
-  is New, `/` searches, `j`/`k`/`gg`/`G` move, `h` goes into the sidebar, and `Esc` goes back
+  is New, `/` searches, `j`/`k`/`gg`/`G` move, `h` does nothing (no sidebar since feature 054), and `Esc` goes back
   to the note (with no note in the main window, to Today). An empty page says "Nothing here
   yet" over its New button.
-  - Projects: Active · N / Archived · N (the sidebar link, `:projects` and the palette always
+  - Projects: Active · N / Archived · N (the top bar's Projects icon, `:projects` and the palette always
     open Active, Tyson 2026-11-28; Back keeps the segment it had); Name (phase under it),
     Health (chip), Next due, Open tasks, Last status (logged … ago under it), Area; most at
     risk first (off track, at risk, nothing logged, on track, on hold), then by name; Archived
@@ -45,9 +44,8 @@ How the app behaves. Kept up to date by each feature that changes it.
   sections but Tasks and Files, no meetings, records, people or OneDrive folders (a note
   holding those can't be filed as one). A folder is only a name (`resource_folders`); it
   nests, and holds top-level resource notes (`notes.folder_id`). Folders never appear in
-  paths or links. In the note window's tree, Resources lists its folders, then the notes in none; a folder
-  folds (`l`/`h`, its twisty), and Enter or a click on its name opens its page in the main
-  window (New note…, New folder…, Rename…, Move…, Move to trash…, then its contents). The
+  paths or links. The Resources landing page lists its folders, then the notes in none; Enter
+  on a folder opens its page in the main window (New note…, New folder…, Rename…, Move…, Move to trash…, then its contents). The
   Resources + and `a` on a folder offer New note… / New folder…. A resource's note menu has
   Move to folder…. Trashing a folder trashes its folders and their notes; restoring a note
   brings its folders back.
@@ -103,7 +101,7 @@ How the app behaves. Kept up to date by each feature that changes it.
     next, with "· 2 days late", as Due says it), AREA, PEOPLE (initials avatars, + Add: the person
     picker), TIME CODE. The card ("Project ▾ · Active ▾ · due … · Area") is not drawn here.
   - The Plan strip in its own card ("Plan", the phases' summary, Gantt `g p`).
-  - Two columns, about 3fr / 2fr, stacked under 1400 px. Left: Tasks ("n open", + Task; open
+  - Two columns, about 3fr / 2fr, stacked under 1100 px (feature 054). Left: Tasks ("n open", + Task; open
     tasks only, each with a chip such as "2 d late" or "Ben Ortiz · follow up Fri" and a
     detail such as "1/2 subtasks · 2 h placed"; an archived note's task says "archived"), Open
     questions ("asked 22 Nov · 4 d"). Right: Outcome (the text's first line, the rest under it;
@@ -153,8 +151,8 @@ How the app behaves. Kept up to date by each feature that changes it.
   timesheet's holidays; the applied dates are the baseline; it never replaces anything.
   "Save as plan template…" turns a project's plan into one on its area; templates keep one
   level of subtasks, so a subtask's own subtasks are left out (2026-11-26).
-- Note templates: top-level notes in the Templates group (+ on its heading in the note window's
-  tree; the Templates page and its + New template in the main window, feature 045). "Insert
+- Note templates: top-level notes in the Templates group (the Templates page and its + New template
+  in the main window, feature 045). "Insert
   template…" (the note menu, `:template [name]`) puts one in below the cursor: `{{date}}`,
   `{{time}}`, `{{title}}` filled in, the cursor at `{{cursor}}`, and its `- [ ]` lines become
   tasks of the note (indented ones subtasks). New note… can start from a template.

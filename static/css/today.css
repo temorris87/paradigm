@@ -1,7 +1,7 @@
 /* The Today page (static/js/today/today-page.js), drawn in place of the dashboard while
    .app__note carries data-view="home" (list-page.css hides the dashboard). Three columns:
    Now and the day (greyed under the Import panel while today isn't imported), Up next,
-   Projects and the Inbox; one column under 1400 px (Now, Up next,
+   Projects and the Inbox; one column under 1100 px (Now, Up next,
    the day, Projects, Inbox). The whole grid is one listbox. */
 .today {
   display: flex;
@@ -536,7 +536,7 @@
 }
 
 /* One column: Now, Up next, the day, Projects, Inbox. */
-@media (max-width: 1399.98px) {
+@media (max-width: 1099.98px) {
   .today__grid {
     grid-template-columns: minmax(0, 1fr);
   }

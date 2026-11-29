@@ -100,7 +100,7 @@ changes. How the app behaves, by area, is in `docs/spec/`: read the area's file 
   templates, files, time codes, page refresh), `people.md` (people, @mentions, 1:1 prep),
   `meetings.md` (meetings, capture, decisions and questions), `tasks.md` (tasks, next action,
   the note window strip, plan, status log), `week.md` (week, Outlook import, on call,
-  timesheet), `navigation.md` (navigator, tree, backlinks, Today, note menu, top bar and
+  timesheet), `navigation.md` (no sidebar, wider pages, backlinks, Today, note menu, top bar and
   palette, main-window keys, two windows, trash, images).
 - `docs/windows.md`: what we learned on the Windows work PC.
 - `docs/features/`: one build spec per feature, written by the pipeline; `batch-<date>.md`, one

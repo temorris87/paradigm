@@ -1,6 +1,8 @@
-/* The bar above the note. The main window: ☰, the breadcrumb, the palette's field, then the
-   People, Templates and Settings icons. The note window: ☰, the breadcrumb, Go to…,
-   Dashboard ↗. (Today and Week are the main window's sidebar links: navigator.css.) */
+/* The bar above the page (spec 054). The main window (Figma 63:1142): the brand and the
+   breadcrumb, then the magnifying glass (the palette), a divider, the pages' icons (Today, Week,
+   Inbox, Projects, Areas, Resources, Archive), a divider, People, Templates, Trash and the
+   gear. The note window (Figma 63:1203): the breadcrumb, the save state, the magnifying glass,
+   Dashboard ↗. */
 .topbar {
   display: flex;
   align-items: center;
@@ -8,38 +10,134 @@
   min-height: 2rem;
 }
 
+/* The breadcrumb takes the room left, and truncates first when the window narrows: the icons
+   keep their place. */
 .topbar .crumbs {
   flex: 1;
+  flex-wrap: nowrap;
   min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
 }
 
-.topbar__nav {
+/* One line, never two: the separators keep their width; the path's links (at most 12em each)
+   and the note's name shrink to an ellipsis together. */
+.topbar .crumbs > * {
   flex: none;
+}
+
+.topbar .crumbs__link,
+.topbar .crumbs__here,
+.topbar .crumbs__group {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 12em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The note's name is also .crumbs__here: it takes no 12em cap. */
+.topbar .crumbs__menu {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: none;
+}
+
+/* The main window's bar: across the whole window (over the page's --page-max), a rule under it. */
+.topbar--main {
+  /* A page taller than the window must not squash the bar (a flex child of .app__note). */
+  flex: none;
+  gap: var(--sp-1);
+  margin: calc(-1 * var(--sp-4)) calc(-1 * var(--page-pad)) 0;
+  padding: var(--sp-3) var(--page-pad);
+  border-bottom: 1px solid var(--border-divider);
+}
+
+.topbar__brand {
+  flex: none;
+  margin-right: var(--sp-4);
+  color: var(--text-strong);
+  font-size: var(--fs-md);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.topbar__icons {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--sp-1);
+}
+
+.topbar__divider {
+  flex: none;
+  width: 1px;
+  height: 1.25rem;
+  margin: 0 var(--sp-2);
+  background: var(--border-divider);
+}
+
+/* Every icon: 32 px, one look; the page shown lit (aria-current, layout/top-icons.js). */
+.topbar__icon {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
   width: 2rem;
   height: 2rem;
   padding: 0;
-  border: none;
+  border: 1px solid transparent;
   border-radius: 4px;
   background: none;
   color: var(--text);
-  font: inherit;
-  font-size: var(--fs-lg);
-  line-height: 1;
   cursor: pointer;
 }
 
-.topbar__nav:hover,
-.topbar__nav[aria-expanded="true"] {
-  background: var(--surface-selected);
+.topbar__icon:hover {
+  background: var(--surface-hover);
   color: var(--text-strong);
 }
 
-.topbar__nav:focus-visible {
+.topbar__icon:focus-visible {
   outline: 2px solid var(--border-focus);
   outline-offset: 1px;
 }
 
-/* The buttons at the right end of the note window's bar (Go to… and Dashboard ↗). */
+.topbar__icon[aria-current="page"] {
+  border-color: var(--border-focus);
+  background: var(--surface-selected);
+  color: var(--text-strong);
+}
+
+/* Today's overdue count and the Inbox's: a small number over the icon's top right corner. */
+.topbar__badge {
+  position: absolute;
+  top: calc(-1 * var(--sp-1));
+  right: calc(-1 * var(--sp-1));
+  min-width: 1rem;
+  height: 1rem;
+  padding: 0 var(--sp-1);
+  border-radius: 0.5rem;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  line-height: 1rem;
+  text-align: center;
+  pointer-events: none;
+}
+
+.topbar__badge--danger {
+  background: var(--state-danger-fill);
+  color: var(--text-on-accent);
+}
+
+.topbar__badge--info {
+  background: var(--state-info-bg);
+  color: var(--state-info-fg);
+  box-shadow: inset 0 0 0 1px var(--state-info-fg);
+}
+
+/* The note window's Dashboard ↗. */
 .topbar__page {
   flex: none;
   padding: var(--sp-0) var(--sp-3);
@@ -62,116 +160,32 @@
   outline-offset: 1px;
 }
 
-/* The main window's bar: a rule under it, ☰, then the breadcrumb. */
-.topbar--main {
-  /* A page taller than the window must not squash the bar (a flex child of .app__note). */
+/* The note window's save state (notes/save-state.js): "● Saved", the dot in its state's colour. */
+.topbar__save {
   flex: none;
-  gap: var(--sp-3);
-  margin: calc(-1 * var(--sp-4)) calc(-1 * var(--sp-5)) 0;
-  padding: var(--sp-3) var(--sp-5);
-  border-bottom: 1px solid var(--border-divider);
-}
-
-.topbar--main .crumbs {
-  margin-left: var(--sp-4);
-}
-
-/* The palette's field: a button dressed as one; : opens it from anywhere. */
-.topbar__palette {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  gap: var(--sp-2);
-  max-width: 420px;
-  padding: var(--sp-1) var(--sp-2);
-  border: 1px solid var(--border-divider);
-  border-radius: 4px;
-  background: none;
-  color: var(--text-faint);
-  font: inherit;
-  font-size: var(--fs-md);
-  text-align: left;
-  cursor: text;
-}
-
-.app__note[data-view="home"] .topbar__palette {
-  max-width: 560px;
-}
-
-.topbar__palette:hover {
-  border-color: var(--border-default);
-}
-
-.topbar__palette:focus-visible {
-  border-color: var(--border-default);
-  outline: 2px solid var(--border-focus);
-  outline-offset: 1px;
-}
-
-.topbar__palette-text {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  padding: 0 var(--sp-2);
+  color: var(--text-dim);
+  font-size: var(--fs-sm);
   white-space: nowrap;
 }
 
-.topbar__palette-text--long,
-.app__note[data-view="home"] .topbar__palette-text--short {
-  display: none;
+.topbar__save::first-letter {
+  color: var(--save, var(--state-success-fg));
 }
 
-.app__note[data-view="home"] .topbar__palette-text--long {
-  display: inline;
-}
+.topbar__save--saved { --save: var(--state-success-fg); }
+.topbar__save--saving,
+.topbar__save--unsaved { --save: var(--state-caution-fg); }
+.topbar__save--offline,
+.topbar__save--failed { --save: var(--state-danger-fg); }
 
-/* The icons at the bar's right end, People, Templates and the Settings gear: 32 px, one look,
-   each lit while its page is shown. */
-.topbar__icon {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 2rem;
-  height: 2rem;
-  padding: 0;
-  border: 1px solid transparent;
-  border-radius: 4px;
-  background: none;
-  color: var(--text);
-  cursor: pointer;
-}
-
-/* The first of them takes the room left: the icons sit at the right end. */
-.topbar__people {
-  margin-left: auto;
-}
-
-.topbar__icon:hover {
-  background: var(--surface-hover);
-  color: var(--text-strong);
-}
-
-.topbar__icon:focus-visible {
-  outline: 2px solid var(--border-focus);
-  outline-offset: 1px;
-}
-
-.app__note[data-view="people"] .topbar__people,
-.app__note[data-view="templates"] .topbar__templates,
-.app__note[data-view="settings"] .topbar__gear {
-  border-color: var(--border-focus);
-  background: var(--surface-selected);
-  color: var(--text-strong);
-}
-
-/* Live (spec 049): what the meeting sees. Only a dim line saying what this is (Today and Week
-   are sidebar links now, spec 045); : still opens the palette and every key still works. */
+/* Live (spec 049): what the meeting sees. Only a dim line saying what this is; : still opens
+   the palette and every key still works. */
 .topbar__live {
   display: none;
   flex: 1;
   min-width: 0;
-  margin: 0 0 0 var(--sp-4);
+  margin: 0;
   overflow: hidden;
   color: var(--text-dim);
   font-size: var(--fs-sm);
@@ -183,10 +197,10 @@
   display: block;
 }
 
-/* .topbar__icon: People, Templates and the Settings gear (spec 045). */
-.app__note[data-view="live"] .topbar__nav,
+.app__note[data-view="live"] .topbar--main .topbar__brand,
 .app__note[data-view="live"] .topbar--main .crumbs,
-.app__note[data-view="live"] .topbar__palette,
-.app__note[data-view="live"] .topbar__icon {
+.app__note[data-view="live"] .topbar--main .topbar__icon,
+.app__note[data-view="live"] .topbar--main .topbar__icons,
+.app__note[data-view="live"] .topbar--main .topbar__divider {
   display: none;
 }

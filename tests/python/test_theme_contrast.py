@@ -30,12 +30,13 @@ TONES = ("--state-danger", "--state-warning", "--state-caution", "--state-succes
          "--state-info", "--kind-task", "--kind-decision", "--kind-question", "--kind-meeting")
 FOCUS_TOKENS = ("--border-focus", "--focus-ring")
 FOCUS_SURFACES = ("--surface-page", "--surface-raised")
-# The fills `--text-on-solid` is drawn on, found by grepping its uses in static/css: the tree's
-# Inbox pill, <mark> and the current search match. The capture and card badges became tinted
+# The fills `--text-on-solid` is drawn on, found by grepping its uses in static/css: <mark> and
+# the current search match. (The tree's Inbox pill, on the caution solid, went with the sidebar
+# in spec 054.) The capture and card badges became tinted
 # chips (spec 019), so the kind solids only colour a chip's dot and carry no text. The success
 # and info solids carry no text either. StylesheetDriftTest keeps this list equal to what the
 # stylesheets draw.
-TEXT_SOLIDS = ("--state-caution-solid", "--mark-bg", "--search-current")
+TEXT_SOLIDS = ("--mark-bg", "--search-current")
 # A fenced block's token colours (docs/features/044-code-highlight.md), drawn on the block's
 # well in both views, and held to the text bar in both themes.
 CODE_TOKENS = ("--code-keyword", "--code-type", "--code-string", "--code-number", "--code-comment",
@@ -294,10 +295,9 @@ class ThemeCheckTest(unittest.TestCase):
         self.assertEqual([p.split(":")[0] for p in problems],
                          ["--focus-ring on --surface-page", "--focus-ring on --surface-raised"])
 
-    def test_text_on_a_dark_solid_is_caught(self) -> None:
-        problems = self.check({**GOOD_THEME, "--state-caution-solid": "#6c4f6a"})
-        self.assertEqual([p.split(":")[0] for p in problems],
-                         ["--text-on-solid on --state-caution-solid"])
+    def test_a_dark_solid_that_carries_no_text_passes(self) -> None:
+        # The caution solid lost its last text (the Inbox pill) with the sidebar.
+        self.assertEqual(self.check({**GOOD_THEME, "--state-caution-solid": "#6c4f6a"}), [])
 
     def test_text_on_a_dark_mark_is_caught(self) -> None:
         problems = self.check({**GOOD_THEME, "--mark-bg": "#4c566a", "--search-current": "#3b4252"})

@@ -18,7 +18,6 @@ import { keyHintsOn, setKeyHints } from "../ui/key-hints-pref.js";
 import { WINDOW_MODES, setWindowMode, windowMode } from "../windows/note-window.js";
 import { KEY_HINTS_WORDS, NO_FOLDERS, SETTINGS_SECTIONS, linkedFolderRows, litSection, windowChoices } from "./settings-model.js";
 import { settingsAction } from "./settings-keys.js";
-import { askForSidebar } from "../ui/sidebar-ask.js";
 
 export class SettingsPage {
   constructor(section, { app, changes, timeApi, aboutApi, onLeave }) {
@@ -47,9 +46,6 @@ export class SettingsPage {
       if (action === "leave") {
         event.preventDefault();
         onLeave();
-      } else if (action === "sidebar") {
-        event.preventDefault();
-        askForSidebar(event.target);
       } else if (action === "toggle") {
         event.preventDefault();
         event.target.click();

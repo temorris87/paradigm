@@ -3,7 +3,6 @@
 import { columnTarget, laneColumns, sideBySide } from "../../static/js/ui/column-target.js";
 import { HubPanel } from "../../static/js/hubs/hub-panel.js";
 import { assertEqual, assertTrue, test } from "./harness.js";
-import { withSidebar } from "./sidebar-helpers.js";
 
 const ROWS = [
   { column: 0, top: 0 }, { column: 0, top: 40 }, { column: 0, top: 80 },
@@ -222,23 +221,21 @@ test("column target: in the note window's panel, h l and ← → are the keys th
   });
 });
 
-test("column target: on a dashboard h from the left lane asks for the sidebar; l comes back to the row", () => {
+test("column target: on a dashboard h from the left lane does nothing (spec 054)", () => {
   const layout = { act: [card("tasks", "Draft", "Review")], know: [card("notes", "Budget")], page: "project" };
   withPanel(layout, lanesGrid("300px 200px"), ({ panel, root, title, at }) => {
-    withSidebar(root, ({ asked, press, calls }) => {
-      panel.focus();
-      panel.moveTo(at("Budget"));
-      press("h");
-      assertEqual(asked.length, 0, "the right lane: h crosses to the left one");
-      assertTrue(root.querySelector(".hub__lane--act").contains(root.querySelector("[aria-selected=true]")), "in the left lane");
-      panel.moveTo(at("Review"));
-      press("h");
-      assertEqual(asked.length, 1, "the left lane: the sidebar");
-      assertEqual(document.activeElement.dataset.link, "projects", "on the lit link");
-      press("l");
-      assertEqual(document.activeElement, panel.list, "back to the dashboard");
-      assertEqual(title(), "Review", "on the row it had");
-      assertEqual(calls.join(), "", "l opens nothing");
-    }, { lit: "projects" });
+    panel.focus();
+    panel.moveTo(at("Budget"));
+    const press = (key) => {
+      const event = new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true });
+      document.activeElement.dispatchEvent(event);
+      return event;
+    };
+    press("h");
+    assertTrue(root.querySelector(".hub__lane--act").contains(root.querySelector("[aria-selected=true]")), "the right lane: h crosses to the left one");
+    panel.moveTo(at("Review"));
+    press("h");
+    assertEqual(title(), "Review", "the left lane: the cursor stays");
+    assertEqual(document.activeElement, panel.list, "and the focus too");
   });
 });
