@@ -1,11 +1,13 @@
 // The Week page's tray: the open tasks to plan, grouped (Late Tasks, Follow Up, Due This Week,
 // Later, No Due Date, each with its count: week/tray-model.js), each with where it is, when it is due, how much of it is
 // placed and its estimate, to drag onto the week (or s: the first free slot); and the
-// imported events waiting for a hub (To file). It draws what it is given and reports what was
+// imported events waiting for a hub (To file). Under the tasks, Days Off: a Time Off and a Sick
+// chip, dragged onto the week as a task is (onOffDown). It draws what it is given and reports what was
 // done; CalendarPage decides the rest.
 //
 //   const side = new TaskSidebar(element, { onTaskDown(entry, event), onToggle(entry), onOpen(entry),
-//                                           onFile(ids, hubId, after), onIgnore(ids, after), onFilter() });
+//                                           onFile(ids, hubId, after), onIgnore(ids, after), onFilter(),
+//                                           onOffDown?(kind, event) });   kind: "time_off" | "sick"
 //     after: the focus keys to land on once the rows are gone (side.focusPending(after))
 //   side.draw({ tree, tasks, sessions, pending, hubs, today, monday })   hubs: the live hubs
 //   side.filter -> { hubId, text }; side.show("tasks" | "file")
@@ -20,6 +22,7 @@ import { groupForKind } from "../notes/hub-groups.js";
 import { hubChoices } from "../tasks/tasks-model.js";
 import { focusFirstKey, keysAfterRemoving } from "../ui/dom.js";
 import { OTHER_NOTES, trayGroups, weekEnd } from "../week/tray-model.js";
+import { OFF_KINDS } from "../week/time-off-model.js";
 
 export const HUB_STORE = "paradigm.week.trayHub";
 
@@ -56,7 +59,8 @@ export class TaskSidebar {
     this.fileList.setAttribute("aria-label", "Imported meetings waiting for a hub");
     this.hint = element("p", "cal-side__hint");
     this.hint.append("Drag onto the week, or ", element("kbd", "cal-side__key", "s"), " to drop into the first free slot before its due day.");
-    root.replaceChildren(this.tabs, this.filters, this.list, this.fileList, this.hint);
+    this.daysOff = this.makeDaysOff();
+    root.replaceChildren(this.tabs, this.filters, this.list, this.fileList, this.hint, this.daysOff);
     this.show("tasks");
   }
 
@@ -66,8 +70,26 @@ export class TaskSidebar {
     this.fileTab.setAttribute("aria-selected", String(tab === "file"));
     this.filters.hidden = tab !== "tasks";
     this.hint.hidden = tab !== "tasks";
+    this.daysOff.hidden = tab !== "tasks";
     this.list.hidden = tab !== "tasks";
     this.fileList.hidden = tab !== "file";
+  }
+
+  makeDaysOff() {
+    const foot = element("div", "cal-daysoff");
+    const chips = element("div", "cal-daysoff__chips");
+    chips.append(...OFF_KINDS.map(([kind, name]) => {
+      const chip = element("div", `cal-offchip cal-offchip--${kind}`);
+      chip.dataset.kind = kind;
+      chip.title = `Drag onto a day's head for a whole day of ${name}, or onto a time for the rest of that day`;
+      chip.append(element("span", "cal-offchip__grip"), element("span", "cal-offchip__name", name));
+      chip.addEventListener("pointerdown", (event) => {
+        if (event.button === 0) this.handlers.onOffDown?.(kind, event);
+      });
+      return chip;
+    }));
+    foot.append(element("h3", "cal-daysoff__label", "Days Off"), chips);
+    return foot;
   }
 
   draw({ tree, tasks, sessions = [], pending, hubs, today, monday }) {

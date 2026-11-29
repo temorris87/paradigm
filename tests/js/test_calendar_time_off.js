@@ -57,8 +57,8 @@ test("time off: a whole day isn't a working day; a part day shrinks its room", (
 test("time off: the chip's label and title", () => {
   const settings = settingsFor();
   assertEqual(offChip(dayOff("2026-11-26", settings)), { label: "Thanksgiving", title: "Thanksgiving" });
-  assertEqual(offChip(dayOff("2026-11-24", settings)), { label: "Time off", title: "Time off\nDentist trip" });
-  assertEqual(offChip(dayOff("2026-11-25", settings)).label, "Time off · 4 h");
+  assertEqual(offChip(dayOff("2026-11-24", settings)), { label: "Time Off", title: "Time Off\nDentist trip" });
+  assertEqual(offChip(dayOff("2026-11-25", settings)).label, "Time Off · 4 h");
   assertEqual(offChip(dayOff("2026-12-01", settings)).label, "Sick");
   const quarter = { ...WORK, off: timeOffDays(TIME, [{ day: "2026-11-23", kind: "sick", name: "Sick", hours: 1.75 }], DAYS) };
   assertEqual(offChip(dayOff("2026-11-23", quarter)).label, "Sick · 1.75 h");
@@ -87,7 +87,7 @@ test("time off: the grid's chip comes first, a whole day is shaded and says Off"
       capacity: { "2026-11-23": { workMin: 480, meetingMin: 0, focusMin: 0, freeMin: 480 },
         "2026-11-25": { workMin: 240, meetingMin: 0, focusMin: 0, freeMin: 240 } },
       chips: { "2026-11-26": [{ key: "due:1", kind: "due", label: "◆ Due · Report", noteId: 1 }] },
-      off: { "2026-11-25": { label: "Time off · 4 h", title: "Time off · 4 h", whole: false },
+      off: { "2026-11-25": { label: "Time Off · 4 h", title: "Time Off · 4 h", whole: false },
         "2026-11-26": { label: "Thanksgiving", title: "Thanksgiving", whole: true } },
     });
     const heads = [...root.querySelectorAll(".cal-dayhead")];
@@ -98,7 +98,7 @@ test("time off: the grid's chip comes first, a whole day is shaded and says Off"
     const cells = [...root.querySelectorAll(".cal-allday__cell")];
     assertEqual([...cells[3].children].map((node) => node.textContent), ["Thanksgiving", "◆ Due · Report"]);
     assertTrue(cells[3].classList.contains("cal-allday__cell--off"));
-    assertEqual(cells[2].querySelector(".cal-chip--off").textContent, "Time off · 4 h");
+    assertEqual(cells[2].querySelector(".cal-chip--off").textContent, "Time Off · 4 h");
     const columns = [...root.querySelectorAll(".cal-col")];
     assertEqual(columns.map((column) => column.classList.contains("cal-col--off")), [false, false, false, true, false]);
   } finally {

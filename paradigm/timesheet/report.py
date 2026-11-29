@@ -33,6 +33,9 @@ class Off(NamedTuple):
     kind: str           # 'holiday', 'time_off' or 'sick'
     minutes: int        # 0: the whole day
     name: str
+    id: Optional[int] = None        # the time_off row's id; None for a holiday
+    first: Optional[date] = None    # the whole entry's days, so the Week can edit or remove it all;
+    last: Optional[date] = None     # None: just this day (a holiday)
 
 
 class Settings(NamedTuple):
@@ -106,7 +109,8 @@ def week_report(monday: date, items: List[Item], untimed: List[Tuple[date, str, 
                 missing_pto_codes.add(entry.kind)
             fixed[code] = day_quarters if entry.minutes <= 0 else min(day_quarters, round(entry.minutes / QUARTER))
             pto.append({"day": day.isoformat(), "kind": entry.kind, "name": entry.name,
-                        "hours": fixed[code] / 4})
+                        "hours": fixed[code] / 4, "id": entry.id,
+                        "first": (entry.first or day).isoformat(), "last": (entry.last or day).isoformat()})
         free = day_quarters - sum(fixed.values())
         counted: List[Item] = []
         for item in (each for each in items if each.day == day):

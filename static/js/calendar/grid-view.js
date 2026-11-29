@@ -5,15 +5,21 @@
 // decides the rest.
 //
 //   const grid = new GridView(element, { onBlockDown(block, event, part), onSlotClick(day, minute),
-//                                        onBlockMenu(block, node), onChip(chip), onFocusLost?() });
+//                                        onBlockMenu(block, node), onChip(chip), onFocusLost?(),
+//                                        onAllDayClick?(day), onOffChip?(day, node) });
 //   grid.draw({ days, blocks, today, now, selected, capacity?, chips?, off? })
 //     a block with the focus keeps it on its new node; gone, onFocusLost is called (the
 //     calendar takes it); focus anywhere else is left alone
 //     part: "body" | "end" (the bottom edge); capacity: { day: { workMin, meetingMin, focusMin,
 //     freeMin } }; chips: { day: [{ key, kind, label, noteId }] } (week/tray-model.js dueChips);
-//     off: { day: { label, title, whole } }: a day off's chip first in its all-day row; a whole
-//     one shades its head and column, and its head says Off
+//     off: { day: { label, title, whole, kind?, id? } }: a day off's chip first in its all-day
+//     row (time off or sick, with an id: a button, onOffChip); a whole one shades its head and
+//     column, and its head says Off
+//   onAllDayClick: a click on an all-day cell, not on a chip or block in it
 //   grid.slotAt(clientX, clientY)  -> { day, minute } over the timed grid, or null
+//   grid.dayAt(clientX, clientY)   -> the day whose head or all-day cell is there, or null
+//   grid.markDay(day)              lights that day's head and all-day cell as a drop target
+//                                  (null: none)
 //   grid.showGhost(day, start, end, title) / grid.hideGhost()
 //   grid.scrollToMinute(minute)
 //   grid.blockNode(key)
@@ -41,6 +47,7 @@ export class GridView {
     this.root = root;
     this.handlers = handlers;
     this.columns = new Map();
+    this.dayCells = new Map();
     this.nodes = new Map();
     this.ghost = element("div", "cal-block cal-block--ghost");
     this.head = element("div", "cal-head");
@@ -68,6 +75,7 @@ export class GridView {
     if (this.scroller.clientHeight) this.hourPx = hourPxFor(this.scroller.clientHeight);
     this.root.style.setProperty("--cal-hour", `${this.hourPx}px`);
     this.columns.clear();
+    this.dayCells.clear();
     this.nodes.clear();
     this.root.style.setProperty("--cal-days", String(days.length));
     this.head.replaceChildren(element("div", "cal-corner"), ...days.map((day) => {
@@ -83,16 +91,16 @@ export class GridView {
       node.append(line);
       if (room?.workMin) node.append(capacityBar(room));
       node.title = day;
+      this.dayCells.set(day, [node]);
       return node;
     }));
     this.allDay.replaceChildren(element("div", "cal-corner cal-corner--label", "due"), ...days.map((day) => {
       const cell = element("div", `cal-allday__cell${off[day]?.whole ? " cal-allday__cell--off" : ""}`);
-      if (off[day]) {
-        // Nothing to open: a label, not a button.
-        const node = element("span", "cal-chip cal-chip--off", off[day].label);
-        node.title = off[day].title;
-        cell.append(node);
-      }
+      if (off[day]) cell.append(this.offNode(day, off[day]));
+      cell.addEventListener("click", (event) => {
+        if (!event.target.closest(".cal-chip, .cal-block")) this.handlers.onAllDayClick?.(day);
+      });
+      this.dayCells.get(day)?.push(cell);
       for (const chip of chips[day] ?? []) {
         const node = element("button", `cal-chip cal-chip--${chip.kind}`, chip.label);
         node.type = "button";
@@ -125,6 +133,19 @@ export class GridView {
     this.body.replaceChildren(gutter, ...columns);
     this.scroller.scrollTop = (minute / 60) * this.hourPx;
     if (focused !== null) this.refocus(focused);
+  }
+
+  // A holiday has nothing to open: a label. Time off and sick time open their menu.
+  offNode(day, off) {
+    const opens = off.id !== null && off.id !== undefined && Boolean(this.handlers.onOffChip);
+    const node = element(opens ? "button" : "span", `cal-chip cal-chip--off${off.kind ? ` cal-chip--${off.kind}` : ""}`, off.label);
+    node.title = off.title;
+    if (!opens) return node;
+    node.type = "button";
+    node.tabIndex = -1;
+    node.setAttribute("aria-haspopup", "menu");
+    node.addEventListener("click", () => this.handlers.onOffChip(day, node));
+    return node;
   }
 
   /** The key of the block whose node has the focus, or null. */
@@ -196,6 +217,23 @@ export class GridView {
       return { day, minute: Math.max(0, Math.min(DAY_MINUTES, minute)) };
     }
     return null;
+  }
+
+  dayAt(clientX, clientY) {
+    for (const [day, nodes] of this.dayCells) {
+      for (const node of nodes) {
+        const rect = node.getBoundingClientRect();
+        if (clientX >= rect.left && clientX < rect.right && clientY >= rect.top && clientY < rect.bottom) return day;
+      }
+    }
+    return null;
+  }
+
+  markDay(day) {
+    for (const [each, [head, cell]] of this.dayCells) {
+      head?.classList.toggle("cal-dayhead--target", each === day);
+      cell?.classList.toggle("cal-allday__cell--target", each === day);
+    }
   }
 
   showGhost(day, start, end, title) {

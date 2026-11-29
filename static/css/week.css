@@ -212,6 +212,22 @@
 .cal-chip--milestone { color: var(--state-caution-fg); }
 .cal-chip--unplaced { color: var(--state-warning-fg); }
 
+/* A day off's chip: time off and sick time in their kinds' colours; a button (its menu). */
+.cal-allday .cal-chip--off.cal-chip--time_off { color: var(--state-warning-fg); cursor: pointer; }
+.cal-allday .cal-chip--off.cal-chip--sick { color: var(--state-caution-fg); cursor: pointer; }
+
+.cal-chip:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 1px;
+}
+
+/* A Days Off chip dragged over a day's head or all-day cell: where it lands. */
+.cal-dayhead--target,
+.cal-allday__cell--target {
+  background: var(--surface-selected);
+  box-shadow: inset 0 0 0 1px var(--border-selected);
+}
+
 /* ---- the tray ---- */
 .cal-side__list {
   flex: 1 1 auto;
@@ -278,6 +294,67 @@
 .cal-side__key {
   font-family: var(--font-mono);
   color: var(--text-strong);
+}
+
+/* ---- the tray's foot: Days Off, two chips dragged onto the week ---- */
+.cal-daysoff {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  padding-top: var(--sp-2);
+  border-top: 1px solid var(--border-divider);
+}
+
+.cal-daysoff[hidden] {
+  display: none;
+}
+
+.cal-daysoff__label {
+  margin: 0;
+  padding: 0 var(--sp-2);
+  color: var(--text-dim);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.cal-daysoff__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  padding: 0 var(--sp-2);
+}
+
+.cal-offchip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  padding: var(--sp-0) var(--sp-2);
+  border: 1px dashed currentColor;
+  border-radius: 4px;
+  font-size: var(--fs-sm);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.cal-offchip--time_off {
+  color: var(--state-warning-fg);
+  background: var(--state-warning-bg);
+}
+
+.cal-offchip--sick {
+  color: var(--state-caution-fg);
+  background: var(--state-caution-bg);
+}
+
+/* The grip: two columns of dots, drawn with the chip's colour. */
+.cal-offchip__grip {
+  width: 6px;
+  height: 10px;
+  background-image: radial-gradient(currentColor 1px, transparent 1.2px);
+  background-size: 3px 3px;
 }
 
 /* ---- the timesheet (2c): grid and what made a code | checks, time off, how it counts ---- */

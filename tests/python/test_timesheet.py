@@ -1,6 +1,6 @@
 import tempfile
 import unittest
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 from paradigm.db.connection import Database
@@ -54,6 +54,17 @@ class ReportMathTest(unittest.TestCase):
         report = week_report(MONDAY, [], [], {MONDAY: Off("sick", 0, "Sick")}, Settings("", {}, SPANS))
         self.assertEqual({row["code"] for row in report["rows"]}, {"DEFAULT", "SICK"})
         self.assertEqual(len(report["warnings"]), 2)
+
+    def test_pto_entries_carry_their_entry(self) -> None:
+        # The Week edits and removes a whole entry from any of its days, so each day names it.
+        entry = Off("time_off", 0, "Trip", 7, date(2026, 11, 20), date(2026, 11, 24))
+        report = week_report(MONDAY, [], [], {MONDAY: entry, MONDAY + timedelta(days=1): entry,
+                                              date(2026, 11, 26): Off("holiday", 0, "Thanksgiving")}, SETTINGS)
+        self.assertEqual([(each["day"], each["id"], each["first"], each["last"]) for each in report["pto"]], [
+            ("2026-11-23", 7, "2026-11-20", "2026-11-24"),
+            ("2026-11-24", 7, "2026-11-20", "2026-11-24"),
+            ("2026-11-26", None, "2026-11-26", "2026-11-26"),
+        ])
 
 
 class HolidaysTest(unittest.TestCase):
@@ -122,6 +133,21 @@ class TimeRepositoryTest(unittest.TestCase):
         self.assertEqual(hours["BUD"][0], 1.5)
         self.assertEqual(hours["OPS"][1], 2.0)                                      # the area's code
         self.assertEqual(report["total"], 40.0)
+
+    def test_a_week_names_each_day_offs_entry(self) -> None:
+        self.time.add_time_off("time_off", "2026-11-20", "2026-11-24", 0, "Trip")
+        entry_id = self.time.settings()["time_off"][0]["id"]
+        self.time.add_time_off("sick", "2026-11-25", "", 4, "")
+        sick_id = [each["id"] for each in self.time.settings()["time_off"] if each["kind"] == "sick"][0]
+        pto = self.time.week(date(2026, 11, 23))["pto"]
+        by_day = {each["day"]: each for each in pto}
+        for day in ("2026-11-23", "2026-11-24"):
+            self.assertEqual((by_day[day]["id"], by_day[day]["first"], by_day[day]["last"]),
+                             (entry_id, "2026-11-20", "2026-11-24"))
+        self.assertEqual((by_day["2026-11-25"]["id"], by_day["2026-11-25"]["first"], by_day["2026-11-25"]["last"],
+                          by_day["2026-11-25"]["hours"]), (sick_id, "2026-11-25", "2026-11-25", 4.0))
+        self.assertIsNone(by_day["2026-11-26"]["id"])                                # Thanksgiving, a holiday
+        self.assertEqual(by_day["2026-11-26"]["first"], "2026-11-26")
 
 
 if __name__ == "__main__":

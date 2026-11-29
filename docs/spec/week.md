@@ -46,14 +46,15 @@ How the app behaves. Kept up to date by each feature that changes it.
   the focus on the block; Remove from calendar leaves it on the calendar. A redraw keeps the
   focus on a focused block (on the calendar if the block is gone) and leaves focus elsewhere
   alone. An
-  empty slot makes a meeting there. A block that has passed is time worked. Plan's footer:
+  empty slot makes a meeting there (or logs time off or sick time: below). A block that has passed is time worked. Plan's footer:
   each code's hours so far, the week projected, Timesheet ↗. Its keys live in
   `js/calendar/calendar-keys.js`: `[` `]` the week (`h` `l` no longer do, settled 2026-11-28; `h` does nothing, as on Timesheet
   and On call: no sidebar since feature 054), `t` this week, `w` the
   weekend, `g t` the tray (its focused row, else the first; on To file it shows To plan
   first), `g c` the calendar (the chosen block, else the first), `j` `k` the next or previous
   tray row or block (by day, then time), `s` schedule, Enter the block's menu (on a button,
-  the button's own), `i` import, `x` / Delete take a task block off, Esc choose none. The hint
+  the button's own), `i` import, `x` / Delete take a task block off, `u` undo the
+  day off just dropped from the tray (feature 063), Esc choose none. The hint
   bar, as in Figma: `[ ]` week, `g t` tray, `g c` calendar, `j k` move, `s` schedule, `Enter`
   block menu, `? all keys`. On the Plan tab `g t` is the tray's, not Today: the tab's table
   is read before the window's, wherever the focus is on the Week page (its bar, tabs, arrows,
@@ -61,8 +62,10 @@ How the app behaves. Kept up to date by each feature that changes it.
   reach the calendar from anywhere on the Week page; on the top bar, on the other Week tabs
   and everywhere else `g t` is still Today (Figma wins, Tyson, 2026-11-27).
 - Days off on Plan (Tyson, 2026-11-26): a holiday, time off or a sick day gets a chip first in
-  its "due" cell: the holiday's name ("Thanksgiving"), "Time off" or "Sick"; a part day adds its
-  hours ("Time off · 4 h"), and the chip's title shows the note. A whole day off (its hours
+  its "due" cell: the holiday's name ("Thanksgiving"), "Time Off" or "Sick" (capitalised so
+  since feature 063); a part day adds its hours ("Time Off · 4 h"), and the chip's title shows
+  the note. Time off and sick chips are drawn in their kinds' colours (warning, caution); a
+  holiday's is a label. A whole day off (its hours
   cover the working day) is shaded (head, due cell and column), its head says "Off" in place of
   "N h free", and it has no capacity bar; meetings and blocks on it still show, and dragging
   onto it still works, but `s` skips it and the week's free total leaves it out. A part day
@@ -70,6 +73,31 @@ How the app behaves. Kept up to date by each feature that changes it.
   shrink by them. The days come from `/api/time/week`'s `pto` for the week shown, so a past
   week shows its own holidays; beyond it (where `s` may look), the upcoming holidays and the
   time off in Settings (`&settings`). Today's `s` and free gaps don't count time off yet.
+- Time off and sick time from the Week (feature 063, Tyson, 2026-11-28; Figma Week `74:2225`,
+  dialog `74:2687`): two of the calendar's ways log them too, clicking an empty slot and
+  dragging from the tray; the Settings card "Time off and sick time" stays as the full list
+  (Tyson, 2026-11-28).
+  - Clicking an empty slot, or now an all-day cell, opens "New on Fri 27 Nov" with a choice at
+    its top, Meeting · Time Off · Sick; Meeting is chosen first and makes a meeting as before
+    (from the all-day row with Starts empty: a meeting with no time). Time Off and Sick swap the
+    fields to From, To (both the day), "Hours a day (empty: the whole day)" (0.25–24) and
+    "Note (optional)", and the button to Save. From the all-day row Hours is empty (a whole
+    day); from a time slot it is the working hours from there to the day's end (lunch out, to
+    the quarter hour). Tab stops on each of the three choices; Esc cancels.
+  - The tray's To plan tab ends with Days Off: a Time Off and a Sick chip (their kinds'
+    colours, dashed, a grip), dragged as a task is. On a day's head or all-day cell (lit as the
+    target) it logs a whole day; on a time (a ghost to the day's end) the rest of that day. The
+    status line says "Time Off logged Fri 27 Nov" (or "Sick logged…") with an Undo `u` button;
+    `u` on the Plan tab removes it ("Time Off on Fri 27 Nov undone"). A weekend or a holiday
+    refuses it with "That's not a working day", a time after the working day with "That's
+    after the working day".
+  - A time off or sick day's chip (first in its all-day cell, "Time Off" or "Sick · 4 h") is a
+    button: a click opens Edit… and Remove. Edit… opens "Edit on Mon 23 Nov" with Time Off ·
+    Sick and the same fields filled in; Save adds the new entry, then removes the old one.
+    Remove says "Time Off removed". Both act on the whole entry, every day it spans. The
+    day's free hours and capacity bar follow, as for time off from Settings.
+  - `/api/time/week`'s `pto` entries carry `id` (the time_off row's; null for a holiday),
+    `first` and `last` (the whole entry's days).
 - The day heads, the all-day row and the hour grid keep the same columns whatever scroll bar
   the system draws (Windows' classic one, the Mac's overlay, a wide one under high contrast or
   scaling): above the hour grid's scroll bar the heads leave an empty strip in their own
