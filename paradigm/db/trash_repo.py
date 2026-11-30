@@ -144,6 +144,10 @@ class TrashRepository:
             conn.executemany("UPDATE tasks SET for_person_id = NULL WHERE for_person_id = ?", ids)
             # A person gone for good leaves their roles not filled.
             # A project gone for good takes its roles, and no task keeps one of them.
+            # Their capacities go too: a person's in every project, a project's (its roles' rows
+            # with it, before the roles go).
+            conn.executemany("DELETE FROM plan_team WHERE person_id = ? OR project_id = ?",
+                             [(each, each) for (each,) in ids])
             conn.executemany("UPDATE plan_roles SET person_id = NULL WHERE person_id = ?", ids)
             conn.executemany("UPDATE tasks SET plan_role_id = NULL WHERE plan_role_id IN "
                              "(SELECT id FROM plan_roles WHERE project_id = ?)", ids)

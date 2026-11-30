@@ -218,10 +218,11 @@ How the app behaves. Kept up to date by each feature that changes it.
   person (`assignee_id`, never a delegation), or a role of the project ("Dev 1", "QA";
   `plan_roles`), not filled until it has a person. Since feature 076 every scheduled task is a
   step of a user story (Gantt stories, below), and the one After became the story's waits.
-  Dates are worked out (`paradigm/notes/schedule.py`): a task with nothing before it starts on
-  the phase's start (or the next working day), so those run side by side; one that follows
-  starts the working day after the latest of what it follows ends; then it runs `plan_days`
-  working days. Working days skip weekends and the timesheet's holidays,
+  Dates are worked out (`paradigm/notes/schedule.py`): a task with nothing before it is ready on
+  the phase's start (or the next working day); one that follows is ready the working day after
+  the latest of what it follows ends; since feature 080 its worker takes it in priority order
+  once free (Gantt queue and capacity, below), and it runs `plan_days` working days stretched
+  by the worker's capacity. Working days skip weekends and the timesheet's holidays,
   and for your own tasks your whole days off (part days count; other people's time off isn't
   used). Each bar is one solid block through the days it skips. `due` follows the end. A phase
   with a scheduled, open task stretches or shrinks to its tasks' span, logged "Worked out from
@@ -234,13 +235,12 @@ How the app behaves. Kept up to date by each feature that changes it.
   `&plan`: each phase is followed by its stories' steps, a row each, indented ("8 d · Ben
   Ortiz", "8 d · You"; a role chip, dashed when not filled); the bar is task-coloured, with a
   dashed border while its role isn't filled; an elbow line joins a step to what it follows. A
-  Roles strip ("Dev 1 · not filled · Fill…", dashed, or "QA → Grace Liu"; click to Fill), and
-  Add Story, Roles (add, rename, remove, fill) and Plan Settings in the head (Add Task until
-  feature 076). Who choices: You, the project's people, then its roles; anyone can still be
+  Team strip over the chart (the Roles strip and the head's Roles button until feature 080;
+  below), and Add Story and Plan Settings in the head (Add Task until feature 076). Who choices: You, the project's people, then its roles; anyone can still be
   typed, and a name that matches nothing offers New role. `e` on a step row is Edit Task: that
   step's Length in working days and Who (with Remove: the task goes, its story stays); Enter
-  opens its page, `t` its history. Fill Role moves the role's live tasks to the person and
-  keeps the role filled. Trashing a phase takes its stories and steps off the chart, and the
+  opens its page, `t` its history. Filling a role (Team role's Fill With) moves the role's live
+  tasks to the person and keeps the role filled. Trashing a phase takes its stories and steps off the chart, and the
   stories waiting for them start with their own phase at once; roles stay with the project.
 - Gantt stories (feature 076; Tyson, 2026-11-29: the foundation only; Figma `82:2682`, Edit
   Story `85:2849`, Plan Settings `85:2919`): a user story is what is planned on the Gantt. It
@@ -253,8 +253,8 @@ How the app behaves. Kept up to date by each feature that changes it.
   the story's phase, titled as the story, with its step, days and Who; a step at 0 days makes no
   task. A story's steps follow each other in step-list order, and its first step starts after
   the last step of every story it waits for (zero or more of the project's other stories; a
-  loop is refused, "That would make a loop: US1 waits for US2, which waits for US1"). Steps
-  still run side by side across stories. A story is done when all its steps are done. Rows
+  loop is refused, "That would make a loop: US1 waits for US2, which waits for US1"). Steps of
+  different workers run side by side across stories (one worker's, one at a time: feature 080). A story is done when all its steps are done. Rows
   read "US1 Request form · Build"; a story with no step tasks keeps one row, "US1 Request
   form · no steps", so it isn't lost. Elbows go from a step to the story's next step and from
   a waited-for story's last step to the waiting story's first.
@@ -294,6 +294,58 @@ How the app behaves. Kept up to date by each feature that changes it.
     (Build; Tyson, 2026-11-29), numbered US1… by start day, and its After a wait. A plan
     template's apply makes one-step stories from its scheduled tasks; saving a plan as a
     template saves each step task as a template task.
+- Gantt queue and capacity (feature 080; Tyson, 2026-11-29; Figma Stories view `82:2682`, Team
+  member `85:2961`, Team role `85:2978`): each worker (You, a person, or an unfilled role of the
+  project) works one step at a time, so the end date is honest.
+  - A filled role shares its person's queue and capacity; an unfilled role has its own queue
+    (Tyson, 2026-11-29). Queues are per project: other projects' steps don't hold these up.
+  - The queue (Tyson, 2026-11-29): when free, a worker takes, of their ready steps (every step it
+    follows has ended and its phase has started), the one first in the project's story priority,
+    then the step's place in the step list, then the task id; with none ready they wait for the
+    first that becomes ready. Done steps keep their dates and hold no queue. A loop in stored
+    waits: when no worker has a ready step, the highest-priority one left goes as if ready.
+  - Capacity (Tyson, 2026-11-29): a whole percentage 1–100 per project (`plan_team`, migration
+    039; no row is 100%, so saving 100 deletes the row). A step takes `ceil(days × 100 / cap)`
+    working days (1 d at 30% takes 4; 5 d at 50% takes 10); its `plan_days` stays the estimate.
+  - A phase still stretches to its open steps, from their earliest ready day: a queue wait
+    never pushes its start later.
+  - Waiting in the queue: a step that was ready before its worker was free has a hollow outlined
+    span in front of its bar, from the day it was ready to the day before it starts, joined to
+    the bar by a thin grey line (`tasks.plan_ready`; `queued_from` in `/api/plan`); the legend
+    gains "waiting in the queue", and the bar's tooltip and row detail "waited n working days
+    for Ben Ortiz".
+  - Head line under the title: "Ben 16 d, Dev 2 13 d, QA 13 d of work, one step at a time" (the
+    strip's order, people by first name, only those with open days; hidden with none).
+  - Team strip over the chart: "Team", then a chip each for You, people by name, then roles by
+    their order. A person or You: "Ben Ortiz 100% · 16 d · free from Tue 22 Dec" (open days
+    booked, unstretched; the working day after their last open step ends), "Ben Ortiz 100% ·
+    0 d" with nothing open; an unfilled role, dashed: "Dev 2 100% · 13 d · free from Wed 23 Dec
+    · not filled · Fill…"; a filled role: "QA → Grace Liu". On it: You and each person with an
+    open step (directly or through a filled role) or a team row, every person who fills one of
+    the project's roles (0 d when none of theirs is live), and every role; hidden with nobody.
+    Done steps alone don't keep someone on it. Click, Enter or Space opens Team member (You, a
+    person) or Team role; disabled on archived projects. A chip keeps the focus across redraws,
+    and when a dialog closes the focus goes back to the chip (the chart when it is gone).
+  - Team member: "Ben Ortiz on Self-service returns", Capacity on This Project (1–100, "%"),
+    and live lines from a dry run asked 300 ms after typing stops: "Ben's 4 steps (16 d of
+    work) take 32 working days at 50%: free from Thu 21 Jan." ("1 step … takes") and, in red,
+    "The plan ends Thu 24 Dec → Thu 21 Jan."; a bad value says "Capacity is a whole number from
+    1 to 100" and blocks Save. Remove from Team (a person only) is disabled while they have open
+    steps here ("Give their n steps to someone else first") or fill a role here ("They fill a
+    role here: fill it with someone else or remove it first"); the route refuses both with 409. Esc cancels; Save says "Ben Ortiz at 50%
+    on Self-service returns".
+  - Team role: "Dev 2 on Self-service returns", "Not filled: its 4 steps are planned for
+    whoever fills it." (filled: "Filled by Grace Liu: its steps are in their queue, at their
+    capacity."; the app knows no pronouns), Name, Fill With (a person; empty leaves it unfilled), Capacity on This Project
+    (unfilled only), the same live lines; Remove Role ("Its n tasks become yours."), Cancel,
+    Save. Save sends only what changed, rename, then fill, then capacity, stopping at the first
+    refusal. Filling a role gives its capacity to the person when they have none of their own;
+    the role's row goes either way. A role is made by typing a new name in Who.
+  - Add Story / Edit Story's live line adds, for a step whose Who is under 100%, "Build: Ben
+    Ortiz at 50%, 4 d take 8".
+  - Trash and restore leave `plan_team` alone; a trashed phase's steps leave the queues and come
+    back with it. Purging a person or project deletes their rows. On the first start after 039
+    every live, unarchived project is worked out again once with the queue.
 - Scope Finalized (feature 061; Tyson, 2026-11-29): a project's plan is still being shaped until
   its Scope Finalized switch is on (`notes.scope_final_day`, '' = not yet; new projects start
   off, projects that had a plan before migration 036 start on). Until then a date move of its

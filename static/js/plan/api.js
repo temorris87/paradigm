@@ -3,9 +3,11 @@
 import { call } from "../notes/api.js";
 
 export const planApi = {
-  // -> { phases, milestones, changes, applied, tasks, roles, scope, stories, settings } (tasks: the
-  // scheduled ones, spec 061, each a story's step: story_id, step, step_pos; scope: { "projectId":
-  // "YYYY-MM-DD" finalized, or "" still planning }; settings: { "projectId": [step names] })
+  // -> { phases, milestones, changes, applied, tasks, roles, scope, stories, settings, team } (tasks:
+  // the scheduled ones, spec 061, each a story's step: story_id, step, step_pos, and since spec 080
+  // worker ("person:7") and queued_from ("" when it never waited); scope: { "projectId":
+  // "YYYY-MM-DD" finalized, or "" still planning }; settings: { "projectId": [step names] };
+  // team: { "projectId": [MEMBER] } in the Team strip's order, spec 080)
   list: () => call("/api/plan"),
   createPhase: (projectId, title, start, end) => call("/api/phase/create", { payload: { project_id: projectId, title, start, end } }),
   makePhase: (id, start, end) => call("/api/phase/make", { payload: { id, start, end } }),
@@ -40,7 +42,21 @@ export const planApi = {
   fillRole: (id, personId) => call("/api/plan/role/fill", { payload: { id, person_id: personId } }),
   // Its tasks become yours.
   removeRole: (id) => call("/api/plan/role/remove", { payload: { id } }),
+  // One worker's capacity on a project (spec 080): who { kind: "you" | "person" | "role", id }, a
+  // whole 1–100. dryRun: worked out and answered, nothing kept. -> { member, plan_end_before,
+  // plan_end, saved }
+  setCapacity: (projectId, who, capacity, { dryRun = false } = {}) => call("/api/plan/team",
+    { payload: { project_id: projectId, ...workerKey(who), capacity, ...(dryRun ? { dry_run: true } : {}) } }),
+  // A person off the project's Team (refused while they have open steps there). -> { ok }
+  removeFromTeam: (projectId, personId) => call("/api/plan/team/remove", { payload: { project_id: projectId, person_id: personId } }),
 };
+
+/** Who a Team route is about, as the API names it: person_id, role_id or you. */
+function workerKey(who) {
+  if (who.kind === "person") return { person_id: who.id };
+  if (who.kind === "role") return { role_id: who.id };
+  return { you: true };
+}
 
 export const planTemplatesApi = {
   list: async () => (await call("/api/plan_templates")).templates,

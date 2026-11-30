@@ -111,6 +111,25 @@ class PlanTasksApiTest(unittest.TestCase):
         self.post("/api/plan/role/fill", {"id": 999, "person_id": self.grace}, 404)
         self.post("/api/plan/role/fill", {"id": role_id, "person_id": self.project}, 404)
 
+    def test_filling_a_role_moves_its_tasks_into_the_persons_queue(self) -> None:
+        own = self.add("Grace's own", 3, assignee_id=self.grace)
+        form = self.add("Request form UI", 2, role_name="Dev 1")
+        self.assertEqual((self.task(form["id"])["worker"], self.span(form["id"])),
+                         ("role:{}".format(form["role_id"]), ("2026-11-23", "2026-11-24")))
+        self.post("/api/plan/role/fill", {"id": form["role_id"], "person_id": self.grace})
+        task = self.task(form["id"])
+        self.assertEqual((task["worker"], task["start"], task["end"], task["queued_from"]),
+                         ("person:{}".format(self.grace), "2026-11-26", "2026-11-27", "2026-11-23"))
+        self.assertEqual(self.span(own["id"]), ("2026-11-23", "2026-11-25"))
+
+    def test_removing_a_role_puts_its_tasks_in_your_queue(self) -> None:
+        mine = self.add("Mine", 2)
+        form = self.add("Request form UI", 2, role_name="Dev 1")
+        self.post("/api/plan/role/remove", {"id": form["role_id"]})
+        task = self.task(form["id"])
+        self.assertEqual((task["worker"], task["start"], task["queued_from"]), ("you", "2026-11-25", "2026-11-23"))
+        self.assertEqual(self.span(mine["id"]), ("2026-11-23", "2026-11-24"))
+
     def test_removing_a_task_frees_its_followers(self) -> None:
         api, _, sign_in, _ = self.the_four()
         self.post("/api/task/remove", {"id": api["id"]})

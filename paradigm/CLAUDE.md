@@ -37,7 +37,9 @@ paradigm/                Python package
                          /api/plan/scope-creep (spec 072: the moves since the scope was
                          finalized), /api/plan/story/create|update|remove, /api/plan/settings,
                          /api/plan/task/update; /api/plan_template/...: create, items, tasks,
-                         apply, save; blocks, notes from text templates); templates.py (/api/template/area,
+                         apply, save; blocks, notes from text templates); plan_team.py
+                         (spec 080: /api/plan/team, /api/plan/team/remove: capacity per
+                         project, dry runs); templates.py (/api/template/area,
                          /api/template/create: note templates, in the templates area);
                          files.py (/api/files, /api/folders/browse, /api/folder/link|unlink|
                          scan, /api/file/attach|detach|open|pick|attach_path: OneDrive files);
@@ -107,7 +109,10 @@ paradigm/                Python package
                          037 plan_stories + plan_story_waits + plan_settings +
                          tasks.story_id/step/step_pos: Gantt stories, old scheduled tasks made
                          one-step stories, Afters made waits), 038 time_off.start_min/
-                         end_min: Sick and Time Off as a time block on one day)
+                         end_min: Sick and Time Off as a time block on one day), 039
+                         plan_team (capacity per project of you, a person or an unfilled
+                         role; no row: 100) + tasks.plan_ready (the day a queued step was
+                         ready; app.py works every plan out again once after it)
                          connection.py (one locked connection, transactions, VACUUM at start
                          when worth it), migrate.py
                          (migrations/NNN_name.sql, PRAGMA user_version), notes_repo.py,
@@ -144,6 +149,8 @@ paradigm/                Python package
                          notes_repo as phase_moved, takes a moved phase's stories, steps and
                          roles to its new project), plan_steps.py (reading a
                          project's step list and what each step task follows),
+                         plan_team_repo.py (a project's Team: members with booked days and
+                         free-from, capacity set or removed, a dry run rolled back),
                          special_hubs_repo.py (the templates area: ensure() at start-up finds
                          or makes it and gathers every template; area_in for new ones; it
                          is not trashed, archived or refiled while it holds templates),
@@ -207,8 +214,9 @@ paradigm/                Python package
                          save's list of @mentions), tasks.py (a task's fields), follow_ups.py
                          (a logged follow-up's outcome, note and next day), plans.py (a
                          phase's dates, a move's reason), days.py (working days),
-                         schedule.py (the Gantt's dates from lengths and Afters, phase
-                         spans, story wait loops), stories.py (a story's ID, texts, the step
+                         schedule.py (the Gantt's dates from lengths and Afters, one step
+                         at a time per worker, stretched by capacity; phase spans, story
+                         wait loops), stories.py (a story's ID, texts, the step
                          list), scope_creep.py (the Scope Creep report: moves since a
                          project's scope was finalized, slips in working days),
                          sessions.py (a block's day, start, end)

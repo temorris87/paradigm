@@ -8,7 +8,12 @@ drops them): a top-level task directly in a phase with a length (plan_days). It 
 a story's first step follows every story it waits for (plan_steps.py; plan_after_id is no
 longer read). Its start and end are never typed: reschedule_project works them out
 (paradigm/notes/schedule.py) after every change that can move them, inside the same
-transaction, and moves each phase with open scheduled tasks to cover them."""
+transaction, and moves each phase with open scheduled tasks to cover them.
+
+Each step is in a worker's queue (080-gantt-queue): yours, a person's (a filled role's step is
+in its person's) or an unfilled role's, at that one's capacity on the project (a plan_team row,
+plan_team_repo.py; none: 100%). plan_ready is the day a step that waited in its queue became
+ready ('' when it didn't wait)."""
 import sqlite3
 from datetime import date, timedelta
 from typing import Callable, Dict, List, Mapping, Optional, Sequence
@@ -20,14 +25,16 @@ from paradigm.db.plan_repo import NotInAProject, write_dates
 from paradigm.db.plan_steps import step_afters
 from paradigm.db.time_repo import holiday_dates, whole_days_off
 from paradigm.notes.schedule import (LOOP_MESSAGE, WORKED_OUT_REASON, BadSchedule, Piece, clean_plan_days,
-                                     clean_role_name, schedule)
+                                     clean_role_name, schedule, stretched)
 from paradigm.notes.tasks import BadTask
 
+FULL_CAPACITY = 100
 Clock = Callable[[], str]
 
 __all__ = ["PlanTaskRepository", "AfterLoop", "RoleTaken", "BadSchedule", "BadTask", "NotFound", "NotAPerson",
            "NotInAProject", "reschedule_project", "reschedule_all", "reschedule_for_task", "reschedule_for_notes",
-           "ensure_role", "set_who", "phase_project", "task_dict",
+           "ensure_role", "set_who", "phase_project", "task_dict", "worker_of", "team_capacities",
+           "FULL_CAPACITY",
            "set_plan_fields", "PLAN_TASK_FIELDS"]
 
 # The fields update takes besides the id: one step's length and Who.
@@ -40,6 +47,14 @@ _NOT_A_STEP_FIELD = {"title": "A step's title is its story's: edit the story",
 _SCHEDULED = ("FROM tasks JOIN phases ON phases.note_id = tasks.note_id "
               "JOIN notes AS phase ON phase.id = tasks.note_id AND phase.deleted_at IS NULL "
               "WHERE tasks.plan_days IS NOT NULL AND tasks.removed_at IS NULL AND tasks.parent_id IS NULL ")
+# The same, with what puts a step in a queue: its role's person and its story's priority.
+_QUEUED = ("SELECT tasks.*, plan_roles.person_id AS role_person_id, plan_stories.position AS story_position "
+           "FROM tasks JOIN phases ON phases.note_id = tasks.note_id "
+           "JOIN notes AS phase ON phase.id = tasks.note_id AND phase.deleted_at IS NULL "
+           "LEFT JOIN plan_roles ON plan_roles.id = tasks.plan_role_id "
+           "LEFT JOIN plan_stories ON plan_stories.id = tasks.story_id "
+           "WHERE tasks.plan_days IS NOT NULL AND tasks.removed_at IS NULL AND tasks.parent_id IS NULL "
+           "AND phase.parent_id = ? ")
 _TASK_COLUMNS = ("SELECT tasks.*, phase.parent_id AS project_id, assignee.title AS assignee_title, "
                  "plan_roles.name AS role_name, plan_roles.person_id AS role_person_id "
                  "FROM tasks JOIN phases ON phases.note_id = tasks.note_id "
@@ -136,6 +151,7 @@ class PlanTaskRepository:
                                  "(SELECT tasks.id FROM tasks JOIN plan_roles ON plan_roles.id = ? WHERE " +
                                  _ROLE_TASKS + ")", (person_id, role_id)).rowcount
             conn.execute("UPDATE plan_roles SET person_id = ? WHERE id = ?", (person_id, role_id))
+            _hand_on_capacity(conn, row["project_id"], role_id, person_id)
             reschedule_project(conn, row["project_id"], now)
             return {"role": _role(_role_row(conn, role_id)), "moved": moved}
 
@@ -145,6 +161,7 @@ class PlanTaskRepository:
         with self._db.transaction() as conn:
             row = _role_row(conn, role_id)
             conn.execute("UPDATE tasks SET plan_role_id = NULL WHERE plan_role_id = ?", (role_id,))
+            conn.execute("DELETE FROM plan_team WHERE role_id = ?", (role_id,))
             conn.execute("DELETE FROM plan_roles WHERE id = ?", (role_id,))
             reschedule_project(conn, row["project_id"], now)
 
@@ -157,25 +174,63 @@ def reschedule_project(conn: sqlite3.Connection, project_id: int, now: str) -> N
     phases = {row["note_id"]: row for row in conn.execute(
         "SELECT phases.* FROM phases JOIN notes ON notes.id = phases.note_id "
         "WHERE notes.parent_id = ? AND notes.deleted_at IS NULL", (project_id,))}
-    rows = conn.execute("SELECT tasks.* " + _SCHEDULED + "AND phase.parent_id = ?", (project_id,)).fetchall()
+    rows = conn.execute(_QUEUED, (project_id,)).fetchall()
     if not rows:
         return
-    afters = step_afters(conn, project_id)
-    pieces = [Piece(row["id"], row["note_id"], row["plan_days"], afters.get(row["id"], ()),
-                    row["assignee_id"] is None and row["plan_role_id"] is None, bool(row["done"]),
-                    row["plan_start"], row["plan_end"]) for row in rows]
+    pieces = _pieces(conn, project_id, rows)
     starts = {note_id: date.fromisoformat(row["start"]) for note_id, row in phases.items()}
     days_off = whole_days_off(conn)
     worked = schedule(pieces, starts, _holidays(conn, pieces, starts, len(days_off)), days_off)
     for row in rows:
         start, end = (day.isoformat() for day in worked.tasks[row["id"]])
         due = row["due"] if row["done"] else end
-        if (start, end, due) != (row["plan_start"], row["plan_end"], row["due"]):
-            conn.execute("UPDATE tasks SET plan_start = ?, plan_end = ?, due = ? WHERE id = ?",
-                         (start, end, due, row["id"]))
+        ready = worked.ready[row["id"]].isoformat() if row["id"] in worked.ready else ""
+        if (start, end, due, ready) != (row["plan_start"], row["plan_end"], row["due"], row["plan_ready"]):
+            conn.execute("UPDATE tasks SET plan_start = ?, plan_end = ?, due = ?, plan_ready = ? WHERE id = ?",
+                         (start, end, due, ready, row["id"]))
     for phase_id, (start, end) in worked.phases.items():
         write_dates(conn, "phases", phases[phase_id], {"start": start.isoformat(), "end": end.isoformat()}, now,
                     WORKED_OUT_REASON)
+
+
+def _pieces(conn: sqlite3.Connection, project_id: int, rows: Sequence[sqlite3.Row]) -> List[Piece]:
+    """The scheduler's pieces from _QUEUED rows: each in its worker's queue, at their capacity."""
+    afters = step_afters(conn, project_id)
+    capacities = team_capacities(conn, project_id)
+    pieces = []
+    for row in rows:
+        worker = worker_of(row["assignee_id"], row["plan_role_id"], row["role_person_id"])
+        rank = (row["story_position"] or 0, row["step_pos"], row["id"])
+        pieces.append(Piece(row["id"], row["note_id"], row["plan_days"], afters.get(row["id"], ()),
+                            row["assignee_id"] is None and row["plan_role_id"] is None, bool(row["done"]),
+                            row["plan_start"], row["plan_end"], worker, capacities.get(worker, FULL_CAPACITY), rank))
+    return pieces
+
+
+def worker_of(assignee_id: Optional[int], role_id: Optional[int], role_person_id: Optional[int]) -> str:
+    """Whose queue a step is in: "person:7" (a filled role's is its person's), "role:3" or "you"."""
+    if assignee_id is not None:
+        return "person:{}".format(assignee_id)
+    if role_id is not None:
+        return "role:{}".format(role_id) if role_person_id is None else "person:{}".format(role_person_id)
+    return "you"
+
+
+def team_capacities(conn: sqlite3.Connection, project_id: int) -> Dict[str, int]:
+    """{worker: capacity} of the project's plan_team rows (a worker with none is at 100)."""
+    found = {}
+    for row in conn.execute("SELECT * FROM plan_team WHERE project_id = ?", (project_id,)):
+        found[worker_of(row["person_id"], row["role_id"], None)] = row["capacity"]
+    return found
+
+
+def _hand_on_capacity(conn: sqlite3.Connection, project_id: int, role_id: int, person_id: int) -> None:
+    """A role filled: its capacity becomes its person's when they have none of their own here;
+    either way the role's own row goes."""
+    if conn.execute("SELECT 1 FROM plan_team WHERE project_id = ? AND person_id = ?",
+                    (project_id, person_id)).fetchone() is None:
+        conn.execute("UPDATE plan_team SET person_id = ?, role_id = NULL WHERE role_id = ?", (person_id, role_id))
+    conn.execute("DELETE FROM plan_team WHERE role_id = ?", (role_id,))
 
 
 def reschedule_all(conn: sqlite3.Connection, now: str) -> None:
@@ -232,9 +287,10 @@ def set_plan_fields(conn: sqlite3.Connection, task_id: int, plan_days: int, role
 
 def _holidays(conn: sqlite3.Connection, pieces: List[Piece], starts: Mapping[int, date], days_off: int):
     """The holidays over every day the schedule could reach: from the earliest phase or done
-    task, past the latest phase start by twice every open length (weekends) and the days off."""
+    task, past the latest phase start by twice every open length as stretched by its capacity
+    (weekends; one after another, as one queue would run them) and the days off."""
     days = [*starts.values()] + [date.fromisoformat(each.start) for each in pieces if each.done and each.start]
-    span = sum(each.days for each in pieces if not each.done) * 2 + days_off + 60
+    span = sum(stretched(each.days, each.capacity) for each in pieces if not each.done) * 2 + days_off + 60
     return set(holiday_dates(conn, min(days) - timedelta(days=7), max(starts.values()) + timedelta(days=span)))
 
 
@@ -325,7 +381,9 @@ def task_dict(row: sqlite3.Row) -> Dict:
             "plan_days": row["plan_days"], "assignee_id": row["assignee_id"], "assignee_title": row["assignee_title"],
             "role_id": row["plan_role_id"], "role_name": row["role_name"],
             "role_filled": row["role_person_id"] is not None, "story_id": row["story_id"], "step": row["step"],
-            "step_pos": row["step_pos"], "start": row["plan_start"], "end": row["plan_end"], "done": bool(row["done"])}
+            "step_pos": row["step_pos"], "start": row["plan_start"], "end": row["plan_end"], "done": bool(row["done"]),
+            "worker": worker_of(row["assignee_id"], row["plan_role_id"], row["role_person_id"]),
+            "queued_from": row["plan_ready"]}
 
 
 def _role(row: sqlite3.Row) -> Dict:

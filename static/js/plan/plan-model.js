@@ -17,6 +17,9 @@
 //   plan.storyOf(taskId)                    the story a step task belongs to, or null
 //   plan.tasksOfStory(storyId)              its step tasks, in step order (step_pos)
 //   plan.stepsOf(projectId)                 the project's step list (DEFAULT_STEPS when not set)
+//   plan.teamOf(projectId)                  its Team (spec 080): the members, in the strip's order
+//                                           (You, people by name, roles), [] when not listed
+//   plan.member(projectId, kind, id)        one of them ("you" with id null, "person", "role"), or null
 //   plan.scopeOf(projectId)                 the day its scope was finalized ('' = still planning
 //                                           or not listed)
 //   plan.scopeFinal(projectId)              whether it is finalized: a day, or not listed at all
@@ -56,12 +59,12 @@ export const KEEPS_SLIPPING = 3;
 export const DEFAULT_STEPS = Object.freeze(["Build", "Test"]);
 
 const NO_PLAN = { phases: [], milestones: [], changes: [], applied: [], tasks: [], roles: [], scope: {}, stories: [], settings: {},
-  holidays: [] };
+  holidays: [], team: {} };
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 export class Plan {
   constructor({ phases = [], milestones = [], changes = [], applied = [], tasks = [], roles = [], scope = {}, stories = [],
-    settings = {}, holidays = [] } = NO_PLAN) {
+    settings = {}, holidays = [], team = {} } = NO_PLAN) {
     this.phases = new Map(phases.map((row) => [row.id, row]));
     this.milestones = new Map(milestones.map((row) => [row.id, row]));
     this.changes = new Map();
@@ -77,6 +80,15 @@ export class Plan {
     this.stories = new Map((stories ?? []).map((row) => [row.id, row]));
     this.steps = new Map(Object.entries(settings ?? {}).map(([id, steps]) => [Number(id), steps]));
     this.holidays = new Set(holidays ?? []);
+    this.team = new Map(Object.entries(team ?? {}).map(([id, members]) => [Number(id), members ?? []]));
+  }
+
+  teamOf(projectId) {
+    return [...(this.team.get(projectId) ?? [])];
+  }
+
+  member(projectId, kind, id = null) {
+    return this.teamOf(projectId).find((each) => each.kind === kind && (kind === "you" || each.id === id)) ?? null;
   }
 
   workingDaysBetween(a, b) {

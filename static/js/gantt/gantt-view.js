@@ -15,6 +15,8 @@
 //       row.follows the keys of the rows it comes after (one key or a list; spec 076: a step's
 //       previous step, a story's waited-for stories' last steps): a thin elbow line from each
 //       bar's end
+//     row.queued { start, end } (spec 080): the days a step waited for its worker, free of other
+//       work: a hollow outlined span in front of its bar, a thin line joining it to the bar
 //   chart.draw({ rows, mode: "dates" | "offsets", today, tools: [button nodes], empty })
 //   chart.focus()
 //   chart.scrollToToday()   sideways, so today sits a quarter of the way in (the plan's start
@@ -37,6 +39,8 @@ const LABEL_PX = 220;
 const TODAY_AT = 0.25;
 const EDGE_PX = 6;
 const DRAG_THRESHOLD_PX = 4;
+// The room between a waiting span and its bar, where the joining line runs.
+const QUEUE_GAP_PX = 4;
 
 // About how wide one character of a milestone's label is, in pixels (--fs-xs).
 const LABEL_CHARS_PX = 6.5;
@@ -214,6 +218,7 @@ export class GanttView {
       ghost.title = "Where it was first planned (the baseline)";
       track.append(ghost);
     }
+    if (row.queued && Number.isFinite(row.start)) track.append(...this.queuedNodes(row));
     if (row.kind !== "milestone" && Number.isFinite(row.start)) {
       const bar = element("div", `gantt__bar gantt__bar--${row.kind}${row.muted ? " gantt__bar--muted" : ""}${row.late ? " gantt__bar--late" : ""}${row.done ? " gantt__bar--done" : ""}${row.unfilled ? " gantt__bar--unfilled" : ""}`);
       place(bar, barBox(this.axis, row, this.dayPx));
@@ -251,6 +256,21 @@ export class GanttView {
       track.append(node);
     }
     return [label, track];
+  }
+
+  /** Waiting in the queue: the span from the day it was ready to the day before it starts, a
+   * little short of the bar so the line joining them shows. */
+  queuedNodes(row) {
+    const box = barBox(this.axis, row.queued, this.dayPx);
+    const barLeft = barBox(this.axis, row, this.dayPx).left;
+    const gap = Math.min(QUEUE_GAP_PX, Math.max(box.width - 2, 0));
+    const span = element("div", "gantt__queued");
+    place(span, { left: box.left, width: Math.max(barLeft - box.left - gap, 2) });
+    span.setAttribute("aria-hidden", "true");
+    const line = element("div", "gantt__queued-line");
+    place(line, { left: barLeft - gap, width: gap });
+    line.setAttribute("aria-hidden", "true");
+    return [span, line];
   }
 
   /** After lines: drawn once the rows are laid out, over the tracks (under the sticky labels). */

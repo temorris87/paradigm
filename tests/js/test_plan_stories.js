@@ -4,7 +4,7 @@
 import { ganttAction } from "../../static/js/gantt/gantt-keys.js";
 import { NoteTree } from "../../static/js/notes/tree-model.js";
 import { People } from "../../static/js/people/people-model.js";
-import { DEFAULT_STEPS, Plan } from "../../static/js/plan/plan-model.js";
+import { DEFAULT_STEPS, Plan, dayNumber } from "../../static/js/plan/plan-model.js";
 import { PlanPage } from "../../static/js/plan/plan-page.js";
 import { planSettingsDialog } from "../../static/js/plan/plan-settings-dialog.js";
 import { HIDDEN_WAIT, checkSteps, chosenCode, codeTaken, loopText, moved, nextCode, stepDays, stepFields, stepLabel, stepRows,
@@ -96,6 +96,17 @@ test("plan stories: one row per step, its elbows from the step before and the wa
   assertEqual([rows[2].storyId, rows[2].phaseId, rows[3].kind, Number.isNaN(rows[3].start)], [2, 3, "story", true]);
   assertEqual(stepLabel(null, { title: "Old task", step: "" }), "Old task", "a task without its story keeps its title");
   assertEqual(storyRows(plan(), 4, "2026-11-23"), []);
+});
+
+test("plan stories: a step that waited in its worker's queue gets its span and the waited words (spec 080)", () => {
+  const queued = plan({ tasks: [...PLAN.tasks.slice(0, 2),
+    { ...PLAN.tasks[2], queued_from: "2026-11-26", start: "2026-11-30", end: "2026-12-01" }] });
+  const rows = storyRows(queued, 3, "2026-11-23");
+  assertEqual(rows[2].queued, { start: dayNumber("2026-11-26"), end: dayNumber("2026-11-29") }, "ready to the day before it starts");
+  assertEqual(rows[2].detail, "Mon 30 Nov → Tue 1 Dec · waited 2 working days for Ben Ortiz");
+  assertEqual([rows[0].queued, rows[1].queued], [null, null], "never waited: no span");
+  const done = storyRows(plan({ tasks: [{ ...PLAN.tasks[0], done: true, queued_from: "2026-11-20" }] }), 3, "2026-11-23");
+  assertEqual(done[0].queued, null, "a done step isn't in the queue");
 });
 
 test("plan stories: waiting for a story that waits back is a loop, named by its codes", () => {

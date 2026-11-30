@@ -437,6 +437,29 @@
   background: var(--surface-page);
 }
 
+/* Waiting in the queue (spec 080): a step ready before its worker was free. A hollow span, the
+   bar's height less 4 px, from the day it was ready up to its bar, joined to it by a thin line. */
+.gantt__queued,
+.gantt__queued-line {
+  position: absolute;
+  pointer-events: none;
+}
+
+.gantt__queued {
+  box-sizing: border-box;
+  top: calc(0.35rem + 2px);
+  height: calc(1.3rem - 4px);
+  border: 1px solid var(--border-default);
+  border-radius: 4px;
+  background: none;
+}
+
+.gantt__queued-line {
+  top: calc(0.35rem + 0.65rem);
+  height: 0;
+  border-top: 1px solid var(--border-default);
+}
+
 /* An After: a thin elbow from the end of the task it follows down to its own start. */
 .gantt__links {
   position: absolute;
@@ -459,7 +482,7 @@
   border-left: 1px solid var(--text-dim);
 }
 
-/* The Roles dialog (plan-task-commands.js): a row per role, the Add box under them. */
+/* A list dialog's rows (Plan Settings, plan-settings-dialog.js): a row each, the Add box under them. */
 .plan-roles__list {
   display: flex;
   flex-direction: column;
@@ -475,33 +498,17 @@
   gap: var(--sp-2);
 }
 
-/* Wider than a plain dialog: a row holds the role, who fills it, a count and three buttons. */
+/* Wider than a plain dialog: a row holds the name and its buttons. */
 .dialog.plan-roles {
   width: min(36rem, calc(100vw - 2rem));
 }
 
-/* A long name wraps rather than being cut: "Dev 1 → Grace Liu" is the point of the row. */
+/* A long name wraps rather than being cut. */
 .plan-roles__name {
   flex: 1;
   min-width: 6rem;
   overflow-wrap: anywhere;
   color: var(--text-strong);
-}
-
-.plan-roles__name--unfilled {
-  color: var(--kind-task-fg);
-}
-
-.plan-roles__count,
-.plan-roles__empty {
-  flex-shrink: 100;
-  color: var(--text-dim);
-  font-size: var(--fs-sm);
-}
-
-.plan-roles__count {
-  flex: none;
-  white-space: nowrap;
 }
 
 /* The buttons keep their size and their one line: the name is what gives way, by wrapping. */

@@ -6,7 +6,10 @@
 // area's chart a click on a project's bar or diamond opens that project, as Enter does. Under
 // each phase, its stories' steps (spec 076), a row each: a's Add Story, E's Edit Story and e's
 // Edit Task (that step's days and Who) on a step row, Enter its task page; Plan Settings (the
-// project's step list) in the head; the Roles strip over the chart. A project's head has the
+// project's step list) in the head; the Team strip over the chart (spec 080: a chip per worker,
+// its capacity, booked days and free-from day; a click opens Team member or Team role), and under
+// the title the head line of booked work ("Ben 16 d, Dev 2 13 d of work, one step at a time"). A
+// step that waited for its worker shows the span it waited. A project's head has the
 // Scope Finalized switch: until it is on, date moves aren't logged. While it is on, the Scope
 // Creep button beside it (c, :scope) opens the moves since then (spec 072: scope-creep-dialog.js).
 //
@@ -25,9 +28,10 @@ import { SCOPE_REFUSAL, openScopeCreepDialog } from "./scope-creep-dialog.js";
 import { scopeCreepView } from "./scope-creep-model.js";
 import { areaRows, projectChartRows } from "./plan-rows.js";
 import { planSettingsDialog } from "./plan-settings-dialog.js";
-import { fillRoleDialog, rolesDialog, taskDialog } from "./plan-task-commands.js";
+import { taskDialog } from "./plan-task-commands.js";
 import { storyDialog } from "./story-dialog.js";
-import { roleText } from "./plan-tasks-model.js";
+import { teamDialog } from "./team-dialogs.js";
+import { memberKey, memberText, workLine } from "./plan-team-model.js";
 import { chip } from "../ui/chip.js";
 import { dayText } from "../ui/dates.js";
 import { focusFirstKey, focusedKey } from "../ui/dom.js";
@@ -56,17 +60,22 @@ export class PlanPage {
     this.creep.hidden = true;
     this.creep.addEventListener("click", () => this.app().guard(this.scopeCreep()));
     this.head.append(back, this.title, this.scope.label, this.creep);
-    // Over the chart: the project's roles, a pill each; a click opens Fill Role.
-    this.roles = element("div", "plan-page__roles");
-    this.roles.setAttribute("aria-label", "Roles");
-    this.roles.hidden = true;
+    // Under the title: the booked work. In a line of its own, so a chip can stand before it.
+    this.line = element("div", "plan-page__line");
+    this.work = element("p", "plan-page__work");
+    this.line.append(this.work);
+    this.line.hidden = true;
+    // Over the chart: the project's Team, a chip each; a click opens its dialog.
+    this.team = element("div", "plan-page__team");
+    this.team.setAttribute("aria-label", "Team");
+    this.team.hidden = true;
     this.chartBox = element("section", "plan-page__chart");
     this.legend = element("p", "plan-page__legend");
     const body = element("div", "plan-page__body");
     const main = element("div", "plan-page__main");
-    main.append(this.roles, this.chartBox, this.legend);
+    main.append(this.team, this.chartBox, this.legend);
     body.append(main);
-    section.replaceChildren(this.head, body);
+    section.replaceChildren(this.head, this.line, body);
     this.chart = new GanttView(this.chartBox, {
       label: "Plan",
       onOpen: (row, mark) => this.open(row, mark),
@@ -91,7 +100,7 @@ export class PlanPage {
     this.scope.label.hidden = this.note?.kind !== "project";
     this.creep.hidden = true;
     if (!this.note) {
-      this.roles.hidden = true;
+      this.hideTeam();
       this.chart.draw({ rows: [], today: localDay(ctx.today ?? new Date()), empty: "Plans belong to projects and areas" });
       return;
     }
@@ -113,7 +122,7 @@ export class PlanPage {
     const archived = Boolean(note.archived_at);
     this.ctx = ctx;
     if (note.kind === "area") {
-      this.roles.hidden = true;
+      this.hideTeam();
       this.chart.draw({ rows: areaRows(ctx.tree, ctx.plan, note.id, today), today, tools: [], empty: "No projects in this area yet" });
       return;
     }
@@ -121,7 +130,6 @@ export class PlanPage {
       tool("Add Phase", "A stretch of the work, with its tasks and notes (p)", () => newPhaseDialog(app, note)),
       tool("Add Milestone", "A dated point to reach (m)", () => newMilestoneDialog(app, note)),
       tool("Add Story", "A user story with its steps' days and who does them: its dates are worked out (a)", () => this.addStory(app, note)),
-      tool("Roles", "Placeholders such as Dev 1, filled with people later", () => rolesDialog(app, note)),
       tool("Plan Settings", "The steps every story goes through, in order", () => planSettingsDialog(app, note)),
       tool("Apply Plan Template…", "Make phases, milestones and tasks from a plan template", () => applyTemplateDialog(app, note)),
       tool("Save as Plan Template…", "Keep this plan in the Templates area, to start other projects from", () => saveTemplateDialog(app, note)),
@@ -131,31 +139,52 @@ export class PlanPage {
     });
     const applied = ctx.plan.appliedTo(note.id);
     if (applied) tools.push(element("span", "gantt__note", `from “${applied.title}”`));
-    this.chart.draw({ rows: projectChartRows(ctx.tree, ctx.plan, note, today, { archived }), today, tools,
-      empty: "No phases yet: Add Phase, or Apply Plan Template…" });
-    this.drawRoles(app, note, archived);
+    const rows = projectChartRows(ctx.tree, ctx.plan, note, today, { archived });
+    this.chart.draw({ rows, today, tools, empty: "No phases yet: Add Phase, or Apply Plan Template…" });
+    this.drawTeam(app, note, today, archived);
     this.drawScope(ctx, note, today, archived);
     const scheduled = ctx.plan.tasksOf(note.id).length > 0;
     const unfilled = ctx.plan.rolesOf(note.id).some((role) => !role.person_id);
-    this.legend.replaceChildren(...legendItems(note, { scheduled, unfilled }));
+    const queued = rows.some((row) => row.queued);
+    this.legend.replaceChildren(...legendItems(note, { scheduled, unfilled, queued }));
   }
 
-  /** "Roles", then a pill per role: "Dev 1 · not filled · Fill…" (dashed) or "QA → Grace Liu". */
-  drawRoles(app, note, archived) {
-    const roles = this.ctx.plan.rolesOf(note.id);
-    // Drawn again on every redraw: a pill that had the focus keeps it (found by its key).
-    const kept = focusedKey(this.roles);
-    this.roles.hidden = !roles.length;
-    this.roles.replaceChildren(element("span", "plan-page__roles-label", "Roles"), ...roles.map((role) => {
-      const pill = chip(roleText(role), "task", { tag: "button", title: archived ? "" : `Fill ${role.name}` });
-      pill.classList.add("plan-page__role");
-      pill.dataset.focusKey = `role:${role.id}`;
-      if (!role.person_id) pill.classList.add("plan-page__role--unfilled");
+  hideTeam() {
+    this.team.hidden = true;
+    this.line.hidden = true;
+  }
+
+  /** "Team", then a chip per worker: "Ben Ortiz 100% · 16 d · free from Tue 22 Dec", "Dev 2 … ·
+   * not filled · Fill…" (dashed) or "QA → Grace Liu"; and the head line of their booked days. */
+  drawTeam(app, note, today, archived) {
+    const team = this.ctx.plan.teamOf(note.id);
+    const work = workLine(team);
+    this.work.textContent = work;
+    this.line.hidden = !work;
+    // Drawn again on every redraw: a chip that had the focus keeps it (found by its key).
+    const kept = focusedKey(this.team);
+    this.team.hidden = !team.length;
+    this.team.replaceChildren(element("span", "plan-page__team-label", "Team"), ...team.map((member) => {
+      const unfilled = member.kind === "role" && !member.filled_by;
+      const title = archived ? "" : member.kind === "role" ? `Rename, fill or remove ${member.name}`
+        : `${member.kind === "you" ? "Your" : `${member.name}'s`} capacity on this project`;
+      const key = memberKey(member);
+      const pill = chip(memberText(member, today), "task", { tag: "button", title });
+      pill.classList.add("plan-page__member");
+      if (unfilled) pill.classList.add("plan-page__member--unfilled");
+      pill.dataset.focusKey = key;
       pill.disabled = archived;
-      pill.addEventListener("click", () => app.guard(fillRoleDialog(app, role.id)));
+      // The strip is drawn again while the dialog is open (a save, a refresh), so the focus
+      // comes back to the chip found by its key, not the one clicked.
+      pill.addEventListener("click", () => app.guard(teamDialog(app, note, member, { back: () => this.focusMember(key) })));
       return pill;
     }));
-    if (kept && !focusFirstKey(this.roles, [kept])) this.focus();
+    if (kept && !focusFirstKey(this.team, [kept])) this.focus();
+  }
+
+  /** The Team chip with that key (the chart when it is gone, as after Remove Role). */
+  focusMember(key) {
+    if (!focusFirstKey(this.team, [key])) this.focus();
   }
 
   /** "Scope Finalized", and "· since 29 Nov" when it is on. */
@@ -305,9 +334,11 @@ function scopeSwitch() {
 }
 
 /** The legend under the chart; the first-planned swatch is drawn with the chart's own ghost class.
- * A task and a role not filled (spec 061) are named only when the chart has them. */
-export function legendItems(note, { scheduled = false, unfilled = false } = {}) {
+ * A task, a role not filled (spec 061) and a step waiting in the queue (spec 080) are named only
+ * when the chart has them. */
+export function legendItems(note, { scheduled = false, unfilled = false, queued = false } = {}) {
   return [["bar", "a phase"], ["task", scheduled ? "a task" : ""], ["role", unfilled ? "a role not filled" : ""],
+    ["queued", queued ? "waiting in the queue" : ""],
     ["baseline", "where it was first planned"], ["today", "today"],
     ["due", note.due ? `due ${note.due}` : ""]].filter(([, words]) => words).map(([kind, words]) => {
     const item = element("span", `plan-page__key plan-page__key--${kind}`);

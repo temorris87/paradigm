@@ -1,6 +1,7 @@
 // Add Story and Edit Story on a project's Gantt (spec 076; Figma 85:2849, without Delete and the
 // sprint or queue parts): ID, Title, Phase, a row per project step (its days and Who), Waits For,
-// Story Text and Acceptance Criteria. The server makes or changes the step tasks and works the
+// Story Text and Acceptance Criteria; under them, the new roles Who makes and the steps a capacity
+// under 100% stretches (spec 080). The server makes or changes the step tasks and works the
 // dates out; the chart is drawn again from /api/plan. Takes the NotesApp (static/js/notes/app.js);
 // errors are thrown for the app (or the dialog) to show.
 //
@@ -11,6 +12,7 @@ import { phasesOf } from "./plan-model.js";
 import { chosenCode, codeTaken, loopText, nextCode, stepDays, stepFields, stepRows, storyLoop, waitChoices,
   waitsUpdate } from "./plan-stories-model.js";
 import { resolveWho, whoChoices, whoLine, whoOf, whoSuggestions, withAssignee } from "./plan-tasks-model.js";
+import { capacityHint } from "./plan-team-model.js";
 
 const NO_PHASE = "E: add a phase first: a task on the chart belongs to one";
 
@@ -48,8 +50,7 @@ export async function storyDialog(app, project, { phaseId = null, story = null }
       { key: "criteria", label: "Acceptance Criteria", type: "textarea", rows: 3, value: story?.criteria ?? "", optional: true },
     ],
     submit: story ? "Save" : "Add Story",
-    live: (values) => ({ plain: true, text: [...new Set(steps.map((_, index) => whoLine(resolveWho(values[`who:${index}`], choices))))]
-      .filter(Boolean).join(" · ") }),
+    live: (values) => ({ plain: true, text: liveText(app.plan, project, steps, choices, values) }),
     run: async (values) => {
       let fields = storyFields(values, steps, choices, story ? null : suggested);
       if (fields.code && codeTaken(app.plan, project.id, fields.code, story?.id ?? null)) throw new Error(`${fields.code} is already used`);
@@ -71,6 +72,24 @@ export async function storyDialog(app, project, { phaseId = null, story = null }
     fallbackFocus: () => app.focusNote(),
   });
   return result;
+}
+
+/** The line under the fields: the new roles Who would make, then each step whose Who is under
+ * 100% on the project and what that does to its days ("Build: Ben Ortiz at 50%, 4 d take 8"). */
+function liveText(plan, project, steps, choices, values) {
+  const who = steps.map((_, index) => resolveWho(values[`who:${index}`], choices));
+  const roles = [...new Set(who.map(whoLine))];
+  const hints = steps.map(({ step }, index) => capacityHint(plan, project.id, who[index], daysOrZero(values[`days:${index}`]), step));
+  return [...roles, ...hints].filter(Boolean).join(" · ");
+}
+
+/** A step's typed days, or 0 while they aren't a whole number yet (Save says why). */
+function daysOrZero(text) {
+  try {
+    return stepDays(text);
+  } catch {
+    return 0;
+  }
 }
 
 /** The form's values as the API's story fields (throws the form's error on bad days); with a

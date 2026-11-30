@@ -16,6 +16,7 @@
 //         options: [["on_track", "On Track", "1"], ...] },                     // the key picks it
 //       { key: "text", type: "textarea", add: { label: "Since last log:", lines: ["..."] } },
 //       { key: "hours", label: "Hours", type: "number", min: "0", max: "24", step: "0.25" },
+//       { key: "capacity", label: "Capacity", type: "number", suffix: "%" },  // words after the box
 //       { key: "kind", label: "", ariaLabel: "Kind", type: "choice", tabEach: true,
 //         options: [...] },             // no label shown; Tab stops on each choice, not only the one on
 //       { key: "note", label: "Note", shown: (values) => values.kind !== "meeting" },
@@ -38,10 +39,15 @@
 //     anchor: null,                     // an element to open under (an On call cell), not centred
 //     extra: { text, title, run },      // a third button, on the left (Edit Task's Remove): run()
 //                                       // closes it with what it returned (null: stays closed
-//                                       // too); a throw shows here and keeps it open
+//                                       // too); a throw shows here and keeps it open;
+//                                       // disabled: true greys it out (title says why)
 //     live: (values) => "...",          // a line under the fields, worked out again as they
 //                                       // change (Edit dates' knock-on effect), in red; or
 //                                       // { text, plain: true }: dim, not a warning (a preview)
+//     preview: (values) => [{ text, plain }] or a Promise of them,  // lines under the live one,
+//                                       // asked on opening and again previewWait ms (300) after
+//                                       // the fields stop changing (a dry run on the server);
+//                                       // only the newest ask's answer shows, a throw in red
 //     run: async (values) => ...,       // throws: its message shows here and the dialog stays
 //   });                                 // -> what run returned, or null when cancelled
 //
@@ -54,9 +60,12 @@
 import { element, openModal, restoreFocus, uniqueId } from "./dom.js";
 import { uiAction } from "./ui-keys.js";
 
+// How long the fields must stay still before a preview is asked for again.
+const PREVIEW_WAIT_MS = 300;
+
 export function formDialog({ title, text = "", lines = [], fields = [], submit = "OK", danger = false, run = async (values) => values,
   returnFocus = null, fallbackFocus = () => {}, live = null, safeFocus = false, cancel: cancelLabel = "Cancel",
-  anchor = null, extra = null }) {
+  anchor = null, extra = null, preview = null, previewWait = PREVIEW_WAIT_MS }) {
   return new Promise((resolve) => {
     const before = document.activeElement;
     const dialog = element("dialog", "dialog");
@@ -94,6 +103,8 @@ export function formDialog({ title, text = "", lines = [], fields = [], submit =
     const hidden = (field) => boxes.get(field.key).hidden;
     const liveLine = live ? element("p", "dialog__live") : null;
     if (liveLine) form.append(liveLine);
+    const previewBox = preview ? element("div", "dialog__preview") : null;
+    if (previewBox) form.append(previewBox);
     const error = element("p", "dialog__error");
     error.setAttribute("role", "alert");
     error.hidden = true;
@@ -106,6 +117,7 @@ export function formDialog({ title, text = "", lines = [], fields = [], submit =
     if (other) {
       other.type = "button";
       if (extra.title) other.title = extra.title;
+      other.disabled = Boolean(extra.disabled);
       buttons.append(other);
     }
     buttons.append(cancel, ok);
@@ -129,14 +141,32 @@ export function formDialog({ title, text = "", lines = [], fields = [], submit =
       }
     };
     label();
+    let done = false;
+    // Each ask is numbered: an answer that comes back after a newer ask was made is dropped.
+    let asked = 0;
+    let timer = null;
+    const showPreview = (said) => previewBox.replaceChildren(...(said ?? []).filter((line) => line?.text).map((line) =>
+      element("p", `dialog__live${line.plain ? " dialog__live--plain" : ""}`, line.text)));
+    const ask = async () => {
+      const mine = ++asked;
+      try {
+        const said = await preview(values());
+        if (mine === asked && !done) showPreview(said);
+      } catch (failure) {
+        if (mine === asked && !done) showPreview([{ text: failure?.message ?? String(failure) }]);
+      }
+    };
     form.addEventListener("input", () => {
       label();
       error.hidden = true;
+      if (!preview) return;
+      clearTimeout(timer);
+      timer = setTimeout(ask, previewWait);
     });
-    let done = false;
     const finish = (result) => {
       if (done) return;
       done = true;
+      clearTimeout(timer);
       dialog.close();
       dialog.remove();
       restoreFocus(returnFocus ?? before, fallbackFocus);
@@ -192,6 +222,7 @@ export function formDialog({ title, text = "", lines = [], fields = [], submit =
     const first = inputs.values().next().value ?? (safeFocus || danger ? cancel : ok);
     if (anchor) dialog.classList.add("dialog--anchored");
     openModal(dialog, first);
+    if (preview) ask();
     if (anchor) placeUnder(dialog, anchor);
     // Typing replaces what a text or number field opened with ("4" -> "5", not "45").
     if (first.select && (first.type === "text" || first.type === "number")) first.select();
@@ -326,7 +357,11 @@ function checksInput(field) {
 function labelled(field, input) {
   const label = element(field.type === "choice" || field.type === "checks" ? "div" : "label", "dialog__field");
   if (field.label) label.append(element("span", "dialog__label", field.label));
-  label.append(input);
+  if (field.suffix) {
+    const line = element("span", "dialog__with-suffix");
+    line.append(input, element("span", "dialog__suffix", field.suffix));
+    label.append(line);
+  } else label.append(input);
   if (input.list$) label.append(input.list$);
   if (field.add?.lines?.length) label.append(addLines(field.add, input));
   return label;

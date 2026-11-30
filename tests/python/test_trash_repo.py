@@ -8,6 +8,8 @@ from paradigm.db.meetings_repo import MeetingRepository
 from paradigm.db.migrate import migrate
 from paradigm.db.notes_repo import NoteRepository, NotFound, StaysInAHub
 from paradigm.db.people_repo import PeopleRepository
+from paradigm.db.plan_tasks_repo import PlanTaskRepository
+from paradigm.db.plan_team_repo import PlanTeamRepository
 from paradigm.db.trash_repo import TrashRepository
 from image_samples import png
 
@@ -119,6 +121,32 @@ class TrashRepositoryTest(unittest.TestCase):
             for table in ("people", "hub_people", "meetings", "meeting_people"):
                 self.assertEqual(conn.execute("SELECT count(*) FROM " + table).fetchone()[0], 0, table)
         self.assertIsNone(self.notes.get(project["id"])["area_id"])
+
+    def test_purge_takes_a_persons_and_a_projects_team_rows(self) -> None:
+        people = PeopleRepository(self.db)
+        team = PlanTeamRepository(self.db, clock=self.clock)
+        tasks = PlanTaskRepository(self.db, clock=self.clock)
+        projects = []
+        for title in ("Pilot", "Rollout"):
+            project = self.notes.create(None, title)
+            self.notes.set_kind(project["id"], "project")
+            projects.append(project["id"])
+        pilot, rollout = projects
+        ben, _ = people.create("Ben Ortiz")
+        grace, _ = people.create("Grace Liu")
+        role = tasks.create_role(pilot, "Dev 2")["id"]
+        team.set_capacity(pilot, ("role", role), 50)
+        team.set_capacity(pilot, ("you", None), 60)
+        for project in projects:
+            team.set_capacity(project, ("person", ben), 40)
+        team.set_capacity(rollout, ("person", grace), 70)
+        self.notes.delete(ben)
+        self.notes.delete(pilot)
+        self.at("2026-12-01T00:00:00.000Z")
+        self.assertEqual(self.trash.purge(), 2)
+        with self.db.reading() as conn:
+            rows = conn.execute("SELECT project_id, person_id, role_id, you, capacity FROM plan_team").fetchall()
+        self.assertEqual([tuple(row) for row in rows], [(rollout, grace, None, 0, 70)])
 
     def test_an_image_another_note_links_to_outlives_its_note(self) -> None:
         images = ImageRepository(self.db, clock=self.clock)

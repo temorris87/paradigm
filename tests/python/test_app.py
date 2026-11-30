@@ -352,6 +352,27 @@ class SecondLaunchTest(unittest.TestCase):
         self.assertEqual(probed, [])
 
 
+class QueuesReplanTest(unittest.TestCase):
+    """A data folder made before 039 is worked out again with the queues on its first start."""
+
+    def test_the_first_start_after_039_replans_with_the_queue(self) -> None:
+        from paradigm.db.connection import Database
+        from test_migrate import upto38_with_two_side_by_side_steps
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        old = Database.in_folder(Path(tmp.name))
+        upto38_with_two_side_by_side_steps(old, Path(tmp.name))
+        old.close()
+        config = Config(data_dir=Path(tmp.name), port=0, open_browser=False)
+        db = app.open_database(config)
+        self.addCleanup(db.close)
+        with db.reading() as conn:
+            spans = conn.execute("SELECT id, plan_start, plan_end, plan_ready FROM tasks ORDER BY id").fetchall()
+        self.assertEqual([tuple(row) for row in spans], [(10, "2026-11-23", "2026-11-25", ""),
+                                                         (11, "2026-11-30", "2026-12-02", "2026-11-23")])
+        # (26-27 Nov are holidays in the seeded list.)
+
+
 class PortErrorMessageTest(unittest.TestCase):
     def error(self, code: int, winerror: int = 0) -> OSError:
         error = OSError(code, "boom")

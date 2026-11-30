@@ -1,9 +1,32 @@
+import sqlite3
 import tempfile
 import unittest
 from pathlib import Path
 
 from paradigm.db.connection import Database
 from paradigm.db.migrate import SchemaTooNew, migrate, migrations, schema_version
+
+
+def upto38_with_two_side_by_side_steps(db: Database, tmp: Path) -> None:
+    """A database before 039: two of your steps in one phase, stored side by side."""
+    folder = tmp / "upto38"
+    folder.mkdir()
+    for number, path in migrations()[:38]:
+        (folder / path.name).write_text(path.read_text(encoding="utf-8"), encoding="utf-8")
+    migrate(db, folder)
+    with db.transaction() as conn:
+        conn.execute("INSERT INTO notes (id, parent_id, title, kind, created_at, updated_at) "
+                     "VALUES (1, NULL, 'Acme returns', 'project', 'x', 'x')")
+        conn.execute("INSERT INTO notes (id, parent_id, title, created_at, updated_at) "
+                     "VALUES (2, 1, 'Build', 'x', 'x')")
+        conn.execute("INSERT INTO phases (note_id, start, end, baseline_start, baseline_end) "
+                     "VALUES (2, '2026-11-23', '2026-11-27', '2026-11-23', '2026-11-27')")
+        for task_id, title in ((10, "Returns form"), (11, "Refund rules")):
+            conn.execute("INSERT INTO plan_stories (id, project_id, phase_id, code, title, position) "
+                         "VALUES (?, 1, 2, ?, ?, ?)", (task_id, "US{}".format(task_id - 9), title, task_id - 9))
+            conn.execute("INSERT INTO tasks (id, note_id, title, created_at, plan_days, story_id, step, "
+                         "plan_start, plan_end, due) VALUES (?, 2, ?, 'x', 3, ?, 'Build', '2026-11-23', "
+                         "'2026-11-25', '2026-11-25')", (task_id, title, task_id))
 
 
 class MigrateTest(unittest.TestCase):
@@ -244,6 +267,21 @@ class MigrateTest(unittest.TestCase):
         with self.db.reading() as conn:
             row = conn.execute("SELECT kind, minutes, start_min, end_min FROM time_off").fetchone()
         self.assertEqual(tuple(row), ("sick", 0, None, None))
+
+    def test_team_capacities_and_ready_days_come_empty(self) -> None:
+        upto38_with_two_side_by_side_steps(self.db, Path(self.tmp.name))
+        migrate(self.db)
+        with self.db.transaction() as conn:
+            self.assertEqual(conn.execute("SELECT DISTINCT plan_ready FROM tasks").fetchall()[0][0], "")
+            self.assertEqual(conn.execute("SELECT count(*) FROM plan_team").fetchone()[0], 0)
+            conn.execute("INSERT INTO plan_team (project_id, you, capacity) VALUES (1, 1, 50)")
+            for bad in ("INSERT INTO plan_team (project_id, you, capacity) VALUES (1, 1, 60)",       # one You
+                        "INSERT INTO plan_team (project_id, capacity) VALUES (1, 60)",               # nobody
+                        "INSERT INTO plan_team (project_id, person_id, you) VALUES (1, 2, 1)",       # two
+                        "INSERT INTO plan_team (project_id, person_id, capacity) VALUES (1, 2, 0)",
+                        "INSERT INTO plan_team (project_id, person_id, capacity) VALUES (1, 2, 101)"):
+                with self.assertRaises(sqlite3.IntegrityError, msg=bad):
+                    conn.execute(bad)
 
     def test_foreign_keys_are_on(self) -> None:
         with self.db.reading() as conn:
