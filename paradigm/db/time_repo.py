@@ -1,4 +1,4 @@
-"""The timesheet's data (016_time_off.sql, 037_time_off_times.sql): its settings, holidays and
+"""The timesheet's data (016_time_off.sql, 038_time_off_times.sql): its settings, holidays and
 days off (time blocks among them), and the week gathered for paradigm/timesheet/report.py. The
 only code that knows time_settings, holidays and time_off."""
 import sqlite3

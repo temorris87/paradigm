@@ -349,31 +349,31 @@ Features in build order. "build feature" takes the first unchecked item.
   the right column. (Figma first) (done 2026-11-29)
 - [x] Gantt: the dashed "where it was first planned" mark is hard to see in the current color
   scheme. (Figma first) (done 2026-11-29)
-- [ ] Scope creep report: show where scope creep happened at the project level, from the date moves
-  logged after a project's Scope Finalized toggle is on. (Figma first)
-- [ ] Week: dragging Sick or Time Off onto the calendar works like other items: it sets the start
+- [x] Scope creep report: show where scope creep happened at the project level, from the date moves
+  logged after a project's Scope Finalized toggle is on. (Figma first) (done 2026-11-29)
+- [x] Week: dragging Sick or Time Off onto the calendar works like other items: it sets the start
   time where it's dropped, and I can then drag it. Today it always ends at 5, but sometimes I need
   a doctor's appointment earlier in the day, or I take only part of the day off and work the rest.
-  It shows on the calendar as a time block, so I can't schedule other things there. (Figma first)
-- [ ] Task planner widgets: Late Tasks, Follow Up, Due This Week, Later and No Due Date use icons
+  It shows on the calendar as a time block, so I can't schedule other things there. (Figma first) (done 2026-11-29)
+- [x] Task planner widgets: Late Tasks, Follow Up, Due This Week, Later and No Due Date use icons
   with numbers. Remove All as an option from every task filter: it overloads the UI.
-  (Figma first)
-- [ ] Project page: the Outcome pushes vital information down, yet it's only a simple reminder of
+  (Figma first) (done 2026-11-29)
+- [x] Project page: the Outcome pushes vital information down, yet it's only a simple reminder of
   what the project is about that I don't always need to read. Find ways to resolve this, perhaps
-  like the Purpose on the Area page. (Figma first)
+  like the Purpose on the Area page. (Figma first) (done 2026-11-29)
 - [x] Project page: the Gantt chart's title still shows "Gantt g p"; remove the key binding from
   the title. (Figma first) (done 2026-11-29)
 - [ ] Decisions and questions sit in tabs side by side on the UI component, with icons like the
   task box uses. It shows Decisions when there are no open questions, otherwise the open
   questions. (Figma first)
-- [ ] Gantt stories: a user story is the thing planned on the Gantt. It has an ID (US1), a title,
+- [x] Gantt stories: a user story is the thing planned on the Gantt. It has an ID (US1), a title,
   its story text ("As a … I want … so that …") and acceptance criteria (in its notes), and a
   place in the project's priority order. Its steps come from the project's step list: Build →
   Test by default, which a project setting can change (e.g. Design → Build → Review → Test). A
   step with 0 days is skipped. Each step is a task with its days and who (you, a person or a
   role), so it still shows in task lists and on the task page. A story's steps follow each
   other, and a story can wait for one or more other stories. Today's scheduled tasks become
-  one-step stories, and Add Task becomes Add Story. (Figma first)
+  one-step stories, and Add Task becomes Add Story. (Figma first) (done 2026-11-29)
   Figma: [Stories view](https://www.figma.com/design/WiWq1ftWbEclRLbUyhcwKi/Paradigm-UI?node-id=82-2682), [Edit Story](https://www.figma.com/design/WiWq1ftWbEclRLbUyhcwKi/Paradigm-UI?node-id=85-2849), [Plan Settings](https://www.figma.com/design/WiWq1ftWbEclRLbUyhcwKi/Paradigm-UI?node-id=85-2919).
 - [ ] Gantt queue and capacity: each person or role works one step at a time, taking stories in
   priority order once the stories they wait for are done, so the end date is honest (in the
@@ -416,13 +416,13 @@ Features in build order. "build feature" takes the first unchecked item.
 - [ ] Gantt small fixes found in the roleplay: Add Story with no phase yet opens Add Phase
   instead of showing an error. A new phase starts on the next working day, not on today when
   today is a Sunday. Who doesn't say New role "Ben" while what's typed still begins a known name.
-- [ ] Dashboards fit the window: no dashboard page scrolls down on a 1080p screen at 125%
+- [x] Dashboards fit the window: no dashboard page scrolls down on a 1080p screen at 125%
   (about 1536×730 for the page). The head stays put and the lanes fill the rest of the height,
   their cards sharing it. A card with more rows than fit scrolls inside itself, its heading and
   tabs staying in place, as the People list and the Week tray do; Show All goes. This is the
   frame the next four items build on, for the project, area, phase, person and Templates
   dashboards and Today. Under 1100 px wide, where the lanes stack, the page may still scroll.
-  (Figma first)
+  (Figma first) (done 2026-11-29)
   Figma: [Project fits](https://www.figma.com/design/WiWq1ftWbEclRLbUyhcwKi/Paradigm-UI?node-id=88-2868), [Area fits](https://www.figma.com/design/WiWq1ftWbEclRLbUyhcwKi/Paradigm-UI?node-id=90-2964), [Person fits](https://www.figma.com/design/WiWq1ftWbEclRLbUyhcwKi/Paradigm-UI?node-id=91-3070), [Phase fits](https://www.figma.com/design/WiWq1ftWbEclRLbUyhcwKi/Paradigm-UI?node-id=92-3133), [Today fits](https://www.figma.com/design/WiWq1ftWbEclRLbUyhcwKi/Paradigm-UI?node-id=92-3498).
 - [ ] Project dashboard fits: the Phases row becomes one compact strip (name, state, dates)
   instead of tall cards, and the right-hand lane's sections (Meetings, Decisions, People, Notes,
