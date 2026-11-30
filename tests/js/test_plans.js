@@ -344,3 +344,70 @@ test("BUG-2 plan: Edit dates' live text counts working days", async () => {
   assertEqual(moveImpact(tree(), moved, 3, { start: "2026-11-02", end: "2026-12-01" }, "2026-12-21"),
     "+3 d · 1st move later · 1 d slack left before due", "Fri 18 Dec to Mon 21 Dec");
 });
+
+// ---- spec 081: a milestone the work ends after ---------------------------------------------
+const FORECAST_NOTES = (due, extra = []) => new NoteTree([
+  { id: 20, parent_id: null, title: "Northwind ops", kind: "area", updated_at: T },
+  { id: 21, parent_id: null, title: "Self-service returns", kind: "project", area_id: 20, status: "active", due, updated_at: T },
+  { id: 22, parent_id: 21, title: "Build", kind: "phase", updated_at: T },
+  { id: 23, parent_id: 22, title: "Go-live", kind: "milestone", updated_at: T },
+  { id: 24, parent_id: 21, title: "Design", kind: "phase", updated_at: T },
+  { id: 25, parent_id: 24, title: "Sign-off", kind: "milestone", updated_at: T },
+  ...extra,
+]);
+const forecastPlan = (extra = []) => new Plan({
+  phases: [
+    { id: 22, start: "2026-11-30", end: "2026-12-11", baseline_start: "2026-11-30", baseline_end: "2026-12-11" },
+    { id: 24, start: "2026-11-30", end: "2026-12-04", baseline_start: "2026-11-30", baseline_end: "2026-12-04" },
+  ],
+  milestones: [
+    { id: 23, day: "2026-12-11", baseline_day: "2026-12-11", done_day: "" },
+    { id: 25, day: "2026-12-04", baseline_day: "2026-12-04", done_day: "" },
+    ...extra,
+  ],
+  tasks: [
+    { id: 30, project_id: 21, phase_id: 22, title: "Build US1", start: "2026-12-14", end: "2026-12-24", done: false },
+    { id: 31, project_id: 21, phase_id: 24, title: "Design US1", start: "2026-11-30", end: "2026-12-03", done: false },
+  ],
+  holidays: ["2026-12-25"],
+});
+const PILOT = { id: 26, parent_id: 21, title: "Pilot", kind: "milestone", updated_at: T };
+const PILOT_DAY = { id: 26, day: "2026-12-14", baseline_day: "2026-12-14", done_day: "" };
+const marksOf = (rows) => new Map(rows.flatMap((row) => row.marks).map((mark) => [mark.key, mark]));
+
+test("gantt rows: a milestone is missed against its phase's work end, a project's own against the plan's", () => {
+  const notes = FORECAST_NOTES("", [PILOT]);
+  const rows = projectChartRows(notes, forecastPlan([PILOT_DAY]), notes.get(21), "2026-11-29");
+  const marks = marksOf(rows);
+  const golive = marks.get("milestone:23");
+  assertTrue(golive.missed, "Build's work ends Thu 24 Dec, after Fri 11 Dec");
+  assertTrue(golive.detail.endsWith("work ends 9 working days later"), golive.detail);
+  const signoff = marks.get("milestone:25");
+  assertTrue(!signoff.missed, "Design's own work ends Thu 3 Dec, before its sign-off");
+  assertTrue(!signoff.detail.includes("work ends"), signoff.detail);
+  assertTrue(marks.get("milestone:26").missed, "a project's own milestone: the whole plan's work end");
+  const own = rows.find((row) => row.kind === "milestone");
+  assertEqual([own.note, own.noteTone], ["Pilot · Mon 14 Dec · work ends 8 working days later", "late"]);
+  const area = areaRows(notes, forecastPlan([PILOT_DAY]), 20, "2026-11-29");
+  assertTrue(marksOf(area).get("milestone:23").missed, "an area's chart shares the red diamond");
+  const ticked = forecastPlan([{ ...PILOT_DAY, done_day: "2026-12-14" }]);
+  assertTrue(!marksOf(projectChartRows(notes, ticked, notes.get(21), "2026-11-29")).get("milestone:26").missed, "a done one never misses");
+});
+
+test("gantt rows: the Due diamond misses too; the Milestones row says the first by day, and + n more", () => {
+  const dueOnly = FORECAST_NOTES("2026-12-18");
+  const rows = projectChartRows(dueOnly, forecastPlan(), dueOnly.get(21), "2026-11-29");
+  const due = marksOf(rows).get("due:21");
+  assertTrue(due.missed);
+  assertEqual(due.detail, "due Fri 18 Dec · work ends 4 working days later");
+  assertEqual(rows.find((row) => row.kind === "milestone").note, "Due · Fri 18 Dec · work ends 4 working days later");
+  const both = FORECAST_NOTES("2026-12-18", [PILOT]);
+  const more = projectChartRows(both, forecastPlan([PILOT_DAY]), both.get(21), "2026-11-29").find((row) => row.kind === "milestone");
+  assertEqual(more.note, "Pilot · Mon 14 Dec · work ends 8 working days later · +1 more");
+  const spare = FORECAST_NOTES("2026-12-29");
+  const fine = projectChartRows(spare, forecastPlan(), spare.get(21), "2026-11-29");
+  const dueFine = marksOf(fine).get("due:21");
+  assertTrue(!dueFine.missed);
+  assertEqual(dueFine.detail, "due Tue 29 Dec");
+  assertEqual(fine.find((row) => row.kind === "milestone").note, undefined, "none missing: no second line");
+});

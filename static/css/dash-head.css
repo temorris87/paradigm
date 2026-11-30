@@ -272,6 +272,25 @@
   color: var(--text-dim);
 }
 
+/* Under the Plan page's title row (spec 081): the forecast's chip, then "Work ends … · …". */
+.plan-page__forecast {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  margin: 0;
+  font-size: var(--fs-sm);
+}
+
+.plan-page__forecast[hidden] {
+  display: none;
+}
+
+.plan-page__forecast-text {
+  color: var(--text-strong);
+  font-weight: 600;
+}
+
 /* Over the full plan's chart (spec 061): "Roles", then a pill per role; one not filled is
    dashed. */
 .plan-page__roles {

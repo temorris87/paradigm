@@ -368,11 +368,15 @@ static/
                          roles' words, Who choices, a template task's schedule; pure),
                          plan-stories-model.js (user stories, spec 076: a row per step and their
                          elbows, codes, the loop check, the step list's checks; pure),
+                         forecast-model.js (spec 081: when the open steps' work ends against
+                         the Due or the last open milestone, late / spare in working days, the
+                         head's chip and words, a milestone missed; pure),
                          story-dialog.js (Add Story / Edit Story), plan-settings-dialog.js (Plan
                          Settings: the project's step list), plan-task-commands.js (Edit Task:
                          one step's days and Who; Roles, Fill Role),
                          plan-page.js (&plan: the full Gantt over a dashboard, the page's full
-                         width, gp; the Roles strip, the Scope Finalized switch),
+                         width, gp; the Roles strip, the Scope Finalized switch, the forecast
+                         line and the chart's "Work ends" line),
                          history-dialog.js (a row's Date History modal: t, or a click on its bar
                          or diamond; dateHistory pure), scope-creep-model.js (spec 072: the
                          Scope Creep modal's words; pure), scope-creep-dialog.js (the modal: the

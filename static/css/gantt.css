@@ -268,6 +268,12 @@
   border-color: var(--state-danger-solid);
 }
 
+/* The work ends after it (spec 081): filled red; a past or slipping one's outline stays. */
+.gantt__mark--missed {
+  background: var(--state-danger-solid);
+  border-color: var(--state-danger-solid);
+}
+
 .gantt__mark-label {
   position: absolute;
   left: 1.1rem;
@@ -315,6 +321,36 @@
   padding: 0 2px;
   background: var(--surface-page);
   color: var(--chart-now-line);
+  font-size: var(--fs-xs);
+  line-height: 1.2rem;
+  white-space: nowrap;
+}
+
+/* A day the page marks over every row (the Plan page's "Work ends", spec 081): drawn as today's
+   line is, in the strong text colour; hidden under the label column as today's is. */
+.gantt__line {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  bottom: 0;
+  width: 0;
+  margin-left: -1px;
+  border-left: 2px solid var(--text-strong);
+  pointer-events: none;
+}
+
+.gantt__line--under-labels {
+  display: none;
+}
+
+.gantt__line-label {
+  position: absolute;
+  top: 0;
+  left: 3px;
+  z-index: 1;
+  padding: 0 2px;
+  background: var(--surface-page);
+  color: var(--text-strong);
   font-size: var(--fs-xs);
   line-height: 1.2rem;
   white-space: nowrap;

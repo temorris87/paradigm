@@ -110,13 +110,17 @@ tests/js/                index.html runner, harness.js, fakes.js, editor-helpers
                          test_gantt_view.js: one today line over every row, fitDayPx at
                          12 and a short plan filling the width, the first-planned outline
                          and its legend swatch, the Date History modal's rows, a bar's
-                         click opening it and a label's only choosing;
+                         click opening it and a label's only choosing, a lines entry and
+                         a missed diamond, the Plan page's forecast line;
                          test_scope_creep.js: the Scope Creep modal's words (summary,
                          badges, spans, rows, the two empty texts), Esc and the focus
                          back, and on a real PlanPage: the head button only while
                          finalized, c and :scope refused off a project's Gantt
                          test_plan_stories.js: stories' step rows and elbows, codes, the
                          loop check, Waits For kept with a hidden wait, the step list's checks
+                         test_plan_forecast.js: work end (done steps left out), the target
+                         (Due, last open milestone, none), late and spare over a weekend
+                         and a holiday, the chip's words and tones, a milestone missed;
                          markdown-sample.html: dev-only page rendering every Markdown construct
 ```
 
