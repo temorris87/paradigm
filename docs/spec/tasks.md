@@ -247,6 +247,25 @@ How the app behaves. Kept up to date by each feature that changes it.
   logged and counted. Turning it off asks "Back to planning?" and keeps the history so far. The
   switch is on `&plan`'s head for projects only: a real checkbox (`role="switch"`, Tab, Space),
   "Scope Finalized · since 29 Nov", no key of its own. An area's milestones are always logged.
+- Scope Creep (feature 072; Figma `97:3437`, Tyson, 2026-11-29): while a project's Scope
+  Finalized switch is on, `&plan`'s head has a Scope Creep button beside it; the button, `c` on
+  the Gantt or `:scope` opens the Scope Creep modal (styled as Date History; Esc or Close shuts
+  it, the chosen row kept). "Scope Creep · Customer portal v2", then "Scope finalized Mon 9 Nov.
+  Since then 3 dates moved, 4 times. Work ends 6 working days later than first planned." (or "…
+  on time." / "… 2 working days early."; the latest current end of the project's phases and
+  milestones against the latest baseline end). One card per live phase or milestone with a move
+  logged since finalizing, the biggest slip first (ties: title order): title, "Phase" or
+  "Milestone" muted, a slip badge ("+6 d" danger, "−2 d" or "0 d" neutral, baseline end to
+  current end), "First planned 23 Nov – 4 Dec · now 23 Nov – 14 Dec" (a milestone one day), and
+  its moves newest first as in Date History ("End +4 d → Thu 10 Dec", true minus for earlier; the
+  reason under it, "Worked out from its tasks" for the scheduler's). Slips and shifts count
+  working days (the Gantt's row label and Edit dates… still say calendar days). A start and end
+  moved in one edit count as one move, as on the Gantt. Not finalized: "Turn on Scope Finalized
+  to start counting moves." (Close only); nothing moved: "Nothing has moved since the scope was
+  finalized on …"; `:scope` or `c` off a project's Gantt (an area's included): "E: Open a
+  project's Gantt first". `GET /api/plan/scope-creep?project_id=N` (400 bad id, 404 not a live
+  project). Finalizing stores the local day and the UTC moment, and a move counts from that
+  moment, so moves before a same-day re-finalize are left out.
 - Status log (Tyson, 2026-11-22): a project or area keeps dated entries with a health (on
   track, at risk, blocked; shown as "Off Track" everywhere since 2026-11-27, Figma's word,
   still stored as `blocked`) and a few words (`status_logs`), never in its text. Log Status… (the

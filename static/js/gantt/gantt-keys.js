@@ -12,6 +12,7 @@ export const GANTT_KEYS = [
   { keys: ["e"], action: "edit", help: "Edit dates… (asks why when an end moves later); on a task row, Edit Task", hint: "edit dates" },
   { keys: [" "], action: "done", help: "mark a milestone done, or not done", hint: "done" },
   { keys: ["t"], action: "history", help: "Date History (in a window); on a task row, its page's history" },
+  { keys: ["c"], action: "scopeCreep", help: "Scope Creep (in a window): the dates moved since the scope was finalized" },
   { keys: ["p"], action: "newPhase", help: "+ Phase", hint: "phase" },
   { keys: ["m"], action: "newMilestone", help: "+ Milestone (in the chosen phase, if one is)", hint: "milestone" },
   { keys: ["a"], action: "addTask", help: "Add Task: a scheduled task in the chosen row's phase (or the first)", hint: "task" },

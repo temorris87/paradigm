@@ -33,7 +33,8 @@ paradigm/                Python package
                          /api/session/add|move|remove: blocks of time);
                          plans.py (/api/plan: phases, milestones, their date changes;
                          /api/phase/create|make|unmake|done, /api/milestone/create|done,
-                         /api/plan/dates; /api/plan_template/...: create, items, tasks,
+                         /api/plan/dates|scope, /api/plan/scope-creep (spec 072: the moves
+                         since the scope was finalized); /api/plan_template/...: create, items, tasks,
                          apply, save; blocks, notes from text templates); templates.py (/api/template/area,
                          /api/template/create: note templates, in the templates area);
                          files.py (/api/files, /api/folders/browse, /api/folder/link|unlink|
@@ -98,7 +99,8 @@ paradigm/                Python package
                          assignee_id/plan_role_id/plan_after_id/plan_start/plan_end and
                          plan_item_tasks.plan_days/role_name/after_task_id: Gantt scheduling,
                          notes.scope_final_day: until a project's scope is finalized its date
-                         moves carry the baseline and aren't logged)
+                         moves carry the baseline and aren't logged; plan_repo.py stores
+                         '<local day> <UTC moment>' in it and only ever hands out the day)
                          connection.py (one locked connection, transactions, VACUUM at start
                          when worth it), migrate.py
                          (migrations/NNN_name.sql, PRAGMA user_version), notes_repo.py,
@@ -194,7 +196,8 @@ paradigm/                Python package
                          (a logged follow-up's outcome, note and next day), plans.py (a
                          phase's dates, a move's reason), days.py (working days),
                          schedule.py (the Gantt's dates from lengths and Afters, phase
-                         spans, After loops),
+                         spans, After loops), scope_creep.py (the Scope Creep report: moves
+                         since a project's scope was finalized, slips in working days),
                          sessions.py (a block's day, start, end)
 ```
 

@@ -24,6 +24,13 @@ POST /api/plan/dates            {id, start?, end?, day?, reason?}     -> {change
                                 (a phase: its tasks' dates are worked out again)
 POST /api/plan/scope           {project_id, final}  finalize on today (re-baselined) or back to planning
                                 -> {project_id, scope_final_day}; not a project: 404
+GET  /api/plan/scope-creep?project_id=N -> {project_id, project_title, scope_final_day, moved_count,
+                                move_count, end_slip_days, items: [{note_id, kind, title, baseline_start,
+                                baseline_end, start, end, slip_days, changes: [{changed_at, field, old,
+                                new, delta_days, reason, worked_out}]}]}: the moves logged since the
+                                scope was finalized, in working days (notes/scope_creep.py;
+                                move_count: a start and end moved in one edit count once);
+                                400 bad id, 404 not a live project
 POST /api/plan/task/create      {phase_id, title, plan_days, assignee_id?, role_id?, role_name?, after_id?}
                                 -> {task}; 404 phase, 409 "That would make a loop"
 POST /api/plan/task/update      {id, any of title, plan_days, assignee_id, role_id, role_name, after_id}
@@ -93,6 +100,7 @@ class PlansApi:
             ("POST", "/api/phase/done", self.phase_done),
             ("POST", "/api/milestone/create", self.create_milestone), ("POST", "/api/milestone/done", self.done),
             ("POST", "/api/plan/dates", self.dates), ("POST", "/api/plan/scope", self.scope),
+            ("GET", "/api/plan/scope-creep", self.scope_creep),
             ("POST", "/api/plan/task/create", self.create_plan_task), ("POST", "/api/plan/task/update", self.update_plan_task),
             ("POST", "/api/plan/task/unplan", self.unplan_task),
             ("POST", "/api/plan/role/create", self.create_role), ("POST", "/api/plan/role/update", self.rename_role),
@@ -119,6 +127,13 @@ class PlansApi:
         if "final" not in p:
             raise BadRequest("final must be true or false")
         return {"project_id": project_id, "scope_final_day": self._plan.set_scope(project_id, bool_field(p, "final"))}
+
+    def scope_creep(self, req: BaseHTTPRequestHandler) -> Dict:
+        raw = req.query.get("project_id", "")
+        # isdigit alone passes Unicode digits such as "²" that int() refuses.
+        if not (raw.isascii() and raw.isdigit()):
+            raise BadRequest("project_id must be a whole number")
+        return self._plan.scope_creep(int(raw))
 
     def create_phase(self, req: BaseHTTPRequestHandler) -> Dict:
         p = read_json(req)

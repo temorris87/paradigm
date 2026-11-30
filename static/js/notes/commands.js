@@ -26,6 +26,7 @@ import { insertDiagramDialog } from "../diagrams/insert-diagram.js";
 import { refusalOf, screenNoteId } from "./screen-note.js";
 import { hubLineControls, newMeetingDialog } from "../hubs/hub-actions.js";
 import { togglePhaseDone } from "../plan/plan-commands.js";
+import { scopeCommand } from "../plan/scope-creep-dialog.js";
 
 // :project :area :resource :inbox, typed in full (:res is Vim's :resize, :ar is :args).
 const FILING_COMMANDS = HUB_GROUPS.map((group) => ({
@@ -156,6 +157,8 @@ export const NOTE_COMMANDS = [
     run: (app, { bang }) => statusCommand(app, { bang }) },
   { name: "plan", label: "Plan (Gantt Chart)", min: 4, usage: ":plan", help: "show the full plan of this note's project or area (its Gantt chart) in the main window",
     run: (app) => app.showPlan() },
+  { name: "scope", label: "Scope Creep", min: 5, usage: ":scope", help: "on a project's Gantt: the dates moved since its scope was finalized, the biggest slip first (c there)",
+    run: (app) => scopeCommand(app) },
   { name: "phase", onNote: true, label: "Mark Phase Done / Reopen Phase", min: 5, usage: ":phase done",
     help: "this phase is done (today); again, it is open again (c on its dashboard)",
     run: (app, { arg }) => phaseCommand(app, arg) },
