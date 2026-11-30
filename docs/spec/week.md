@@ -220,7 +220,7 @@ How the app behaves. Kept up to date by each feature that changes it.
   ("First Last", "Last, First", a first name only one live person has; a cell split on / & , ;
   and), so a person added later gets linked; an unknown name stays text, never made a person.
   The grid: roles × weeks, the week shown lit, `[` `]` `t` move the week. The Week bar names who is on call the week shown (two roles, then +N),
-  on every tab; Today has "On Call This Week" over Projects (rows in its listbox: Enter opens
+  on every tab; Today has "On Call This Week" under Projects (over it until feature 079) (rows in its listbox: Enter opens
   the person, or the rota for an unknown name); a person's head has "On Call This Week
   (Role)" / "On call from Mon 7 Dec (Role)". Firefox sends a paste outside a text box to the
   body, so the tab listens on the document while it shows.

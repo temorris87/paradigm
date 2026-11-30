@@ -482,3 +482,98 @@ test("dashboard fit: another note's dashboard opens with its cards unscrolled, t
   panel.draw(projectLayout(30));
   assertTrue(doc.querySelector(".hub__section--openTasks .hub__rows").scrollTop > 0, "a later redraw keeps the scroll");
 }));
+
+/** Today in the frame (spec 079): `tasks` late tasks, `inbox` loose notes, `projects` live projects. */
+function drawToday(doc, main, { tasks, inbox, projects }) {
+  const now = new Date(2026, 10, 23, 10, 0);
+  const T = "2026-11-01T12:00:00.000Z";
+  const hubs = Array.from({ length: projects }, (_, i) => ({ id: 1 + i, parent_id: null, title: `Project ${i + 1}`, kind: "project",
+    status: "active", updated_at: T }));
+  const loose = Array.from({ length: inbox }, (_, i) => ({ id: 100 + i, parent_id: null, title: `Loose note ${i + 1}`, updated_at: T }));
+  const rows = Array.from({ length: tasks }, (_, i) => ({ id: 200 + i, note_id: 1 + (i % projects), parent_id: null, title: `Late task ${i + 1}`,
+    notes: "", due: "2026-11-20", delegate_id: null, follow_up: "", done: false, done_day: "", position: i, snoozed_until: "" }));
+  main.dataset.view = "home";
+  const home = doc.querySelector(".home");
+  home.hidden = false;
+  const page = new TodayPage(home, { onOpen() {}, onLeave() {}, today: () => now, actions: {}, storage: { getItem: () => null, setItem() {} } });
+  page.show({ tree: new NoteTree([...hubs, ...loose]), tasks: new Tasks(rows), sessions: [], meetings: new Meetings([]),
+    records: new Records([]), statusLogs: new StatusLogs([]),
+    timeSettings: { settings: { day_start: "08:00", day_end: "17:00", lunch_start: "12:00", lunch_end: "13:00" }, upcoming: [] },
+    importStatus: { days: { "2026-11-23": { imported: true } } } });
+  const panel = home.querySelector(".today-daycell > .import-panel");
+  if (panel) panel.hidden = true;
+  return { page, home };
+}
+
+const bottomOf = (node) => node.getBoundingClientRect().bottom;
+const level = (a, b) => Math.abs(a - b) <= 1;
+
+test("today fits: with 2 tasks each part is a card; Up Next and the day reach their column's foot, the Inbox the side's", () => inFrame(FIT, ({ doc, main }) => {
+  const { home } = drawToday(doc, main, { tasks: 2, inbox: 2, projects: 2 });
+  assertTrue(!overflows(main), `the main scroller: ${main.scrollHeight} in ${main.clientHeight}`);
+  assertTrue(!overflows(doc.scrollingElement), "the document");
+  // The raised surface, read off a probe (the empty Now card draws none).
+  const probe = doc.createElement("div");
+  probe.style.background = "var(--surface-raised)";
+  doc.body.append(probe);
+  const raised = doc.defaultView.getComputedStyle(probe).backgroundColor;
+  probe.remove();
+  for (const name of ["today-day", "today-next", "today-projects", "today-inbox"]) {
+    const style = doc.defaultView.getComputedStyle(home.querySelector(`.${name}`));
+    assertEqual(style.backgroundColor, raised, `${name} on the raised surface`);
+    assertEqual(style.borderTopStyle, "solid", `${name} has a border`);
+  }
+  const columns = [...home.querySelectorAll(".today__col")];
+  assertTrue(level(bottomOf(home.querySelector(".today-next")), bottomOf(columns[1])), "Up Next's card runs to the column's foot");
+  assertTrue(level(bottomOf(home.querySelector(".today-day")), bottomOf(columns[0])), "the day's card runs to the column's foot");
+  assertTrue(level(bottomOf(home.querySelector(".today-inbox")), bottomOf(columns[2])), "the Inbox sits at the side column's foot");
+  const projects = home.querySelector(".today-projects").getBoundingClientRect();
+  assertTrue(level(projects.top, columns[2].getBoundingClientRect().top), "Projects at the side column's top");
+  assertTrue(projects.height > 200, `Projects fills the space above the Inbox: ${projects.height}`);
+  const heading = home.querySelector(".today-next__heading");
+  assertEqual(heading.querySelector(".today-next__plan").textContent, "Plan the Week ↗");
+}));
+
+test("today fits: with 40 tasks, 20 inbox notes and 15 projects the page doesn't scroll; j and k scroll the cards, never the page", () => inFrame(FIT, ({ doc, main }) => {
+  const { page, home } = drawToday(doc, main, { tasks: 40, inbox: 20, projects: 15 });
+  assertTrue(!overflows(main), `the main scroller: ${main.scrollHeight} in ${main.clientHeight}`);
+  assertTrue(!overflows(doc.scrollingElement), "the document");
+  const columns = [...home.querySelectorAll(".today__col")];
+  assertTrue(level(bottomOf(home.querySelector(".today-inbox")), bottomOf(columns[2])), "the Inbox at the side column's foot");
+  assertTrue(overflows(home.querySelector(".today-projects__rows")), "Projects' rows scroll inside its card");
+  const projectsHeading = home.querySelector("#today-heading-projects").getBoundingClientRect();
+  assertTrue(projectsHeading.top >= columns[2].getBoundingClientRect().top && projectsHeading.height > 0, "Projects' heading in view");
+  const inbox = home.querySelector(".today-inbox");
+  const cap = parseFloat(doc.defaultView.getComputedStyle(inbox).maxHeight);
+  assertTrue(inbox.getBoundingClientRect().height <= cap + 1, "the Inbox card is capped");
+  assertTrue(overflows(home.querySelector(".today-inbox__rows")), "the Inbox's rows scroll");
+  const key = (k) => page.list.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true, cancelable: true }));
+  const rows = home.querySelector(".today-next__rows");
+  const tabsTop = home.querySelector(".today-next > .task-tabs").getBoundingClientRect().top;
+  for (let i = 0; i < 30; i += 1) key("j");
+  assertTrue(rows.scrollTop > 0, "j past the visible rows scrolls Up Next's card");
+  assertEqual(main.scrollTop, 0, "never the page");
+  assertTrue(level(home.querySelector(".today-next > .task-tabs").getBoundingClientRect().top, tabsTop), "the heading and tabs stay put");
+  for (let i = 0; i < 30; i += 1) key("k");
+  assertEqual(rows.scrollTop, 0, "k back to the first row scrolls the card back to its top");
+  // } to the Inbox (after the day and Projects), then down its rows.
+  while (page.options[page.active].part !== "inbox") key("}");
+  for (let i = 0; i < 15; i += 1) key("j");
+  const box = home.querySelector(".today-inbox__rows").getBoundingClientRect();
+  const row = home.querySelector(`[data-index="${page.active}"]`).getBoundingClientRect();
+  assertTrue(row.top >= box.top - 1 && row.bottom <= box.bottom + 1, "j keeps the Inbox's row in view");
+  assertEqual(main.scrollTop, 0, "never the page");
+}));
+
+test("today fits: at 1000 px the parts stack, each a card, the page scrolls and the rows are capped", () => inFrame({ width: 1000, height: FIT.height }, ({ doc, main }) => {
+  const { home } = drawToday(doc, main, { tasks: 40, inbox: 20, projects: 15 });
+  assertTrue(overflows(main), "the page scrolls");
+  const tops = ["today-now", "today-next", "today-daycell", "today-projects", "today-inbox"]
+    .map((name) => home.querySelector(`.${name}`).getBoundingClientRect().top);
+  assertTrue(tops.every((top, i) => i === 0 || top > tops[i - 1]), `stacked in order: ${tops.join()}`);
+  for (const name of ["today-next__rows", "today-projects__rows", "today-inbox__rows"]) {
+    const node = home.querySelector(`.${name}`);
+    assertTrue(overflows(node), `${name} capped and scrolling`);
+  }
+  assertEqual(doc.defaultView.getComputedStyle(home.querySelector(".today-inbox")).borderTopStyle, "solid", "still a card");
+}));

@@ -106,7 +106,9 @@ tests/js/                index.html runner, harness.js, fakes.js, editor-helpers
                          floors (a Phases row, an area's lanes and Weekly Digest), a
                          person's cards, j k scrolling the card never the page, a
                          redraw keeping scrolls and another note opening at the top,
-                         stacked at 1000 px, no scrollbars with 2 tasks;
+                         stacked at 1000 px, no scrollbars with 2 tasks, Today's
+                         parts as cards (Up Next to the column's foot, the Inbox at the
+                         side column's foot, Projects filling above it);
                          test_gantt_view.js: one today line over every row, fitDayPx at
                          12 and a short plan filling the width, the first-planned outline
                          and its legend swatch, the Date History modal's rows, a bar's

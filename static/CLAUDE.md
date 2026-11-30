@@ -216,7 +216,7 @@ static/
                          today-model.js (the Now block, the day's timeline with free gaps
                          and To File events, the free time left, Up Next: today's follow-ups
                          first, then ranked; projects' status; pure), today-page.js (three
-                         columns, one listbox, the Import panel over the day; the key-hint
+                         columns of cards, one listbox, the Import panel over the day; the key-hint
                          bar follows its cursor), today-actions.js (what its keys run, the
                          import),
                          today-keys.js (THE Today key table), context-strip.js (the note

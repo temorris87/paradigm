@@ -243,7 +243,7 @@
   font-weight: 600;
 }
 
-/* One column (today.css): it stays just over Projects. */
+/* One column (today.css): it stays with Projects, just under it (the side column's order). */
 @media (max-width: 1099.98px) {
   .today-oncall { order: 4; }
 }
