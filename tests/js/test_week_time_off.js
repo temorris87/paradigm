@@ -203,7 +203,7 @@ test("week time off: Esc closes the dialog with nothing logged", async () => {
   root.remove();
 });
 
-test("week time off: a drop on a head logs a whole day, on a time the rest of it; Undo removes it", async () => {
+test("week time off: a drop on a head logs a whole day, on a time a block to its end; Undo removes it", async () => {
   const { page, root, status, calls } = pageWith();
   await page.dropOff("time_off", { day: "2026-11-26", minute: null });
   assertEqual(calls.slice(0, 2), [["add", "time_off", "2026-11-26", "2026-11-26", 0, ""], ["changed", "time"]]);
@@ -217,7 +217,8 @@ test("week time off: a drop on a head logs a whole day, on a time the rest of it
   assertEqual(page.undo, null);
   assertTrue(!status.querySelector("button"), "no Undo after it");
   await page.dropOff("sick", { day: "2026-11-27", minute: 13 * 60 });
-  assertEqual(calls[4], ["add", "sick", "2026-11-27", "2026-11-27", 4, ""]);
+  // On a time: a block to the day's end (spec 073), its hours the server's.
+  assertEqual(calls[4], ["add", "sick", "2026-11-27", "2026-11-27", 0, "", { start: "13:00", end: "17:00" }]);
   root.remove();
 });
 

@@ -10,29 +10,36 @@
 //                                          meetings ([{ day, time, end_time }]: Today's To file)
 //   dayCapacity(ctx, day, settings)        { workMin, meetingMin, focusMin, freeMin }: inside
 //                                          the working hours; overlaps counted once (a
-//                                          meeting wins over a block under it)
+//                                          meeting wins over a block under it; a timed day
+//                                          off over both, and it isn't working time)
 //   freeGaps(ctx, day, settings, from?)    [[s, e]]: free stretches of the working hours, from
-//                                          a minute on (today: now)
+//                                          a minute on (today: now); a timed day off is busy
 //   firstFreeSlot(ctx, { length, from: { day, minute }, until?, settings, days? })
 //                                          { day, start, end } of the first free stretch that
 //                                          long on a working day (not a weekend, not one of
 //                                          the timesheet's holidays), on or before until; null
 //   isWorkingDay(day, settings)            not a weekend, a holiday or a whole day off
 //   addWorkingDays(day, n, settings)       the day n working days after a day
-//   timeOffDays(timeSettings, pto, days)   { day: { kind, name, hours, note, id, first, last } }:
-//                                          the days off (id: the time_off entry's, null for a
-//                                          holiday; first, last: its days),
-//                                          for settings.off. pto (/api/time/week's) is the truth
-//                                          for the days shown; past them, the upcoming holidays
-//                                          and the time off ranges (hours null: the whole day)
-//   dayOff(day, settings)                  { kind, name, hours, note, offMin, whole } or null:
-//                                          offMin the working minutes it takes, whole when that
-//                                          is all of them
+//   timeOffDays(timeSettings, pto, days)   { day: { kind, name, hours, note, id, first, last,
+//                                          start: null, end: null } }: the untimed days off,
+//                                          one a day (id: the time_off entry's, null for a
+//                                          holiday; first, last: its days), for settings.off.
+//                                          pto (/api/time/week's) is the truth for the days
+//                                          shown; past them, the upcoming holidays and the time
+//                                          off ranges (hours null: the whole day)
+//   timeOffBlocks(timeSettings, pto, days) { day: [entry] }: the timed days off (time blocks,
+//                                          spec 073), by start; start, end in minutes; none on
+//                                          a holiday. For settings.offBlocks
+//   dayOff(day, settings)                  { kind, name, hours, note, offMin, whole, timed } or
+//                                          null: the untimed day off; offMin the working
+//                                          minutes it takes, whole when that is all of them
+//   offSpans(day, settings)                [[start, end]]: the day's time blocks' ranges
 //   offChip(off)                           { label, title }: "Thanksgiving", "Time Off · 4 h"
 //   hoursText(minutes)                     "3.5 h", "45 min"
 //
-// settings: the timesheet's settings plus holidays: [day] (Today's) and off: { day: off }
-// (the calendar's). A part day off shrinks the day's working minutes; it isn't a time range.
+// settings: the timesheet's settings plus holidays: [day] (Today's), off: { day: off } and
+// offBlocks: { day: [off] } (the calendar's). A part day off without times shrinks the day's working minutes; one with
+// times (a block on the Week, spec 073) is a busy range, as a meeting is.
 import { addDays, dateOf, localDay } from "../meetings/meeting-days.js";
 import { allMeetings } from "../meetings/meetings-model.js";
 import { DEFAULT_LENGTH, STEP, minutes } from "../calendar/week-model.js";
@@ -99,9 +106,10 @@ function subtract(spans, cuts) {
 export function dayCapacity(ctx, day, settings) {
   const work = workingSpans(settings);
   const busy = busyOn(ctx, day);
-  const meetingSpans = clip(busy.meetings, work);
-  const focusSpans = subtract(clip(busy.focus, work), meetingSpans);
-  const workMin = total(work) - (dayOff(day, settings)?.offMin ?? 0);
+  const off = offSpans(day, settings);
+  const meetingSpans = subtract(clip(busy.meetings, work), off);
+  const focusSpans = subtract(clip(busy.focus, work), [...meetingSpans, ...off]);
+  const workMin = Math.max(0, total(work) - (dayOff(day, settings)?.offMin ?? 0) - total(clip(off, work)));
   const meetingMin = total(meetingSpans);
   const focusMin = total(focusSpans);
   return { workMin, meetingMin, focusMin, freeMin: Math.max(0, workMin - meetingMin - focusMin) };
@@ -109,7 +117,7 @@ export function dayCapacity(ctx, day, settings) {
 
 export function freeGaps(ctx, day, settings, from = 0) {
   const busy = busyOn(ctx, day);
-  const open = subtract(workingSpans(settings), [...busy.meetings, ...busy.focus]);
+  const open = subtract(workingSpans(settings), [...busy.meetings, ...busy.focus, ...offSpans(day, settings)]);
   return open.map(([s, e]) => [Math.max(s, from), e]).filter(([s, e]) => s < e);
 }
 
@@ -134,33 +142,69 @@ const OFF_LABELS = { time_off: "Time Off", sick: "Sick" };
 // A holiday first, then sick time, then time off: the server's order (db/time_repo.py).
 const OFF_RANK = { holiday: 0, sick: 1, time_off: 2 };
 
-export function timeOffDays(timeSettings, pto = [], days = []) {
-  const off = {};
+// Every entry each weekday has: holidays, untimed days off and time blocks. pto (the
+// server's, for the days shown) may list several a day: one untimed, then its blocks.
+function offLists(timeSettings, pto, days) {
+  const lists = {};
   const put = (day, entry) => {
     const weekday = dateOf(day).getDay();
-    if (weekday === 0 || weekday === 6) return;
-    if (!off[day] || OFF_RANK[entry.kind] < OFF_RANK[off[day].kind]) off[day] = entry;
+    if (weekday !== 0 && weekday !== 6) (lists[day] ??= []).push(entry);
   };
-  for (const { day, name } of timeSettings?.upcoming ?? []) put(day, { kind: "holiday", name, hours: null, note: "", id: null, first: day, last: day });
+  for (const { day, name } of timeSettings?.upcoming ?? []) {
+    put(day, { kind: "holiday", name, hours: null, note: "", id: null, first: day, last: day, start: null, end: null });
+  }
   const ranges = timeSettings?.time_off ?? [];
   for (const range of ranges) {
     for (let date = dateOf(range.first), day = range.first; day <= (range.last || range.first); date = addDays(date, 1), day = localDay(date)) {
       put(day, { kind: range.kind, name: OFF_LABELS[range.kind] ?? "Time Off", hours: range.hours > 0 ? range.hours : null, note: range.note ?? "",
-        id: range.id ?? null, first: range.first, last: range.last || range.first });
+        id: range.id ?? null, first: range.first, last: range.last || range.first, ...timesOf(range) });
     }
   }
   if (pto) {
-    for (const day of days) delete off[day];
-    for (const { day, kind, name, hours, id = null, first, last } of pto) {
+    for (const day of days) delete lists[day];
+    for (const { day, kind, name, hours, id = null, first, last, start, end } of pto) {
       // By id when the server sends it; an older answer is matched by kind and day.
       const range = ranges.find((each) => (id !== null ? each.id === id
         : each.kind === kind && each.first <= day && day <= (each.last || each.first)));
-      off[day] = { kind, name, hours, note: kind === "holiday" ? "" : range?.note ?? "",
+      put(day, { kind, name, hours, note: kind === "holiday" ? "" : range?.note ?? "",
         id: kind === "holiday" ? null : id ?? range?.id ?? null, first: first ?? range?.first ?? day,
-        last: last ?? (range ? range.last || range.first : day) };
+        last: last ?? (range ? range.last || range.first : day),
+        ...(kind === "holiday" ? { start: null, end: null }
+          : start !== undefined || end !== undefined ? timesOf({ start, end }) : timesOf(range ?? {})) });
     }
   }
+  return lists;
+}
+
+export function timeOffDays(timeSettings, pto = [], days = []) {
+  const off = {};
+  for (const [day, list] of Object.entries(offLists(timeSettings, pto, days))) {
+    const untimed = list.filter((entry) => !isTimed(entry));
+    // A holiday first, then sick time, then time off; the first of a rank.
+    if (untimed.length) off[day] = untimed.reduce((best, entry) => (OFF_RANK[entry.kind] < OFF_RANK[best.kind] ? entry : best));
+  }
   return off;
+}
+
+export function timeOffBlocks(timeSettings, pto = [], days = []) {
+  const blocks = {};
+  for (const [day, list] of Object.entries(offLists(timeSettings, pto, days))) {
+    if (list.some((entry) => entry.kind === "holiday")) continue;
+    const timed = list.filter(isTimed).sort((a, b) => a.start - b.start);
+    if (timed.length) blocks[day] = timed;
+  }
+  return blocks;
+}
+
+// "HH:MM" from the server ("" or missing: untimed) to minutes, both or neither.
+function timesOf({ start, end }) {
+  const from = minutes(start);
+  const to = minutes(end);
+  return from !== null && to !== null && from < to ? { start: from, end: to } : { start: null, end: null };
+}
+
+function isTimed(entry) {
+  return entry.start !== null && entry.start !== undefined && entry.end !== null && entry.end !== undefined;
 }
 
 export function dayOff(day, settings = {}) {
@@ -168,7 +212,11 @@ export function dayOff(day, settings = {}) {
   if (!entry) return null;
   const workMin = total(workingSpans(settings));
   const offMin = entry.hours === null || entry.hours === undefined ? workMin : Math.min(workMin, Math.max(0, entry.hours * 60));
-  return { ...entry, offMin, whole: offMin >= workMin };
+  return { ...entry, offMin, whole: offMin >= workMin, timed: false };
+}
+
+export function offSpans(day, settings = {}) {
+  return (settings.offBlocks?.[day] ?? []).map((entry) => [entry.start, entry.end]);
 }
 
 export function offChip(off) {
@@ -184,7 +232,8 @@ export function firstFreeSlot(ctx, { length = DEFAULT_LENGTH, from, until = "", 
     if (!isWorkingDay(day, settings)) continue;
     // Today starts at the next quarter hour, not in the past.
     const start = day === from.day ? Math.ceil(from.minute / STEP) * STEP : 0;
-    // A part day off is less room, not a time range: no slot once it leaves too little.
+    // A part day off without times is less room, not a time range: no slot once it leaves
+    // too little. A timed one is a range freeGaps already leaves out.
     if (dayOff(day, settings) && dayCapacity(ctx, day, settings).freeMin < length) continue;
     const gap = freeGaps(ctx, day, settings, start).find(([s, e]) => e - s >= length);
     if (gap) return { day, start: gap[0], end: gap[0] + length };

@@ -16,6 +16,7 @@
 //   page.setMonday(day)             show that week
 //   page.data, page.settings, page.days()    what it shows (the week page's summary);
 //                                   settings.off: the days off (week/capacity.js timeOffDays),
+//                                   settings.offBlocks: the time blocks off (timeOffBlocks),
 //                                   the shown week's from /api/time/week's pto
 // Its keys work while the focus is inside root (calendar-keys.js).
 //
@@ -27,8 +28,11 @@
 //   click an empty slot           New… at that time: a meeting, or Time Off or Sick (the hours
 //                                 to the day's end); the all-day row too (a whole day)
 //   drag Time Off or Sick         from the tray's Days Off: a whole day on a day's head or
-//                                 all-day row, the rest of the day on a time; Undo (u)
+//                                 all-day row; on a time, a block from there to the day's end
+//                                 (spec 073), moved and resized as other blocks; Undo (u)
 //   click a day off's chip        its menu: Edit… (the same dialog), Remove
+//   click a day off's block       its menu: Edit… (Starts and Ends), Remove; Undo (u) after a
+//                                 drop, a move or a Remove puts it back
 import { NoteTree } from "../notes/tree-model.js";
 import { Meetings } from "../meetings/meetings-model.js";
 import { Tasks } from "../tasks/tasks-model.js";
@@ -46,11 +50,11 @@ import { GridView } from "./grid-view.js";
 import { TaskSidebar } from "./task-sidebar.js";
 import { DAY_MINUTES, DEFAULT_LENGTH, STEP, calendarBlocks, clock, shownDays, snap, weekDays, weekOf } from "./week-model.js";
 import { Plan } from "../plan/plan-model.js";
-import { dayCapacity, dayOff, firstFreeSlot, isWorkingDay, offChip, timeOffDays } from "../week/capacity.js";
+import { dayCapacity, dayOff, firstFreeSlot, isWorkingDay, offChip, timeOffBlocks, timeOffDays } from "../week/capacity.js";
 import { dueChips } from "../week/tray-model.js";
 import { dayText } from "../ui/dates.js";
-import { OFF_KINDS, dayEndMinute, dropRefusal, entryFor, hoursToDayEnd, hoursValue, loggedText, newestEntry, offName,
-  parseHours } from "../week/time-off-model.js";
+import { OFF_KINDS, blockRefusal, dayEndMinute, dropRefusal, entryFor, hoursToDayEnd, hoursValue, loggedText, movedText, newestEntry, offName,
+  offTimes, parseHours } from "../week/time-off-model.js";
 
 // Blocks are read this far ahead of today too: how much of a task is placed already.
 const PLACED_AHEAD_DAYS = 60;
@@ -78,7 +82,8 @@ export class CalendarPage {
     this.data = { tree: new NoteTree(), meetings: new Meetings(), tasks: new Tasks(), sessions: [], pending: [], plan: new Plan() };
     this.blocks = [];
     this.status = null;
-    // The settings' time_off entries (ids, hours a day, notes) and the last drop's Undo.
+    // The settings' time_off entries (ids, hours a day, notes) and the last drop's (a day off
+    // block's move or Remove too) Undo: { text, title, kind, day, id?, run }.
     this.timeOff = [];
     this.undo = null;
     this.location = location;
@@ -198,7 +203,8 @@ export class CalendarPage {
     this.data = { tree: new NoteTree(notes), meetings: new Meetings(meetings), tasks: new Tasks(tasks), sessions, pending,
       plan: new Plan(plan) };
     // The days off replace Today's upcoming holidays here, so a past week shows its own.
-    this.settings = { ...(time?.settings ?? {}), off: timeOffDays(time, report?.pto ?? null, days) };
+    this.settings = { ...(time?.settings ?? {}), off: timeOffDays(time, report?.pto ?? null, days),
+      offBlocks: timeOffBlocks(time, report?.pto ?? null, days) };
     this.timeOff = time?.time_off ?? [];
     this.status = status;
     this.draw();
@@ -206,13 +212,13 @@ export class CalendarPage {
 
   draw() {
     const days = weekDays(this.monday);
-    this.blocks = calendarBlocks(this.data, days);
+    this.blocks = calendarBlocks({ ...this.data, off: this.settings.offBlocks }, days);
     const shown = shownDays(days, this.blocks, this.weekend, localDay(this.today()));
     const now = this.today();
     const capacity = Object.fromEntries(shown.filter((day) => isWorkingDay(day, this.settings))
       .map((day) => [day, dayCapacity(this.data, day, this.settings)]));
     const off = Object.fromEntries(shown.map((day) => [day, dayOff(day, this.settings)]).filter(([, each]) => each)
-      .map(([day, each]) => [day, { ...offChip(each), whole: each.whole, kind: each.kind, id: each.id }]));
+      .map(([day, each]) => [day, { ...offChip(each), whole: each.whole, kind: each.kind, id: each.id, timed: each.timed }]));
     this.grid.draw({ days: shown, blocks: this.blocks, today: localDay(now), now: now.getHours() * 60 + now.getMinutes(),
       selected: this.selected, capacity, chips: dueChips(this.data, days), off });
     if (this.bar.week) this.bar.week.textContent = weekLabel(days);
@@ -266,7 +272,7 @@ export class CalendarPage {
     this.bar.status.replaceChildren(text);
     if (!message && this.undo) {
       const undo = element("button", "cal-button cal-bar__undo", "Undo");
-      Object.assign(undo, { type: "button", title: "Remove the day off just logged (u)" });
+      Object.assign(undo, { type: "button", title: this.undo.title ?? "Remove the day off just logged (u)" });
       undo.addEventListener("click", () => this.run(this.undoDrop()));
       this.bar.status.append(" ", undo);
     }
@@ -381,6 +387,7 @@ export class CalendarPage {
   }
 
   async placeBlock(block, { day, start, end }) {
+    if (block.kind === "off") return this.moveOff(block, { day, start, end });
     if (block.kind === "task") await this.api.tasks.moveSession(block.id, day, clock(start), clock(end));
     else if (block.kind === "meeting") await this.api.meetings.update(block.id, day, clock(start), clock(end));
     await this.changed(["tasks", "meetings"]);
@@ -424,6 +431,10 @@ export class CalendarPage {
       "separator",
       block.cancelled ? { label: "Not Cancelled", run: () => this.stayOn(block, this.cancelMeeting(block, false)) }
         : { label: "Cancel the Meeting", danger: true, run: () => this.run(this.cancelMeeting(block, true)) },
+    ] : block.kind === "off" ? [
+      { label: "Edit…", run: () => this.run(this.editOffBlock(block)) },
+      "separator",
+      { label: "Remove", danger: true, run: () => this.stayOn(block, this.removeOffBlock(block)) },
     ] : [
       { label: "File It…", run: () => this.side.show("file") },
       { label: "Don't Import", danger: true, run: () => this.stayOn(block, this.ignore([block.id])) },
@@ -518,7 +529,8 @@ export class CalendarPage {
       ],
       submit: (values) => (meeting(values) ? "Make It" : "Save"),
       run: async (values) => {
-        if (away(values)) return this.saveOff(values);
+        // Starts and Ends there are the meeting's: Time Off and Sick here go by Hours a Day.
+        if (away(values)) return this.saveOff({ ...values, start: "", end: "" });
         if (!hubs.length) throw new Error("Make a project or an area first: a meeting goes in one");
         await this.api.meetings.create(Number(values.hub), values.title.trim(), values.day, values.start, values.start ? values.end : "");
         await this.changed(["meetings"]);
@@ -530,8 +542,17 @@ export class CalendarPage {
   // ---- days off: logged, dropped, changed -------------------------------------------------
 
   /** The dialog's Time Off or Sick: added; editing, the old entry goes once the new one is in. */
-  async saveOff({ kind, first, last, hours, note }, replaces = null) {
-    await this.api.time.addTimeOff(kind, first, last || first, parseHours(hours), note.trim());
+  async saveOff({ kind, first, last, hours, note, start, end }, replaces = null) {
+    // A timed one (a block) is one day; the server works out its hours from the times.
+    const times = offTimes(start, end);
+    // A block edited keeps its id, so its key and the focus stay on it after the redraw.
+    if (times && replaces !== null) {
+      await this.api.time.updateTimeOff(replaces, kind, first, first, 0, (note ?? "").trim(), times);
+      await this.changed(["time"]);
+      return true;
+    }
+    if (times) await this.api.time.addTimeOff(kind, first, first, 0, (note ?? "").trim(), times);
+    else await this.api.time.addTimeOff(kind, first, last || first, parseHours(hours), (note ?? "").trim());
     if (replaces !== null) await this.api.time.removeTimeOff(replaces);
     await this.changed(["time"]);
     return true;
@@ -569,25 +590,66 @@ export class CalendarPage {
   }
 
   async dropOff(kind, { day, minute }) {
-    const refused = dropRefusal(day, this.settings);
+    const refused = minute === null ? dropRefusal(day, this.settings) : blockRefusal(day, this.settings);
     if (refused) return this.say(refused);
-    const hours = minute === null ? 0 : hoursToDayEnd(minute, this.settings);
-    if (minute !== null && hours <= 0) return this.say("That's after the working day");
-    const after = await this.api.time.addTimeOff(kind, day, day, hours, "");
-    const id = newestEntry(after?.time_off ?? [], { kind, first: day, last: day });
+    const end = dayEndMinute(this.settings);
+    if (minute !== null && minute >= end) return this.say("That's after the working day");
+    // On a time: a block from there to the day's end, which can then be moved and resized.
+    const times = minute === null ? null : { start: clock(minute), end: clock(end) };
+    const after = await this.api.time.addTimeOff(kind, day, day, 0, "", ...(times ? [times] : []));
+    const id = after?.off?.id ?? newestEntry(after?.time_off ?? [], { kind, first: day, last: day });
     await this.changed(["time"]);
-    this.undo = id === null ? null : { id, kind, day, text: loggedText(kind, day) };
+    this.undo = id === null ? null : { id, kind, day, text: loggedText(kind, day), run: () => this.api.time.removeTimeOff(id) };
     return this.undo ? this.drawStatus() : this.say(loggedText(kind, day));
   }
 
-  /** u, or the message's Undo: the day off just dropped goes again. */
+  /** u, or the message's Undo: the day off just dropped goes again (a moved block goes back, a
+   * removed one comes back). */
   async undoDrop() {
     const undo = this.undo;
     if (!undo) return;
     this.undo = null;
-    await this.api.time.removeTimeOff(undo.id);
+    await (undo.run ? undo.run() : this.api.time.removeTimeOff(undo.id));
     await this.changed(["time"]);
-    this.say(`${offName(undo.kind)} on ${dayText(undo.day)} undone`);
+    // A moved block went back: name the day it is on now, not the one it was moved to.
+    this.say(`${offName(undo.kind)} on ${dayText(undo.undoneDay ?? undo.day)} undone`);
+  }
+
+  /** A day off's block dragged (or its foot): the same entry, another day or time. */
+  async moveOff(block, { day, start, end }) {
+    if (block.id === null) return undefined;
+    const refused = blockRefusal(day, this.settings);
+    if (refused) return this.say(refused);
+    const before = { day: block.day, start: clock(block.start), end: clock(block.end) };
+    await this.api.time.moveTimeOff(block.id, day, clock(start), clock(end));
+    await this.changed(["time"]);
+    this.undo = { id: block.id, kind: block.offKind, day, undoneDay: before.day, text: movedText(block.offKind, day, start, end), title: "Put it back (u)",
+      run: () => this.api.time.moveTimeOff(block.id, before.day, before.start, before.end) };
+    return this.drawStatus();
+  }
+
+  /** The day off a block stands for (a day can have several). */
+  offBlockEntry(block) {
+    return (this.settings.offBlocks?.[block.day] ?? []).find((entry) => entry.id === block.id) ?? null;
+  }
+
+  /** A day off's block: its entry, Edit… with Starts and Ends. */
+  editOffBlock(block) {
+    const entry = entryFor(this.offBlockEntry(block), this.timeOff);
+    return entry ? this.editOff(entry, () => this.focusBlock(block)) : undefined;
+  }
+
+  /** A day off's block's Remove: Undo (u) logs it again, times and note kept. */
+  async removeOffBlock(block) {
+    const entry = entryFor(this.offBlockEntry(block), this.timeOff);
+    if (!entry) return;
+    await this.api.time.removeTimeOff(entry.id);
+    this.selected = null;
+    await this.changed(["time"]);
+    const times = { start: clock(block.start), end: clock(block.end) };
+    this.undo = { kind: entry.kind, day: block.day, text: `${offName(entry.kind)} removed`, title: "Bring it back (u)",
+      run: () => this.api.time.addTimeOff(entry.kind, block.day, block.day, 0, entry.note ?? "", times) };
+    this.drawStatus();
   }
 
   /** A day off's chip: Edit… and Remove, for the whole entry (every day it spans). */
@@ -602,13 +664,13 @@ export class CalendarPage {
     ], { label: offName(entry.kind), fallbackFocus: back });
   }
 
-  editOff(entry) {
+  editOff(entry, fallbackFocus = () => this.focus()) {
     return formDialog({
       title: `Edit on ${dayText(entry.first)}`,
-      fallbackFocus: () => this.focus(),
+      fallbackFocus,
       fields: [
         { key: "kind", label: "", ariaLabel: "What it is", type: "choice", tabEach: true, value: entry.kind, options: OFF_KINDS },
-        ...offFields(entry),
+        ...(entry.start ? timedOffFields(entry) : offFields(entry)),
       ],
       submit: "Save",
       run: (values) => this.saveOff(values, entry.id),
@@ -713,6 +775,16 @@ function offFields({ first, last, hours, note }, shown = undefined) {
     { key: "hours", label: "Hours a Day (empty: the whole day)", type: "number", value: hoursValue(hours), optional: true,
       min: "0.25", max: "24", step: "0.25", shown },
     { key: "note", label: "Note (optional)", value: note ?? "", optional: true, shown },
+  ];
+}
+
+/** A timed day off's fields (a block on the Week): one Date, Starts, Ends and Note. */
+function timedOffFields({ first, start, end, note }) {
+  return [
+    { key: "first", label: "Date", type: "date", value: first },
+    { key: "start", label: "Starts", type: "time", value: start },
+    { key: "end", label: "Ends", type: "time", value: end },
+    { key: "note", label: "Note (optional)", value: note ?? "", optional: true },
   ];
 }
 

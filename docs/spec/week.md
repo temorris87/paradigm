@@ -60,7 +60,8 @@ How the app behaves. Kept up to date by each feature that changes it.
   first), `g c` the calendar (the chosen block, else the first), `j` `k` the next or previous
   tray row or block (by day, then time), `s` schedule, Enter the block's menu (on a button,
   the button's own), `i` import, `x` / Delete take a task block off, `u` undo the
-  day off just dropped from the tray (feature 063), Esc choose none. The hint
+  day off just dropped from the tray (feature 063; since feature 073 also a day off's block
+  just moved or removed), Esc choose none. The hint
   bar, as in Figma: `[ ]` week, `g t` tray, `g c` calendar, `j k` move, `s` schedule, `Enter`
   block menu, `? all keys`. On the Plan tab `g t` is the tray's, not Today: the tab's table
   is read before the window's, wherever the focus is on the Week page (its bar, tabs, arrows,
@@ -75,10 +76,49 @@ How the app behaves. Kept up to date by each feature that changes it.
   cover the working day) is shaded (head, due cell and column), its head says "Off" in place of
   "N h free", and it has no capacity bar; meetings and blocks on it still show, and dragging
   onto it still works, but `s` skips it and the week's free total leaves it out. A part day
-  off is hours off the day, not a time range: its free hours, capacity bar and room for `s`
-  shrink by them. The days come from `/api/time/week`'s `pto` for the week shown, so a past
+  off without times (from Settings or the New… dialog) is hours off the day, not a time
+  range: its free hours, capacity bar and room for `s` shrink by them; one dropped on a time is
+  a time block (below, feature 073). The days come from `/api/time/week`'s `pto` for the week shown, so a past
   week shows its own holidays; beyond it (where `s` may look), the upcoming holidays and the
   time off in Settings (`&settings`). Today's `s` and free gaps don't count time off yet.
+- Sick and Time Off as time blocks (feature 073, Tyson, 2026-11-29; Figma Week `96:3411`, note
+  `97:3431`):
+  - A Days Off chip dropped on a time in a day column makes a time block from the drop (snapped
+    to 15 minutes) to the working day's end, drawn in the hours grid like a meeting, with no
+    chip in the all-day cell. It looks like the chip it came from: Time Off on the warning tint,
+    Sick on the caution tint, a dashed border all round (thicker on the left). It reads "Sick"
+    over "14:00–17:00 · 3 h" (under an hour "45 min"), the note after a further " · ". The
+    status line says "Sick logged Mon 23 Nov" with Undo, as for a whole day.
+  - Dropped on a day's head or all-day cell it is still a whole day, a chip (Tyson, 2026-11-29).
+  - A block is dragged to another time or day (its length kept) and its foot dragged to change
+    its end, in 15-minute steps, as meeting and task blocks are. The status line says "Sick
+    moved to Tue 24 Nov 10:00–13:00" with Undo ("Put it back", `u`), which moves it back.
+  - Refused, as a drop: a weekend or a holiday ("That's not a working day"), a time at or after
+    the day's end ("That's after the working day"), and a day already off as a whole ("That's
+    already a whole day off"). The other way round, a whole day off (Settings or a chip's
+    Edit…) over a day with a block is refused with "Mon Nov 23 has a time block: move or remove
+    it first".
+  - A click or Enter on a block opens its menu: Edit… and Remove. Edit… opens "Edit on Mon 23
+    Nov" with Time Off · Sick, Date, Starts, Ends and Note; Save changes the entry in place (it
+    keeps its id, so the focus stays on the block). Both or neither of Starts and Ends ("Give
+    both Starts and Ends"), Ends after Starts. Remove says "Time Off removed" with Undo ("Bring
+    it back", `u`), which logs it again with its times and note.
+  - A block is busy time, as a meeting is: the head's free hours and capacity bar (its working
+    minutes, lunch out, come off the day), `s` (`firstFreeSlot`) and free gaps never use it.
+    `j` `k` stop on it as on other blocks. A day can hold several blocks, and one untimed day
+    off beside them.
+  - The Timesheet gives a block its working hours (lunch out) under its code; a day's entries
+    take their hours in turn, so the day never passes the working day.
+  - A block is one day only. The Settings card still adds days and part days without times,
+    which stay all-day chips; the New… dialog's Time Off and Sick also log by Hours a day.
+  - API: `/api/time/off/add` and the new `/api/time/off/update` take `start` and `end`
+    ("HH:MM"; with them `last` must be `first` and the hours are worked out on the server);
+    `/api/time/off/move` `{id, day, start, end}` moves a block (409 for an untimed or
+    several-day entry); all three answer with the settings plus the entry as `off`. The
+    settings' `time_off` rows and the week's `pto` rows carry `start` and `end` (`""` untimed),
+    and `pto` may list several entries a day (the untimed one, then the blocks by start).
+    Stored in `time_off.start_min`/`end_min` (migration 038); a block is never a whole day off,
+    so the Gantt's days are unchanged.
 - Time Off and Sick Time from the Week (feature 063, Tyson, 2026-11-28; Figma Week `74:2225`,
   dialog `74:2687`): two of the calendar's ways log them too, clicking an empty slot and
   dragging from the tray; the Settings card "Time Off and Sick Time" stays as the full list
@@ -92,7 +132,8 @@ How the app behaves. Kept up to date by each feature that changes it.
     the quarter hour). Tab stops on each of the three choices; Esc cancels.
   - The tray's To Plan tab ends with Days Off: a Time Off and a Sick chip (their kinds'
     colours, dashed, a grip), dragged as a task is. On a day's head or all-day cell (lit as the
-    target) it logs a whole day; on a time (a ghost to the day's end) the rest of that day. The
+    target) it logs a whole day; on a time (a ghost to the day's end) a time block from there to
+    the day's end (since feature 073, above; before it, that day's hours with no time). The
     status line says "Time Off logged Fri 27 Nov" (or "Sick logged…") with an Undo button (`u`; no cap in it since feature 071);
     `u` on the Plan tab removes it ("Time Off on Fri 27 Nov undone"). A weekend or a holiday
     refuses it with "That's not a working day", a time after the working day with "That's

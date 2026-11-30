@@ -232,6 +232,19 @@ class MigrateTest(unittest.TestCase):
         self.assertEqual(waits, [(11, 10)])
         self.assertEqual(settings, 0)
 
+    def test_days_off_come_untimed(self) -> None:
+        folder = Path(self.tmp.name) / "upto37"
+        folder.mkdir()
+        for number, path in migrations()[:37]:
+            (folder / path.name).write_text(path.read_text(encoding="utf-8"), encoding="utf-8")
+        self.assertEqual(migrate(self.db, folder), 37)
+        with self.db.transaction() as conn:
+            conn.execute("INSERT INTO time_off (kind, first, last, minutes) VALUES ('sick', '2026-11-23', '2026-11-23', 0)")
+        migrate(self.db)
+        with self.db.reading() as conn:
+            row = conn.execute("SELECT kind, minutes, start_min, end_min FROM time_off").fetchone()
+        self.assertEqual(tuple(row), ("sick", 0, None, None))
+
     def test_foreign_keys_are_on(self) -> None:
         with self.db.reading() as conn:
             self.assertEqual(conn.execute("PRAGMA foreign_keys").fetchone()[0], 1)
