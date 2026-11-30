@@ -23,9 +23,14 @@ export const planApi = {
   setDates: (id, values, reason = "") => call("/api/plan/dates", { payload: { id, ...values, reason } }),
   // A user story (spec 076). fields: { phase_id, title, code?, story_text?, criteria?, steps:
   // [{ step, days, assignee_id?, role_id?, role_name? }] (a step at 0 days makes no task; on
-  // update it sends its task to the Trash), waits_for?: [story ids] } -> { story }
+  // update it removes its task, as task remove does), waits_for?: [story ids] } -> { story }
   createStory: (fields) => call("/api/plan/story/create", { payload: fields }),
   updateStory: (id, fields) => call("/api/plan/story/update", { payload: { id, ...fields } }),
+  // Its step tasks are removed (not to the Trash: their time stays); its waits both ways are deleted. -> { ok }
+  removeStory: (id) => call("/api/plan/story/remove", { payload: { id } }),
+  // One place up (-1, earlier) or down (1, later) the priority, past the next story of its phase
+  // (spec 083). -> { story, moved, swapped_with } (moved false at the phase's end: nothing changed)
+  moveStory: (id, direction) => call("/api/plan/story/move", { payload: { id, direction } }),
   // The project's step list (["Design", "Build", "Test"]); rename { from, to } renames the step on
   // every step task of the project. -> { settings: { project_id, steps } }
   setSteps: (projectId, steps, rename = null) => call("/api/plan/settings",

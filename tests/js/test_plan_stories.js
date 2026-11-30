@@ -7,8 +7,9 @@ import { People } from "../../static/js/people/people-model.js";
 import { DEFAULT_STEPS, Plan } from "../../static/js/plan/plan-model.js";
 import { PlanPage } from "../../static/js/plan/plan-page.js";
 import { planSettingsDialog } from "../../static/js/plan/plan-settings-dialog.js";
-import { HIDDEN_WAIT, checkSteps, chosenCode, codeTaken, loopText, moved, nextCode, stepDays, stepFields, stepLabel, stepRows,
-  stepUsers, storyLoop, storyRows, usedText, waitChoices, waitsUpdate } from "../../static/js/plan/plan-stories-model.js";
+import { HIDDEN_WAIT, MOVE_HINT, checkSteps, chosenCode, codeTaken, deleteStoryText, endText, loopText, moveTarget, moved,
+  nextCode, nowPriorityText, priorityPlace, priorityText, stepDates, stepDays, stepFields, stepLabel, stepRows, stepUsers, storyLoop,
+  storyRows, usedText, waitChoices, waitsUpdate } from "../../static/js/plan/plan-stories-model.js";
 import { storyDialog } from "../../static/js/plan/story-dialog.js";
 import { headChips } from "../../static/js/tasks/task-page-model.js";
 import { closeMenu, openedMenu } from "../../static/js/ui/menu.js";
@@ -159,7 +160,8 @@ function fakeApp(saved, planned = plan()) {
   };
   return {
     tree: tree(), plan: planned, people: people(), today: () => new Date(2026, 10, 23),
-    planApi: { createStory: record("createStory"), updateStory: record("updateStory"), setSteps: record("setSteps"), updateTask: record("updateTask") },
+    planApi: { createStory: record("createStory"), updateStory: record("updateStory"), setSteps: record("setSteps"), updateTask: record("updateTask"),
+      removeStory: record("removeStory"), moveStory: record("moveStory") },
     changes: { send() {} }, refreshTree: async () => {}, say() {}, focusNote() {}, guard: (promise) => promise,
   };
 }
@@ -168,6 +170,19 @@ const escape = (node) => node.dispatchEvent(new KeyboardEvent("keydown", { key: 
 const openDialog = () => [...document.querySelectorAll("dialog")].at(-1);
 const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
 const input = (dialog, label) => dialog.querySelector(`[aria-label="${label}"]`);
+const chipTexts = (dialog) => [...dialog.querySelectorAll(".chip-picker__chip")].map((node) => node.firstChild.textContent);
+
+/** Add… on Waits For, then the picker's match for what is typed taken with Enter. */
+async function addWait(dialog, typed) {
+  dialog.querySelector(".chip-picker__add").click();
+  await tick();
+  const picker = openDialog();
+  const box = picker.querySelector(".picker__box");
+  box.value = typed;
+  box.dispatchEvent(new Event("input", { bubbles: true }));
+  box.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+  await tick();
+}
 
 test("story dialog: Add Story's fields, its steps from the project's list, and what it sends", async () => {
   const saved = [];
@@ -179,9 +194,12 @@ test("story dialog: Add Story's fields, its steps from the project's list, and w
     assertEqual(add.querySelector(".dialog__title").textContent, "Add Story to Launch");
     assertEqual([...add.querySelectorAll(".dialog__row-label")].map((node) => node.textContent), ["Design", "Build", "Review", "Test"]);
     assertEqual([...add.querySelectorAll(".dialog__field > .dialog__label")].map((node) => node.textContent),
-      ["ID", "Title", "Phase", "Waits For", "Story Text", "Acceptance Criteria"]);
+      ["ID", "Title", "Phase", "Story", "Acceptance Criteria", "Waits For"]);
     assertEqual([add.querySelector("input").value, add.querySelector("select").value], ["US8", "4"]);
-    assertEqual([...add.querySelectorAll(".dialog__check-text")].map((node) => node.textContent), ["US1 Request form", "US4 Search", "US7 Export"]);
+    assertEqual([chipTexts(add), add.querySelector(".chip-picker__add").textContent], [[], "Add…"]);
+    assertEqual([add.querySelector(".dialog__subtitle"), add.querySelector(".dialog__button--extra"),
+      [...add.querySelectorAll(".dialog__row-note")].map((node) => node.textContent)], [null, null, ["", "", "", ""]],
+      "Add Story: no priority line, no Delete Story, no dates");
     assertEqual(["Design", "Build", "Review", "Test"].map((name) => input(add, `${name} Days`).value), ["1", "0", "0", "0"]);
     add.querySelectorAll("input")[1].value = "Request form v2";
     input(add, "Design Days").value = "0";
@@ -189,7 +207,8 @@ test("story dialog: Add Story's fields, its steps from the project's list, and w
     input(add, "Test Days").value = "2";
     input(add, "Test Who").value = "QA";
     input(add, "Review Who").value = "Dev 9";
-    add.querySelector(".dialog__check-box").checked = true;
+    await addWait(add, "US1");
+    assertEqual(chipTexts(add), ["US1 Request form"]);
     add.querySelector("textarea").value = "As a user I want a form so that I can ask";
     add.querySelector("form").requestSubmit();
     await adding;
@@ -211,20 +230,22 @@ test("story dialog: no phase says so; a taken ID and a loop are refused before s
     const editing = storyDialog(app, app.tree.get(2), { story: app.plan.story(1) });
     await Promise.resolve();
     const edit = openDialog();
-    assertEqual([edit.querySelector(".dialog__title").textContent, edit.querySelector(".dialog__button--extra")], ["Edit Story", null]);
+    assertEqual([edit.querySelector(".dialog__title").textContent, edit.querySelector(".dialog__button--extra")?.textContent],
+      ["Edit Story · US1", "Delete Story"]);
     assertEqual([...edit.querySelectorAll("input[type=text], input:not([type])")].slice(0, 2).map((node) => node.value), ["US1", "Request form"]);
     assertEqual([input(edit, "Build Days").value, input(edit, "Test Days").value, input(edit, "Test Who").value], ["3", "2", "QA"]);
-    assertEqual([...edit.querySelectorAll(".dialog__check-text")].map((node) => node.textContent), ["US4 Search", "US7 Export"]);
+    assertEqual(chipTexts(edit), []);
     edit.querySelector("input").value = "US7";
     edit.querySelector("form").requestSubmit();
     await tick();
     assertEqual(edit.querySelector(".dialog__error").textContent, "US7 is already used");
     edit.querySelector("input").value = "US1";
-    edit.querySelector(".dialog__check-box").checked = true;
+    await addWait(edit, "US4");
     edit.querySelector("form").requestSubmit();
     await tick();
     assertEqual([saved, edit.querySelector(".dialog__error").textContent], [[], "That would make a loop: US1 waits for US4, which waits for US1"]);
-    edit.querySelector(".dialog__check-box").checked = false;
+    edit.querySelector(".chip-picker__remove").click();
+    assertEqual(chipTexts(edit), []);
     edit.querySelectorAll("input")[1].value = "Request form, renamed";
     edit.querySelector("form").requestSubmit();
     await editing;
@@ -295,7 +316,7 @@ test("plan page: E on a step row (or a story with no steps) opens Edit Story", a
     const rows = storyRows(app.plan, 3, "2026-11-23");
     page.action("editStory", rows[1]);
     await Promise.resolve();
-    assertEqual([openDialog().querySelector(".dialog__title").textContent, openDialog().querySelector("input").value], ["Edit Story", "US1"]);
+    assertEqual([openDialog().querySelector(".dialog__title").textContent, openDialog().querySelector("input").value], ["Edit Story · US1", "US1"]);
     escape(openDialog().querySelector("input"));
     page.action("editStory", rows[3]);
     await Promise.resolve();
@@ -343,7 +364,7 @@ test("plan page: a right-click on a step row's label opens its menu, and Edit St
     assertEqual(items, ["Edit Story…"]);
     document.querySelector(".menu [role=menuitem]").click();
     await Promise.resolve();
-    assertEqual([openDialog().querySelector(".dialog__title").textContent, openDialog().querySelector("input").value], ["Edit Story", "US1"]);
+    assertEqual([openDialog().querySelector(".dialog__title").textContent, openDialog().querySelector("input").value], ["Edit Story · US1", "US1"]);
     escape(openDialog().querySelector("input"));
     const phase = labels.find((node) => node.textContent.startsWith("Build") && !node.textContent.includes("·"));
     const plain = new MouseEvent("contextmenu", { bubbles: true, cancelable: true });
@@ -493,4 +514,177 @@ test("BUG-6 task lists: a story's step shows its step chip after the title", () 
   } finally {
     root.remove();
   }
+});
+
+// ---- spec 083: Edit Story's whole-story form, Delete Story, the story name's click, J / K ----
+
+test("edit story: the priority line, a step's dates, the delete confirm's words", () => {
+  assertEqual([priorityPlace(plan(), plan().story(2)), priorityPlace(plan(), plan().story(3))], [{ place: 2, count: 3 }, { place: 3, count: 3 }]);
+  assertEqual(priorityText(plan(), plan().story(1), "2026-11-23"), "Priority 1 of 3 · ends Fri 27 Nov", "ends on its last step's end");
+  assertEqual(priorityText(plan(), plan().story(3), "2026-11-23"), "Priority 3 of 3", "no steps: no end");
+  assertEqual(nowPriorityText(plan(), plan().story(2)), "US4 is now priority 2 of 3");
+  assertEqual([stepDates({ start: "2026-12-07", end: "2026-12-10" }, "2026-11-23"), stepDates({ start: "2026-11-30", end: "2026-12-03" }, "2026-11-23"),
+    stepDates({ start: "2026-12-07", end: "2026-12-07" }, "2026-11-23"), stepDates(null)],
+  ["Mon 7 – Thu 10 Dec", "Mon 30 Nov – Thu 3 Dec", "Mon 7 Dec", ""]);
+  assertEqual([deleteStoryText(2), deleteStoryText(1), deleteStoryText(0)], ["Its 2 step tasks are removed (their logged time stays); stories that wait for it stop waiting.",
+    "Its step task is removed (their logged time stays); stories that wait for it stop waiting.", "It has no step tasks."]);
+});
+
+test("J / K: the neighbour in the same phase, none at its ends; other phases' stories are skipped", () => {
+  // US9 in Launch sits between US1 and US4 in the priority, but not on Build's rows.
+  const mixed = plan({ stories: [...PLAN.stories, story(9, "US9", "Elsewhere", 1.5, [], { phase_id: 4 })] });
+  const code = (found) => found?.code ?? null;
+  assertEqual([code(moveTarget(mixed, mixed.story(1), 1)), code(moveTarget(mixed, mixed.story(2), -1)), code(moveTarget(mixed, mixed.story(2), 1))],
+    ["US4", "US1", "US7"]);
+  assertEqual([code(moveTarget(mixed, mixed.story(1), -1)), code(moveTarget(mixed, mixed.story(3), 1)), code(moveTarget(mixed, mixed.story(9), 1)),
+    code(moveTarget(mixed, mixed.story(9), -1))], [null, null, null, null]);
+  assertEqual([endText(mixed.story(1), "Build", -1), endText(mixed.story(3), { title: "Build" }, 1)],
+    ["US1 is first in Build already", "US7 is last in Build already"]);
+});
+
+test("story rows: a step row's story name is its own part of the label", () => {
+  const rows = storyRows(plan(), 3, "2026-11-23");
+  assertEqual(rows.map((row) => row.nameLink), ["US1 Request form", "US1 Request form", "US4 Search", "US7 Export"]);
+});
+
+function movePage({ archived = false, planned = plan() } = {}) {
+  const section = document.createElement("section");
+  document.body.append(section);
+  const saved = [];
+  const said = [];
+  const app = { ...fakeApp(saved, planned), currentId: 2, open: async () => {}, say: (text) => said.push(text) };
+  if (archived) app.tree = new NoteTree(NOTES.map((note) => (note.id === 2 ? { ...note, archived_at: T } : note)));
+  const page = new PlanPage(section, { app: () => app, onLeave() {} });
+  page.show({ tree: app.tree, plan: app.plan, today: new Date(2026, 10, 23) });
+  return { section, page, app, saved, said };
+}
+
+test("plan page: J and K move the chosen story, say its new place; at an end or on a phase they only say why", async () => {
+  const { section, page, app, saved, said } = movePage();
+  try {
+    const rows = storyRows(app.plan, 3, "2026-11-23");
+    app.refreshTree = async () => {
+      app.plan = plan({ stories: [story(2, "US4", "Search", 1, [1]), story(1, "US1", "Request form", 2), story(3, "US7", "Export", 3)] });
+    };
+    await page.moveStory(app, app.tree.get(2), rows[0], 1);
+    assertEqual([saved, said.at(-1)], [[["moveStory", 1, 1]], "US1 is now priority 2 of 3"]);
+    app.plan = plan();
+    app.refreshTree = async () => {};
+    await page.moveStory(app, app.tree.get(2), rows[3], 1);
+    assertEqual(said.at(-1), "US7 is last in Build already");
+    page.action("moveStoryUp", rows[3]);
+    await tick();
+    assertEqual([saved.at(-1), said.at(-1)], [["moveStory", 3, -1], "US7 is now priority 3 of 3"]);
+    page.action("moveStoryUp", rows[0]);
+    await tick();
+    assertEqual(said.at(-1), "US1 is first in Build already");
+    page.action("moveStoryDown", { kind: "phase", id: 3, marks: [] });
+    await tick();
+    assertEqual(said.at(-1), MOVE_HINT);
+    assertEqual(saved.map(([name]) => name), ["moveStory", "moveStory"], "only the moves that could happen were sent");
+  } finally {
+    section.remove();
+  }
+});
+
+test("plan page: on an archived project J, K, e on a story's row and a name's click do nothing", async () => {
+  const { section, page, app, saved, said } = movePage({ archived: true });
+  try {
+    const rows = storyRows(app.plan, 3, "2026-11-23");
+    page.action("moveStoryDown", rows[0]);
+    page.action("moveStoryUp", { kind: "phase", id: 3, marks: [] });
+    page.action("edit", rows[3]);
+    await tick();
+    assertEqual([saved, said, document.querySelectorAll("dialog").length], [[], [], 0]);
+    assertEqual(section.querySelectorAll(".gantt__name-link").length, 0, "no name is a link");
+  } finally {
+    section.remove();
+  }
+});
+
+test("plan page: a click on a story's name opens Edit Story; the step part only chooses the row; e on a story's row too", async () => {
+  const { section, page, app } = movePage();
+  try {
+    const label = [...section.querySelectorAll(".gantt__label")].find((node) => node.textContent.includes("US4 Search · Build"));
+    const link = label.querySelector(".gantt__name-link");
+    assertEqual([link.textContent, label.querySelector(".gantt__name").textContent], ["US4 Search", "US4 Search · Build"]);
+    label.querySelector(".gantt__name").click();
+    await tick();
+    assertEqual([document.querySelectorAll("dialog").length, page.chart.activeRow.label], [0, "US4 Search · Build"]);
+    link.click();
+    await tick();
+    assertEqual(openDialog().querySelector(".dialog__title").textContent, "Edit Story · US4");
+    assertEqual(openDialog().querySelector(".dialog__subtitle").textContent, "Priority 2 of 3 · ends Tue 1 Dec");
+    assertEqual([...openDialog().querySelectorAll(".dialog__row-note")].map((node) => node.textContent), ["Mon 30 Nov – Tue 1 Dec", ""]);
+    assertEqual(chipTexts(openDialog()), ["US1 Request form"]);
+    assertEqual(openDialog().querySelector(".dialog__below").textContent,
+      "Steps come from the project's step list (Plan Settings). 0 d skips a step for this story.");
+    escape(openDialog().querySelector("input"));
+    page.action("edit", storyRows(app.plan, 3, "2026-11-23")[3]);
+    await tick();
+    assertEqual(openDialog().querySelector(".dialog__title").textContent, "Edit Story · US7", "e on a story's own row");
+    escape(openDialog().querySelector("input"));
+    page.action("edit", storyRows(app.plan, 3, "2026-11-23")[0]);
+    await tick();
+    assertEqual(openDialog().querySelector(".dialog__title").textContent, "Edit Task", "e on a step row keeps Edit Task");
+    escape(openDialog().querySelector("input"));
+  } finally {
+    document.querySelectorAll("dialog").forEach((node) => node.remove());
+    section.remove();
+  }
+});
+
+test("delete story: Cancel goes back to the form with its edits; Delete removes it and says so", async () => {
+  const saved = [];
+  const said = [];
+  const app = { ...fakeApp(saved), say: (text) => said.push(text) };
+  try {
+    const editing = storyDialog(app, app.tree.get(2), { story: app.plan.story(1) });
+    await Promise.resolve();
+    const edit = openDialog();
+    edit.querySelectorAll("input")[1].value = "Edited title";
+    edit.querySelector(".dialog__button--extra").click();
+    await tick();
+    const sure = openDialog();
+    assertTrue(sure !== edit, "the confirm is over the form");
+    assertEqual([sure.querySelector(".dialog__title").textContent, sure.querySelector(".dialog__text").textContent],
+      ["Delete US1 Request form?", "Its 2 step tasks are removed (their logged time stays); stories that wait for it stop waiting."]);
+    assertTrue(sure.querySelector(".dialog__button--ok").classList.contains("dialog__button--danger"), "Delete is red");
+    [...sure.querySelectorAll(".dialog__button")].find((node) => node.textContent === "Cancel").click();
+    await tick();
+    assertTrue(edit.isConnected && edit.querySelectorAll("input")[1].value === "Edited title", "back on the form, its edits kept");
+    edit.querySelector(".dialog__button--extra").click();
+    await tick();
+    openDialog().querySelector("form").requestSubmit();
+    assertEqual(await editing, "deleted");
+    assertEqual([saved, said], [[["removeStory", 1]], ["US1 deleted"]]);
+    assertEqual(document.querySelectorAll("dialog").length, 0);
+  } finally {
+    document.querySelectorAll("dialog").forEach((node) => node.remove());
+  }
+});
+
+test("edit story: removing a chip while it waits for a story in a trashed phase is refused at Save", async () => {
+  const saved = [];
+  const hidden = plan({ stories: [...PLAN.stories, story(6, "US3", "Other", 6, [1, 99])] });
+  const app = fakeApp(saved, hidden);
+  try {
+    const editing = storyDialog(app, app.tree.get(2), { story: hidden.story(6) });
+    await Promise.resolve();
+    const edit = openDialog();
+    assertEqual(chipTexts(edit), ["US1 Request form"], "the trashed phase's story has no chip");
+    edit.querySelector(".chip-picker__remove").click();
+    edit.querySelector("form").requestSubmit();
+    await tick();
+    assertEqual([saved, edit.querySelector(".dialog__error").textContent], [[], HIDDEN_WAIT]);
+    escape(edit.querySelector("input"));
+    await editing;
+  } finally {
+    document.querySelectorAll("dialog").forEach((node) => node.remove());
+  }
+});
+
+test("J and K on the Gantt are moveStoryDown and moveStoryUp", () => {
+  const key = (k) => ganttAction({ key: k, ctrlKey: false, altKey: false, metaKey: false });
+  assertEqual([key("J"), key("K"), key("j"), key("k")], ["moveStoryDown", "moveStoryUp", "next", "previous"]);
 });

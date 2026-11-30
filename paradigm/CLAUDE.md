@@ -35,7 +35,8 @@ paradigm/                Python package
                          stories, step lists; /api/phase/create|make|unmake|done,
                          /api/milestone/create|done, /api/plan/dates|scope,
                          /api/plan/scope-creep (spec 072: the moves since the scope was
-                         finalized), /api/plan/story/create|update|remove, /api/plan/settings,
+                         finalized), /api/plan/story/create|update|remove|move (spec 083: J / K's
+                         priority swap), /api/plan/settings,
                          /api/plan/task/update; /api/plan_template/...: create, items, tasks,
                          apply, save; blocks, notes from text templates); templates.py (/api/template/area,
                          /api/template/create: note templates, in the templates area);
@@ -140,7 +141,8 @@ paradigm/                Python package
                          in the caller's transaction, injected as replan into the task, plan
                          and time repositories by app.py), plan_stories_repo.py (stories,
                          their steps as tasks, waits with loops refused, a project's step
-                         list; purge_stories for the Trash; follow_phase, injected into
+                         list; move swaps a story with the next of its phase (spec 083);
+                         purge_stories for the Trash; follow_phase, injected into
                          notes_repo as phase_moved, takes a moved phase's stories, steps and
                          roles to its new project), plan_steps.py (reading a
                          project's step list and what each step task follows),

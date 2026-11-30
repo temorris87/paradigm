@@ -331,8 +331,11 @@ static/
                          under a button), dialog.js (formDialog, confirmDialog on <dialog>:
                          errors show inside and keep it open; a blocked submit; no key caps
                          on the buttons or choices; anchor: opens under an element; extra: a third button
-                         on the left; a field's shown: there only while it holds; checks: a
-                         checkbox list; row/rowLabel: fields side by side), picker.js
+                         on the left (KEEP_OPEN: it stays); a field's shown: there only while it
+                         holds; chips: chips with × and Add… (chip-picker.js); row/rowLabel:
+                         fields side by side, width, suffix, after, below; subtitle, wide),
+                         chip-picker.js (chosen options as chips, Add… a filtered picker
+                         of the rest; remainingOptions pure), picker.js
                          (a text box over a
                          filtered list; filterItems is pure), ui-keys.js (THE key table of
                          menus, pickers, dialogs, follow mode, the \ menu and the Import
@@ -367,12 +370,15 @@ static/
                          plan-tasks-model.js (scheduled tasks, spec 061: their facts, the
                          roles' words, Who choices, a template task's schedule; pure),
                          plan-stories-model.js (user stories, spec 076: a row per step and their
-                         elbows, codes, the loop check, the step list's checks; pure),
-                         story-dialog.js (Add Story / Edit Story), plan-settings-dialog.js (Plan
+                         elbows, codes, the loop check, the step list's checks; spec 083: the
+                         priority line, a step's dates, J / K's neighbour and words; pure),
+                         story-dialog.js (Add Story / Edit Story: the whole story, Waits For
+                         chips, Delete Story), plan-settings-dialog.js (Plan
                          Settings: the project's step list), plan-task-commands.js (Edit Task:
                          one step's days and Who; Roles, Fill Role),
                          plan-page.js (&plan: the full Gantt over a dashboard, the page's full
-                         width, gp; the Roles strip, the Scope Finalized switch),
+                         width, gp; the Roles strip, the Scope Finalized switch; a story name's
+                         click and e on a story's row open Edit Story, J / K its priority),
                          history-dialog.js (a row's Date History modal: t, or a click on its bar
                          or diamond; dateHistory pure), scope-creep-model.js (spec 072: the
                          Scope Creep modal's words; pure), scope-creep-dialog.js (the modal: the

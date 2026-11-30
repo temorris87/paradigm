@@ -19,11 +19,20 @@
 //       { key: "kind", label: "", ariaLabel: "Kind", type: "choice", tabEach: true,
 //         options: [...] },             // no label shown; Tab stops on each choice, not only the one on
 //       { key: "note", label: "Note", shown: (values) => values.kind !== "meeting" },
-//       { key: "waits", label: "Waits For", type: "checks", value: ["3"], options: [["3", "US3 Search"]],
-//         empty: "No other stories yet" },  // a checkbox each; its value the list of those ticked
+//       { key: "waits", label: "Waits For", type: "chips", value: ["3"], options: [["3", "US3 Search"]],
+//         empty: "No other stories yet", pickTitle: "Add to Waits For" },  // chips with ×, then Add…
+//                                               // (a filtered list); its value the chosen ones' values
+//                                               // (ui/chip-picker.js)
 //       { key: "days:0", label: "", ariaLabel: "Build Days", type: "number", row: "step:0",
-//         rowLabel: "Build", heading: "Steps" },  // fields sharing a row sit side by side after the
-//                                               // row's label; heading: a label over the field (or row)
+//         rowLabel: "Build", heading: "Steps", suffix: "d" },  // fields sharing a row sit side by
+//                                               // side after the row's label (no rowLabel: each
+//                                               // with its label over it); heading: a label over
+//                                               // the field (or row); suffix: a word after the box
+//       { key: "code", label: "ID", row: "head", width: "narrow" },  // width "narrow" | "wide" in a row
+//       { key: "who:0", ..., after: "Mon 7 – Thu 10 Dec", below: "A dim line under the row" },
+//                                               // after: dim words at the row's right end;
+//                                               // below: a dim line after the field (or its row)
+//       { key: "story", type: "textarea", rows: 1, grow: 3 },  // grows with its text, up to 3 lines
 //     ],                                // add: lines a click puts in the text box; shown: the
 //                                       // field shows only while true (a hidden one isn't
 //                                       // required), worked out again as the fields change
@@ -43,7 +52,12 @@
 //                                       // change (Edit dates' knock-on effect), in red; or
 //                                       // { text, plain: true }: dim, not a warning (a preview)
 //     run: async (values) => ...,       // throws: its message shows here and the dialog stays
+//     subtitle: "",                     // a dim line under the title (Edit Story's priority)
+//     wide: false,                      // a wider dialog (Edit Story's form)
 //   });                                 // -> what run returned, or null when cancelled
+//
+// extra.run may return KEEP_OPEN: the dialog stays open as it is (Delete Story's confirm,
+// cancelled, goes back to the form with its edits).
 //
 //   await confirmDialog({ title, text, confirm: "Move to Trash", danger: true, run })
 //
@@ -51,21 +65,25 @@
 // and Ctrl-Enter too (from a text box with several lines).
 // Text fields are required unless optional. Afterwards the focus goes back to returnFocus, or
 // where it was; when that element is gone (or was the page itself), fallbackFocus() decides.
+import { chipPicker } from "./chip-picker.js";
 import { element, openModal, restoreFocus, uniqueId } from "./dom.js";
 import { uiAction } from "./ui-keys.js";
 
+export const KEEP_OPEN = Symbol("keep the dialog open");
+
 export function formDialog({ title, text = "", lines = [], fields = [], submit = "OK", danger = false, run = async (values) => values,
   returnFocus = null, fallbackFocus = () => {}, live = null, safeFocus = false, cancel: cancelLabel = "Cancel",
-  anchor = null, extra = null }) {
+  anchor = null, extra = null, subtitle = "", wide = false }) {
   return new Promise((resolve) => {
     const before = document.activeElement;
-    const dialog = element("dialog", "dialog");
+    const dialog = element("dialog", `dialog${wide ? " dialog--wide" : ""}`);
     const form = element("form", "dialog__form");
     form.method = "dialog";
     const heading = element("h2", "dialog__title", title);
     heading.id = uniqueId("dialog-title");
     dialog.setAttribute("aria-labelledby", heading.id);
     form.append(heading);
+    if (subtitle) form.append(element("p", "dialog__subtitle", subtitle));
     if (text) form.append(element("p", "dialog__text", text));
     if (lines.length) {
       const list = element("ul", "dialog__lines");
@@ -80,16 +98,19 @@ export function formDialog({ title, text = "", lines = [], fields = [], submit =
       if (!field.row) {
         if (field.heading) form.append(element("span", "dialog__label dialog__heading", field.heading));
         form.append(box);
+        if (field.below) form.append(element("p", "dialog__below", field.below));
         continue;
       }
       if (!rows.has(field.row)) {
         if (field.heading) form.append(element("span", "dialog__label dialog__heading", field.heading));
-        const row = element("div", "dialog__row");
+        const row = element("div", `dialog__row${field.rowLabel ? "" : " dialog__row--labelled"}`);
         if (field.rowLabel) row.append(element("span", "dialog__row-label", field.rowLabel));
         rows.set(field.row, row);
         form.append(row);
       }
       rows.get(field.row).append(box);
+      if (field.after !== undefined) rows.get(field.row).append(element("span", "dialog__row-note", field.after));
+      if (field.below) form.append(element("p", "dialog__below", field.below));
     }
     const hidden = (field) => boxes.get(field.key).hidden;
     const liveLine = live ? element("p", "dialog__live") : null;
@@ -145,7 +166,8 @@ export function formDialog({ title, text = "", lines = [], fields = [], submit =
     cancel.addEventListener("click", () => finish(null));
     other?.addEventListener("click", async () => {
       try {
-        finish(await extra.run());
+        const result = await extra.run();
+        if (result !== KEEP_OPEN) finish(result);
       } catch (failure) {
         show(error, failure?.message ?? String(failure));
       }
@@ -169,7 +191,7 @@ export function formDialog({ title, text = "", lines = [], fields = [], submit =
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
       if (blocked || ok.disabled) return;
-      const missing = fields.find((field) => field.type !== "select" && field.type !== "checks" && !field.optional && !hidden(field)
+      const missing = fields.find((field) => field.type !== "select" && field.type !== "chips" && !field.optional && !hidden(field)
         && !String(inputs.get(field.key).value).trim());
       if (missing) {
         show(error, `${missing.label} is needed`);
@@ -192,6 +214,7 @@ export function formDialog({ title, text = "", lines = [], fields = [], submit =
     const first = inputs.values().next().value ?? (safeFocus || danger ? cancel : ok);
     if (anchor) dialog.classList.add("dialog--anchored");
     openModal(dialog, first);
+    for (const input of inputs.values()) input.fit$?.();
     if (anchor) placeUnder(dialog, anchor);
     // Typing replaces what a text or number field opened with ("4" -> "5", not "45").
     if (first.select && (first.type === "text" || first.type === "number")) first.select();
@@ -217,20 +240,15 @@ export function confirmDialog({ title, text, lines = [], confirm = "OK", danger 
 
 function fieldInput(field) {
   const input = plainInput(field);
-  if (field.ariaLabel && field.type !== "choice" && field.type !== "checks") input.setAttribute("aria-label", field.ariaLabel);
+  if (field.ariaLabel && field.type !== "choice" && field.type !== "chips") input.setAttribute("aria-label", field.ariaLabel);
   return input;
 }
 
 function plainInput(field) {
   if (field.type === "choice") return choiceInput(field);
-  if (field.type === "checks") return checksInput(field);
-  if (field.type === "textarea") {
-    const area = element("textarea", "dialog__input dialog__input--area");
-    area.rows = field.rows ?? 4;
-    area.value = field.value ?? "";
-    if (field.placeholder) area.placeholder = field.placeholder;
-    return area;
-  }
+  if (field.type === "chips") return chipPicker({ label: field.ariaLabel ?? field.label, value: field.value ?? [],
+    options: field.options ?? [], empty: field.empty ?? "", pickTitle: field.pickTitle ?? "" });
+  if (field.type === "textarea") return textArea(field);
   if (field.type === "select") {
     const select = element("select", "dialog__input");
     for (const [value, text] of field.options ?? []) {
@@ -301,32 +319,31 @@ function choiceInput(field) {
   return group;
 }
 
-/** A checkbox per option, standing in for an input: value (the ticked options' values), focus. */
-function checksInput(field) {
-  const group = element("div", "dialog__checks");
-  group.setAttribute("role", "group");
-  if (field.ariaLabel ?? field.label) group.setAttribute("aria-label", field.ariaLabel ?? field.label);
-  const ticked = new Set((field.value ?? []).map(String));
-  const boxes = (field.options ?? []).map(([option, text]) => {
-    const row = element("label", "dialog__check");
-    const box = element("input", "dialog__check-box");
-    box.type = "checkbox";
-    box.value = option;
-    box.checked = ticked.has(String(option));
-    row.append(box, element("span", "dialog__check-text", text));
-    group.append(row);
-    return box;
-  });
-  if (!boxes.length && field.empty) group.append(element("p", "dialog__checks-empty", field.empty));
-  Object.defineProperty(group, "value", { get: () => boxes.filter((box) => box.checked).map((box) => box.value) });
-  group.focus = () => boxes[0]?.focus();
-  return group;
+/** A text box of several lines; with grow, it starts at rows and grows with its text up to grow
+ * lines (fit$ is called again once the dialog shows, when it can be measured). */
+function textArea(field) {
+  const area = element("textarea", `dialog__input dialog__input--area${field.grow ? " dialog__input--grow" : ""}`);
+  area.rows = field.rows ?? 4;
+  area.value = field.value ?? "";
+  if (field.placeholder) area.placeholder = field.placeholder;
+  if (!field.grow) return area;
+  area.fit$ = () => {
+    area.rows = field.rows ?? 1;
+    while (area.rows < field.grow && area.scrollHeight > area.clientHeight) area.rows += 1;
+  };
+  area.addEventListener("input", area.fit$);
+  return area;
 }
 
 function labelled(field, input) {
-  const label = element(field.type === "choice" || field.type === "checks" ? "div" : "label", "dialog__field");
+  const width = field.width ? ` dialog__field--${field.width}` : "";
+  const label = element(field.type === "choice" || field.type === "chips" ? "div" : "label", `dialog__field${width}`);
   if (field.label) label.append(element("span", "dialog__label", field.label));
-  label.append(input);
+  if (field.suffix) {
+    const box = element("span", "dialog__suffixed");
+    box.append(input, element("span", "dialog__suffix", field.suffix));
+    label.append(box);
+  } else label.append(input);
   if (input.list$) label.append(input.list$);
   if (field.add?.lines?.length) label.append(addLines(field.add, input));
   return label;

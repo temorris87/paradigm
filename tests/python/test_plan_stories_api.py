@@ -239,6 +239,89 @@ class StoryTest(StoriesApiBase):
         self.assertEqual([each["title"] for each in self.plan()["stories"]], ["Theirs"])
 
 
+class StoryMoveTest(StoriesApiBase):
+    """083-gantt-edit-story: J / K move a story past the next one of its phase."""
+
+    def move(self, story_id, direction, status=200):
+        return self.post("/api/plan/story/move", {"id": story_id, "direction": direction}, status)
+
+    def positions(self):
+        return {each["code"]: each["position"] for each in self.plan()["stories"]}
+
+    def three(self):
+        return [self.create(title, [{"step": "Build", "days": 1}]) for title in ("Start", "Choose", "Print")]
+
+    def test_down_and_up_swap_with_the_next_story(self) -> None:
+        one, two, three = self.three()
+        got = self.move(one["id"], 1)
+        self.assertEqual((got["moved"], got["swapped_with"], got["story"]["id"], got["story"]["position"]),
+                         (True, two["id"], one["id"], 2))
+        self.assertEqual(self.positions(), {"US1": 2, "US2": 1, "US3": 3})
+        got = self.move(three["id"], -1)
+        self.assertEqual((got["moved"], got["swapped_with"], got["story"]["position"]), (True, one["id"], 2))
+        self.assertEqual(self.positions(), {"US1": 3, "US2": 1, "US3": 2})
+
+    def test_at_the_ends_nothing_changes(self) -> None:
+        one, _, three = self.three()
+        before = self.plan()
+        for story, direction in ((one, -1), (three, 1)):
+            got = self.move(story["id"], direction)
+            self.assertEqual((got["moved"], got["swapped_with"], got["story"]["id"]), (False, None, story["id"]))
+        self.assertEqual(self.plan(), before)
+
+    def test_stories_of_other_phases_are_skipped(self) -> None:
+        launch = self.phase("Launch", "2026-11-23", "2026-12-04")
+        first = self.create("Start", [{"step": "Build", "days": 1}])
+        other = self.create("Ship", [{"step": "Build", "days": 1}], phase_id=launch)
+        second = self.create("Choose", [{"step": "Build", "days": 1}])
+        self.assertEqual(self.move(first["id"], 1)["swapped_with"], second["id"])
+        self.assertEqual(self.positions(), {"US1": 3, "US2": 2, "US3": 1})
+        # Last in Build now: it never moves into Launch.
+        self.assertFalse(self.move(first["id"], 1)["moved"])
+        got = self.move(other["id"], -1)
+        self.assertEqual((got["moved"], got["story"]["position"]), (False, 2))
+
+    def test_stories_in_a_trashed_phase_keep_their_order(self) -> None:
+        old = self.phase("Old", "2026-11-23", "2026-12-04")
+        gone = self.create("Gone", [])
+        first = self.create("Start", [{"step": "Build", "days": 1}])
+        hidden = self.create("Hidden", [], phase_id=old)
+        second = self.create("Choose", [{"step": "Build", "days": 1}])
+        # Positions 1 to 4 with a gap at 1 once Gone is removed.
+        self.post("/api/plan/story/remove", {"id": gone["id"]})
+        self.post("/api/note/delete", {"id": old, "recursive": True})
+        self.move(hidden["id"], 1, 404)
+        self.assertEqual(self.move(second["id"], -1)["swapped_with"], first["id"])
+        self.post("/api/trash/restore", {"id": old})
+        self.assertEqual({each["id"]: each["position"] for each in self.plan()["stories"]},
+                         {second["id"]: 1, hidden["id"]: 2, first["id"]: 3})
+
+    def test_dates_follow(self) -> None:
+        one, two, _ = self.three()
+        got = self.move(two["id"], -1)["story"]
+        self.assertEqual(self.spans(got), self.spans(self.story(two["id"])))
+        self.assertEqual(self.spans(got), [("Build", "2026-11-23", "2026-11-23")])
+        self.assertEqual(self.spans(self.story(one["id"])), [("Build", "2026-11-23", "2026-11-23")])
+
+    def test_bad_requests(self) -> None:
+        one, _, _ = self.three()
+        before = self.positions()
+        for direction in (0, 2, -2, "1", None, True, 1.0):
+            got = self.move(one["id"], direction, 400)
+            self.assertEqual(got["error"], "direction must be -1 or 1")
+        self.post("/api/plan/story/move", {"id": one["id"]}, 400)
+        self.assertEqual(self.move(999, 1, 404)["error"], "No such story: 999")
+        self.assertEqual(self.positions(), before)
+
+    def test_an_archived_project_is_refused(self) -> None:
+        one, _, _ = self.three()
+        self.post("/api/note/archive", {"id": self.project, "archived": True})
+        got = self.move(one["id"], 1, 400)
+        self.assertEqual(got["error"], '"Northwind portal" is archived (restore it first)')
+        self.post("/api/note/archive", {"id": self.project, "archived": False})
+        self.assertEqual(self.positions(), {"US1": 1, "US2": 2, "US3": 3})
+
+
 class StepListTest(StoriesApiBase):
     def test_the_step_list_shapes_new_stories(self) -> None:
         story = self.request_form()

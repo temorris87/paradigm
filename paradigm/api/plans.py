@@ -46,6 +46,10 @@ POST /api/plan/story/create     {phase_id, title, code?, story_text?, criteria?,
 POST /api/plan/story/update     {id, any of the create fields} -> {story}; steps replaces the set
                                 (a step's task kept, removed at 0, made when new); 404 no story
 POST /api/plan/story/remove     {id}  its step tasks removed as task remove does -> {ok}
+POST /api/plan/story/move       {id, direction: -1 up / 1 down} past the next live story of its
+                                phase, positions swapped -> {story, moved, swapped_with}; at the
+                                phase's end {story, moved: false, swapped_with: null}; 400 bad
+                                direction, archived project; 404 no story
 POST /api/plan/settings         {project_id, steps?: [names], rename?: {from, to}}
                                 -> {settings: {project_id, steps}}; 409 "Used by US1 — move their
                                 days to 0 first."
@@ -122,7 +126,9 @@ class PlansApi:
             ("POST", "/api/plan/dates", self.dates), ("POST", "/api/plan/scope", self.scope),
             ("GET", "/api/plan/scope-creep", self.scope_creep),
             ("POST", "/api/plan/story/create", self.create_story), ("POST", "/api/plan/story/update", self.update_story),
-            ("POST", "/api/plan/story/remove", self.remove_story), ("POST", "/api/plan/settings", self.settings),
+            ("POST", "/api/plan/story/remove", self.remove_story),
+            ("POST", "/api/plan/story/move", self.move_story),
+            ("POST", "/api/plan/settings", self.settings),
             ("POST", "/api/plan/task/update", self.update_plan_task),
             ("POST", "/api/plan/role/create", self.create_role), ("POST", "/api/plan/role/update", self.rename_role),
             ("POST", "/api/plan/role/fill", self.fill_role), ("POST", "/api/plan/role/remove", self.remove_role),
@@ -200,6 +206,11 @@ class PlansApi:
     def remove_story(self, req: BaseHTTPRequestHandler) -> Dict:
         self._stories.remove(int_field(read_json(req), "id"))
         return {"ok": True}
+
+    def move_story(self, req: BaseHTTPRequestHandler) -> Dict:
+        p = read_json(req)
+        story, other = self._stories.move(int_field(p, "id"), p.get("direction"))
+        return {"story": story, "moved": other is not None, "swapped_with": other}
 
     def settings(self, req: BaseHTTPRequestHandler) -> Dict:
         p = read_json(req)

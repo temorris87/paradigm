@@ -200,6 +200,32 @@ test("gantt: a click on a label only chooses the row; one on a bar picks it", ()
   }
 });
 
+test("gantt: a click on a row's nameLink calls onName after choosing it; the rest of the label only chooses (spec 083)", () => {
+  const named = [];
+  const root = document.createElement("div");
+  document.body.append(root);
+  try {
+    const story = { key: "s", label: "US2 Choose items · Build", nameLink: "US2 Choose items", kind: "task", start: dayNumber("2026-11-23"),
+      end: dayNumber("2026-11-24"), marks: [] };
+    const chart = new GanttView(root, { onName: (row) => named.push(row.key) });
+    chart.draw({ rows: [...rows(), story], today: TODAY });
+    const label = root.querySelectorAll(".gantt__label")[4];
+    const link = label.querySelector(".gantt__name-link");
+    assertEqual(JSON.stringify([link.textContent, label.querySelector(".gantt__name").textContent]), JSON.stringify(["US2 Choose items", "US2 Choose items · Build"]));
+    label.querySelector(".gantt__name").click();
+    assertEqual(JSON.stringify([chart.activeRow.key, named.length]), JSON.stringify(["s", 0]), "the step part only chooses");
+    root.querySelectorAll(".gantt__label")[0].click();
+    link.click();
+    assertEqual(JSON.stringify([chart.activeRow.key, named.join()]), JSON.stringify(["s", "s"]), "chosen first, then onName");
+    assertEqual(root.querySelectorAll(".gantt__name-link").length, 1, "rows without a nameLink stay plain");
+    const plain = new GanttView(root);
+    plain.draw({ rows: [story], today: TODAY });
+    assertEqual(root.querySelectorAll(".gantt__name-link").length, 0, "without onName the label is one plain name");
+  } finally {
+    root.remove();
+  }
+});
+
 test("plan page: the legend's first-planned swatch uses the chart's ghost class", () => {
   const items = legendItems({ due: "" });
   const swatch = items.find((item) => item.classList.contains("plan-page__key--baseline")).querySelector(".plan-page__swatch");

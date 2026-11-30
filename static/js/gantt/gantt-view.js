@@ -5,9 +5,13 @@
 //
 //   const chart = new GanttView(element, { label, onOpen(row, mark?), onDrop(row, mark, { start, end }),
 //                                          onAction(action, row), onActive(row), onPick(row, mark?),
-//                                          onMenu(row, labelNode) });
+//                                          onMenu(row, labelNode), onName(row) });
 //     onMenu: a right-click on a row's label, or the context-menu key (Shift+F10) on the chart,
 //       chooses the row (the key: the chosen one); the page may open that row's menu under its label
+//     onName: a click on a row's row.nameLink, the start of its label drawn as its own span
+//       (spec 083: a step row's "US2 Choose items and reason" of "US2 Choose items and reason ·
+//       Build"): the row is chosen, then onName(row) (Edit Story); the rest of the label only
+//       chooses the row. Without onName (or row.nameLink) the label is one plain name.
 //     row.note: a second line under its label, in its tone (row.noteTone: done | late | warn)
 //     row.done: a phase marked done, its bar in the done colour
 //     row.kind "task" (spec 061): a scheduled task, indented under its phase; row.role { text,
@@ -43,9 +47,9 @@ const LABEL_CHARS_PX = 6.5;
 
 export class GanttView {
   constructor(root, { label = "Plan", onOpen = () => {}, onDrop = () => {}, onAction = () => {}, onActive = () => {},
-    onPick = () => {}, onMenu = null } = {}) {
+    onPick = () => {}, onMenu = null, onName = null } = {}) {
     this.root = root;
-    this.handlers = { onOpen, onDrop, onAction, onActive, onPick, onMenu };
+    this.handlers = { onOpen, onDrop, onAction, onActive, onPick, onMenu, onName };
     this.rows = [];
     this.active = 0;
     root.classList.add("gantt");
@@ -192,7 +196,7 @@ export class GanttView {
     label.id = `${this.root.id || "gantt"}-row-${index}`;
     label.setAttribute("role", "option");
     label.dataset.index = String(index);
-    label.append(element("span", "gantt__name", row.label));
+    label.append(this.nameNode(row, index));
     // A row that keeps slipping says so in a danger chip; any other slip stays a quiet line.
     if (row.badge) label.append(row.late ? chip(row.badge, toneOf("late")) : element("span", "gantt__badge", row.badge));
     const note = row.note ? element("span", `gantt__note-line gantt__note-line--${row.noteTone ?? "dim"}`, row.note) : null;
@@ -251,6 +255,28 @@ export class GanttView {
       track.append(node);
     }
     return [label, track];
+  }
+
+  /** The label's name; a row's nameLink part a link of its own when the page takes onName. */
+  nameNode(row, index) {
+    const name = element("span", "gantt__name");
+    const link = this.handlers.onName && row.nameLink && row.label.startsWith(row.nameLink) ? row.nameLink : null;
+    if (!link) {
+      name.textContent = row.label;
+      return name;
+    }
+    // Split in two so a long story name is cut short on its own and " · Build" stays in view:
+    // where the link ends must be seen. The full label shows on hover.
+    name.classList.add("gantt__name--split");
+    name.title = row.label;
+    const part = element("span", "gantt__name-link", link);
+    part.addEventListener("click", (event) => {
+      event.stopPropagation();
+      this.choose(index);
+      this.handlers.onName(this.rows[index]);
+    });
+    name.append(part, element("span", "gantt__name-rest", row.label.slice(link.length)));
+    return name;
   }
 
   /** After lines: drawn once the rows are laid out, over the tracks (under the sticky labels). */

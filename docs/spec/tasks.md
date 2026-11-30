@@ -206,7 +206,8 @@ How the app behaves. Kept up to date by each feature that changes it.
   once moved later 3 times; History lists the moves. The main window's Plan page (`&plan`,
   `gp`) draws a project's plan as a Gantt chart (weeks, today, the baseline as a dashed outline): drag a bar, either
   end, or a diamond; Enter opens it in the note window, a click on a phase's bar or a diamond its Date History
-  (feature 062), a click on a step's bar its task page (061, 076), a click on a label only chooses the row; its keys are in
+  (feature 062), a click on a step's bar its task page (061, 076), a click on a label only chooses the row (except a story's
+  name, which opens Edit Story, feature 083); its keys are in
   `static/js/gantt/gantt-keys.js` (`e` Edit dates…, `t` Date History (it was `h`, 2026-11-28), Space a milestone done,
   `p` / `m` new). An area's chart has a bar per project; a click on one opens the project. The note window lists the same as
   the project's Plan section; a phase's page has Tasks, Milestones, Files, Notes. A phase can be
@@ -259,19 +260,45 @@ How the app behaves. Kept up to date by each feature that changes it.
   form · no steps", so it isn't lost. Elbows go from a step to the story's next step and from
   a waited-for story's last step to the waiting story's first.
   - Add Story (the head button, `a`) in the chosen row's phase, else the first; with no phase
-    yet: "add a phase first". The form: ID (prefilled; left as it is, the server picks the
-    next free ID), Title, Phase, Steps (a row per project step: `<step> · [days] · [Who]`, the
-    first step 1 day, the rest 0), Waits For (a checkbox per other story, "US3 Title"), Story
-    Text, Acceptance Criteria; Add Story saves it and the chart re-plans.
-  - Edit Story: `E` on a step row (or a story's "no steps" row), or "Edit Story…" on a step
-    row's menu (a right-click on its label, or the context-menu key / Shift+F10 on the chart,
-    for the chosen row; other rows keep the browser's menu; Esc gives the focus back to the
-    chart, the row still chosen); not on archived projects. The same form, no Delete yet. Saving keeps a
-    step's task (its id, notes, subtasks, done) while it has days, sends a step now at 0 days
-    to the Trash and makes a new step's task; a new phase moves every step task. Waits on a
-    story in a trashed phase have no box and are kept; changing Waits For while one exists is
-    refused in the form ("This story also waits for a story in a trashed phase: restore that
-    phase to change Waits For").
+    yet: "add a phase first". The form is Edit Story's (below) without Delete Story and the
+    priority line: ID prefilled (left as it is, the server picks the next free ID), the first
+    step 1 day, the rest 0, no step dates; Add Story saves it and the chart re-plans.
+  - Edit Story (feature 083; Tyson, 2026-11-29; Figma `85:2849`): a click on a story's name
+    (a step row's label is split: "US2 Choose items and reason" opens it, underlined on hover;
+    " · Build" only chooses the row; a long name is cut short, never the step part, and the
+    label's tooltip has it whole), `e` on a story's own row (the "no steps" row), `E` on any
+    step or story row, or "Edit Story…" on a step row's menu (a right-click on its label, or
+    the context-menu key / Shift+F10 on the chart, for the chosen row; other rows keep the
+    browser's menu; Esc gives the focus back to the chart, the row still chosen). `e` on a
+    step row stays Edit Task (Tyson, 2026-11-29). Not on archived projects or plan templates.
+    The form, titled "Edit Story · US2" with "Priority 2 of 8 · ends Mon 14 Dec" under it (its
+    place among the project's live stories; the end only when its steps have dates): ID,
+    Title and Phase in one row; Story (grows to 3 lines, "As a … I want … so that …") and
+    Acceptance Criteria; Steps, a row per project step with its name in bold, days ("4 d"),
+    Who and its dates on the right ("Mon 7 – Thu 10 Dec"), then "Steps come from the
+    project's step list (Plan Settings). 0 d skips a step for this story."; Waits For, a
+    green chip per waited-for story ("US1 Start a return ×", × removes it) and Add…, a
+    filtered menu of the project's other live stories not yet chosen ("No other stories yet"
+    when none). Buttons Delete Story (left), Cancel, Save; Esc cancels. Saving keeps a step's
+    task (its id, notes, subtasks, done) while it has days, removes a step now at 0 days as
+    task remove does (`tasks.removed_at`: not in the Trash, which lists notes only; its
+    logged time stays) and makes a new step's task; a new phase moves every step task. A
+    loop is refused before saving. Waits on a story in a trashed phase have no chip and are
+    kept; changing Waits For while one exists is refused in the form ("This story also waits
+    for a story in a trashed phase: restore that phase to change Waits For").
+  - Delete Story (feature 083): a confirm "Delete US2 Choose items and reason?", "Its 2 step
+    tasks are removed (their logged time stays); stories that wait for it stop waiting." ("It
+    has no step tasks." when none), Delete (red) and Cancel (back to the form, its edits
+    kept). It is `story/remove`: the step tasks removed as above, the story and its waits
+    both ways deleted; status line "US2 deleted".
+  - Priority with `J` / `K` (feature 083; Figma `82:2982`): on a step or story row, `J`
+    moves the story down the priority (later) and `K` up, past the next story of the same
+    phase, swapping their places (`POST /api/plan/story/move`, one reschedule, so the dates
+    follow); the chosen row stays on the moved story's step; "US2 is now priority 1 of 8".
+    At the phase's ends "US1 is first in Build already" / "US8 is last in Build already" and
+    nothing is sent; it never moves a story into another phase (Phase in the form does). On a
+    phase, milestone or empty row: "J/K move a story: choose one of its rows". Archived
+    projects and templates: nothing, and a template's `?` lists neither `J`, `K` nor `E`.
   - Plan Settings (head button): the project's step list (default Build, Test; up to 12, names
     up to 40 characters, no blanks or twins whatever the case), a row each with ↑ ↓, Rename…
     and Remove, and an Add Step box; each change saves at once. Renaming a step renames it on

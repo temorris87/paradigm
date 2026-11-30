@@ -1,18 +1,23 @@
-// Add Story and Edit Story on a project's Gantt (spec 076; Figma 85:2849, without Delete and the
-// sprint or queue parts): ID, Title, Phase, a row per project step (its days and Who), Waits For,
-// Story Text and Acceptance Criteria. The server makes or changes the step tasks and works the
-// dates out; the chart is drawn again from /api/plan. Takes the NotesApp (static/js/notes/app.js);
-// errors are thrown for the app (or the dialog) to show.
+// Add Story and Edit Story on a project's Gantt (spec 076, its whole-story form spec 083; Figma
+// 85:2849, without the sprint chip): ID · Title · Phase in a row, Story, Acceptance Criteria, a row
+// per project step (its days, Who and dates), Waits For as chips with Add…; Edit Story also has
+// its priority line under the title and Delete Story (a confirm over the form: Cancel goes back
+// to it, its edits kept). The server makes or changes the step tasks and works the dates out; the
+// chart is drawn again from /api/plan. Takes the NotesApp (static/js/notes/app.js); errors are
+// thrown for the app (or the dialog) to show.
 //
 //   storyDialog(app, project, { phaseId, story })   Add Story (in phaseId, else the first phase)
 //                                                   / Edit Story (story given)
-import { formDialog } from "../ui/dialog.js";
+import { KEEP_OPEN, confirmDialog, formDialog } from "../ui/dialog.js";
+import { localDay } from "../meetings/meeting-days.js";
 import { phasesOf } from "./plan-model.js";
-import { chosenCode, codeTaken, loopText, nextCode, stepDays, stepFields, stepRows, storyLoop, waitChoices,
-  waitsUpdate } from "./plan-stories-model.js";
+import { chosenCode, codeTaken, deleteStoryText, loopText, nextCode, priorityText, stepDates, stepDays, stepFields, stepRows,
+  storyLabel, storyLoop, waitChoices, waitsUpdate } from "./plan-stories-model.js";
 import { resolveWho, whoChoices, whoLine, whoOf, whoSuggestions, withAssignee } from "./plan-tasks-model.js";
 
 const NO_PHASE = "E: add a phase first: a task on the chart belongs to one";
+const STEPS_HINT = "Steps come from the project's step list (Plan Settings). 0 d skips a step for this story.";
+const DELETED = "deleted";
 
 export async function storyDialog(app, project, { phaseId = null, story = null } = {}) {
   const phases = phasesOf(app.tree, app.plan, project.id);
@@ -24,30 +29,35 @@ export async function storyDialog(app, project, { phaseId = null, story = null }
   // was keeps them, never makes a role of their name.
   const choices = steps.reduce((all, { task }) => withAssignee(all, task), whoChoices(app.tree, app.people, project, app.plan));
   const suggestions = whoSuggestions(choices);
+  const today = localDay(app.today?.() ?? new Date());
   const stepInputs = steps.flatMap(({ step, days, task }, index) => [
     { key: `days:${index}`, label: "", ariaLabel: `${step} Days`, type: "number", min: "0", max: "260", value: String(days),
-      optional: true, row: `step:${index}`, rowLabel: step, ...(index === 0 ? { heading: "Steps" } : {}) },
+      optional: true, row: `step:${index}`, rowLabel: step, suffix: "d", ...(index === 0 ? { heading: "Steps" } : {}) },
     { key: `who:${index}`, label: "", ariaLabel: `${step} Who`, value: task ? whoOf(task) : "You", optional: true,
-      placeholder: "You, a person, or a role", suggestions, row: `step:${index}` },
+      placeholder: "You, a person, or a role", suggestions, row: `step:${index}`, after: story ? stepDates(task, today) : "",
+      ...(index === steps.length - 1 ? { below: STEPS_HINT } : {}) },
   ]);
   // Stories in trashed phases aren't in the plan, so this ID is a guess: left as it is, the
   // server picks the next free one (which counts them too).
   const suggested = story ? null : nextCode(app.plan, project.id);
   const result = await formDialog({
-    title: story ? "Edit Story" : `Add Story to ${phase.title}`,
+    title: story ? `Edit Story · ${story.code}` : `Add Story to ${phase.title}`,
+    subtitle: story ? priorityText(app.plan, story, today) : "",
+    wide: true,
     fields: [
-      { key: "code", label: "ID", value: story?.code ?? suggested },
-      { key: "title", label: "Title", value: story?.title ?? "", placeholder: "Request form, Sign-in…" },
-      { key: "phase", label: "Phase", type: "select", value: String(phase.id),
+      { key: "code", label: "ID", value: story?.code ?? suggested, row: "head", width: "narrow" },
+      { key: "title", label: "Title", value: story?.title ?? "", placeholder: "Request form, Sign-in…", row: "head", width: "wide" },
+      { key: "phase", label: "Phase", type: "select", value: String(phase.id), row: "head",
         options: phases.map(({ note }) => [String(note.id), note.title]) },
-      ...stepInputs,
-      { key: "waits", label: "Waits For", type: "checks", value: (story?.waits_for ?? []).map(String),
-        options: waitChoices(app.plan, project.id, story?.id ?? null), empty: "No other stories yet" },
-      { key: "story", label: "Story Text", type: "textarea", rows: 3, value: story?.story_text ?? "", optional: true,
+      { key: "story", label: "Story", type: "textarea", rows: 1, grow: 3, value: story?.story_text ?? "", optional: true,
         placeholder: "As a … I want … so that …" },
       { key: "criteria", label: "Acceptance Criteria", type: "textarea", rows: 3, value: story?.criteria ?? "", optional: true },
+      ...stepInputs,
+      { key: "waits", label: "Waits For", type: "chips", value: (story?.waits_for ?? []).map(String),
+        options: waitChoices(app.plan, project.id, story?.id ?? null), empty: "No other stories yet", pickTitle: "Add to Waits For" },
     ],
     submit: story ? "Save" : "Add Story",
+    extra: story ? { text: "Delete Story", title: "Its step tasks are removed (their logged time stays)", run: () => confirmDelete(app, story) } : null,
     live: (values) => ({ plain: true, text: [...new Set(steps.map((_, index) => whoLine(resolveWho(values[`who:${index}`], choices))))]
       .filter(Boolean).join(" · ") }),
     run: async (values) => {
@@ -70,7 +80,26 @@ export async function storyDialog(app, project, { phaseId = null, story = null }
     },
     fallbackFocus: () => app.focusNote(),
   });
+  if (result === DELETED) app.say(`${story.code} deleted`);
   return result;
+}
+
+/** Delete Story's confirm, over the form: DELETED once the story is gone, else KEEP_OPEN (the
+ * form stays, its edits kept). */
+async function confirmDelete(app, story) {
+  const done = await confirmDialog({
+    title: `Delete ${storyLabel(story)}?`,
+    text: deleteStoryText(app.plan.tasksOfStory(story.id).length),
+    confirm: "Delete",
+    danger: true,
+    run: async () => {
+      await app.planApi.removeStory(story.id);
+      app.changes.send({ type: "changed", what: ["plan", "tasks"] });
+      await app.refreshTree();
+      return true;
+    },
+  });
+  return done ? DELETED : KEEP_OPEN;
 }
 
 /** The form's values as the API's story fields (throws the form's error on bad days); with a
