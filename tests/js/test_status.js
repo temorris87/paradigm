@@ -53,7 +53,7 @@ test("status: since last log offers date moves, decisions, answers and done task
   const plan = new Plan({
     phases: [{ id: 5, start: "2026-11-09", end: "2026-12-04", baseline_start: "2026-11-09", baseline_end: "2026-11-27" }],
     changes: [{ id: 1, note_id: 5, field: "end", old: "2026-11-30", new: "2026-12-04", changed_at: "2026-11-21T10:00:00Z", reason: "load tests" },
-      { id: 2, note_id: 5, field: "end", old: "2026-11-27", new: "2026-11-30", changed_at: "2026-11-10T10:00:00Z", reason: "" }],
+      { id: 2, note_id: 5, field: "end", old: "2026-12-01", new: "2026-12-03", changed_at: "2026-11-10T10:00:00Z", reason: "" }],
   });
   const records = new Records([{ id: 7, kind: "decision", day: "2026-11-21", people: [] },
     { id: 8, kind: "question", day: "2026-11-02", people: [], answered: "2026-11-22" }]);
@@ -107,7 +107,7 @@ test("plan: a move's knock-on effect, and a slip in words", async () => {
     { id: 6, start: "2026-11-30", end: "2026-12-04", baseline_start: "2026-11-30", baseline_end: "2026-12-04" }],
   changes: [1, 2, 3].map((n) => ({ id: n, note_id: 5, field: "end", old: "2026-11-1" + n, new: "2026-11-2" + n, changed_at: `2026-11-0${n}T10:00:00Z` })) });
   assertEqual(moveImpact(tree(), plan, 5, { start: "2026-11-09", end: "2026-12-01" }, "2026-12-08"),
-    "+4 d · 4th move later · pushes Cutover; 4 d slack left before due");
+    "+2 d · 4th move later · pushes Cutover; 2 d slack left before due", "working days: Fri 27 Nov to Tue 1 Dec");
   assertEqual(moveImpact(tree(), plan, 5, { start: "2026-11-09", end: "2026-11-27" }), "", "nothing moved");
   assertEqual(slipWords({ days: 9, moves: 3 }), "9 days later than planned, moved 3 times");
   assertEqual(slipWords({ days: 0, moves: 0 }), "");
@@ -127,4 +127,17 @@ test("log status: opened from a menu that is gone, Escape gives the focus back t
   dialog.querySelector("textarea").dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
   assertEqual(await result, null);
   assertEqual(focused, 1, "the page has the focus again, so S works without a click");
+});
+
+// changed_at is a UTC moment: a move made late on the log's own day (local) is not after it.
+test("BUG-1 status: since last log goes by the local day a move was made on", () => {
+  const plan = new Plan({
+    phases: [{ id: 5, start: "2026-11-09", end: "2026-12-04", baseline_start: "2026-11-09", baseline_end: "2026-11-27" }],
+    changes: [{ id: 1, note_id: 5, field: "end", old: "2026-11-30", new: "2026-12-04",
+      changed_at: new Date(2026, 10, 20, 23, 30).toISOString(), reason: "same day as the log" },
+    { id: 2, note_id: 5, field: "end", old: "2026-12-01", new: "2026-12-03",
+      changed_at: new Date(2026, 10, 21, 0, 30).toISOString(), reason: "the day after" }],
+  });
+  const ctx = { tree: tree(), plan, records: new Records([]), tasks: new Tasks([]), statusLogs: LOGS };
+  assertEqual(sinceLastLog(ctx, tree().get(2), "2026-11-23").map((line) => line.text).join(" | "), "Design moved +2 d: the day after");
 });

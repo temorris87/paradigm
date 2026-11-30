@@ -32,6 +32,7 @@ import { planningSettings } from "../today/today-model.js";
 import { dayText } from "../ui/dates.js";
 import { firstFreeSlot, hoursText } from "../week/capacity.js";
 import { estimateText } from "./tasks-model.js";
+import { storyStepChip } from "../plan/plan-stories-model.js";
 
 export const SIDE_CARDS = ["subtasks", "emails", "files", "source", "history"];
 export const NOTES_EMPTY = "No notes yet. e to write them.";
@@ -92,8 +93,7 @@ function length(session) {
 
 /** A story's step (spec 076): "US1 · Build", its story's ID and the step. */
 export function stepChip(ctx, task) {
-  const story = task.story_id ? ctx.plan?.story?.(task.story_id) : null;
-  return story ? { text: [story.code, task.step].filter(Boolean).join(" · "), tone: "task" } : null;
+  return storyStepChip(ctx.plan, task);
 }
 
 export function headChips(ctx, task, now) {

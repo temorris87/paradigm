@@ -9,7 +9,8 @@
 //                                           onFile(ids, hubId, after), onIgnore(ids, after), onFilter(),
 //                                           onOffDown?(kind, event) });   kind: "time_off" | "sick"
 //     after: the focus keys to land on once the rows are gone (side.focusPending(after))
-//   side.draw({ tree, tasks, sessions, pending, hubs, today, monday })   hubs: the live hubs
+//   side.draw({ tree, tasks, sessions, pending, hubs, today, monday, plan? })   hubs: the live hubs;
+//     plan: for a story step's chip after its title ("US1 · Build")
 //   Over the tasks, the task tabs (spec 065, 074, tasks/task-tabs.js): Late Tasks, Follow Up, ...
 //   as icons with their counts; a group's tab shows its tasks alone, under no subheading. The
 //   chosen tab is remembered in localStorage (TAB_STORE); a tab gone empty stays chosen; with
@@ -25,6 +26,7 @@
 import { whenText } from "../meetings/meeting-days.js";
 import { groupForKind } from "../notes/hub-groups.js";
 import { hubChoices } from "../tasks/tasks-model.js";
+import { chip } from "../ui/chip.js";
 import { focusFirstKey, keysAfterRemoving } from "../ui/dom.js";
 import { OTHER_NOTES, trayCounts, trayGroups, trayTab, weekEnd } from "../week/tray-model.js";
 import { OFF_KINDS } from "../week/time-off-model.js";
@@ -103,9 +105,9 @@ export class TaskSidebar {
     return foot;
   }
 
-  draw({ tree, tasks, sessions = [], pending, hubs, today, monday }) {
+  draw({ tree, tasks, sessions = [], pending, hubs, today, monday, plan = null }) {
     this.drawHubFilter({ tree, tasks, sessions }, today, monday);
-    const count = this.drawTasks({ tree, tasks, sessions }, today, monday);
+    const count = this.drawTasks({ tree, tasks, sessions, plan }, today, monday);
     this.drawPending(pending, hubs);
     this.tasksTab.textContent = `To Plan · ${count}`;
     this.fileTab.textContent = `To File · ${pending.length}`;
@@ -182,7 +184,7 @@ export class TaskSidebar {
       const item = element("li", `cal-group cal-group--${group.key}`);
       // A group's own tab shows its tasks under no subheading: the tab names them.
       const rows = element("ul", "cal-group__rows");
-      rows.append(...group.items.map(({ entry, meta, estimate }) => {
+      rows.append(...group.items.map(({ entry, meta, estimate, chip: step }) => {
         const row = element("li", "cal-task");
         row.tabIndex = 0;
         row.dataset.task = String(entry.task.id);
@@ -192,7 +194,11 @@ export class TaskSidebar {
           if (index) line.append(" · ");
           line.append(tone ? element("span", `cal-task__tone cal-task__tone--${tone}`, text) : text);
         });
-        grip.append(element("span", "cal-task__title", entry.task.title || "(no text)"), line);
+        const head = element("span", "cal-task__head");
+        head.append(element("span", "cal-task__title", entry.task.title || "(no text)"));
+        // A story's step ("US1 · Build"): two steps of one story share its title.
+        if (step) head.append(chip(step.text, step.tone));
+        grip.append(head, line);
         grip.title = "Open its note";
         grip.addEventListener("pointerdown", (event) => {
           if (event.button === 0) this.handlers.onTaskDown(entry, event);

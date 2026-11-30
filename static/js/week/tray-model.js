@@ -30,6 +30,7 @@ import { estimateText, isMine, taskEntries } from "../tasks/tasks-model.js";
 import { dayText } from "../ui/dates.js";
 import { minutes } from "../calendar/week-model.js";
 import { dayCapacity, isWorkingDay } from "./capacity.js";
+import { storyStepChip } from "../plan/plan-stories-model.js";
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 export const OTHER_NOTES = "other";
@@ -53,7 +54,7 @@ function firstPlaced(sessions, taskId, from) {
     .sort((a, b) => `${a.day} ${a.start}`.localeCompare(`${b.day} ${b.start}`))[0] ?? null;
 }
 
-export function trayGroups({ tree, tasks, sessions = [] }, today, monday, { hubId = null, text = "" } = {}) {
+export function trayGroups({ tree, tasks, sessions = [], plan = null }, today, monday, { hubId = null, text = "" } = {}) {
   const sunday = weekEnd(monday);
   const scope = hubId === null || hubId === OTHER_NOTES ? null : hubScope(tree, hubId);
   const inScope = (entry) => hubId === OTHER_NOTES ? !entry.hub : scope === null || (entry.hub && scope.includes(entry.hub.id));
@@ -68,7 +69,8 @@ export function trayGroups({ tree, tasks, sessions = [] }, today, monday, { hubI
     const label = groupLabel(key);
     const items = entries.filter((entry) => !taken.has(entry.task.id)).map((entry) => {
       taken.add(entry.task.id);
-      return { entry, meta: metaOf(entry), estimate: estimateText(entry.task.estimate_min), est: Boolean(entry.task.estimate_min) };
+      return { entry, meta: metaOf(entry), estimate: estimateText(entry.task.estimate_min), est: Boolean(entry.task.estimate_min),
+        chip: storyStepChip(plan, entry.task) };
     });
     return { key, label, items };
   };

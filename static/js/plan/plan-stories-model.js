@@ -6,6 +6,10 @@
 //   MAX_STEPS / MAX_STEP_NAME            12 steps, 40 characters a name (the server's limits)
 //   storyLabel(story)                    "US1 Request form"
 //   stepLabel(story, task)               a step row's label: "US1 Request form · Build"
+//   storyStepChip(plan, task)            a story's step task's chip wherever the task is listed
+//                                        (the task page's head, Up Next, the Week tray, Tasks
+//                                        cards): { text: "US1 · Build" (only "Build" when the plan
+//                                        has no such story), tone: "task" }; null: not a step
 //   nextCode(plan, projectId)            "US<n+1>", n the highest of the project's US<number> codes
 //                                        here (a guess: stories in trashed phases aren't sent, so
 //                                        Add Story leaves an unchanged ID for the server to pick)
@@ -50,6 +54,13 @@ export function storyLabel(story) {
 
 export function stepLabel(story, task) {
   return story ? `${storyLabel(story)} · ${task.step || "Step"}` : task.title;
+}
+
+export function storyStepChip(plan, task) {
+  if (!task?.story_id || !task.step) return null;
+  // Two steps of one story share its title: the chip is what tells them apart in a list.
+  const code = plan?.story?.(task.story_id)?.code ?? "";
+  return { text: code ? `${code} · ${task.step}` : task.step, tone: "task" };
 }
 
 export function storyRows(plan, phaseId, today = null) {

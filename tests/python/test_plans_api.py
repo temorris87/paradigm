@@ -51,6 +51,17 @@ class PlansApiTest(unittest.TestCase):
         note = self.post("/api/template/create", {"title": "Site visit", "body": "- [ ] Photos"})["note"]
         self.assertEqual(note["kind"], "template")
 
+    def test_bug_2_the_plan_lists_the_holidays_its_working_days_skip(self) -> None:
+        # The Gantt's slips and Edit dates' live text count working days, as the Scope Creep
+        # report does: the front end needs the timesheet's holidays over the plan's days.
+        project = self.hub("Pilot", "project")
+        self.post("/api/phase/create", {"project_id": project, "title": "Build", "start": "2026-11-16",
+                                        "end": "2026-12-04"})
+        _, plan = self.running.get_json("/api/plan")
+        self.assertIn("2026-11-26", plan["holidays"])          # Thanksgiving, in the seeded list
+        self.assertIn("2026-12-25", plan["holidays"])          # past the plan's end, for a move there
+        self.assertEqual(plan["holidays"], sorted(plan["holidays"]))
+
     def test_phase_done_and_its_plan_fields(self) -> None:
         project = self.hub("Pilot", "project")
         phase = self.post("/api/phase/create", {"project_id": project, "title": "Build", "start": "2026-11-16",

@@ -6,8 +6,8 @@
 //   const chart = new GanttView(element, { label, onOpen(row, mark?), onDrop(row, mark, { start, end }),
 //                                          onAction(action, row), onActive(row), onPick(row, mark?),
 //                                          onMenu(row, labelNode) });
-//     onMenu: a right-click (or the context-menu key) on a row's label chooses the row; the page
-//       may open that row's menu under the label
+//     onMenu: a right-click on a row's label, or the context-menu key (Shift+F10) on the chart,
+//       chooses the row (the key: the chosen one); the page may open that row's menu under its label
 //     row.note: a second line under its label, in its tone (row.noteTone: done | late | warn)
 //     row.done: a phase marked done, its bar in the done colour
 //     row.kind "task" (spec 061): a scheduled task, indented under its phase; row.role { text,
@@ -58,6 +58,7 @@ export class GanttView {
     this.scroll.append(this.list);
     root.replaceChildren(this.tools, this.scroll);
     this.list.addEventListener("keydown", (event) => this.onKey(event));
+    this.list.addEventListener("contextmenu", (event) => this.onContextMenu(event));
     this.scroll.addEventListener("scroll", () => this.hideTodayUnderLabels(), { passive: true });
     this.last = null;
     this.watchWidth();
@@ -206,13 +207,6 @@ export class GanttView {
     } else if (note) label.append(note);
     label.title = [row.label, row.detail, row.badge].filter(Boolean).join("\n");
     label.addEventListener("click", () => this.choose(index));
-    if (this.handlers.onMenu) {
-      label.addEventListener("contextmenu", (event) => {
-        // Only a row the page has a menu for keeps the browser's own menu away.
-        this.choose(index);
-        if (this.handlers.onMenu(row, label)) event.preventDefault();
-      });
-    }
     const track = element("div", `gantt__track gantt__track--${row.kind}`);
     if (row.baseline && (row.baseline.start !== row.start || row.baseline.end !== row.end)) {
       const ghost = element("div", "gantt__ghost");
@@ -348,6 +342,20 @@ export class GanttView {
       return;
     }
     this.handlers.onAction(action, row);
+  }
+
+  /** A right-click on a row's label opens that row's menu; the context-menu key (or Shift+F10)
+   * fires at the focused grid itself, so it opens the chosen row's. Anywhere else (a track) the
+   * browser's own menu stays, as does a row the page has no menu for. */
+  onContextMenu(event) {
+    if (!this.handlers.onMenu) return;
+    const labels = [...this.list.querySelectorAll("[role=option]")];
+    const clicked = event.target.closest?.("[role=option]");
+    const label = clicked && labels.includes(clicked) ? clicked : event.target === this.list ? labels[this.active] : null;
+    const index = labels.indexOf(label);
+    if (index < 0 || !this.rows[index]) return;
+    this.choose(index);
+    if (this.handlers.onMenu(this.rows[index], label)) event.preventDefault();
   }
 
   /** Only a move by a key or a click scrolls the row into view: a first draw or a redraw leaves

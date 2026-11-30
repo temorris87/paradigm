@@ -219,3 +219,12 @@ test("scope creep: on an area's Gantt there is no button, :scope is refused and 
     .catch((each) => { error = each; });
   assertEqual(error?.message, SCOPE_REFUSAL, "a plan page with no project shown refuses too");
 });
+
+// changed_at is a UTC moment: a move made late on Sun 29 Nov in a zone behind UTC is still 29 Nov.
+test("BUG-1 scope creep: a move is dated by the local day it was made on, not its UTC day", () => {
+  const [change] = REPORT.items[0].changes;
+  const late = { ...change, changed_at: new Date(2026, 10, 29, 23, 30).toISOString() };
+  const early = { ...change, changed_at: new Date(2026, 10, 29, 0, 30).toISOString(), reason: "Early" };
+  const view = scopeCreepView({ ...REPORT, items: [{ ...REPORT.items[0], changes: [late, early] }] }, TODAY);
+  assertEqual(view.cards[0].rows.map((row) => row.day).join(), "29 Nov,29 Nov");
+});

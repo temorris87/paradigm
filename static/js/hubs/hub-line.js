@@ -25,7 +25,7 @@ import { openCount } from "../tasks/tasks-model.js";
 import { localDay } from "../meetings/meeting-days.js";
 import { NO_CONTROLS, factButton, miniButton } from "./hub-line-controls.js";
 import { dueText, isOverdue, statusLabel } from "./project-facts.js";
-import { dayText } from "../ui/dates.js";
+import { dayText, localDayOf } from "../ui/dates.js";
 import { chip } from "../ui/chip.js";
 import { toneOf } from "../ui/chip-tones.js";
 
@@ -172,7 +172,7 @@ function phaseBar(plan, note, phase, today) {
   const changes = plan.changesOf(note.id);
   const lastMove = changes[changes.length - 1];
   const words = [`Baseline ended ${dayText(phase.baseline_end, { today })}`,
-    lastMove ? `Last move: ${dayText(lastMove.changed_at?.slice(0, 10) ?? "", { today })}${lastMove.reason ? ` — “${lastMove.reason}”` : ""}` : ""]
+    lastMove ? `Last move: ${dayText(localDayOf(lastMove.changed_at), { today })}${lastMove.reason ? ` — “${lastMove.reason}”` : ""}` : ""]
     .filter(Boolean).join(" · ");
   return [bar, span("hub-line__text hub-line__text--dim", words)];
 }

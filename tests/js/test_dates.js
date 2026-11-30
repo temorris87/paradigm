@@ -28,3 +28,11 @@ test("dates: times, meetings, weeks, ages", () => {
   assertEqual(daysAgo("2026-11-10", "2026-11-22"), "12 d ago");
   assertEqual(daysAgo("2026-11-22", "2026-11-22"), "today");
 });
+
+test("BUG-1 dates: a UTC moment reads as its local day", async () => {
+  const { localDayOf } = await import("../../static/js/ui/dates.js");
+  assertEqual(localDayOf(new Date(2026, 10, 29, 23, 30).toISOString()), "2026-11-29", "late in the evening");
+  assertEqual(localDayOf(new Date(2026, 10, 29, 0, 30).toISOString()), "2026-11-29", "just after midnight");
+  assertEqual(localDayOf("2026-11-29"), "2026-11-29", "a bare day stays");
+  assertEqual([localDayOf(""), localDayOf(null), localDayOf("soon")].join("|"), "||");
+});

@@ -217,7 +217,8 @@ export class PlanPage {
     const story = row?.storyId ? app.plan.story(row.storyId) : null;
     if (!story || note?.kind !== "project" || note.archived_at) return false;
     openMenu(label, [{ label: "Edit Story…", run: () => this.editStory(app, note, row) }],
-      { label: story.code, fallbackFocus: () => this.focus() });
+      // The label can't take the focus: Esc (and a choice) go back to the chart, its row still chosen.
+      { label: story.code, fallbackFocus: () => this.focus(), back: () => this.focus() });
     return true;
   }
 

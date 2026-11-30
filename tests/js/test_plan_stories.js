@@ -15,6 +15,8 @@ import { closeMenu, openedMenu } from "../../static/js/ui/menu.js";
 import { Tasks, isMine, openTasks } from "../../static/js/tasks/tasks-model.js";
 import { upNext } from "../../static/js/today/today-model.js";
 import { trayGroups } from "../../static/js/week/tray-model.js";
+import { HUB_STORE, TAB_STORE, TaskSidebar } from "../../static/js/calendar/task-sidebar.js";
+import { HUB_SECTIONS } from "../../static/js/hubs/hub-sections.js";
 import { assertEqual as same, assertTrue, test } from "./harness.js";
 
 const assertEqual = (actual, expected, message) => same(JSON.stringify(actual), JSON.stringify(expected), message);
@@ -375,4 +377,120 @@ test("my lists: a step given to a person or a role is left out", () => {
   assertEqual(today.map((item) => item.taskId).sort(), [51, 53]);
   const tray = trayGroups({ tree: notes, tasks, sessions: [] }, "2026-11-23", "2026-11-23");
   assertEqual(tray.flatMap((group) => group.items.map((item) => item.entry.task.id)).sort(), [51, 53]);
+});
+
+// A move button that becomes disabled can't hold the focus: it goes to the step's other move button.
+test("BUG-3 plan settings: a step moved to the top or bottom keeps the focus on its other move button", async () => {
+  const app = fakeApp([]);
+  app.planApi.setSteps = async (_, steps) => {
+    app.plan = plan({ settings: { 2: steps } });
+    return { settings: { project_id: 2, steps } };
+  };
+  try {
+    const open = planSettingsDialog(app, app.tree.get(2));
+    const dialog = openDialog();
+    const button = (key) => dialog.querySelector(`[data-focus-key="${key}"]`);
+    button("up:Test").focus();
+    button("up:Test").click();
+    await tick();
+    assertEqual([...dialog.querySelectorAll(".plan-roles__name")].map((node) => node.textContent), ["Test", "Build"]);
+    assertEqual([button("up:Test").disabled, document.activeElement?.dataset.focusKey], [true, "down:Test"]);
+    button("down:Test").click();
+    await tick();
+    assertEqual([button("down:Test").disabled, document.activeElement?.dataset.focusKey], [true, "up:Test"]);
+    escape(dialog.querySelector("input"));
+    await open;
+  } finally {
+    document.querySelectorAll("dialog").forEach((node) => node.remove());
+  }
+});
+
+function storyPage() {
+  const section = document.createElement("section");
+  document.body.append(section);
+  const app = { ...fakeApp([]), currentId: 2, open: async () => {} };
+  const page = new PlanPage(section, { app: () => app, onLeave() {} });
+  page.show({ tree: app.tree, plan: app.plan, today: new Date(2026, 10, 23) });
+  const labels = [...section.querySelectorAll(".gantt__label")];
+  return { section, page, labels, grid: section.querySelector(".gantt__grid"),
+    testLabel: labels.find((node) => node.textContent.includes("US1 Request form · Test")) };
+}
+
+test("BUG-4 plan page: Esc on a step row's menu gives the focus back to the chart, the row still chosen", () => {
+  const { section, page, grid, testLabel } = storyPage();
+  try {
+    testLabel.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
+    const item = document.querySelector(".menu [role=menuitem]");
+    assertTrue(document.activeElement === item, "the menu has the focus");
+    item.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+    assertTrue(!openedMenu(), "closed");
+    assertTrue(document.activeElement === grid, `the chart has the focus again, not ${document.activeElement?.tagName}`);
+    assertEqual(page.chart.activeRow.label, "US1 Request form · Test");
+  } finally {
+    closeMenu();
+    section.remove();
+  }
+});
+
+test("BUG-5 plan page: the context-menu key on the chart opens the chosen step row's menu at its row", () => {
+  const { section, page, labels, grid, testLabel } = storyPage();
+  try {
+    testLabel.click();
+    assertTrue(document.activeElement === grid);
+    const key = new MouseEvent("contextmenu", { bubbles: true, cancelable: true });
+    grid.dispatchEvent(key);
+    assertTrue(key.defaultPrevented, "the browser's own menu stays away");
+    assertTrue(openedMenu()?.anchor === testLabel, "anchored at the chosen row");
+    assertEqual([...document.querySelectorAll(".menu [role=menuitem]")].map((node) => node.textContent), ["Edit Story…"]);
+    closeMenu();
+    labels.find((node) => node.textContent.startsWith("Build") && !node.textContent.includes("·")).click();
+    const plain = new MouseEvent("contextmenu", { bubbles: true, cancelable: true });
+    grid.dispatchEvent(plain);
+    assertTrue(!plain.defaultPrevented && !openedMenu(), "a phase row has no menu");
+    assertEqual(page.chart.activeRow.kind, "phase");
+  } finally {
+    closeMenu();
+    section.remove();
+  }
+});
+
+// Two steps of one story, both mine, have the same title: each row names its step.
+test("BUG-6 task lists: a story's step shows its step chip after the title", () => {
+  const task = (id, title, more = {}) => ({ id, note_id: 3, parent_id: null, title, notes: "", due: "2026-11-23", delegate_id: null,
+    follow_up: "", done: false, done_day: "", position: id, snoozed_until: "", follow_up_count: 0, estimate_min: null,
+    story_id: 1, step: "Build", mine: true, ...more });
+  const tasks = new Tasks([task(51, "Request form"), task(52, "Request form", { step: "Test" }),
+    task(53, "Plain task", { story_id: null, step: "" })]);
+  const planned = plan();
+  const chipOf = (id, items) => items.find((each) => each.id === id)?.chip ?? null;
+  const want = [{ text: "US1 · Build", tone: "task" }, { text: "US1 · Test", tone: "task" }, null];
+
+  const ctx = { tree: tree(), tasks, plan: planned, sessions: [], today: new Date(2026, 10, 23), expanded: new Set() };
+  const rows = HUB_SECTIONS.find((each) => each.key === "phaseTasks").rows(ctx, ctx.tree.get(3)).filter((row) => row.task);
+  assertEqual([51, 52, 53].map((id) => chipOf(id, rows.map((row) => ({ id: row.task, chip: row.chip })))), want, "a phase's Tasks card");
+
+  const settings = { settings: { day_start: "08:00", day_end: "17:00", lunch_start: "12:00", lunch_end: "13:00" }, upcoming: [] };
+  const next = upNext({ tree: tree(), tasks, plan: planned, sessions: [], timeSettings: settings }, new Date(2026, 10, 23, 10, 0));
+  assertEqual([51, 52, 53].map((id) => chipOf(id, next.map((item) => ({ id: item.taskId, chip: item.chip })))), want, "Today's Up Next");
+
+  const tray = trayGroups({ tree: tree(), tasks, plan: planned, sessions: [] }, "2026-11-23", "2026-11-23")
+    .flatMap((group) => group.items.map((item) => ({ id: item.entry.task.id, chip: item.chip })));
+  assertEqual([51, 52, 53].map((id) => chipOf(id, tray)), want, "the Week tray");
+  assertEqual(chipOf(51, trayGroups({ tree: tree(), tasks, sessions: [] }, "2026-11-23", "2026-11-23")
+    .flatMap((group) => group.items.map((item) => ({ id: item.entry.task.id, chip: item.chip })))), { text: "Build", tone: "task" },
+    "no story at hand: the step alone");
+
+  const root = document.createElement("div");
+  document.body.append(root);
+  localStorage.removeItem(HUB_STORE);
+  localStorage.removeItem(TAB_STORE);
+  try {
+    const side = new TaskSidebar(root, { onFilter() {} });
+    side.draw({ tree: tree(), tasks, plan: planned, sessions: [], pending: [], hubs: [], today: "2026-11-23", monday: "2026-11-23" });
+    const drawn = [...root.querySelectorAll(".cal-task")].map((row) => [row.querySelector(".cal-task__title")?.textContent,
+      row.querySelector(".chip")?.textContent ?? ""]);
+    assertEqual(drawn.sort(), [["Plain task", ""], ["Request form", "US1 · Build"], ["Request form", "US1 · Test"]]);
+  } finally {
+    root.remove();
+  }
 });

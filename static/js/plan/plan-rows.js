@@ -22,7 +22,7 @@
 import { projectsIn } from "../hubs/hub-areas.js";
 import { templateDays } from "../templates/templates-model.js";
 import { storyRows } from "./plan-stories-model.js";
-import { dayNumber, daysBetween, milestonesOf, phasesOf, projectSpan, projectSlipping, shortDay, slipOf, slipText } from "./plan-model.js";
+import { dayNumber, milestonesOf, phasesOf, projectSpan, projectSlipping, shortDay, slipOf, slipText } from "./plan-model.js";
 
 function mark(plan, { note, milestone }, today, draggable) {
   const slip = slipOf(plan, note.id);
@@ -68,7 +68,7 @@ export function projectChartRows(tree, plan, note, today, { archived = false } =
     const phase = plan.phase(row.id);
     if (phase.end < today) Object.assign(row, { note: "done", noteTone: "done" });
     if (row === lastPhase && note.due && phase.end <= note.due && phase.end >= today) {
-      const slack = daysBetween(phase.end, note.due);
+      const slack = plan.workingDaysBetween(phase.end, note.due);
       Object.assign(row, { note: `${slack} d of slack left`, noteTone: slack <= 3 ? "warn" : "dim" });
     }
   }

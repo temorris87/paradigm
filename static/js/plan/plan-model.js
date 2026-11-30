@@ -21,6 +21,8 @@
 //                                           or not listed)
 //   plan.scopeFinal(projectId)              whether it is finalized: a day, or not listed at all
 //                                           (a plan read without scope behaves as before it)
+//   plan.holidays                           Set of the timesheet's holiday days (GET /api/plan)
+//   plan.workingDaysBetween(a, b)           workingDaysBetween over the plan's holidays
 //   movesLogged(tree, plan, id)             whether a phase's or milestone's date moves are
 //                                           logged: its project's scope is finalized (an area's
 //                                           milestone: always)
@@ -28,33 +30,38 @@
 //   milestonesOf(tree, plan, ownerId)       [{ note, milestone, phase }] in the owner (a project:
 //                                           its phases' too; phase: the phase note or null)
 //   slipOf(plan, id)                        { days, moves, later, keepsSlipping }: how far its end
-//                                           (a milestone's day) is past the baseline, how many
-//                                           changes, how many moved it later
+//                                           (a milestone's day) is past the baseline in working
+//                                           days, how many changes, how many moved it later
 //   slipText(slip)                          "+9 d, moved 3×" ("" when it never moved)
 //   changeText(change, today)               "Thu 12 Nov: end Sat 28 Nov → Sat 5 Dec — vendor late"
 //   savedText(title, before, values, changes, today)   the status line after a date save: the
 //                                           logged changes, else the moves before → values,
 //                                           else "kept its dates"
-//   moveImpact(tree, plan, id, { start?, end?, day? }, due?)   what a move does: "+4 d · 4th move
+//   moveImpact(tree, plan, id, { start?, end?, day? }, due?)   what a move does, in working days: "+4 d · 4th move
 //                                           later · pushes Dual-write and Cutover; 2 d slack left
 //                                           before due" ("" when nothing moves; no "nth move"
 //                                           while the scope isn't finalized)
-//   slipWords(slip)                         "9 days later than planned, moved 3 times" ("" never moved)
+//   slipWords(slip)                         "9 days later than planned, moved 3 times" ("" never moved; working days)
 //   projectSpan(tree, plan, projectId)      { start, end } over its phases and milestones, or null
 //   nextMilestone(tree, plan, projectId, today)   the first milestone not done, or null
 //   daysBetween(a, b) / addDays(day, n) / shortDay(day)   day strings 'YYYY-MM-DD'
-import { dayText } from "../ui/dates.js";
+//   workingDaysBetween(a, b, holidays)      how many working days after a's working day b is
+//                                           (weekends and holidays skipped; negative when b is
+//                                           earlier): paradigm/notes/days.py's count, the one the
+//                                           Scope Creep report and the scheduler use
+import { dayText, localDayOf } from "../ui/dates.js";
 
 export const KEEPS_SLIPPING = 3;
 // A project's steps until its Plan Settings change them (the server's default too).
 export const DEFAULT_STEPS = Object.freeze(["Build", "Test"]);
 
-const NO_PLAN = { phases: [], milestones: [], changes: [], applied: [], tasks: [], roles: [], scope: {}, stories: [], settings: {} };
+const NO_PLAN = { phases: [], milestones: [], changes: [], applied: [], tasks: [], roles: [], scope: {}, stories: [], settings: {},
+  holidays: [] };
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 export class Plan {
   constructor({ phases = [], milestones = [], changes = [], applied = [], tasks = [], roles = [], scope = {}, stories = [],
-    settings = {} } = NO_PLAN) {
+    settings = {}, holidays = [] } = NO_PLAN) {
     this.phases = new Map(phases.map((row) => [row.id, row]));
     this.milestones = new Map(milestones.map((row) => [row.id, row]));
     this.changes = new Map();
@@ -69,6 +76,11 @@ export class Plan {
     this.scope = new Map(Object.entries(scope ?? {}).map(([id, day]) => [Number(id), day ?? ""]));
     this.stories = new Map((stories ?? []).map((row) => [row.id, row]));
     this.steps = new Map(Object.entries(settings ?? {}).map(([id, steps]) => [Number(id), steps]));
+    this.holidays = new Set(holidays ?? []);
+  }
+
+  workingDaysBetween(a, b) {
+    return workingDaysBetween(a, b, this.holidays);
   }
 
   story(id) {
@@ -158,6 +170,29 @@ export function daysBetween(a, b) {
   return dayNumber(b) - dayNumber(a);
 }
 
+function isWorkingDay(number, holidays) {
+  const weekday = new Date(number * 86400000).getUTCDay();
+  return weekday !== 0 && weekday !== 6 && !holidays.has(dayString(number));
+}
+
+function firstWorkingDay(number, holidays) {
+  let day = number;
+  while (!isWorkingDay(day, holidays)) day += 1;
+  return day;
+}
+
+export function workingDaysBetween(a, b, holidays = new Set()) {
+  const first = dayNumber(a);
+  const last = dayNumber(b);
+  if (last < first) return -workingDaysBetween(b, a, holidays);
+  const target = firstWorkingDay(last, holidays);
+  let count = 0;
+  for (let day = firstWorkingDay(first, holidays) + 1; day <= target; day += 1) {
+    if (isWorkingDay(day, holidays)) count += 1;
+  }
+  return count;
+}
+
 export function addDays(day, n) {
   return dayString(dayNumber(day) + n);
 }
@@ -197,7 +232,8 @@ export function slipOf(plan, id) {
   const phase = plan.phase(id);
   const milestone = plan.milestone(id);
   const changes = plan.changesOf(id);
-  const days = phase ? daysBetween(phase.baseline_end, phase.end) : milestone ? daysBetween(milestone.baseline_day, milestone.day) : 0;
+  const days = phase ? plan.workingDaysBetween(phase.baseline_end, phase.end)
+    : milestone ? plan.workingDaysBetween(milestone.baseline_day, milestone.day) : 0;
   // Only the end (or the day) slipping counts as later; a start moving is a move.
   const later = changes.filter((change) => change.field !== "start" && change.new > change.old).length;
   // One move changes the start and the end together: they share a changed_at, so it counts once.
@@ -220,7 +256,7 @@ export function slipWords(slip) {
 }
 
 export function changeText(change, today = null) {
-  const when = change.changed_at ? dayText(change.changed_at.slice(0, 10), { today }) : "";
+  const when = change.changed_at ? dayText(localDayOf(change.changed_at), { today }) : "";
   const field = { start: "start", end: "end", day: "day" }[change.field] ?? change.field;
   const reason = change.reason ? ` — ${change.reason}` : "";
   return `${when}: ${field} ${dayText(change.old, { today })} → ${dayText(change.new, { today })}${reason}`;
@@ -262,7 +298,7 @@ export function moveImpact(tree, plan, id, values, due = "") {
   const oldEnd = phase ? phase.end : milestone?.day;
   const newEnd = phase ? values.end : values.day;
   if (!oldEnd || !newEnd || newEnd === oldEnd) return "";
-  const shift = daysBetween(oldEnd, newEnd);
+  const shift = plan.workingDaysBetween(oldEnd, newEnd);
   const parts = [`${shift > 0 ? "+" : ""}${shift} d`];
   // Before the scope is finalized a move isn't logged, so it isn't the nth of anything.
   if (shift > 0 && movesLogged(tree, plan, id)) {
@@ -281,7 +317,7 @@ export function moveImpact(tree, plan, id, values, due = "") {
   if (due) {
     const span = projectId !== null ? projectSpan(tree, plan, projectId) : null;
     const end = [span?.end ?? "", newEnd].sort()[1];
-    const slack = daysBetween(end, due);
+    const slack = plan.workingDaysBetween(end, due);
     tail = [tail, slack >= 0 ? `${slack} d slack left before due` : `${-slack} d past the due date`].filter(Boolean).join("; ");
   }
   return [parts.join(" · "), tail].filter(Boolean).join(" · ");

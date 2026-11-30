@@ -55,6 +55,7 @@ import { estimateText, isMine, taskEntries } from "../tasks/tasks-model.js";
 import { addWorkingDays, dayCapacity, freeGaps, hoursText, isWorkingDay, workingSpans } from "../week/capacity.js";
 import { dayText } from "../ui/dates.js";
 import { openQuestions } from "./today-facts.js";
+import { storyStepChip } from "../plan/plan-stories-model.js";
 
 // A gap shorter than this isn't worth a line on the timeline.
 const MIN_GAP = 30;
@@ -261,7 +262,8 @@ function taskItem(ctx, entry, reason, reasonKind, kind, now) {
   const where = [person?.title, hub?.title ?? note.title, entry.parent ? `in ${entry.parent.title}` : ""].filter(Boolean).join(" · ");
   const placement = kind === "followup" ? { place: "nudge", placed: false } : placementOf(ctx, task.id, now);
   return { key: `task:${task.id}`, kind, reason, reasonKind, glyph: kind === "followup" ? "→" : "☐", title: task.title,
-    detail: where, estimate: estimateText(task.estimate_min), ...placement, id: note.id, taskId: task.id, hubId: hub?.id ?? null };
+    detail: where, estimate: estimateText(task.estimate_min), ...placement, id: note.id, taskId: task.id, hubId: hub?.id ?? null,
+    chip: storyStepChip(ctx.plan, task) };
 }
 
 /** Where a task is on the calendar: "in calendar" (a block later), "15:00" (today), or the

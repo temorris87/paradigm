@@ -56,7 +56,7 @@ export function planSettingsDialog(app, project) {
       if (done) return;
       const key = from || focusedKey(list);
       draw();
-      if (!focusFirstKey(list, [key]) && !dialog.contains(document.activeElement)) box.focus();
+      if (!focusFirstKey(list, rowKeys(key)) && !dialog.contains(document.activeElement)) box.focus();
     };
     const draw = () => {
       const all = steps();
@@ -132,6 +132,15 @@ async function removeStep(app, project, steps, index) {
   if (users.length) throw new Error(usedText(users));
   await save(app, project, steps.filter((_, at) => at !== index));
   app.say(`Step ${step} removed`);
+}
+
+/** Where the focus goes back to after a row's button: the button itself, or (a step moved to
+ * the top or bottom, its ↑ or ↓ now disabled) the step's other move button, then its Rename. */
+function rowKeys(key) {
+  const [kind, ...rest] = String(key).split(":");
+  const step = rest.join(":");
+  if (kind !== "up" && kind !== "down") return [key];
+  return [key, `${kind === "up" ? "down" : "up"}:${step}`, `rename:${step}`];
 }
 
 function rowButton(key, text, title, disabled, onClick) {

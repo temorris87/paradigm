@@ -21,7 +21,7 @@ import { projectsIn } from "../hubs/hub-areas.js";
 import { daysBetween, phasesOf, milestonesOf, shortDay } from "../plan/plan-model.js";
 import { isOpen, recordsOn } from "../records/records-model.js";
 import { taskEntries } from "../tasks/tasks-model.js";
-import { dayText } from "../ui/dates.js";
+import { dayText, localDayOf } from "../ui/dates.js";
 
 export const HEALTHS = [
   { key: "on_track", label: "On Track", word: "on track" },
@@ -93,8 +93,8 @@ export function sinceLastLog(ctx, hub, today) {
       ...milestonesOf(ctx.tree, ctx.plan, project.id).map(({ note }) => note)];
     for (const note of planned) {
       for (const change of ctx.plan.changesOf(note.id)) {
-        if (!after(change.changed_at?.slice(0, 10)) || change.field === "start") continue;
-        const days = daysBetween(change.old, change.new);
+        if (!after(localDayOf(change.changed_at)) || change.field === "start") continue;
+        const days = ctx.plan.workingDaysBetween(change.old, change.new);
         const shift = days > 0 ? `+${days} d` : `${days} d`;
         lines.push({ text: `${note.title} moved ${shift}${change.reason ? `: ${change.reason}` : ""}` });
       }

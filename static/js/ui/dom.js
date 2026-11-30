@@ -31,11 +31,12 @@ export function focusedKey(root) {
   return active && root.contains(active) ? active.closest("[data-focus-key]")?.dataset.focusKey ?? "" : "";
 }
 
-/** Focuses the first of keys with an element inside root; true when one took the focus. */
+/** Focuses the first of keys with an element inside root; true when one took the focus. A
+ * disabled button can't hold the focus, so it is passed over for the next key. */
 export function focusFirstKey(root, keys) {
   for (const key of keys) {
     const node = key && [...root.querySelectorAll("[data-focus-key]")].find((each) => each.dataset.focusKey === key);
-    if (node) {
+    if (node && !node.disabled) {
       node.focus();
       return true;
     }

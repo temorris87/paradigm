@@ -360,3 +360,21 @@ test("date history: before the scope is finalized, only the notice, no first-pla
   dialog.querySelector(".dialog__button").click();
   await shown;
 });
+
+// changed_at is a UTC moment: its row says the local day the move was made on.
+test("BUG-1 date history: a move is dated by its local day, not its UTC day", () => {
+  const late = new Date(2026, 10, 29, 23, 30).toISOString();
+  const early = new Date(2026, 10, 29, 0, 30).toISOString();
+  const moved = new Plan({ phases: [...plan().phases.values()],
+    changes: [{ id: 1, note_id: 2, field: "end", old: "2026-11-30", new: "2026-12-02", changed_at: early, reason: "" },
+      { id: 2, note_id: 2, field: "end", old: "2026-12-02", new: "2026-12-04", changed_at: late, reason: "" }] });
+  assertEqual(dateHistory(tree(), moved, 2, TODAY).rows.map((row) => row.day).join(), "29 Nov,29 Nov");
+});
+
+// Working days (weekends and the timesheet's holidays skipped), as the Scope Creep report counts.
+test("BUG-2 date history: a move's shift counts working days", () => {
+  const moved = new Plan({ phases: [{ id: 2, start: "2026-11-23", end: "2026-11-30", baseline_start: "2026-11-23", baseline_end: "2026-11-25" }],
+    changes: [{ id: 1, note_id: 2, field: "end", old: "2026-11-25", new: "2026-11-30", changed_at: "2026-11-24T10:00:00Z", reason: "" }],
+    holidays: ["2026-11-26"] });
+  assertEqual(dateHistory(tree(), moved, 2, TODAY).rows[0].what, "End +2 d → Mon 30 Nov", "Thu 26 a holiday, Sat and Sun skipped");
+});

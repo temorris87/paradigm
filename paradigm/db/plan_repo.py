@@ -75,6 +75,19 @@ class PlanRepository:
         return {"phases": [_phase(row, counts.get(row["note_id"], (0, 0))) for row in phases], "milestones": [_milestone(row) for row in milestones],
                 "changes": [_change(row) for row in changes]}
 
+    def holidays(self) -> List[str]:
+        """The timesheet's holidays ('YYYY-MM-DD', in order) from a month before the plan's
+        first day (or today) to a year past its last: the days the front end skips when it
+        counts a slip or a move in working days, as the Scope Creep report does."""
+        # A transaction, not a read: holiday_dates seeds the holiday list the first time.
+        with self._db.transaction() as conn:
+            days = [date.fromisoformat(self._today())]
+            for sql in ("SELECT start, end, baseline_start, baseline_end FROM phases",
+                        "SELECT day, baseline_day FROM milestones", "SELECT old, new FROM schedule_changes"):
+                days += [date.fromisoformat(value) for row in conn.execute(sql) for value in row if value]
+            return [day.isoformat() for day in sorted(holiday_dates(conn, min(days) - timedelta(days=31),
+                                                                    max(days) + timedelta(days=366)))]
+
     def scopes(self) -> Dict[str, str]:
         """{project id as text: its scope_final_day ('' = not finalized)} for every live project."""
         with self._db.reading() as conn:

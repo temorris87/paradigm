@@ -10,7 +10,9 @@ GET  /api/plan                  -> {phases: [{id, start, end, baseline_start, ba
                                     tasks: [Task], roles: [Role], stories: [Story],
                                     settings: {project id: [step names]}: every live project's,
                                     scope: {project id: scope_final_day}: every live project's, '' = not
-                                    finalized (its date moves carry the baseline and aren't logged)}
+                                    finalized (its date moves carry the baseline and aren't logged),
+                                    holidays: ['YYYY-MM-DD']: the timesheet's, over the plan's days and
+                                    a year past them (the Gantt's working days skip them)}
                                     Task: {id, phase_id, project_id, title, plan_days, assignee_id,
                                     assignee_title, role_id, role_name, role_filled, story_id, step,
                                     step_pos, start, end, done}: a story's step on the Gantt
@@ -139,7 +141,7 @@ class PlansApi:
     def plan(self, req: BaseHTTPRequestHandler) -> Dict:
         return dict(self._plan.plan(), applied=self._templates.applied(), tasks=self._plan_tasks.tasks(),
                     roles=self._plan_tasks.roles(), scope=self._plan.scopes(), stories=self._stories.stories(),
-                    settings=self._stories.settings())
+                    settings=self._stories.settings(), holidays=self._plan.holidays())
 
     def scope(self, req: BaseHTTPRequestHandler) -> Dict:
         p = read_json(req)

@@ -12,8 +12,8 @@
 // chart, its row still chosen).
 import { element, openModal, restoreFocus, uniqueId } from "../ui/dom.js";
 import { uiAction } from "../ui/ui-keys.js";
-import { dayText } from "../ui/dates.js";
-import { daysBetween, movesLogged } from "./plan-model.js";
+import { dayText, localDayOf } from "../ui/dates.js";
+import { movesLogged } from "./plan-model.js";
 import { SCOPE_NOT_FINAL } from "./plan-commands.js";
 
 const FIELDS = { start: "Start", end: "End", day: "Day" };
@@ -23,9 +23,10 @@ export function dateHistory(tree, plan, id, today) {
   const milestone = plan.milestone(id);
   if (!phase && !milestone) return null;
   const rows = [...plan.changesOf(id)].reverse().map((change) => {
-    const shift = daysBetween(change.old, change.new);
+    // Working days, as the Scope Creep report and the Gantt's row label count them.
+    const shift = plan.workingDaysBetween(change.old, change.new);
     return {
-      day: plainDay(change.changed_at?.slice(0, 10) ?? "", today),
+      day: plainDay(localDayOf(change.changed_at), today),
       what: `${FIELDS[change.field] ?? "Day"} ${shift > 0 ? "+" : ""}${shift} d → ${dayText(change.new, { today })}`,
       why: change.reason || "no reason given",
     };

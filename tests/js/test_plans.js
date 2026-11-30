@@ -74,10 +74,11 @@ test("plan: days, phases, milestones", () => {
 
 test("plan: a slip against the baseline, and one that keeps slipping", () => {
   const slip = slipOf(plan(), 3);
-  assertEqual(slip, { days: 7, moves: 3, later: 3, keepsSlipping: true });
-  assertEqual(slipText(slip), "+7 d, moved 3×");
+  // Working days: Fri 13 Nov to Fri 20 Nov is 5 (the weekend skipped).
+  assertEqual(slip, { days: 5, moves: 3, later: 3, keepsSlipping: true });
+  assertEqual(slipText(slip), "+5 d, moved 3×");
   assertEqual(slipText(slipOf(plan(), 4)), "");
-  assertEqual(slipOf(plan(), 5).days, 7);
+  assertEqual(slipOf(plan(), 5).days, 5);
   assertEqual(changeText(PLAN.changes[0], "2026-11-01"), "Mon 9 Nov: end Fri 13 Nov → Mon 16 Nov — late");
 });
 
@@ -119,10 +120,10 @@ test("gantt: a moved phase says its slip once under its label, as slipText words
   const rows = projectChartRows(tree(), plan(), tree().get(2), "2026-11-10");
   const design = rows.find((row) => row.key === "phase:3");
   const lines = [design.badge, design.note].filter(Boolean);
-  assertEqual(lines, ["+7 d, moved 3× · keeps slipping"]);
+  assertEqual(lines, ["+5 d, moved 3× · keeps slipping"]);
   assertEqual(lines.join(" ").split("moved").length - 1, 1);
   const done = projectChartRows(tree(), plan(), tree().get(2), "2026-11-24").find((row) => row.key === "phase:3");
-  assertEqual([done.badge, done.note], ["+7 d, moved 3× · keeps slipping", "done"]);
+  assertEqual([done.badge, done.note], ["+5 d, moved 3× · keeps slipping", "done"]);
 });
 
 // A hub's page with the real row actions (hub-actions.js), so t goes as far as the dialog.
@@ -164,7 +165,7 @@ test("phase dashboard: Tasks over Milestones in the left lane; t on a moved mile
     assertEqual(active(), "◆ Sign-off", "its milestone, under its Tasks");
     press("t");
     assertEqual(dialog()?.querySelector("h2, .dialog__title")?.textContent, 'Date History of "Sign-off"');
-    assertTrue(dialog().textContent.includes("+7 d, moved 1×"), dialog().textContent);
+    assertTrue(dialog().textContent.includes("+5 d, moved 1×"), dialog().textContent);
   });
 });
 
@@ -200,7 +201,7 @@ test("sections: a project's plan, a phase's milestones and tasks; roll-up to the
   const ctx = { tree: tree(), plan: plan(), today: new Date(2026, 10, 24) };
   const planRows = HUB_SECTIONS.find((section) => section.key === "plan").rows(ctx, tree().get(2));
   assertEqual(planRows.map((row) => row.title), ["Design", "Build", "◆ Sign-off", "◆ Go-live"]);
-  assertTrue(planRows[0].detail.includes("+7 d, moved 3×"), planRows[0].detail);
+  assertTrue(planRows[0].detail.includes("+5 d, moved 3×"), planRows[0].detail);
   // A project's Notes leave its phases (and what is in them) to the Plan.
   const notes = HUB_SECTIONS.find((section) => section.key === "notes").rows(ctx, tree().get(2));
   assertEqual(notes.map((row) => row.title), ["Spec"]);
@@ -315,4 +316,31 @@ test("files: a folder row left over after an unlink elsewhere says the folder is
   assertEqual(await rejects(unlinkFolderDialog(app, 1)), "E: that folder is no longer linked");
   app.files = new Files({ folders: [{ id: 1, note_id: 2, path: "/od/C", name: "C" }] });
   assertEqual(await rejects(searchFilesDialog(app, app.tree.get(2), { folderId: 1 })), "E: that folder is no longer linked");
+});
+
+// changed_at is a UTC moment: the status line after Edit dates names the local day of the move.
+test("BUG-1 plan: a change's day is its local day, not its UTC day", () => {
+  const late = { ...PLAN.changes[0], changed_at: new Date(2026, 10, 29, 23, 30).toISOString() };
+  const early = { ...PLAN.changes[0], changed_at: new Date(2026, 10, 29, 0, 30).toISOString() };
+  assertEqual([changeText(late, "2026-11-01"), changeText(early, "2026-11-01")].map((text) => text.slice(0, 10)),
+    ["Sun 29 Nov", "Sun 29 Nov"]);
+});
+
+// Working days everywhere: weekends and the plan's holidays (the timesheet's) are skipped.
+test("BUG-2 plan: a slip and the Gantt row's label count working days", () => {
+  const moved = new Plan({ ...PLAN, holidays: ["2026-11-26"],
+    phases: [{ id: 3, start: "2026-11-02", end: "2026-11-30", baseline_start: "2026-11-02", baseline_end: "2026-11-25" }],
+    changes: [{ id: 1, note_id: 3, field: "end", old: "2026-11-25", new: "2026-11-30", changed_at: "2026-11-24T10:00:00Z", reason: "" }] });
+  assertEqual(slipText(slipOf(moved, 3)), "+2 d, moved 1×", "Thu 26 a holiday, Sat and Sun skipped");
+  assertEqual(slipText(slipOf(new Plan({ ...PLAN, holidays: ["2026-11-26"] }), 3)), "+5 d, moved 3×", "Fri 13 to Fri 20 Nov");
+});
+
+test("BUG-2 plan: Edit dates' live text counts working days", async () => {
+  const { moveImpact } = await import("../../static/js/plan/plan-model.js");
+  const moved = new Plan({ ...PLAN, holidays: ["2026-11-26"],
+    phases: [{ id: 3, start: "2026-11-02", end: "2026-11-25", baseline_start: "2026-11-02", baseline_end: "2026-11-25" }, PLAN.phases[1]],
+    changes: [] });
+  assertEqual(moveImpact(tree(), moved, 3, { start: "2026-11-02", end: "2026-12-01" }), "+3 d · 1st move later");
+  assertEqual(moveImpact(tree(), moved, 3, { start: "2026-11-02", end: "2026-12-01" }, "2026-12-21"),
+    "+3 d · 1st move later · 1 d slack left before due", "Fri 18 Dec to Mon 21 Dec");
 });

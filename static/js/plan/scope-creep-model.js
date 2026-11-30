@@ -9,7 +9,7 @@
 //   scopeSummary(report, today)     "Scope finalized Mon 9 Nov. Since then 3 dates moved, 4
 //                                   times. Work ends 6 working days later than first planned."
 //   slipBadge(days)                 { text: "+6 d" | "−2 d" | "0 d", tone: "danger" | "neutral" }
-import { dayText } from "../ui/dates.js";
+import { dayText, localDayOf } from "../ui/dates.js";
 
 export const NOT_FINAL_TEXT = "Turn on Scope Finalized to start counting moves.";
 export const WORKED_OUT_TEXT = "Worked out from its tasks";
@@ -71,7 +71,7 @@ function row(change, today) {
   // A true minus, so a row and its card's slip badge read the same.
   const signed = shift > 0 ? `+${shift}` : shift < 0 ? `−${-shift}` : "0";
   return {
-    day: plainDay(change.changed_at?.slice(0, 10) ?? "", today),
+    day: plainDay(localDayOf(change.changed_at), today),
     what: `${FIELDS[change.field] ?? "Day"} ${signed} d → ${dayText(change.new, { today })}`,
     why: change.worked_out ? WORKED_OUT_TEXT : change.reason || "no reason given",
   };

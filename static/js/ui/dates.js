@@ -11,6 +11,9 @@
 //   weekRange(monday, today?, { year? })   "16–22 Nov 2026", "30 Nov – 6 Dec 2026"; year false:
 //                                     "16–22 Nov", the year only when it isn't this year's
 //   daysAgo(day, today?)              "today", "1 d ago", "12 d ago"
+//   localDayOf(stamp)                 "2026-11-29": the local day of a UTC moment such as a
+//                                     change's changed_at ("2026-11-30T05:00:00.000Z" in UTC-8);
+//                                     a bare day stays as it is, anything else gives ""
 // Ex commands and the API still use "YYYY-MM-DD"; only what is read on screen goes through here.
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 export const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -26,6 +29,15 @@ function todayString(today) {
   const date = today instanceof Date ? today : new Date();
   const pad = (n) => String(n).padStart(2, "0");
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+/** A UTC moment's day on this computer's calendar: slicing the text would give the UTC day,
+ * a day ahead in the evening behind UTC. */
+export function localDayOf(stamp) {
+  const text = String(stamp ?? "");
+  if (parts(text)) return text;
+  const moment = new Date(text);
+  return text && !Number.isNaN(moment.getTime()) ? todayString(moment) : "";
 }
 
 function serial([year, month, date]) {

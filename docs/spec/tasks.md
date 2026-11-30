@@ -264,8 +264,9 @@ How the app behaves. Kept up to date by each feature that changes it.
     first step 1 day, the rest 0), Waits For (a checkbox per other story, "US3 Title"), Story
     Text, Acceptance Criteria; Add Story saves it and the chart re-plans.
   - Edit Story: `E` on a step row (or a story's "no steps" row), or "Edit Story…" on a step
-    row's menu (a right-click on its label, or the context-menu key; other rows keep the
-    browser's menu); not on archived projects. The same form, no Delete yet. Saving keeps a
+    row's menu (a right-click on its label, or the context-menu key / Shift+F10 on the chart,
+    for the chosen row; other rows keep the browser's menu; Esc gives the focus back to the
+    chart, the row still chosen); not on archived projects. The same form, no Delete yet. Saving keeps a
     step's task (its id, notes, subtasks, done) while it has days, sends a step now at 0 days
     to the Trash and makes a new step's task; a new phase moves every step task. Waits on a
     story in a trashed phase have no box and are kept; changing Waits For while one exists is
@@ -280,7 +281,9 @@ How the app behaves. Kept up to date by each feature that changes it.
   - My lists show only my steps (Tyson, 2026-11-29): Today, the Week tray and the open-task
     lists leave out tasks given to a person or a role (`mine` false in `/api/tasks`); they
     still show on the Gantt, the task page and the phase's and project's Tasks cards. A step's
-    task page has a "US1 · Build" chip in its head.
+    task page has a "US1 · Build" chip in its head, and so does its row wherever tasks are
+    listed (Today's Up Next, the Week tray, the Tasks cards, I Owe), after the title: two steps
+    of one story share its title (2026-11-29).
   - A story follows its phase: trashed with it (hidden), restored with it, deleted with its
     waits and step tasks when the phase is purged. A phase moved to another project takes its
     stories there, last in that project's priority; an ID the new project already has becomes
@@ -315,7 +318,10 @@ How the app behaves. Kept up to date by each feature that changes it.
   current end), "First planned 23 Nov – 4 Dec · now 23 Nov – 14 Dec" (a milestone one day), and
   its moves newest first as in Date History ("End +4 d → Thu 10 Dec", true minus for earlier; the
   reason under it, "Worked out from its tasks" for the scheduler's). Slips and shifts count
-  working days (the Gantt's row label and Edit dates… still say calendar days). A start and end
+  working days everywhere, the Gantt's row label, Date History and Edit dates…' live text (its
+  shift and slack) included (approved by Tyson, 2026-11-29): `GET /api/plan` sends the
+  timesheet's `holidays` over the plan's days. A move is dated by the local day it was made on
+  (`changed_at` is a UTC moment). A start and end
   moved in one edit count as one move, as on the Gantt. Not finalized: "Turn on Scope Finalized
   to start counting moves." (Close only); nothing moved: "Nothing has moved since the scope was
   finalized on …"; `:scope` or `c` off a project's Gantt (an area's included): "E: Open a

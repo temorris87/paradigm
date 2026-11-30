@@ -1,5 +1,7 @@
 """The Scope Creep report built from plan rows (paradigm/notes/scope_creep.py): pure, made-up data."""
+import os
 import tempfile
+import time
 import unittest
 from datetime import date
 from pathlib import Path
@@ -195,6 +197,28 @@ class ScopeCreepRepositoryTest(unittest.TestCase):
         got = self.plan.scope_creep(self.project)
         self.assertEqual([c["reason"] for c in got["items"][0]["changes"]], ["2026-11-09T12:00:00.000Z"])
         self.assertEqual(self.plan.scopes()[str(self.project)], "2026-11-09")
+
+    @unittest.skipUnless(hasattr(time, "tzset"), "needs time.tzset to change the zone")
+    def test_bug_1_a_bare_finalize_day_counts_a_late_evening_move_behind_utc_by_its_local_day(self) -> None:
+        # UTC-8: 21:00 on Sun 29 Nov is already 30 Nov in UTC; 00:30 on Mon 30 Nov is 08:30 UTC.
+        before = os.environ.get("TZ")
+        os.environ["TZ"] = "America/Los_Angeles"
+        time.tzset()
+        try:
+            self.plan.set_scope(self.project, True)
+            for at, end in (("2026-11-30T05:00:00.000Z", "2026-12-07"), ("2026-11-30T08:30:00.000Z", "2026-12-08")):
+                self.now = at
+                self.plan.set_dates(self.build, {"end": end}, at)
+            with self.db.transaction() as conn:
+                conn.execute("UPDATE notes SET scope_final_day = '2026-11-30' WHERE id = ?", (self.project,))
+            got = self.plan.scope_creep(self.project)
+            self.assertEqual([c["reason"] for c in got["items"][0]["changes"]], ["2026-11-30T08:30:00.000Z"])
+        finally:
+            if before is None:
+                os.environ.pop("TZ", None)
+            else:
+                os.environ["TZ"] = before
+            time.tzset()
 
     def test_a_trashed_phase_takes_its_milestones_out(self) -> None:
         milestone = self.plan.create_milestone(self.build, "Go-live", "2026-12-04")
