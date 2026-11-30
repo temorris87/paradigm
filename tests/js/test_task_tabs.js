@@ -212,7 +212,8 @@ test("task tabs: an area's Tasks keep a tab of their own, apart from its project
 test("task tabs: < and > are in the sections' key table, so ? lists them", () => {
   const entry = (key) => HUB_KEYS.find((each) => each.keys.includes(key));
   assertEqual(`${entry("<").action} ${entry(">").action}`, "previousTab nextTab");
-  assertTrue(entry("<").help.includes("previous task tab") && entry(">").help.includes("next task tab"));
+  assertEqual(entry("<").help, "the previous tab of the card or task list the cursor is in", "spec 078: the card or task list");
+  assertEqual(entry(">").help, "the next tab of the card or task list the cursor is in");
 });
 
 // ---- review fixes: an emptied list, folded sections, two windows, the chosen tab's look --------
@@ -321,4 +322,26 @@ test("task tabs: the chosen tab inside a focused list is underlined, not drawn a
     if (theme === null) document.documentElement.removeAttribute("data-theme");
     else document.documentElement.setAttribute("data-theme", theme);
   }
+});
+
+// ---- any list of tabs (spec 078: a dashboard's tabbed card) ------------------------------------
+
+test("task tabs: any list of tabs; a tab's own tone; a null count draws its icon alone, never faint", () => {
+  const tabs = [{ key: "meetings", label: "Meetings", icon: "meeting" }, { key: "status", label: "Status", icon: "status" },
+    { key: "asked", label: "Questions", icon: "question", tone: "info" }, { key: "files", label: "Files", icon: "files" }];
+  const chosen = [];
+  const row = taskTabs({ chosen: "status", counts: { meetings: 7, status: null, asked: 2, files: 0 }, tabs, label: "Card",
+    onChoose: (key) => chosen.push(key) });
+  const nodes = [...row.querySelectorAll("[role=tab]")];
+  assertEqual(nodes.map((node) => node.title).join("|"), "Meetings · 7|Status|Questions · 2|Files · 0");
+  assertEqual(nodes.map((node) => node.querySelector(".badge")?.className ?? "-").join("|"), "badge badge--neutral|-|badge badge--info|-");
+  assertEqual(nodes.map((node) => node.classList.contains("task-tabs__tab--empty")).join(), "false,false,false,true", "Status never faint");
+  assertEqual(nodes[1].getAttribute("aria-selected"), "true");
+  nodes[0].click();
+  assertEqual(chosen.join(), "meetings");
+  assertEqual(tabName({ label: "Status" }, null), "Status");
+  assertEqual(badgeTone("anything", { tone: "info" }), "info");
+  assertEqual(badgeTone("late"), "danger", "the task tabs' tones as before");
+  assertEqual(stepTab("files", 1, tabs), "meetings", "wrapping round any list");
+  assertEqual(openingTab("gone", { meetings: 7 }, tabs), "meetings", "a key that is none of them: the first with rows");
 });

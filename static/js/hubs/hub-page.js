@@ -10,7 +10,9 @@
 //                             onLeave(), controls, tabActions, renderSnippet(markdown),
 //                             hideSections: [...], dashboard: true, sheet });
 //     dashboard: the main window: a hub's or a person's sections in two lanes (Act, Know:
-//             hub-sections.js DASHBOARD_LAYOUT), the plan drawn as a chart instead
+//             hub-sections.js DASHBOARD_LAYOUT), the plan drawn as a chart instead; a tabbed
+//             card (spec 078) drawn as one section, its chosen tab's (tabbed-card.js), every
+//             tab's rows worked out for the counts
 //     labels: { main, agenda, agendaField }: the label elements over the text boxes, and the
 //             agenda's wrapper (shown on a meeting only)
 //     controls: the card's buttons (hub-actions.js hubLineControls)
@@ -46,6 +48,7 @@ import { showHubLine } from "./hub-line.js";
 import { NO_CONTROLS } from "./hub-line-controls.js";
 import { HubPanel } from "./hub-panel.js";
 import { dashboardFor, sectionsFor } from "./hub-sections.js";
+import { cardTabs, openingCardTab } from "./tabbed-card.js";
 import { SectionSheet } from "./section-sheet.js";
 import { sectionSummary } from "./section-summary.js";
 
@@ -128,11 +131,18 @@ export class HubPage {
     this.hub = note && note.kind !== "template" ? note : null;
     const shown = (sections) => sections.filter((section) => section && !this.hideSections.has(section.key)
       && (!section.reveal || this.revealed));
+    // A tabbed card keeps the tabs shown; with none left it goes.
+    const entries = (list) => list.flatMap((entry) => {
+      if (!entry?.card) return shown([entry]);
+      const tabs = shown(entry.tabs);
+      return tabs.length ? [{ ...entry, tabs }] : [];
+    });
     const lanes = this.dashboard ? dashboardFor(this.hub, this.ctx) : null;
-    this.lanes = lanes && { wide: shown(lanes.wide), cards: shown(lanes.cards), act: shown(lanes.act), know: shown(lanes.know),
+    this.lanes = lanes && { wide: entries(lanes.wide), cards: entries(lanes.cards), act: entries(lanes.act), know: entries(lanes.know),
       emptyLine: lanes.emptyLine, foot: lanes.foot, main: lanes.main };
+    // Every section on the page, a tabbed card's tabs each one (their rows give the counts).
     this.sections = this.lanes ? [...this.lanes.wide, ...this.lanes.cards, ...this.lanes.act, ...this.lanes.know]
-      : shown(sectionsFor(this.hub));
+      .flatMap((entry) => (entry.card ? entry.tabs : [entry])) : shown(sectionsFor(this.hub));
     this.page.dataset.page = this.hub?.kind ?? "note";
     this.showLabels(note);
     // A project's and a phase's dashboards have their head's facts row instead of the card (dash-head.js).
@@ -166,7 +176,8 @@ export class HubPage {
       columns: section.columns ?? null,
       detail: section.detail ? section.detail(rows, this.ctx, hub) : String(rows.length),
       footer: footerOf(section, rows, this.ctx, hub),
-      caption: section.caption && rows.length ? section.caption(hub) : "",
+      // Captions are the dashboard's (a person's Backlinks and They Owe Me).
+      caption: this.dashboard && section.caption && rows.length ? section.caption(hub, this.ctx) : "",
       reveal: Boolean(section.reveal),
       history: section.history ?? null,
       folded: isFolded(this.folds, hub.kind, section),
@@ -177,17 +188,33 @@ export class HubPage {
       tabs,
       // live: nothing is added to an archived owner (a project's Phases).
       add: section.live && hub.archived_at ? null : section.add?.label ?? null,
+      strip: Boolean(section.strip),
       addPlain: Boolean(section.add?.plain),
       tools: section.tools ? section.tools(hub, rows) : null,
       menu: section.menu?.label ?? null,
     };
   }
 
+  /**
+   * A tabbed card as one drawn section: its chosen tab's, with card: { key, chosen, tabs }. The
+   * tab: the one remembered for this hub, else Questions while one is open beside Decisions, else
+   * the first. In a lane it is the lane's main card; wide (an area's Projects), it keeps the cap.
+   */
+  drawnCard(entry, rows, { wide = false } = {}) {
+    const hub = this.hub;
+    const tabs = cardTabs(entry.tabs, (section) => rows.get(section), this.ctx, hub);
+    const chosen = openingCardTab(chosenTab(this.folds, hub.id, entry, tabs), tabs);
+    const section = entry.tabs.find((each) => each.key === chosen);
+    return { ...this.drawn(section, rows.get(section)), folded: isFolded(this.folds, hub.kind, entry), main: !wide,
+      card: { key: entry.key, chosen, tabs: tabs.map(({ kind, ...tab }) => tab) } };
+  }
+
   redraw() {
     if (!this.hasPanel) return this.sheet?.setSummary([]);
     const rows = new Map(this.sections.map((section) => [section, section.rows(this.ctx, this.hub)]));
-    const drawn = (sections) => sections.map((section) => this.drawn(section, rows.get(section)));
-    this.panel.draw(this.lanes ? { wide: drawn(this.lanes.wide), cards: drawn(this.lanes.cards), act: drawn(this.lanes.act),
+    const drawn = (entries, options) => entries.map((entry) => (entry.card ? this.drawnCard(entry, rows, options)
+      : this.drawn(entry, rows.get(entry))));
+    this.panel.draw(this.lanes ? { wide: drawn(this.lanes.wide, { wide: true }), cards: drawn(this.lanes.cards), act: drawn(this.lanes.act),
       know: drawn(this.lanes.know), emptyLine: this.lanes.emptyLine, foot: this.lanes.foot, page: this.hub.kind } : drawn(this.sections));
     this.sheet?.setSummary(sectionSummary(this.sections.map((section) => ({
       key: section.key, label: typeof section.label === "function" ? section.label(this.hub) : section.label,
@@ -221,15 +248,30 @@ export class HubPage {
   }
 
   toggle(sectionDef) {
-    const section = this.sections.find((each) => each.key === sectionDef.key);
+    // A tabbed card folds whole, under its own key ("project:projectCard").
+    const section = sectionDef.card ? this.cardEntry(sectionDef.card.key) : this.sections.find((each) => each.key === sectionDef.key);
     if (!section) return;
     this.folds = loadFolds();
     this.folds = rememberFold(foldKey(this.hub.kind, section), !isFolded(this.folds, this.hub.kind, section));
     this.redraw();
   }
 
-  /** A click on a task tab, or < >: that group alone, remembered for this hub's section. */
+  /** A tabbed card of the lanes, by its key. */
+  cardEntry(key) {
+    if (!this.lanes) return null;
+    return [...this.lanes.wide, ...this.lanes.cards, ...this.lanes.act, ...this.lanes.know].find((entry) => entry.card && entry.key === key) ?? null;
+  }
+
+  /** A click on a task tab, or < >: that group alone, remembered for this hub's section. On a
+   * tabbed card: that section, remembered for this hub's card ("tab:13:projectCard"). */
   chooseTab(sectionDef, key) {
+    if (sectionDef.card) {
+      const entry = this.cardEntry(sectionDef.card.key);
+      if (!entry?.tabs.some((tab) => tab.key === key)) return;
+      this.folds = rememberFold(tabKey(this.hub.id, entry), key);
+      this.redraw();
+      return;
+    }
     const section = this.sections.find((each) => each.key === sectionDef.key);
     if (!section?.tabs) return;
     this.folds = rememberFold(tabKey(this.hub.id, section), key);

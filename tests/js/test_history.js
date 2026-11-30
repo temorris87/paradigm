@@ -217,7 +217,7 @@ test("now and next: open tasks only, grouped, with no estimate; the footer count
   assertEqual(`${archived[0].muted} ${archived[0].actions.length}`, "true 0");
 });
 
-test("now and next: a section with no rows keeps its footer while History has some; Answered questions on the foot line", () => {
+test("now and next: a section with no rows keeps its footer while History has some; an item on the foot line opens History", () => {
   const root = document.createElement("section");
   const asked = [];
   const panel = new HubPanel(root, { onRow() {}, onToggle() {}, onAdd: (s) => asked.push(`add ${s.key}`), onRowAction() {},
@@ -233,7 +233,9 @@ test("now and next: a section with no rows keeps its footer while History has so
   foot[1].closest(".hub__empty-item").click();
   root.querySelector(".hub__section--openTasks .hub__footer").click();
   assertEqual(asked.join(), "history answered,history tasks");
-  assertTrue(DASHBOARD_LAYOUT.project.know.includes("projectAnswered"));
+  // Spec 078: no Answered Questions item any more: Questions' footer opens History on Answered.
+  assertTrue(!HUB_SECTIONS.some((each) => each.key === "projectAnswered"));
+  assertTrue(DASHBOARD_LAYOUT.project.know[0].tabs.includes("projectQuestions"));
 });
 
 test("now and next: open questions with ? and their age; the footer counts the answered", () => {
@@ -244,22 +246,25 @@ test("now and next: open questions with ? and their age; the footer counts the a
   assertEqual(section("projectQuestions").footer(c, project(c)).tab, "answered");
 });
 
-test("now and next: Meetings shows the next still to come and the last that ended; the footer counts the earlier", () => {
+test("now and next: Meetings: Next, Last, the earlier ones newest first, then the rest to come; 'n in all'", () => {
   const c = ctx();
   const rows = section("nextMeetings").rows(c, project(c));
   assertEqual(rows.map((row) => `${row.lead}|${row.chip.text}|${row.title}|${row.detail}`).join(" / "),
-    "Next|Fri 27 Nov|Lunch|0 attending / Last|Thu 26 Nov|Standup|2 attending", "today's 13:00 is still to come at noon");
+    "Next|Fri 27 Nov|Lunch|0 attending / Last|Thu 26 Nov|Standup|2 attending / |Mon 2 Nov|Planning|0 attending / |Mon 30 Nov|Review|1 attending",
+    "today's 13:00 is still to come at noon");
   assertEqual(section("nextMeetings").detail(rows, c, project(c)), "4", "the heading counts them all");
-  assertEqual(section("nextMeetings").footer(c, project(c)).text, "1 earlier");
+  assertEqual(section("nextMeetings").footer(c, project(c)).text, "4 in all");
+  assertEqual(section("nextMeetings").footer(c, project(c)).tab, "meetings");
   const later = { ...c, today: new Date(2026, 10, 27, 15, 0) };
-  assertEqual(section("nextMeetings").rows(later, project(c)).map((row) => `${row.lead} ${row.title}`).join(), "Next Review,Last Lunch");
+  assertEqual(section("nextMeetings").rows(later, project(c)).map((row) => `${row.lead} ${row.title}`).join(), "Next Review,Last Lunch, Standup, Planning");
 });
 
-test("now and next: the latest 3 decisions, 'Latest 3 shown · n in all'; people with what is between us", () => {
+test("now and next: every live decision, newest first, 'n in all'; people with what is between us", () => {
   const c = ctx();
   const rows = section("latestDecisions").rows(c, project(c));
-  assertEqual(rows.map((row) => `${row.chip.text} ${row.title}`).join(), "Thu 26 Nov Weekly demos,Fri 20 Nov One vendor,Tue 10 Nov Ship in March");
-  assertEqual(section("latestDecisions").footer(c, project(c)).text, "Latest 3 shown · 4 in all");
+  assertEqual(rows.map((row) => `${row.chip.text} ${row.title}`).join(),
+    "Thu 26 Nov Weekly demos,Fri 20 Nov One vendor,Tue 10 Nov Ship in March,Sun 1 Nov Use Postgres");
+  assertEqual(section("latestDecisions").footer(c, project(c)).text, "4 in all");
   assertEqual(section("latestDecisions").footer(c, project(c)).tab, "decisions");
   const people = section("projectPeople").rows(c, project(c));
   assertEqual(people.map((row) => `${row.avatar}|${row.title}|${row.detail}`).join(" / "), "BO|Ben Ortiz|Vendor lead · 1 waiting / 0 owed / CD|Cara Diaz|");
@@ -328,8 +333,7 @@ test("history: two decisions on one day read in one order on the project page an
   const c = { ...ctx(), tree: new NoteTree(notes), records: new Records(records) };
   const expected = "Zulu call,Add a gate,Weekly demos,One vendor,Ship in March,Use Postgres";
   assertEqual(section("decisions").rows(c, project(c)).map((row) => row.title).join(), expected, "the project's Decisions");
-  assertEqual(section("latestDecisions").rows(c, project(c)).map((row) => row.title).join(), "Zulu call,Add a gate,Weekly demos",
-    "the project page's latest");
+  assertEqual(section("latestDecisions").rows(c, project(c)).map((row) => row.title).join(), expected, "the project page's card");
   assertEqual(filterRows(historyRows(c, project(c)), "decisions").map((row) => row.title).join(), expected, "History's Decisions");
   assertEqual(decisionOrder({ day: "2026-11-26", id: 34 }, { day: "2026-11-26", id: 35 }) > 0, true);
   assertEqual(decisionOrder({ day: "2026-11-27", id: 1 }, { day: "2026-11-26", id: 35 }) < 0, true, "the day first");

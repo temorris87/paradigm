@@ -392,7 +392,10 @@ How the app behaves. Kept up to date by each feature that changes it.
   Am) and Know on the right (Meetings, Decisions, Answered Questions, Notes, Files, People; an
   area: Weekly Digest first; the Templates area has a layout of its own, hubs.md); an area's Projects table spans both. No boxes: a heading with a rule; each row's date in a right-aligned column;
   empty sections share one "Nothing yet:" line at the foot of their lane (in the note window
-  too). `h`/`l` (and ←/→) cross between the lanes (below: Columns). Under 1100 px the lanes stack. A hub's linked folders
+  too). Since feature 078 (Tyson, 2026-11-29) a project's, an area's and a phase's dashboards
+  in the main window hold Tasks on the left and one tabbed card on the right (an area's
+  Projects and Portfolio one tabbed card over both), each card with its own empty line and no
+  "Nothing yet:" line (hubs.md, Tabbed cards); the note window keeps the sections. `h`/`l` (and ←/→) cross between the lanes (below: Columns). Under 1100 px the lanes stack. A hub's linked folders
   are read again when its dashboard opens.
 - A plain note's URL in the main window (Tyson, 2026-11-27; `mainFromUrl` in
   `static/js/notes/app.js`): `/?note=<id>` of a note that is neither a hub nor a person (a

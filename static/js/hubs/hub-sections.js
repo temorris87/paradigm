@@ -9,7 +9,11 @@
 //
 //   sectionsFor(note)          the sections for a hub, person or meeting note, in page order
 //   dashboardFor(note, ctx)    the main window's lanes { wide: [...], cards: [...], act: [...],
-//                              know: [...], emptyLine, foot, main }, or null; cards: a row of equal cards
+//                              know: [...], emptyLine, foot, main }, or null; each lane's entries
+//                              a section, or a tabbed card { key, card: true, tabs: [sections] }
+//                              (spec 078: one card, its sections behind a row of tabs, only the
+//                              chosen one drawn: hub-page.js, tabbed-card.js); emptyLine "none":
+//                              every section draws its own empty line; cards: a row of equal cards
 //                              over the lanes, each a column of its own (a person's); foot: a
 //                              line under the lanes (the Templates area's); main: the key of
 //                              the main list card (Tasks, a person's Backlinks) or null; the Templates
@@ -77,25 +81,30 @@
 //                              With no rows but a count, the section stays in its column for it
 //   section.history            the History tab an item on the Nothing yet line opens (a
 //                              project's Answered questions), for a section with no rows of its own
-// A project's page shows now and next, this week on (DASHBOARD_LAYOUT.project): open tasks,
-// open questions, the next and the last meeting, the latest 3 decisions; the rest is on its
-// History page (static/js/history/). Its row fields besides the above: chip: { text, tone,
+// A project's page shows now and next, this week on (DASHBOARD_LAYOUT.project): open tasks, and
+// one tabbed card of its meetings (Next, Last, then the earlier ones), open questions, its
+// decisions, people, notes and files; the rest is on its History page (static/js/history/). Its row fields besides the above: chip: { text, tone,
 // lead? } a status chip after the title (lead: before it); lead: a small label first ("Next");
 // avatar: initials before the title. Its Outcome is a line in its head (dash-head.js, spec 075;
 // e edits it)
 //   section.reveal             shown only once its lane's reveal row is opened
-//   section.caption(owner)     a quiet line under its rows (a person's Backlinks), or none
+//   section.caption(owner, ctx) a quiet line under its rows on the dashboard (a person's
+//                              Backlinks, They Owe Me), or none
+//   section.icon, section.tone, section.tabLabel, section.count(rows, ctx, owner)   as a tab of a
+//                              tabbed card: its icon (ui/icons.js), its badge's tone (Questions:
+//                              info), its name there when not its label ("Questions"), its count
+//                              (rows.length when none; null: no count, as Status and Portfolio)
 //   section.live               nothing is added while its owner is archived (no add button, no tools)
 //   section.tools(owner, rows) [{ label, title, action, end? }] more heading buttons (hub-panel.js):
 //                              a click runs that command (a project's Phases: Apply Plan Template…, Gantt)
-// A project's Phases: one row with cards (plan/phase-state.js phaseCards), drawn by
-// hubs/phase-cards.js. A phase's dashboard (DASHBOARD_LAYOUT.phase): its Tasks and Milestones,
+// A project's Phases: one strip, a pill per phase (plan/phase-state.js phaseCards), drawn by
+// hubs/phase-cards.js (section.strip: the heading's label and buttons in the row's one line). A phase's dashboard (DASHBOARD_LAYOUT.phase): its Tasks and Milestones,
 // then the meetings, decisions, open questions and files under the phase note (its Outcome is a
 // line in its head, as a project's).
 import { archivedProjectsIn, projectsIn } from "./hub-areas.js";
 import { allMeetings, attendeesOf, attendeesText, meetingsOn, meetingsWith, shortTitle } from "../meetings/meetings-model.js";
-import { localDay, splitMeetings, whenText } from "../meetings/meeting-days.js";
-import { groupForKind, hubOf, inRecordBelow, isMeeting, phaseOf } from "../notes/hub-groups.js";
+import { localDay, meetingEnded, whenText } from "../meetings/meeting-days.js";
+import { groupForKind, hubOf, inRecordBelow, isArchived, isMeeting, phaseOf } from "../notes/hub-groups.js";
 import { Links, linksInto } from "../notes/links.js";
 import { mentionsOf } from "../notes/mentions.js";
 import { contextLine, kindLabel, linkLine } from "../notes/backlink-context.js";
@@ -128,8 +137,6 @@ const TAKE_BACK = Object.freeze({ key: "takeBack", label: "Take Back" });
 const DELETE = Object.freeze({ key: "remove", label: "Delete" });
 const HISTORY = Object.freeze({ key: "history", label: "History" });
 const RAISED = Object.freeze({ key: "done", label: "Raised" });
-// A project's Decisions: the latest few; the rest are on its History page.
-const LATEST_DECISIONS = 3;
 
 // Which sections each kind shows, top to bottom ("note": a plain note).
 export const SECTION_ORDER = {
@@ -148,24 +155,28 @@ export const SECTION_ORDER = {
 
 // The main window's dashboard: two lanes under the card, the chart and the text. Act holds
 // what needs doing, Know what is looked up; each section keeps its place, full or empty.
-// wide: full width over the two lanes (an area's Projects table).
-// emptyLine "foot": the empty sections of both lanes share one line under them (a project's).
+// wide: full width over the two lanes (a project's Phases strip, an area's Projects card).
+// { card, tabs }: a tabbed card (spec 078), its sections behind a row of tabs, only the chosen
+// one drawn; in a lane it takes the lane's height, in wide it keeps --card-cap.
+// emptyLine "none": every section and card shows its own empty line (no "Nothing yet:" line).
 // main: the lane's main list card, which takes the height its lane's other cards leave (spec
 // 077: the dashboard fits the window; every card's rows scroll inside it).
 export const DASHBOARD_LAYOUT = {
-  // Now and next (Figma): its status is in the head, its history on its History page.
+  // Now and next (Figma 88:2868): its status is in the head, its history on its History page.
   project: {
-    // Its phases first, a card each, across both lanes (Figma 64:1117).
+    // Its phases first, one strip, across both lanes.
     wide: ["phases"],
-    act: ["openTasks", "projectQuestions"],
-    know: ["nextMeetings", "latestDecisions", "projectPeople", "notes", "files", "projectAnswered"],
-    emptyLine: "foot",
+    act: ["openTasks"],
+    know: [{ card: "projectCard", tabs: ["nextMeetings", "projectQuestions", "latestDecisions", "projectPeople", "notes", "files"] }],
+    emptyLine: "none",
     main: "openTasks",
   },
+  // Figma 90:2964: the Projects table (or the Portfolio) over Tasks and one card of the rest.
   area: {
-    wide: ["projects"],
-    act: ["portfolio", "tasks", "openQuestions", "where"],
-    know: ["digest", "meetings", "decisions", "answeredQuestions", "notes", "files", "people"],
+    wide: [{ card: "areaProjects", tabs: ["projects", "portfolio"] }],
+    act: ["tasks"],
+    know: [{ card: "areaCard", tabs: ["areaMeetings", "areaStatus", "questions", "decisions", "people", "notes", "files"] }],
+    emptyLine: "none",
     main: "tasks",
   },
   // The Templates area (spec 060, Figma 66:1952): used in place of the area's for the one area
@@ -175,15 +186,15 @@ export const DASHBOARD_LAYOUT = {
     know: ["textTemplates"],
     foot: "The area can't be trashed while it holds templates.",
   },
-  // A phase, like a project (Figma 65:1903): what to do in it, then what is known.
+  // A phase, like a project (Figma 92:3133): what to do in it, then one card of what is known.
   phase: {
     act: ["phaseTasks", "phaseMilestones"],
-    know: ["phaseMeetings", "phaseDecisions", "phaseQuestions", "phaseFiles"],
-    emptyLine: "foot",
+    know: [{ card: "phaseCard", tabs: ["phaseMeetings", "phaseDecisions", "phaseQuestions", "phaseFiles"] }],
+    emptyLine: "none",
     main: "phaseTasks",
   },
   // A person as 1:1 prep: three cards in a row, then their Backlinks (wide) and, beside
-  // them, Notes over Together (narrow; person-cards.css). Archived unfolds under Together.
+  // them, Notes over Together, two cards (person-cards.css). Archived unfolds in Together.
   person: {
     cards: ["waiting", "owe", "raise"],
     act: ["personBacklinks"],
@@ -216,6 +227,8 @@ export const HUB_SECTIONS = [
     detail: () => "plans side by side",
     empty: () => "No projects in this area yet",
     add: null,
+    icon: "portfolio",
+    count: () => null,
   },
   {
     key: "digest",
@@ -249,6 +262,8 @@ export const HUB_SECTIONS = [
     empty: () => "No projects in this area yet",
     add: { label: "Add Project" },
     columns: PROJECT_CELLS,
+    icon: "projects",
+    count: (rows) => rows.filter((row) => !row.muted).length,
   },
   {
     key: "questions",
@@ -260,6 +275,9 @@ export const HUB_SECTIONS = [
       ? "No questions from this meeting yet. Select text in the notes and right-click to add one."
       : "No questions yet. Select text in a note and right-click to add one.",
     add: { label: "New Question" },
+    icon: "question",
+    tone: "info",
+    count: (rows) => rows.filter((row) => row.open && !row.muted).length,
   },
   {
     key: "openQuestions",
@@ -294,7 +312,9 @@ export const HUB_SECTIONS = [
     key: "phases",
     label: "Phases",
     live: true,
-    // One row: the phases' cards (j k reach it, h l cross its cards, Enter opens one).
+    // One strip (spec 078): its label, a pill per phase and its buttons on one line; j k reach
+    // it, h l cross its pills, Enter opens one.
+    strip: true,
     rows: (ctx, project) => [{ id: project.id, title: "Phases", depth: 0, detail: "",
       cards: phaseCards(ctx.tree, plan(ctx), project.id, localDay(ctx.today ?? new Date()), (note) => countedTasks(ctx, note)) }],
     detail: (rows) => phasesSummary(rows[0]?.cards ?? []),
@@ -335,11 +355,12 @@ export const HUB_SECTIONS = [
     key: "phaseMeetings",
     label: "Meetings",
     base: "meetings",
-    // The meetings under the phase note: those to come first, then the ones past.
-    rows: (ctx, phase) => meetingRows(ctx, phase, upcomingFirst(meetingsUnder(ctx, phase), ctx.today)),
+    // The meetings under the phase note: Next, Last, the earlier ones, then the rest to come.
+    rows: (ctx, phase) => nextAndLast(ctx, phase, meetingsUnder(ctx, phase)),
     detail: (rows) => String(rows.length),
     empty: () => "No meetings in this phase yet",
     add: { label: "Meeting" },
+    icon: "meeting",
   },
   {
     key: "phaseDecisions",
@@ -352,15 +373,19 @@ export const HUB_SECTIONS = [
     detail: (rows) => String(rows.length),
     empty: () => "No decisions yet",
     add: { label: "Decision" },
+    icon: "decision",
   },
   {
     key: "phaseQuestions",
     label: "Open Questions",
+    tabLabel: "Questions",
     base: "questions",
     rows: (ctx, phase) => openQuestionRows(ctx, phase),
     detail: (rows) => String(rows.length),
     empty: () => "No open questions",
     add: { label: "Question" },
+    icon: "question",
+    tone: "info",
   },
   {
     key: "phaseFiles",
@@ -371,6 +396,7 @@ export const HUB_SECTIONS = [
     empty: () => "No files yet",
     add: { label: "File" },
     menu: { label: "More file actions" },
+    icon: "files",
   },
   {
     key: "milestones",
@@ -445,6 +471,8 @@ export const HUB_SECTIONS = [
     }),
     detail: (rows) => String(rows.length),
     empty: () => "Delegate any task with d; it lands here.",
+    // With rows too, as a quiet line at its foot (Figma 91:3070).
+    caption: () => "Delegate any task with d; it lands here.",
     add: { label: "Delegate" },
   },
   {
@@ -479,6 +507,8 @@ export const HUB_SECTIONS = [
     add: { label: "Add File" },
     // Search linked files…, Link a folder…, Unlink a folder…
     menu: { label: "More file actions" },
+    icon: "files",
+    count: (rows) => rows.filter((row) => row.folder === undefined).length,
   },
   {
     key: "planTemplates",
@@ -531,6 +561,7 @@ export const HUB_SECTIONS = [
       ? "No decisions from this meeting yet. Select text in the notes and right-click to add one."
       : "No decisions yet. Select text in a note and right-click to add one.",
     add: { label: "New Decision" },
+    icon: "decision",
   },
   {
     key: "notes",
@@ -548,6 +579,7 @@ export const HUB_SECTIONS = [
     detail: (rows) => String(rows.length),
     empty: (hub) => `No notes in this ${hub.kind} yet`,
     add: { label: "New Note" },
+    icon: "notes",
   },
   {
     key: "meetings",
@@ -558,6 +590,36 @@ export const HUB_SECTIONS = [
     detail: (rows) => String(rows.length),
     empty: (owner) => `No meetings in this ${owner.kind} yet`,
     add: { label: "New Meeting" },
+  },
+  {
+    key: "areaMeetings",
+    label: "Meetings",
+    base: "meetings",
+    // An area's card (spec 078): its meetings and its projects' ("on Pilot"), as a project's card
+    // lists them: Next, Last, the earlier ones, then the rest to come. No footer: no History page.
+    rows: (ctx, owner) => nextAndLast(ctx, owner, meetingsOn(ctx.tree, ctx.meetings, owner)),
+    detail: (rows) => String(rows.length),
+    empty: (owner) => `No meetings in this ${owner.kind} yet`,
+    add: { label: "New Meeting" },
+    icon: "meeting",
+  },
+  {
+    key: "areaStatus",
+    label: "Status",
+    base: "where",
+    // Where I am (the newest status boxed, two older, History (n)), then the Weekly Digest's
+    // text under its subheading; Enter on the digest copies it.
+    rows: (ctx, area) => [
+      ...(statusRows(ctx, area).length ? statusRows(ctx, area)
+        : [{ id: area.id, title: "Nothing logged yet", depth: 0, detail: "", subheading: "quiet", count: "" }]),
+      { id: area.id, title: "Weekly Digest", depth: 0, detail: "", subheading: "digest", count: "" },
+      { id: area.id, title: "", depth: 0, pre: digest(ctx, area, ctx.today ?? new Date()), digest: true },
+    ],
+    detail: () => "",
+    empty: () => "Nothing logged yet",
+    add: { label: "Log Status" },
+    icon: "status",
+    count: () => null,
   },
   {
     key: "upcomingMeetings",
@@ -596,48 +658,46 @@ export const HUB_SECTIONS = [
   {
     key: "projectQuestions",
     label: "Open Questions",
+    tabLabel: "Questions",
     base: "questions",
     rows: (ctx, owner) => openQuestionRows(ctx, owner),
     detail: (rows) => String(rows.length),
     empty: () => "No open questions",
     add: { label: "Question" },
     footer: (ctx, owner) => historyFooter(ctx, owner, "answered", (n) => `${n} answered`),
+    icon: "question",
+    tone: "info",
   },
   {
     key: "nextMeetings",
     label: "Meetings",
     base: "meetings",
-    // Two rows only: the next one still to come and the last one that has ended.
-    rows: (ctx, owner) => nextAndLast(ctx, owner),
-    // The heading counts them all; the rows are two.
-    detail: (rows, ctx, owner) => String(ctx ? meetingsOn(ctx.tree, ctx.meetings, owner).filter((entry) => !entry.archived).length : rows.length),
+    // Next: the next one still to come; Last: the last one ended; then the earlier ones, newest
+    // first, and the rest to come, soonest first: every live meeting on the project.
+    rows: (ctx, owner) => nextAndLast(ctx, owner, meetingsOn(ctx.tree, ctx.meetings, owner)),
+    detail: (rows) => String(rows.length),
     empty: () => "No meetings yet",
     add: { label: "Meeting" },
-    // The Last row is History's newest meeting; the rest are earlier.
-    footer: (ctx, owner) => historyFooter(ctx, owner, "meetings", (n) => `${Math.max(0, n - (endedMeetings(ctx, owner).length ? 1 : 0))} earlier`),
+    // "n in all": the meetings the tab lists; History's count keeps the footer while it has some.
+    footer: (ctx, owner) => ({ ...historyFooter(ctx, owner, "meetings", () => ""),
+      text: `${liveEntries(ctx, owner, meetingsOn(ctx.tree, ctx.meetings, owner)).length} in all` }),
+    icon: "meeting",
   },
   {
     key: "latestDecisions",
     label: "Decisions",
     base: "decisions",
-    rows: (ctx, owner) => recordsOn(ctx.tree, ctx.records, owner, "decision").filter((entry) => !entry.archived)
-      .slice(0, LATEST_DECISIONS).map((entry) => ({
+    // Every live decision, newest first (the tab scrolls).
+    rows: (ctx, owner) => liveEntries(ctx, owner, recordsOn(ctx.tree, ctx.records, owner, "decision"))
+      .map((entry) => ({
         id: entry.note.id, title: entry.note.title, depth: 0, detail: "",
         chip: { text: dayChip(entry.record.day, ctx), tone: "neutral", lead: true },
       })),
-    detail: (rows, ctx, owner) => String(ctx ? recordsOn(ctx.tree, ctx.records, owner, "decision").length : rows.length),
+    detail: (rows) => String(rows.length),
     empty: () => "No decisions yet",
     add: { label: "Decision" },
-    footer: (ctx, owner) => historyFooter(ctx, owner, "decisions", (n) => `Latest ${LATEST_DECISIONS} shown · ${n} in all`),
-  },
-  {
-    // Only a link on the Nothing yet line: its answered questions are on the History page.
-    key: "projectAnswered",
-    label: "Answered Questions",
-    rows: () => [],
-    detail: () => "",
-    empty: () => "Answered questions are on the History page",
-    history: "answered",
+    footer: (ctx, owner) => historyFooter(ctx, owner, "decisions", (n) => `${n} in all`),
+    icon: "decision",
   },
   {
     key: "projectPeople",
@@ -648,6 +708,7 @@ export const HUB_SECTIONS = [
     detail: (rows) => String(rows.length),
     empty: () => "No people on this project yet",
     add: { label: "Person" },
+    icon: "people",
   },
   {
     key: "people",
@@ -669,6 +730,7 @@ export const HUB_SECTIONS = [
     detail: (rows) => String(rows.length),
     empty: (hub) => `No people on this ${hub.kind} yet`,
     add: { label: "Add Person" },
+    icon: "people",
   },
   {
     key: "active",
@@ -710,7 +772,9 @@ HUB_SECTIONS.push(
     // newest first, each with its kind, hub and day and the line around the mention.
     rows: (ctx, person) => personBacklinks(ctx, person),
     detail: (rows) => String(rows.length),
-    caption: (person) => `Every note that links or @mentions ${firstName(person)}, newest first · Enter opens`,
+    // "· Archived 2 in Together" while they are on archived hubs, meetings or records.
+    caption: (person, ctx) => [`Every note that links or @mentions ${firstName(person)}, newest first`, "Enter opens",
+      ...(ctx && archivedCount(ctx, person) ? [`Archived ${archivedCount(ctx, person)} in Together`] : [])].join(" · "),
     empty: () => "No notes link here yet.",
     add: null,
     folded: false,
@@ -729,7 +793,9 @@ export function dashboardFor(note, ctx = {}) {
   const templates = Boolean(note) && note.kind === "area" && (ctx?.templatesAreaId ?? null) !== null && note.id === ctx.templatesAreaId;
   const layout = note ? DASHBOARD_LAYOUT[templates ? "templates" : note.kind] : null;
   if (!layout) return null;
-  const sections = (keys = []) => keys.map((key) => BY_KEY.get(key));
+  // A tabbed card's entry: { key, card: true, tabs: its sections }.
+  const sections = (keys = []) => keys.map((key) => (typeof key === "object"
+    ? { key: key.card, card: true, tabs: key.tabs.map((tab) => BY_KEY.get(tab)) } : BY_KEY.get(key)));
   return { wide: sections(layout.wide), cards: sections(layout.cards), act: sections(layout.act), know: sections(layout.know),
     emptyLine: layout.emptyLine ?? "lane", foot: layout.foot ?? "", main: layout.main ?? null };
 }
@@ -1059,20 +1125,49 @@ function historyFooter(ctx, owner, tab, words) {
   return { text: words(count), tab, count };
 }
 
-function endedMeetings(ctx, owner) {
-  return splitMeetings(meetingsOn(ctx.tree, ctx.meetings, owner), ctx.today ?? new Date()).ended;
+/** The entries a tabbed card lists: none in another, archived hub (an area's archived project's:
+ * they are on its own page); on an archived owner (a project in the Archive), all of its own. */
+function liveEntries(ctx, owner, entries) {
+  const archived = isArchived(ctx.tree, owner.id);
+  return entries.filter((entry) => !entry.archived || archived);
 }
 
-/** Next: the next meeting still to come; Last: the last one that has ended. */
-function nextAndLast(ctx, owner) {
-  const { coming, ended } = splitMeetings(meetingsOn(ctx.tree, ctx.meetings, owner), ctx.today ?? new Date());
-  const row = (lead, { note, meeting }) => ({
+/**
+ * A tabbed card's meetings (spec 078): Next, the next one still to come; Last, the last one that
+ * has ended; then the earlier ended ones, newest first; then the rest to come, soonest first (and
+ * any with no day). Each with its day chip, "on {project}" where it is another hub's (an area's),
+ * "n attending" and its time.
+ */
+function nextAndLast(ctx, owner, entries) {
+  const now = ctx.today ?? new Date();
+  const when = (entry) => `${entry.meeting.day} ${entry.meeting.time}`;
+  const live = liveEntries(ctx, owner, entries);
+  const dated = live.filter((entry) => entry.meeting.day);
+  const coming = dated.filter((entry) => !meetingEnded(entry.meeting, now)).sort((a, b) => when(a).localeCompare(when(b)));
+  const ended = dated.filter((entry) => meetingEnded(entry.meeting, now)).sort((a, b) => when(b).localeCompare(when(a)));
+  const row = (lead, { note, meeting, hub }) => ({
     id: note.id, title: shortTitle(note, meeting), depth: 0, lead,
-    chip: { text: dayChip(meeting.day, ctx), tone: "neutral", lead: true },
-    detail: `${attendeesOf(ctx.tree, ctx.meetings, note.id).length} attending`,
+    ...(meeting.day ? { chip: { text: dayChip(meeting.day, ctx), tone: "neutral", lead: true } } : {}),
+    // Only an area's name the project a meeting is on (a phase's are all its project's).
+    detail: [owner.kind === "area" && hub && hub.id !== owner.id ? `on ${hub.title}` : "", `${attendeesOf(ctx.tree, ctx.meetings, note.id).length} attending`,
+      meeting.cancelled ? "cancelled" : ""].filter(Boolean).join(" · "),
     date: meeting.time || "",
   });
-  return [...(coming[0] ? [row("Next", coming[0])] : []), ...(ended[0] ? [row("Last", ended[0])] : [])];
+  // A cancelled meeting stays listed (and counted) but never leads: it is not "still to come".
+  const next = coming.find((entry) => !entry.meeting.cancelled);
+  const last = ended.find((entry) => !entry.meeting.cancelled);
+  return [
+    ...(next ? [row("Next", next)] : []),
+    ...(last ? [row("Last", last)] : []),
+    ...ended.filter((entry) => entry !== last).map((entry) => row("", entry)),
+    ...coming.filter((entry) => entry !== next).map((entry) => row("", entry)),
+    ...live.filter((entry) => !entry.meeting.day).map((entry) => row("", entry)),
+  ];
+}
+
+/** What a person is on that is archived: Together's "Archived n". */
+function archivedCount(ctx, person) {
+  return referencedIn(ctx, person).filter((row) => row.archived).length;
 }
 
 /** "Mon 30 Nov": a row's day chip. */
@@ -1145,7 +1240,7 @@ function togetherRows(ctx, person) {
   const lastRow = last ? [{ id: last.note.id, title: "Last Together", depth: 0,
     detail: `${shortTitle(last.note, last.meeting)} · ${dayText(last.meeting.day, { today: localDay(now) })}` }] : [];
   const month = meetings ? meetingsThisMonth(tree, meetings, person.id, now) : 0;
-  const archived = referencedIn(ctx, person).filter((row) => row.archived).length;
+  const archived = archivedCount(ctx, person);
   return [...hubs, ...lastRow,
     { id: person.id, title: "Meetings This Month", depth: 0, detail: String(month), inert: true },
     { id: person.id, title: `Archived ${archived}`, depth: 0, muted: true, reveal: true }];

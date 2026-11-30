@@ -50,7 +50,7 @@ tests/js/                index.html runner, harness.js, fakes.js, editor-helpers
                          < > wrapping, j k past the row, a tab gone empty kept chosen, an
                          area's own tab, a folded section unchanged, the other window's
                          save), the chosen tab not drawn as the cursor's row;
-                         test_icons.js: ui/icons.js's six icons in the top bar's style,
+                         test_icons.js: ui/icons.js's fourteen icons in the top bar's style,
                          icon() sized and hidden from screen readers, unknown: null;
                          test_live_context.js: Live's context column: headings (fences
                          skipped, the renderer's ids), the marked heading, kind, hub,
@@ -103,10 +103,18 @@ tests/js/                index.html runner, harness.js, fakes.js, editor-helpers
                          test_dashboard_fit.js: dashboards and Today at 1536×730 in a
                          frame with the real stylesheets: the page never scrolls, each
                          card's rows scroll under its heading and tabs, the main card,
-                         floors (a Phases row, an area's lanes and Weekly Digest), a
-                         person's cards, j k scrolling the card never the page, a
-                         redraw keeping scrolls and another note opening at the top,
-                         stacked at 1000 px, no scrollbars with 2 tasks;
+                         floors (a Phases strip, an area's lanes and Weekly Digest), a
+                         person's cards (Notes and Together two cards), a phase's, j k
+                         scrolling the card never the page, a redraw keeping scrolls and
+                         another note opening at the top, stacked at 1000 px, no
+                         scrollbars with 2 tasks;
+                         test_tabbed_cards.js: a dashboard's tabbed cards (078): the
+                         layout's card entries, icons, tones and counts, the opening tab
+                         (remembered, stale key, Questions while open, else Decisions),
+                         Next / Last meetings (cancelled ones never lead), an area's
+                         Status, < > wrapping, a and m following the tab, a click
+                         remembered, the cursor kept in the card, z folding it, trashed
+                         rows, selectNote, an area's and a phase's, the note window;
                          test_gantt_view.js: one today line over every row, fitDayPx at
                          12 and a short plan filling the width, the first-planned outline
                          and its legend swatch, the Date History modal's rows, a bar's

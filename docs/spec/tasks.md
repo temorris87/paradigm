@@ -342,4 +342,7 @@ How the app behaves. Kept up to date by each feature that changes it.
   an area's Projects table (Health, Latest Status, Updated, Next Milestone, Open; the Next
   action column went with the next action, 2026-11-26). On Hold beats it; none logged reads "—" / "log one"; stale at `Config.stale_days`
   (14). An area's dashboard: Projects across both lanes, then Portfolio (a bar per project),
-  Tasks; Weekly Digest on the right (Copy: Markdown + HTML).
+  Tasks; Weekly Digest on the right (Copy: Markdown + HTML). Since feature 078 (Tyson,
+  2026-11-29) Projects and Portfolio are two tabs of one card over the lanes, Tasks is the left
+  lane alone, and "Where I Am" and the Weekly Digest are the right card's Status tab (hubs.md,
+  Tabbed cards).

@@ -100,16 +100,17 @@ How the app behaves. Kept up to date by each feature that changes it.
   button says "Add New Person".
 - Dashboards (2026-11-22): a project's or area's head (name at `--fs-2xl`, health, Outcome or
   Purpose on one line, buttons), the card under it as its meta row, a project's Plan strip
-  (the Phases row since 2026-11-28, next bullets; always there on a project: with no phases,
-  "No phases yet", + Phase and Apply Plan Template…);
+  (the Phases row since 2026-11-28, one strip since feature 078, next bullets; always there on a
+  project: with no phases, "No phases yet", + Phase and Apply Plan Template…);
   the text box only when the text runs past its first line. The full Gantt is its own page,
   `&plan` (`gp`, or Gantt on the Phases row; Escape back). A project's dashboard is laid out as in
-  Figma since 2026-11-27 (next bullet): an area's keeps this one.
+  Figma since 2026-11-27 (next bullet); an area's and a phase's since feature 078 (Tabbed cards,
+  below).
 - Dashboards fit the window (Tyson, 2026-11-29; feature 077, Figma Fit row `88:2868`,
   `90:2964`, `91:3070`, `92:3133`, `92:3498`): from 1100 px wide a project's, an area's (the
   Templates area's too), a phase's and a person's dashboard, and Today, never scroll the page
   down; at 1536×730 (1080p at 125%) they fit. The head (name, status line, facts, the card, a
-  project's Phases row) keeps its natural height at the top; the lanes fill the rest.
+  project's Phases strip) keeps its natural height at the top; the lanes fill the rest.
   - In a lane the main list card (Tasks on a project, area or phase; Backlinks on a person; Up
     Next on Today) takes the height the others leave, never less than about half a tall lane;
     the others keep their own height up to about 3 rows (14rem) and scroll past it. A lane with
@@ -121,17 +122,18 @@ How the app behaves. Kept up to date by each feature that changes it.
     rows scroll, as the People list and the Week tray do. A scrollbar shows only where a card
     overflows: a project with 2 tasks shows none. Show All is gone: every card shows all its
     rows.
-  - When even the cards' floors don't fit (a project's many open questions under a tall
-    Phases row; an area's Act lane, Portfolio, Tasks and Open Questions, at 730 px tall), the
-    lane scrolls inside itself as a last resort; the page still never does. Accepted by Tyson
-    for projects (2026-11-29) until the Fit items that follow.
+  - When even the cards' floors don't fit, the lane scrolls inside itself as a last resort; the
+    page still never does. Accepted by Tyson for projects (2026-11-29) until the Fit items that
+    follow; since feature 078 each project, area and phase lane holds one card (or Tasks over
+    Milestones), so the known cases (a project's open questions under a tall Phases row, an
+    area's Act lane at 730 px) are gone.
   - An area's text is a band under the head, its body scrolling under its label and Edit ↗
     (no more Show More / Show Less fold); on a short window it gives way to the lanes, down to
-    a few lines. An area's Projects table over the lanes is capped like a card, its rows
-    scrolling.
+    a few lines. An area's Projects card over the lanes keeps a set height (`--card-cap`), its
+    rows scrolling under its tab row and columns (feature 078).
   - A person: the top row of cards (They Owe Me, I Owe, To Raise) shares one height (168 px),
-    each scrolling inside; Backlinks takes the rest; Notes keeps its height (capped); Together
-    takes the rest of the right column.
+    each scrolling inside; Backlinks takes the rest; Notes keeps its height (capped); Together,
+    its own card under it since feature 078 (people.md), takes the rest of the right column.
   - Today: each column fills the height; the day's timeline, Up Next's rows (under its heading
     and tabs), Projects and the Inbox scroll inside their parts.
   - Keys: `j`/`k` onto a row out of view scroll its card (and the lane, when it scrolls),
@@ -141,6 +143,49 @@ How the app behaves. Kept up to date by each feature that changes it.
   - Under 1100 px the lanes stack and the page scrolls; each card is capped (20rem) and
     scrolls inside. `static/css/dashboard.css`, `static/css/today.css`,
     `static/js/ui/rows-scroll.js`.
+- Tabbed cards (Tyson, 2026-11-29; feature 078, Figma Fit row `88:2868`, `90:2964`, `92:3133`;
+  main window only, the note window's sections are unchanged): one card holding several
+  sections behind a row of tabs, only the chosen one drawn. A project's right lane (Meetings ·
+  Questions · Decisions · People · Notes · Files), an area's right lane (Meetings · Status ·
+  Questions · Decisions · People · Notes · Files) and its wide card (Projects · Portfolio), and
+  a phase's right lane (Meetings · Decisions · Questions · Files) are each one tabbed card.
+  - Heading: the tab row (`role="tablist"`) where a card's label and count sit, then the chosen
+    tab's add button, its `···` menu (Files) and its tools on the right. Each tab is an icon
+    with a count badge, as 074's task tabs (Tyson, 2026-11-29): neutral, Questions info (blue);
+    a tab with 0 is faint with no badge and can still be chosen; Status and Portfolio have no
+    count (icon only, never faint). Tooltip and `aria-label` "Meetings · 7" (no count:
+    "Status"). Icons in `ui/icons.js`: meeting, decision, question, people, notes, files,
+    projects, portfolio, status.
+  - The add button and `a`, the `···` menu and `m`, the rows, the empty line ("No decisions
+    yet") and the footer follow the chosen tab. The card is always drawn, even with every tab
+    empty, and there is no "Nothing yet:" line on a project's, an area's or a phase's
+    dashboard: each card shows its own empty line (Tyson, 2026-11-29).
+  - Opening tab: a remembered one wins; else a card with Questions and Decisions opens on
+    **Questions while any question is open, else Decisions** (Tyson, 2026-11-29), worked out at
+    each draw, so answering the last open question moves an unchosen card to Decisions and the
+    cursor stays in the card; else the first tab. A stored key that is not one of the card's
+    tabs counts as none; a remembered tab gone empty stays chosen. Remembered per hub in
+    `paradigm.hub.folds` as `tab:<hub id>:<card>` (`"tab:13:projectCard": "latestDecisions"`).
+  - Keys: `<` `>` anywhere in the card (heading or a row) step its tabs, wrapping round (in
+    Tasks they step the task tabs as before); the cursor goes to the chosen tab's first row, or
+    the heading when it has none; a click on a tab does the same; a folded card does not step.
+    `z` (or Enter) on the heading folds the whole card (`"project:projectCard"`). `j`/`k`, `{`
+    `}`, `h`/`l` as before; `selectNote` finds only the chosen tab's rows. `?` reads "the
+    previous / next tab of the card or task list the cursor is in".
+  - Size: in a lane it takes the lane's height, only its rows scrolling; the area's wide card
+    keeps `--card-cap` (14rem). Under 1100 px it is full width, capped at 20rem.
+  - Meetings tabs (project, area, phase): "Next" (the next one still to come) and "Last" (the
+    last one ended) lead, then the earlier ended ones newest first, then the rest to come
+    soonest first, each with its day chip and "n attending" (an area's project meetings "on
+    {project} · n attending", where the title keeps its width and the detail is cut). A
+    cancelled meeting never leads: it stays listed and counted, "cancelled", among the others.
+  - An area's Status tab: the latest statuses as "Where I Am" listed them (the newest boxed,
+    two older, "History (n)"; none: a quiet "Nothing logged yet"), then a "Weekly Digest"
+    subheading line and the digest (Enter copies it; Copy Weekly Digest in the head copies the
+    same text); `a` logs a status. An area's Questions tab: open ones first, oldest first, then
+    answered ones muted; its count the open ones. An area's Meetings, Questions and the phase's
+    tabs have no footers (no History page). `static/js/hubs/tabbed-card.js`,
+    `static/js/hubs/hub-page.js`, `static/js/hubs/hub-panel.js`.
 - Project page (Tyson, 2026-11-27; Figma "Project"; where Figma and the old page differ, Figma
   wins): a project's dashboard in the main window shows now and next, this week on.
   - Head: the name (`--fs-xl`), under it the health chip ("On Track" success, "At Risk"
@@ -160,38 +205,39 @@ How the app behaves. Kept up to date by each feature that changes it.
     2026-11-28): a project's people are in the People section of the right column, and its
     + Person (`a` on it) is the page's way to add one. An area's head is unchanged. The card
     ("Project ▾ · Active ▾ · due … · Area") is not drawn here.
-  - Phases row (Tyson, 2026-11-28: phase cards row; Figma `64:1117`; it replaced the Plan
-    strip): a Phases card across both columns under the facts. Head "Phases n · {current} is
-    current", + Phase, Apply Plan Template… and Gantt on the right ("Gantt g p" until feature
-    071; the tooltip keeps "(g p)" and `g p` still opens it). One card per phase in
-    date order, wrapping when narrow: the name and a state chip (Done success, "Current · week
-    n of m" info, Upcoming neutral, Late danger), its dates ("Mon 23 Nov – Fri 4 Dec"), "Tasks
-    done/total" (tasks on the phase note and its milestones, subtasks not counted), the next
-    milestone ("Next: API frozen · Wed 2 Dec") or the last one reached ("… ✓"), and its slip
-    (faint "on time" / "+2 d, moved 1×", danger when it moved later). The current card is lit.
-    `j`/`k` reach the row as one row of the section, `h`/`l` cross its cards, Enter opens the
-    phase's dashboard. With no phases: "No phases yet", + Phase, Apply Plan Template…, and no Gantt tool
-    (feature 071; `g p` still opens the chart).
+  - Phases strip (Tyson, 2026-11-29; feature 078, Figma `88:2868`; it replaced the phase cards
+    row of 2026-11-28, which replaced the Plan strip): one bordered line across both columns
+    under the facts: "Phases" (no count), then a compact pill per phase in date order, its
+    name, its state chip (Done success, "Current · week n of m" info, Upcoming neutral, Late
+    danger), its dates short ("9–20 Nov", "23 Nov – 4 Dec"), "Tasks done/total" (tasks on the
+    phase note and its milestones, subtasks not counted) and "+2 d" in danger only when it
+    moved later; the tooltip keeps the full slip and the next milestone ("Build: +2 d, moved
+    1× · Next: API frozen · Wed 2 Dec · Enter opens"). The current pill is lit. On the right
+    + Phase, Apply Plan Template… (not on an archived project) and Gantt (the tooltip keeps
+    "(g p)"). Pills that don't fit scroll sideways, never wrap. `j`/`k` reach the strip as one
+    row, `h`/`l` cross its pills (keeping the pill in view), Enter opens the phase's
+    dashboard. The strip has no heading, so it does not fold. With no phases: "No phases yet",
+    + Phase, Apply Plan Template…, and no Gantt tool (feature 071; `g p` still opens the
+    chart).
     Project Tasks stay project-wide; a task in a phase starts its meta text with the phase's
     name ("Build · …").
-  - Two columns, about 3fr / 2fr, stacked under 1100 px (feature 054). Left: Tasks ("n open", + Task; open
+  - Two columns, about 3fr / 2fr, stacked under 1100 px (feature 054). Left: Tasks alone
+    (Tyson, 2026-11-29; feature 078), the lane's whole height ("n open", + Task; open
     tasks only, under the task groups' subheadings and tabs (tasks.md), with no late chip, no estimate
     and no "placed" (Tyson, 2026-11-28; feature 057): the detail is "1/2 subtasks", an archived
-    note's task says "archived"), Open
-    Questions ("asked 22 Nov · 4 d"). Right (no Outcome card since feature 075: it is a line in
-    the head; the text box is not drawn): Meetings (two rows:
-    Next, the next still to come, and Last, the last that has ended; each a day chip, the title
-    and "n attending"), Decisions (the latest 3, each a day chip and its title; same-day ones
-    the later note first, the order History uses, Tyson, 2026-11-27), People (role ·
-    n waiting / n owed), then Notes and Files when they have items. "Where I Am" folds into the
-    head; its entries are History's Status rows.
+    note's task says "archived"). Right (no Outcome card since feature 075: it is a line in
+    the head; the text box is not drawn): one tabbed card (Tyson, 2026-11-29; feature 078,
+    above): Meetings (every live meeting, Next and Last leading), Questions (open ones, "asked
+    22 Nov · 4 d"), Decisions (every live decision, newest first, each a day chip and its title;
+    same-day ones the later note first, the order History uses, Tyson, 2026-11-27), People
+    (role · n waiting / n owed), Notes and Files. "Where I Am" folds into the head; its entries
+    are History's Status rows.
   - Footers, each with History ↗ opening History on that section's tab: Tasks "Open and
-    upcoming only · n done", Open Questions "n answered", Meetings "n earlier", Decisions
-    "Latest 3 shown · n in all". The counts are History's own tab counts (done subtasks
-    count). A section with no rows but a footer count (every task done) stays in its column.
-  - Sections with neither share one quiet line at the foot: "Nothing yet: + Notes + Files
-    Answered Questions"; each adds one, and Answered Questions (always there) opens History on
-    its tab.
+    upcoming only · n done", Questions "n answered", Meetings "n in all", Decisions "n in all".
+    The counts are History's own tab counts (done subtasks count). A section with no rows but a
+    footer count (every task done) stays in its column.
+  - No "Nothing yet:" line since feature 078: Tasks and the card each show their own empty
+    line, and the Answered Questions item went (Questions' footer opens History on Answered).
   - Keys (HUB_KEYS): `n` a new task (project only), `S` Log Status (`L` until 2026-11-28, when
     `L` became forward a page: navigation.md; Tyson, 2026-11-28), `e` edits the Outcome (on a
     task it edits the task; feature 075),
@@ -208,11 +254,13 @@ How the app behaves. Kept up to date by each feature that changes it.
     PROJECT (a link), START, END ("(was …)" when it moved), NEXT MILESTONE.
   - Left: Tasks (the tasks on the phase note and its milestones, under the task groups'
     subheadings and tabs as every task list (tasks.md; features 057, 065); + Task / `n` adds one on the
-    phase), Milestones (◆, the day, "was …" when moved; Space
+    phase) over Milestones (◆, the day, "was …" when moved; Space
     reached, `t` date history, + Milestone). Right (no Outcome card since feature 075; `e` edits
-    it): Meetings, Decisions, Open Questions and Files
+    it): one tabbed card since feature 078 (Tyson, 2026-11-29): Meetings (Next, Last, then the
+    rest), Decisions, Questions and Files
     under the phase note, whose + buttons make them under the phase (meetings, decisions and
-    questions in one request with `phase_id`); empty ones share the "Nothing yet:" line.
+    questions in one request with `phase_id`). No "Nothing yet:" line: an empty phase shows its
+    two left cards and the card, each with its own empty line.
   - Esc and the crumb go back to the project. Hint bar: move, done, new task, delegate, phase
     done `c`, prev/next phase `[ ]`, Gantt `g p`, all keys. No status log, health or History of
     its own: `S` and `g h` are not bound there.

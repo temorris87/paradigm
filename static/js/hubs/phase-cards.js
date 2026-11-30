@@ -1,13 +1,14 @@
-// A project's Phases row on its dashboard (the main window): one card per phase, in date
-// order, side by side (they wrap when narrow). Each card has the name and its state chip, its
-// dates, "Tasks done/total", the next milestone (or the last one reached) and its slip, faint
-// (danger when it moved later). The current phase's card is lit. The cards are drawn inside
-// one row of the sections' list (hub-panel.js): j and k reach the row, h and l move the
-// cursor across its cards, Enter opens the phase's dashboard. No phases: "No phases yet".
+// A project's Phases strip on its dashboard (the main window, spec 078): one compact pill per
+// phase, in date order, side by side on one line (they scroll sideways when they don't fit,
+// never wrap). Each pill has the name, its state chip, its dates short ("9–20 Nov"), "Tasks
+// done/total" and, only when it moved later, "+2 d" in danger; its tooltip keeps the full slip
+// and the next milestone. The current phase's pill is lit. The pills are drawn inside one row of
+// the sections' list (hub-panel.js): j and k reach the row, h and l move the cursor across its
+// pills, Enter opens the phase's dashboard. No phases: "No phases yet".
 //
-//   phaseCardsNode(cards, cursor)   cards: plan/phase-state.js phaseCards; cursor: the card the
+//   phaseCardsNode(cards, cursor)   cards: plan/phase-state.js phaseCards; cursor: the pill the
 //                                   row's cursor is on (its index)
-//   markCardCursor(node, cursor)    moves the cursor without drawing the cards again
+//   markCardCursor(node, cursor)    moves the cursor without drawing the pills again
 import { chip } from "../ui/chip.js";
 
 export function phaseCardsNode(cards, cursor = 0) {
@@ -16,12 +17,10 @@ export function phaseCardsNode(cards, cursor = 0) {
   cards.forEach((card, index) => {
     const node = element("div", `phase-card phase-card--${card.state}${card.current ? " phase-card--current" : ""}`);
     node.dataset.card = String(index);
-    node.title = `${card.title}: open its dashboard (Enter)`;
-    const head = element("div", "phase-card__head");
-    head.append(element("span", "phase-card__title", card.title), chip(card.chip.text, card.chip.tone));
-    node.append(head, element("div", "phase-card__dates", card.dates), element("div", "phase-card__tasks", card.tasks));
-    if (card.milestone) node.append(element("div", `phase-card__milestone${card.milestone.done ? " phase-card__milestone--done" : ""}`, card.milestone.text));
-    node.append(element("div", `phase-card__slip${card.slip.later ? " phase-card__slip--later" : ""}`, card.slip.text));
+    node.title = card.tip ?? `${card.title}: Enter opens`;
+    node.append(element("span", "phase-card__title", card.title), chip(card.chip.text, card.chip.tone),
+      element("span", "phase-card__dates", card.short ?? card.dates), element("span", "phase-card__tasks", card.tasks));
+    if (card.slipShort) node.append(element("span", "phase-card__slip phase-card__slip--later", card.slipShort));
     box.append(node);
   });
   markCardCursor(box, cursor);

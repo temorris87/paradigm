@@ -1,12 +1,26 @@
-/* A project's Phases row (static/js/hubs/phase-cards.js): a card per phase, side by side,
-   wrapping when narrow; the current phase's card lit. Its section's heading carries
-   "+ Phase", "Apply plan template…" and Gantt g p on the right. Main window only. */
-.hub__section--phases .hub__heading .hub__add {
-  margin-left: var(--sp-2);
+/* A project's Phases strip (static/js/hubs/phase-cards.js, spec 078): one line, "Phases", a
+   compact pill per phase (scrolling sideways when they don't fit, never wrapping; the current
+   one lit), then "+ Phase", "Apply Plan Template…" and Gantt on the right. Main window only. */
+.hub__section--strip > .hub__strip {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--sp-3);
+  min-width: 0;
+  padding: var(--sp-0) var(--sp-1);
 }
 
-.hub__section--phases .hub__heading .hub__tool--end {
+.hub__strip-label {
+  flex: none;
+  font-size: var(--fs-sm);
+}
+
+.hub__strip-buttons {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--sp-2);
   margin-left: auto;
+  font-size: var(--fs-sm);
 }
 
 /* Gantt: a link, as the old Plan strip's was. */
@@ -15,7 +29,7 @@
   white-space: nowrap;
 }
 
-/* The row holds the cards: the cursor is a card's, not the row's band. */
+/* The row holds the pills: the cursor is a pill's, not the row's band. */
 .hub__list .hub__row--cards[aria-selected="true"],
 .hub__list:focus .hub__row--cards[aria-selected="true"],
 .hub__row--cards:hover {
@@ -24,10 +38,14 @@
 }
 
 .phase-cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
-  gap: var(--sp-3);
-  padding: var(--sp-1) 0;
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: nowrap;
+  gap: var(--sp-2);
+  min-width: 0;
+  padding: var(--sp-1);
+  overflow-x: auto;
+  overflow-y: hidden;
 }
 
 .phase-cards--empty {
@@ -37,15 +55,16 @@
 }
 
 .phase-card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-1);
-  min-width: 0;
-  padding: var(--sp-2) var(--sp-3);
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-0) var(--sp-3);
   border: 1px solid var(--border-divider);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-lg);
   background: var(--surface-raised);
   font-size: var(--fs-sm);
+  white-space: nowrap;
   cursor: pointer;
 }
 
@@ -65,46 +84,25 @@
   outline-offset: 1px;
 }
 
-.phase-card__head {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-2);
-  min-width: 0;
-}
-
 .phase-card__title {
-  flex: 1 1 auto;
-  min-width: 0;
-  overflow: hidden;
   color: var(--text-strong);
   font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
-.phase-card__head .chip {
-  flex: 0 100 auto;
-  min-width: 0;
+.phase-card .chip {
+  flex: none;
 }
 
-.phase-card__dates,
-.phase-card__tasks,
-.phase-card__milestone {
-  overflow: hidden;
+.phase-card__dates {
   color: var(--text-dim);
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .phase-card__tasks {
   color: var(--text);
 }
 
-.phase-card__slip {
-  color: var(--text-faint);
-  font-size: var(--fs-xs);
-}
-
+/* "+2 d": only when it moved later. */
 .phase-card__slip--later {
   color: var(--state-danger-fg);
+  font-size: var(--fs-xs);
 }

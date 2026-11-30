@@ -66,7 +66,7 @@ test("person backlinks: one row per note, newest first; kind · hub · day; the 
   assertEqual(JSON.stringify(rows[0].at), '{"field":"agenda","line":0}', "Enter opens it at the mention");
   assertEqual(rows[2].at.line, 2, "a note's first mention");
   assertEqual(rows[1].at, undefined, "a link opens the note");
-  assertEqual(section("personBacklinks").caption(person), "Every note that links or @mentions Ada, newest first · Enter opens");
+  assertEqual(section("personBacklinks").caption(person, ctx()), "Every note that links or @mentions Ada, newest first · Enter opens");
   assertEqual(section("personBacklinks").empty(person), "No notes link here yet.");
   assertEqual(section("personBacklinks").rows(ctx({ mentions: [], links: new Links() }), person).length, 0);
   assertTrue(!section("personBacklinks").folded, "unfolded");
@@ -181,3 +181,31 @@ test("person page: Tab goes cards, Backlinks, Notes, Together; Enter opens; l to
   tab();
   assertTrue(node.querySelector(".hub__section--together [aria-selected=true]"), "Tab: Together");
 }));
+
+test("person backlinks: the caption names what is archived in Together; They Owe Me keeps its hint with rows too (spec 078)", () => {
+  const notes = [...NOTES, { id: 30, parent_id: null, title: "Old pilot", kind: "project", archived_at: at(10), updated_at: at(10) },
+    { id: 31, parent_id: null, title: "Older pilot", kind: "project", archived_at: at(11), updated_at: at(11) }];
+  const people = new People([{ id: 10, hubs: [{ hub_id: 1, role: "" }, { hub_id: 30, role: "" }, { hub_id: 31, role: "Lead" }] }]);
+  const c = ctx({ tree: new NoteTree(notes), people });
+  const person = c.tree.get(10);
+  assertEqual(section("personBacklinks").caption(person, c),
+    "Every note that links or @mentions Ada, newest first · Enter opens · Archived 2 in Together");
+  assertEqual(section("together").rows(c, person).at(-1).title, "Archived 2", "the same count as Together's line");
+  assertEqual(section("waiting").caption(person), "Delegate any task with d; it lands here.");
+});
+
+test("person dashboard: Notes and Together are two cards in the right column; captions only on the dashboard", () => {
+  const page = document.createElement("main");
+  const host = document.createElement("section");
+  page.append(host);
+  document.body.append(page);
+  try {
+    const hub = new HubPage({ page, line: document.createElement("div"), section: host, onOpen() {}, onLeave() {}, dashboard: true });
+    hub.show(ctx(), 10);
+    const know = host.querySelector(".hub__lane--know");
+    assertEqual([...know.children].map((node) => node.className.split(" ")[1]).join(), "hub__section--personNotes,hub__section--together");
+    assertTrue(host.querySelector(".hub__section--personBacklinks .hub__caption").textContent.endsWith("Enter opens"), "nothing archived: no count");
+  } finally {
+    page.remove();
+  }
+});

@@ -81,12 +81,38 @@
 }
 
 /* A project's page (Figma): Tasks, Meetings... each in a card (its Outcome is a line in the
-   head, dash-head.css); the empty ones on one line under both columns. */
+   head, dash-head.css). An area's Tasks and its tabbed cards too (spec 078). */
 [data-page="project"] .hub__lane > .hub__section,
-[data-page="phase"] .hub__lane > .hub__section {
+[data-page="phase"] .hub__lane > .hub__section,
+[data-role="main"] [data-page="area"] .hub__lane > :is(.hub__section--card, .hub__section--tasks) {
   padding: var(--sp-2) var(--sp-3) var(--sp-3);
   border: 1px solid var(--border-divider);
   border-radius: var(--radius-md);
+}
+
+/* A tabbed card (spec 078): its heading is its tab row (each tab an icon with its count, as the
+   task tabs), then the chosen tab's add button, its ··· menu and its tools on the right. */
+.hub__section--card > .hub__heading {
+  align-items: center;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+.hub__heading > .task-tabs {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* An area's Status tab: the Weekly Digest's subheading over its text; "Nothing logged yet" a
+   quiet line, neither one a row. */
+.hub__subheading--digest {
+  margin-top: var(--sp-2);
+  border-top: 1px solid var(--border-faint);
+}
+
+.hub__subheading--quiet {
+  font-weight: 400;
+  color: var(--text-faint);
 }
 
 .hub__empties--foot {
@@ -143,18 +169,20 @@
 
 /* A meeting's time is five characters: the dates' 6.5rem column would push it out of the
    narrow column's card. */
-.hub__section--nextMeetings .hub__date {
+:is(.hub__section--nextMeetings, .hub__section--areaMeetings, .hub__section--phaseMeetings) .hub__date {
   min-width: 0;
 }
 
 /* In the narrow column a meeting's "n attending" and a person's "role · n waiting / n owed"
-   are the point of the row: they keep their width, and the title gives way instead. */
-.hub__section--nextMeetings .hub__detail,
+   are the point of the row: they keep their width, and the title gives way instead. Not an
+   area's meetings: their detail adds "on {project}", long enough to squeeze the title to a
+   letter, so there the base rule holds (the title keeps its width, the detail gives way). */
+:is(.hub__section--nextMeetings, .hub__section--phaseMeetings) .hub__detail,
 .hub__section--projectPeople .hub__detail {
   flex: 0 0 auto;
 }
 
-.hub__section--nextMeetings .hub__title,
+:is(.hub__section--nextMeetings, .hub__section--phaseMeetings) .hub__title,
 .hub__section--projectPeople .hub__title {
   flex: 1 1 0;
   min-width: 0;
@@ -231,14 +259,15 @@
     --lanes-min: 12rem;
   }
 
-  /* With a band over the lanes (an area's Projects), it is the first row: its own height while
-     the lanes keep --lanes-min, less (its rows scrolling) when not. The lanes' floor is higher
-     here, about what an area's Act lane needs to show every card's rows without scrolling, but
-     it always leaves the band 8rem, its heading, columns and a few rows: on a short window the
-     band gives way to the lanes only down to those rows. */
+  /* With a band over the lanes (an area's Projects card), it is the first row: its own height
+     (--card-cap) while the lanes keep --lanes-min, less (its rows scrolling) when not. The
+     lanes' floor is a little higher here, room for Tasks and the tabbed card to show several
+     rows each (spec 078: each lane holds one card now), but it always leaves the band 8rem, its
+     heading, columns and a few rows: on a short window the band gives way to the lanes only down
+     to those rows. */
   :where([data-role="main"]) .app__note:not([data-view]):is([data-page="project"], [data-page="area"], [data-page="phase"], [data-page="person"]) .hub__list--lanes:has(> .hub__lane--wide) {
     grid-template-rows: minmax(0, auto) minmax(var(--lanes-min), 1fr);
-    --lanes-min: max(12rem, min(29rem, 100% - 8rem));
+    --lanes-min: max(12rem, min(16rem, 100% - 8rem));
   }
 
   /* An area's sections need room for both the Projects band's rows and the lanes', so on a
@@ -313,7 +342,7 @@
     --card-head: 3.625rem;
   }
 
-  :where([data-role="main"]) .app__note:not([data-view]):is([data-page="project"], [data-page="area"], [data-page="phase"], [data-page="person"]) .hub__lane:not(.hub__lane--wide) > .hub__section:has(> .task-tabs) {
+  :where([data-role="main"]) .app__note:not([data-view]):is([data-page="project"], [data-page="area"], [data-page="phase"], [data-page="person"]) .hub__lane:not(.hub__lane--wide) > .hub__section:is(:has(> .task-tabs), :has(> .hub__heading > .task-tabs)) {
     --card-tabs: 1.5rem;
   }
 
