@@ -49,6 +49,9 @@ const WEEK_TABLES = {
 // Today with the cursor on a follow-up: Space is Followed up…, c and r show (Figma 54:953).
 const TODAY_FOLLOW_UP = { name: "Today", table: TODAY_KEYS, field: "followHint" };
 
+// A template's e edits the chosen phase, milestone or task (its name and days): no dates to ask why.
+const TEMPLATE_EDIT_HELP = "edit the chosen phase, milestone or task (its name and days)";
+
 const VIEW_TABLES = {
   home: { name: "Today", table: TODAY_KEYS },
   // n and a both make a new person there; the bar shows n.
@@ -56,8 +59,10 @@ const VIEW_TABLES = {
   meetings: { name: "Meetings", table: pageKeysFor("meetings") },
   // The Trash has no New button, and Enter there restores the note before it opens it.
   trash: { name: "Trash", table: pageKeysFor("trash"), without: ["add"], words: { open: "restore" } },
-  // A template has no date history, scope or stories yet (spec 076), so its list leaves out t, c and E.
-  template: { name: "Plan Template", table: GANTT_KEYS.filter((key) => !["history", "scopeCreep", "editStory"].includes(key.action)) },
+  // A template has no date history, scope or stories yet (spec 076), so its list leaves out t, c,
+  // E, J and K, and its e has no step or story rows to speak of (spec 083).
+  template: { name: "Plan Template", table: GANTT_KEYS.filter((key) => !["history", "scopeCreep", "editStory", "moveStoryDown",
+    "moveStoryUp"].includes(key.action)).map((key) => (key.action === "edit" ? { ...key, help: TEMPLATE_EDIT_HELP } : key)) },
   folder: { name: "Folder", table: FOLDER_KEYS },
   task: { name: "Task", table: TASK_PAGE_KEYS },
   plan: { name: "Plan", table: GANTT_KEYS },

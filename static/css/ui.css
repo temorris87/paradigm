@@ -124,26 +124,23 @@
   margin: 0;
 }
 
+/* A dim line under the title (Edit Story's "Priority 2 of 8 · ends Mon 14 Dec"). */
+.dialog__subtitle {
+  margin: calc(-1 * var(--sp-2)) 0 0;
+  color: var(--text-dim);
+  font-size: var(--fs-sm);
+}
+
+/* A wider dialog for a form with rows of fields (Edit Story). */
+.dialog--wide {
+  width: min(44rem, calc(100vw - 2rem));
+}
+
 .dialog__field {
   display: flex;
   flex-direction: column;
   gap: var(--sp-0);
   font-size: var(--fs-sm);
-}
-
-/* A box with words after it ("50 %": formDialog's suffix). */
-.dialog__with-suffix {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-1);
-}
-
-.dialog__with-suffix .dialog__input {
-  width: 6rem;
-}
-
-.dialog__suffix {
-  color: var(--text-dim);
 }
 
 /* A dialog's preview lines (formDialog's preview: a dry run's answer), under the live line. */
@@ -181,6 +178,7 @@
   overflow: hidden;
   color: var(--text-strong);
   font-size: var(--fs-sm);
+  font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -194,33 +192,105 @@
   flex: 0 0 5rem;
 }
 
-/* A checkbox per choice (Waits For), scrolling when there are many. */
-.dialog__checks {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-0);
-  max-height: 9rem;
-  overflow-y: auto;
-  padding: var(--sp-1) var(--sp-2);
-  border: 1px solid var(--border-control);
-  border-radius: 3px;
-  background: var(--surface-input);
+/* Fields with their labels over them, side by side (Edit Story's ID · Title · Phase). */
+.dialog__row--labelled {
+  align-items: flex-start;
 }
 
-.dialog__check {
+.dialog__row > .dialog__field--narrow {
+  flex: 0 0 6rem;
+}
+
+.dialog__row > .dialog__field--wide {
+  flex: 2 1 0;
+}
+
+/* Dim words at a row's right end (a step's dates). */
+.dialog__row-note {
+  flex: 0 0 9rem;
+  color: var(--text-dim);
+  font-size: var(--fs-sm);
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* A dim line under a field or a row ("0 d skips a step for this story."). */
+.dialog__below {
+  margin: calc(-1 * var(--sp-1)) 0 0;
+  color: var(--text-dim);
+  font-size: var(--fs-xs);
+}
+
+/* A box with a word after it: "4 d". */
+.dialog__suffixed {
   display: flex;
   align-items: center;
-  gap: var(--sp-2);
-  color: var(--text-strong);
-  font-size: var(--fs-md);
+  gap: var(--sp-1);
 }
 
-.dialog__check-box:focus-visible {
+/* A field of its own (Capacity's "50 %"), not a box in a row of them: a short box. */
+:not(.dialog__row) > .dialog__field > .dialog__suffixed .dialog__input {
+  width: 6rem;
+}
+
+.dialog__suffix {
+  color: var(--text-dim);
+  font-size: var(--fs-sm);
+}
+
+/* Chips with ×, then Add… (ui/chip-picker.js: Waits For). */
+.chip-picker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-1);
+}
+
+.chip-picker__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  padding-right: var(--sp-0);
+}
+
+.chip-picker__remove {
+  padding: 0 var(--sp-1);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.chip-picker__remove:hover {
+  background: var(--surface-hover);
+}
+
+.chip-picker__remove:focus-visible,
+.chip-picker__add:focus-visible {
   outline: 2px solid var(--border-focus);
   outline-offset: 1px;
 }
 
-.dialog__checks-empty {
+.chip-picker__add {
+  padding: 0 var(--sp-2);
+  border: 1px dashed var(--border-control);
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--link-secondary);
+  font: inherit;
+  font-size: var(--fs-sm);
+  line-height: 19px;
+  cursor: pointer;
+}
+
+.chip-picker__add:disabled {
+  color: var(--text-faint);
+  cursor: default;
+}
+
+.chip-picker__empty {
   margin: 0;
   color: var(--text-dim);
 }
@@ -241,6 +311,12 @@
   min-height: 5rem;
   resize: vertical;
   font: inherit;
+}
+
+/* A text box that grows with its text (Edit Story's Story): no fixed height of its own. */
+.dialog__input--grow {
+  min-height: 0;
+  resize: none;
 }
 
 .dialog__input:focus-visible {

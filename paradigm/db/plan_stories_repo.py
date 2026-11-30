@@ -148,6 +148,28 @@ class PlanStoryRepository:
             reschedule_project(conn, row["project_id"], now)
         remove_saved(self._emails_dir, dropped)
 
+    def move(self, story_id: int, direction: object) -> Tuple[Dict, Optional[int]]:
+        """The story one place down (direction 1, later) or up (-1, earlier) the project's
+        priority, past the next live story of its own phase: their positions swap. Returns the
+        story and the one it swapped with, or None at the phase's end (nothing changes)."""
+        if type(direction) is not int or direction not in (-1, 1):  # True and 1.0 equal 1
+            raise BadSchedule("direction must be -1 or 1")
+        now = self._clock()
+        with self._db.transaction() as conn:
+            row = _story_row(conn, story_id)
+            project_id = phase_project(conn, row["phase_id"])
+            other = _phase_neighbour(conn, row, direction)
+            if other is None:
+                return _story_of(conn, story_id), None
+            # Renumbered first, so two stories sharing a position still swap places.
+            _renumber(conn, project_id)
+            mine, theirs = (conn.execute("SELECT position FROM plan_stories WHERE id = ?", (each,)).fetchone()[0]
+                            for each in (story_id, other))
+            conn.executemany("UPDATE plan_stories SET position = ? WHERE id = ?",
+                             [(theirs, story_id), (mine, other)])
+            reschedule_project(conn, project_id, now)
+            return _story_of(conn, story_id), other
+
     def set_settings(self, project_id: int, steps: object = None, rename: object = None) -> Dict:
         """The project's step list: rename ({from, to}) renames a step on every step task of
         the project, then steps (the whole list, in order) replaces it. A step that live
@@ -287,6 +309,23 @@ def _delete_stories(conn: sqlite3.Connection, story_ids: Iterable[int]) -> None:
         conn.execute("UPDATE tasks SET story_id = NULL WHERE story_id = ?", (story_id,))
         conn.execute("DELETE FROM plan_story_waits WHERE story_id = ? OR waits_for_id = ?", (story_id, story_id))
         conn.execute("DELETE FROM plan_stories WHERE id = ?", (story_id,))
+
+
+def _phase_neighbour(conn: sqlite3.Connection, row: sqlite3.Row, direction: int) -> Optional[int]:
+    """The live story of the same phase next to row in the priority, that way; None at the end."""
+    order = [each[0] for each in conn.execute(
+        _LIVE_STORIES + "WHERE plan_stories.project_id = ? AND plan_stories.phase_id = ? "
+        "ORDER BY plan_stories.position, plan_stories.id", (row["project_id"], row["phase_id"]))]
+    place = order.index(row["id"]) + direction
+    return order[place] if 0 <= place < len(order) else None
+
+
+def _renumber(conn: sqlite3.Connection, project_id: int) -> None:
+    """Every story of the project (trashed phases' too, in their order) numbered from 1."""
+    ids = [each[0] for each in conn.execute(
+        "SELECT id FROM plan_stories WHERE project_id = ? ORDER BY position, id", (project_id,))]
+    conn.executemany("UPDATE plan_stories SET position = ? WHERE id = ?",
+                     [(place, each) for place, each in enumerate(ids, start=1)])
 
 
 def _story_phase(conn: sqlite3.Connection, phase_id: object) -> Tuple[int, int]:

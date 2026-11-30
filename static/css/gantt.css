@@ -131,6 +131,30 @@
   white-space: nowrap;
 }
 
+/* A story's name in a step row's label: a click opens Edit Story (spec 083). A long name is
+   cut short on its own, so the step part after it (" · Build") always shows where it ends. */
+.gantt__name--split {
+  display: flex;
+  min-width: 0;
+}
+
+.gantt__name-link {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.gantt__name-rest {
+  flex: 0 0 auto;
+  white-space: pre;
+}
+
+.gantt__name-link:hover {
+  text-decoration: underline;
+}
+
 .gantt__label--muted .gantt__name {
   color: var(--text-faint);
 }

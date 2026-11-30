@@ -23,6 +23,8 @@
 //                                        a step that waited for its worker (spec 080) has queued
 //                                        { start, end }: from its queued_from to the day before it
 //                                        starts, and its detail says "waited 3 working days for …"
+//                                        (spec 083: nameLink, "US1 Request form", the story's
+//                                        part of the label: a click on it opens Edit Story)
 //   waitChoices(plan, projectId, selfId) [[id, "US3 Title"]]: the project's other stories
 //   waitsUpdate(plan, story, ticked)     Edit Story's waits_for: {} when the ticked ones are what the
 //                                        story waited for (so a wait on a story in a trashed phase,
@@ -44,6 +46,20 @@
 //   stepUsers(plan, projectId, step)     the codes of the stories with days on that step
 //   usedText(codes)                      "Used by US1, US4 — move their days to 0 first."
 //   moved(list, index, by)               the list with one entry moved up (-1) or down (1)
+//   priorityPlace(plan, story)           { place, count }: its place among the project's live
+//                                        stories (the plan's, in position order), from 1
+//   priorityText(plan, story, today)     Edit Story's line: "Priority 2 of 8 · ends Mon 14 Dec"
+//                                        (" · ends …" only when its steps have dates)
+//   nowPriorityText(plan, story)         J / K's status line: "US2 is now priority 1 of 8"
+//   stepDates(task, today)               a step's dates in the form: "Mon 7 – Thu 10 Dec",
+//                                        "Mon 30 Nov – Thu 3 Dec", "Mon 7 Dec"; "" with no task
+//   moveTarget(plan, story, direction)   the story J (1) or K (-1) swaps with: the next live
+//                                        story of the same phase that way, or null at its end
+//   endText(story, phase, direction)     "US1 is first in Build already" / "US8 is last in …"
+//   MOVE_HINT                            J / K on a row that is no story's
+//   deleteStoryText(count)               Delete Story's confirm: "Its 2 step tasks are removed
+//                                        (their logged time stays); stories that wait for it
+//                                        stop waiting."
 import { dayText } from "../ui/dates.js";
 import { dayNumber } from "./plan-model.js";
 import { LOOP_MESSAGE, MAX_PLAN_DAYS, taskFacts, whoFields } from "./plan-tasks-model.js";
@@ -58,6 +74,11 @@ export function storyLabel(story) {
 
 export function stepLabel(story, task) {
   return story ? `${storyLabel(story)} · ${task.step || "Step"}` : task.title;
+}
+
+/** The part of a step row's label that names its story (a click opens Edit Story), or null. */
+function nameLink(story) {
+  return story ? storyLabel(story) : null;
 }
 
 export function storyStepChip(plan, task) {
@@ -92,6 +113,7 @@ function stepRow(plan, story, task, { follows, after }, phaseId, today) {
   const waited = waitedText(plan, task);
   return {
     key: `task:${task.id}`, id: task.id, kind: "task", phaseId, storyId: story?.id ?? null, label: stepLabel(story, task),
+    nameLink: nameLink(story),
     draggable: false, start: dayNumber(task.start), end: dayNumber(task.end), done: Boolean(task.done), unfilled,
     note: [taskFacts(plan, task), after.length ? `after ${after.join(", ")}` : ""].filter(Boolean).join(" · "), noteTone: "dim",
     role: task.role_id ? { text: task.role_name, filled: Boolean(task.role_filled) } : null,
@@ -106,6 +128,7 @@ function stepRow(plan, story, task, { follows, after }, phaseId, today) {
 function placeholderRow(story, phaseId) {
   return {
     key: `story:${story.id}`, id: story.id, kind: "story", phaseId, storyId: story.id, label: `${storyLabel(story)} · no steps`,
+    nameLink: nameLink(story),
     draggable: false, start: NaN, end: NaN, done: false, note: "0 d", noteTone: "dim", follows: [], detail: "", marks: [],
   };
 }
@@ -215,4 +238,49 @@ export function moved(list, index, by) {
   const copy = [...list];
   [copy[index], copy[to]] = [copy[to], copy[index]];
   return copy;
+}
+
+export function priorityPlace(plan, story) {
+  const stories = plan.storiesOf(story.project_id);
+  return { place: stories.findIndex((each) => each.id === story.id) + 1, count: stories.length };
+}
+
+export function priorityText(plan, story, today = null) {
+  const { place, count } = priorityPlace(plan, story);
+  const ends = plan.tasksOfStory(story.id).map((task) => task.end).filter(Boolean).sort().at(-1);
+  return `Priority ${place} of ${count}${ends ? ` · ends ${dayText(ends, { today })}` : ""}`;
+}
+
+export function nowPriorityText(plan, story) {
+  const { place, count } = priorityPlace(plan, story);
+  return `${story.code} is now priority ${place} of ${count}`;
+}
+
+export function stepDates(task, today = null) {
+  if (!task?.start || !task?.end) return "";
+  if (task.start === task.end) return dayText(task.start, { today });
+  // The month is said once when both days are in it: "Mon 7 – Thu 10 Dec".
+  const sameMonth = task.start.slice(0, 7) === task.end.slice(0, 7);
+  return `${dayText(task.start, { today, month: !sameMonth })} – ${dayText(task.end, { today })}`;
+}
+
+export function moveTarget(plan, story, direction) {
+  // The chart groups stories by phase, so J and K move a story only among its phase's.
+  const inPhase = plan.storiesOf(story.project_id).filter((each) => each.phase_id === story.phase_id);
+  const at = inPhase.findIndex((each) => each.id === story.id);
+  return at < 0 ? null : inPhase[at + direction] ?? null;
+}
+
+export function endText(story, phase, direction) {
+  const title = typeof phase === "string" ? phase : phase?.title ?? "its phase";
+  return `${story.code} is ${direction < 0 ? "first" : "last"} in ${title} already`;
+}
+
+export const MOVE_HINT = "J/K move a story: choose one of its rows";
+
+export function deleteStoryText(count) {
+  if (!count) return "It has no step tasks.";
+  // Removed as task remove (076) does: gone for good, not to the Trash; their logged time stays.
+  const tasks = count === 1 ? "Its step task is removed" : `Its ${count} step tasks are removed`;
+  return `${tasks} (their logged time stays); stories that wait for it stop waiting.`;
 }

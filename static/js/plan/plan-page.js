@@ -5,11 +5,13 @@
 // history opens in a modal (t, or a click on its bar or diamond: history-dialog.js). On an
 // area's chart a click on a project's bar or diamond opens that project, as Enter does. Under
 // each phase, its stories' steps (spec 076), a row each: a's Add Story, E's Edit Story and e's
-// Edit Task (that step's days and Who) on a step row, Enter its task page; Plan Settings (the
-// project's step list) in the head; the Team strip over the chart (spec 080: a chip per worker,
-// its capacity, booked days and free-from day; a click opens Team member or Team role), and under
-// the title the head line of booked work ("Ben 16 d, Dev 2 13 d of work, one step at a time"). A
-// step that waited for its worker shows the span it waited. A project's head has the
+// Edit Task (that step's days and Who) on a step row, Enter its task page; a click on a step
+// row's story name, or e on a story's own row, opens Edit Story too, and J / K move the story
+// down / up the priority among its phase's (spec 083); Plan Settings (the project's step list)
+// in the head; the Team strip over the chart (spec 080: a chip per worker, its capacity, booked
+// days and free-from day; a click opens Team member or Team role), and under the title the head
+// line of booked work ("Ben 16 d, Dev 2 13 d of work, one step at a time"). A step that waited
+// for its worker shows the span it waited. A project's head has the
 // Scope Finalized switch: until it is on, date moves aren't logged. While it is on, the Scope
 // Creep button beside it (c, :scope) opens the moves since then (spec 072: scope-creep-dialog.js).
 // Under a project's head, when its work ends against its target (spec 081: forecast-model.js):
@@ -37,6 +39,7 @@ import { taskDialog } from "./plan-task-commands.js";
 import { storyDialog } from "./story-dialog.js";
 import { teamDialog } from "./team-dialogs.js";
 import { memberKey, memberText, workLine } from "./plan-team-model.js";
+import { MOVE_HINT, endText, moveTarget, nowPriorityText } from "./plan-stories-model.js";
 import { chip } from "../ui/chip.js";
 import { dayText } from "../ui/dates.js";
 import { focusFirstKey, focusedKey } from "../ui/dom.js";
@@ -91,6 +94,7 @@ export class PlanPage {
       onAction: (action, row) => this.action(action, row),
       onPick: (row, mark) => this.pick(row, mark),
       onMenu: (row, label) => this.rowMenu(row, label),
+      onName: (row) => this.onName(row),
     });
     section.addEventListener("keydown", (event) => {
       if (event.key === "Escape" && !event.target.closest("dialog")) {
@@ -148,7 +152,9 @@ export class PlanPage {
     });
     const applied = ctx.plan.appliedTo(note.id);
     if (applied) tools.push(element("span", "gantt__note", `from “${applied.title}”`));
-    const rows = projectChartRows(ctx.tree, ctx.plan, note, today, { archived });
+    // An archived project's story names are no links: nothing on its chart opens Edit Story.
+    const rows = projectChartRows(ctx.tree, ctx.plan, note, today, { archived })
+      .map((row) => (archived && row.nameLink ? { ...row, nameLink: null } : row));
     const forecast = this.drawForecast(ctx, note, today);
     const lines = forecast ? [{ at: dayNumber(forecast.end), label: "Work ends" }] : [];
     this.chart.draw({ rows, today, tools, lines, empty: "No phases yet: Add Phase, or Apply Plan Template…" });
@@ -267,6 +273,35 @@ export class PlanPage {
     return story && !note.archived_at ? app.guard(storyDialog(app, note, { story })) : undefined;
   }
 
+  /** A click on a row's story name: Edit Story (the row is chosen already). */
+  onName(row) {
+    const note = this.note;
+    if (note?.kind !== "project") return undefined;
+    return this.editStory(this.app(), note, row);
+  }
+
+  /** J (1) / K (-1): the chosen row's story past the next one of its phase that way; the dates
+   * follow, and the chart keeps the same row chosen (by its key) when it is drawn again. */
+  async moveStory(app, note, row, direction) {
+    if (note.archived_at) return;
+    const story = row?.storyId ? app.plan.story(row.storyId) : null;
+    if (!story) {
+      app.say(MOVE_HINT);
+      return;
+    }
+    if (!moveTarget(app.plan, story, direction)) {
+      app.say(endText(story, app.tree.get(story.phase_id)?.title, direction));
+      return;
+    }
+    const answer = await app.planApi.moveStory(story.id, direction);
+    app.changes.send({ type: "changed", what: ["plan", "tasks"] });
+    await app.refreshTree();
+    // moved false: the chart was stale and the server found the story at its phase's end already.
+    const moved = app.plan.story(story.id) ?? story;
+    app.say(answer?.moved === false ? endText(moved, app.tree.get(moved.phase_id)?.title, direction)
+      : nowPriorityText(app.plan, moved));
+  }
+
   /** A step row's menu (a right-click on its label): Edit Story, as E does. True when it opened. */
   rowMenu(row, label) {
     const app = this.app();
@@ -330,6 +365,8 @@ export class PlanPage {
     switch (action) {
       case "addStory": return note.archived_at ? undefined : app.guard(this.addStory(app, note));
       case "editStory": return this.editStory(app, note, row);
+      case "moveStoryDown": return app.guard(this.moveStory(app, note, row, 1));
+      case "moveStoryUp": return app.guard(this.moveStory(app, note, row, -1));
       case "newPhase": return app.guard(newPhaseDialog(app, note));
       case "newMilestone": return app.guard(newMilestoneDialog(app, row?.kind === "phase" ? app.tree.get(row.id)
         : row?.phaseId ? app.tree.get(row.phaseId) ?? note : note));

@@ -13,7 +13,8 @@ tests/python/            unittest; helpers.py runs a real server on a free port
                          the --code-* tokens at 4.5:1 on --surface-sunken in nord-light
                          and nord-dark;
                          test_plan_stories_api.py: stories, steps, waits, Plan Settings,
-                         a phase moved to another project; test_stories.py: codes, step lists;
+                         a phase moved to another project, story/move (ends, other phases
+                         skipped, trashed-phase order, dates follow); test_stories.py: codes, step lists;
                          test_plan_team_api.py: the Team routes, their errors, a dry run
                          keeping nothing, members, booked days and free-from, who is on
                          the strip, a queue wait never moving a saved phase start;
@@ -124,13 +125,16 @@ tests/js/                index.html runner, harness.js, fakes.js, editor-helpers
                          12 and a short plan filling the width, the first-planned outline
                          and its legend swatch, the Date History modal's rows, a bar's
                          click opening it and a label's only choosing, a lines entry and
-                         a missed diamond, the Plan page's forecast line;
+                         a missed diamond, the Plan page's forecast line, a story name's
+                         span calling onName and the rest only choosing;
                          test_scope_creep.js: the Scope Creep modal's words (summary,
                          badges, spans, rows, the two empty texts), Esc and the focus
                          back, and on a real PlanPage: the head button only while
                          finalized, c and :scope refused off a project's Gantt
                          test_plan_stories.js: stories' step rows and elbows, codes, the
-                         loop check, Waits For kept with a hidden wait, the step list's checks;
+                         loop check, Waits For kept with a hidden wait, the step list's checks,
+                         the priority line, step dates, J / K's neighbour and end words,
+                         Delete Story's confirm;
                          test_plan_team.js: the Team strip's chips, the head line, capacity
                          checks and rounding, the Team dialogs' lines, the capacity hint;
                          test_plan_forecast.js: work end (done steps left out), the target
