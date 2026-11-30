@@ -33,7 +33,7 @@ export const HUB_KEYS = [
   { keys: ["h", "ArrowLeft"], action: "previousLane", help: "the column on the left, the row nearest in height",
     hint: "columns", projectHint: "columns", label: "h l" },
   { keys: ["l", "ArrowRight"], action: "nextLane", help: "the column on the right, the row nearest in height" },
-  { keys: ["Enter"], action: "open", help: "open the row's note (a task: its own page; a file: open it); on a heading, fold or unfold it; Show all", hint: "open" },
+  { keys: ["Enter"], action: "open", help: "open the row's note (a task: its own page; a file: open it); on a heading, fold or unfold it", hint: "open" },
   { keys: ["o"], action: "openRow", page: "person", help: "person: open the row's task page or note (as Enter)" },
   { keys: ["z"], action: "fold", help: "fold or unfold the section; on a task, open or close it in place (its notes and subtasks)", hint: "fold" },
   { keys: ["a"], action: "add", notOn: ["person"], help: "the section's add button: new note, add person, new meeting...", hint: "add" },

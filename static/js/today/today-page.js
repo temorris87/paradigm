@@ -45,6 +45,7 @@ import { chip } from "../ui/chip.js";
 import { toneOf } from "../ui/chip-tones.js";
 import { columnTarget, sideBySide } from "../ui/column-target.js";
 import { survivorIndex } from "../ui/reselect.js";
+import { restoreRowScrolls, revealInBox, saveRowScrolls } from "../ui/rows-scroll.js";
 import { TASK_TABS, stepTab, tabCounts } from "../tasks/task-groups.js";
 import { taskTabs } from "../tasks/task-tabs.js";
 
@@ -53,6 +54,10 @@ export const UP_NEXT_TAB_STORE = "paradigm.today.upNextTab";
 const MINUTE_MS = 60 * 1000;
 // Which column each part's rows sit in, left to right: h l move across them.
 const PART_COLUMNS = { day: 0, next: 1, oncall: 2, projects: 2, inbox: 2 };
+
+// The parts' rows boxes, which scroll inside their part (spec 077); a redraw keeps their scroll.
+const ROWS_BOXES = ".today__rows, .today-next__rows";
+const rowsKey = (box) => box.className;
 
 export class TodayPage {
   constructor(section, { onOpen, onLeave, today = () => new Date(), actions = {}, storage = window.localStorage,
@@ -106,6 +111,8 @@ export class TodayPage {
     const covered = showsPanel({ days: [day], today: day, status: ctx.importStatus, planWithout: planWithoutDay(this.storage) });
     // Redrawing moves the panel, which drops a focus inside it: put it back after.
     const panelHadFocus = this.panel.node.contains(document.activeElement);
+    const listHadFocus = this.list.contains(document.activeElement) && !panelHadFocus;
+    const scrolled = saveRowScrolls(this.list, ROWS_BOXES, rowsKey);
     // A panel coming up with the focus nowhere takes it; on the list, the list routes its Esc.
     const takes = !this.panel.shown && !this.section.hidden && (!document.activeElement || document.activeElement === document.body);
     this.options = [];
@@ -127,6 +134,7 @@ export class TodayPage {
     const sideColumn = element("div", "today__col today__col--side");
     sideColumn.append(this.onCallPart(ctx, now, register), this.projectsPart(projects, register), this.inboxPart(inbox, register));
     this.list.replaceChildren(nowColumn, nextColumn, sideColumn);
+    restoreRowScrolls(this.list, ROWS_BOXES, rowsKey, scrolled);
     this.options = order.flatMap((part) => parts[part]);
     // Number the nodes now that the order is known.
     const offsets = {};
@@ -144,6 +152,9 @@ export class TodayPage {
       (index) => before[index].part === before[was]?.part);
     this.active = Math.max(0, again);
     this.markActive();
+    // Keys pressed while the page redraws moved the cursor in the old rows: keep it in view in
+    // its part, never by scrolling the page.
+    if (listHadFocus) revealInBox(this.list.querySelector(`[data-index="${this.active}"]`), this.list);
     if (panelHadFocus || takes) {
       if (this.panel.shown) this.panel.focus();
       else if (panelHadFocus) this.focus();
@@ -212,8 +223,10 @@ export class TodayPage {
     heading.id = "today-heading-day";
     part.setAttribute("aria-labelledby", heading.id);
     heading.append(element("span", "today__detail", freeLeftText(freeLeft(ctx, now))));
-    part.append(heading);
-    if (!rows.length) part.append(element("p", "today__empty", "Nothing on the calendar today"));
+    // The rows scroll under the heading (spec 077: the page fits the window).
+    const list = element("div", "today__rows today-day__rows");
+    part.append(heading, list);
+    if (!rows.length) list.append(element("p", "today__empty", "Nothing on the calendar today"));
     for (const row of rows) {
       const classes = ["today-day__row", `today-day__row--${row.kind}`, row.past && "today-day__row--past",
         row.current && "today-day__row--current", row.muted && "today-day__row--muted"].filter(Boolean).join(" ");
@@ -224,7 +237,7 @@ export class TodayPage {
       if (row.current && row.kind === "task") title.append(element("span", "today-day__detail", " · now"));
       else if (row.detail) title.append(element("span", "today-day__detail", ` · ${row.detail}`));
       node.append(element("span", "today-day__time", row.time || "—"), title);
-      part.append(register ? this.option(node, register("day", row.key, row), "day") : node);
+      list.append(register ? this.option(node, register("day", row.key, row), "day") : node);
     }
     return part;
   }
@@ -338,8 +351,9 @@ export class TodayPage {
     heading.id = "today-heading-projects";
     part.setAttribute("aria-labelledby", heading.id);
     heading.append(element("span", "today__detail", "latest status"));
-    part.append(heading);
-    if (!projects.length) part.append(element("p", "today__empty", "No live projects"));
+    const list = element("div", "today__rows today-projects__rows");
+    part.append(heading, list);
+    if (!projects.length) list.append(element("p", "today__empty", "No live projects"));
     for (const row of projects) {
       const node = element("div", `today-projects__row${row.health === "on_hold" ? " today-projects__row--hold" : ""}`);
       const top = element("div", "today-projects__top");
@@ -353,7 +367,7 @@ export class TodayPage {
         line.append(row.line, element("span", "today-projects__day", ` · ${dayText(row.day, { today: this.today() })}`));
       }
       node.append(top, line);
-      part.append(this.option(node, register("projects", `project:${row.id}`, { id: row.id, kind: "project", stale: row.stale }), "projects"));
+      list.append(this.option(node, register("projects", `project:${row.id}`, { id: row.id, kind: "project", stale: row.stale }), "projects"));
     }
     return part;
   }
@@ -376,10 +390,11 @@ export class TodayPage {
       });
       heading.append(file);
     }
-    part.append(heading);
-    if (!notes.length) part.append(element("p", "today__empty", "Inbox is empty"));
+    const list = element("div", "today__rows today-inbox__rows");
+    part.append(heading, list);
+    if (!notes.length) list.append(element("p", "today__empty", "Inbox is empty"));
     for (const note of notes) {
-      part.append(this.option(element("div", "today-inbox__row", note.title), register("inbox", `note:${note.id}`, { id: note.id, kind: "note" }), "inbox"));
+      list.append(this.option(element("div", "today-inbox__row", note.title), register("inbox", `note:${note.id}`, { id: note.id, kind: "note" }), "inbox"));
     }
     return part;
   }

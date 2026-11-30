@@ -1,10 +1,11 @@
 // The sections under a hub's text: each a heading (label, count, add button) and its rows,
-// folded or not, with "Show all (12)" past a section's limit. Sections with nothing in them
+// folded or not, every row drawn: on a dashboard the rows scroll inside their card, under its
+// heading and tabs and over its footer (.hub__rows, spec 077). Sections with nothing in them
 // share one quiet line at the foot of their lane. It draws what it is given and reports what
 // the user asked for; HubPage decides the rest.
 //
 //   const panel = new HubPanel(sectionElement, { onRow(section, row), onToggle(section),
-//     onExpand(section, row), onMore(section), onAdd(section), onMenu(section, button),
+//     onExpand(section, row), onAdd(section), onMenu(section, button),
 //     onRowAction(section, row, key), onHistory(tab), onTab(section, key),
 //     onCommand(action), onLeave(), renderSnippet(markdown) -> html });
 //     onExpand: z (or a click on its ▸) on a row that opens in place (row.expanded set)
@@ -20,16 +21,17 @@
 //                                   section draws its own empty line, and Tab / Shift+Tab move
 //                                   across the columns and down a column's sections (a
 //                                   person's: Backlinks, then Notes, then Together).
-//     each section: { key, label, detail, folded, rows, empty, add, addPlain, menu, more, columns?, footer?,
+//     each section: { key, label, detail, folded, rows, empty, add, addPlain, menu, main?, columns?, footer?,
 //       caption?, reveal? }
+//     main: the lane's main list card (hub__section--main): it takes the height the lane's
+//     other cards leave (dashboard.css)
 //     caption: a quiet line under its rows, never selected (a person's Backlinks); reveal: drawn
 //     only once a row unfolds it, so with cards it is no Tab stop of its own
 //     footer: { text, tab } a line under its rows with History ↗ (onHistory(tab)); a section
 //     with no rows but a footer keeps its place for it; history: the tab its item on the empty
 //     line opens (onHistory), for a section that has no rows of its own
 //     add: the button's label or null (addPlain: without the "+"); menu: the label of a
-//     "···" button after it (onMenu opens the menu under it) or null; more: how many rows
-//     "Show all" would add (0: none);
+//     "···" button after it (onMenu opens the menu under it) or null;
 //     columns: a table's column names (its rows carry cells)
 //     tabs: { chosen, counts } a grouped task list's tabs (tasks/task-tabs.js) under its heading:
 //     a click or < > runs onTab(section, key), then the cursor goes to the first row shown; a
@@ -40,10 +42,11 @@
 //   cursor across its cards, Enter (or a click on a card) opens that card's phase: onRow(section,
 //   { id: the card's id }).
 //   panel.focus()
-//   panel.reset()                  another note: the next draws start on its first task again
+//   panel.reset()                  another note: the next draws start on its first task again,
+//                                  its cards and lanes scrolled to the top
 //
 // The whole panel is one focus stop (Tab passes through it once): a listbox whose options are
-// the headings, the rows and the "Show all" lines, the active one shown with
+// the headings and the rows, the active one shown with
 // aria-activedescendant. The buttons are for the mouse (tabIndex -1); the keys do the same
 // (hub-keys.js). A task group's subheading (a row with subheading set: "Late Tasks 2") is a
 // line between the rows, not an option: j k and the rest pass over it (spec 057).
@@ -51,12 +54,17 @@ import { chip } from "../ui/chip.js";
 import { columnTarget, laneColumns } from "../ui/column-target.js";
 import { hubAction } from "./hub-keys.js";
 import { survivorIndex } from "../ui/reselect.js";
+import { restoreRowScrolls, revealInBox, saveRowScrolls } from "../ui/rows-scroll.js";
 import { markCardCursor, phaseCardsNode } from "./phase-cards.js";
 import { stepTab } from "../tasks/task-groups.js";
 import { taskTabs } from "../tasks/task-tabs.js";
 
 const MAX_DEPTH = 6;
 // A section with nothing to draw: no rows, and no footer or tabs to keep it in its column.
+// A rows box is known again after a redraw by its section, a lane (which scrolls when even its
+// cards' floors don't fit: dashboard.css) by its class.
+const SCROLL_BOXES = ".hub__rows, .hub__lane";
+const rowsKey = (box) => box.dataset.section ?? `lane ${box.className}`;
 const isEmpty = (section) => !section.rows.length && !section.footer && !section.tabs;
 const KEYS_OF = { remove: "x", role: "r", answer: "r", done: "Space", edit: "e", delegate: "d", takeBack: "d", history: "t" };
 
@@ -65,11 +73,12 @@ export class HubPanel {
     this.section = section;
     this.handlers = handlers;
     this.sections = [];
-    this.options = []; // [{ id, type: "heading" | "row" | "more", section, row? }]
+    this.options = []; // [{ id, type: "heading" | "row" | "empty" | "footer", section, row? }]
     this.active = 0;
     // Until the user moves or acts, each draw selects the first task: the tasks may arrive
     // after the first draw, which would otherwise leave the heading selected for good.
     this.touched = false;
+    this.fresh = false; // set by reset(): the next draw doesn't keep the old cards' scrolls
     this.list = element("div", "hub__list");
     this.list.setAttribute("role", "listbox");
     this.list.setAttribute("aria-label", "Sections");
@@ -95,6 +104,9 @@ export class HubPanel {
     const hadFocus = this.hasFocus();
     const before = this.options;
     const was = this.active;
+    // Another note's cards share their keys with this one's: its scrolls are not carried over.
+    const scrolled = this.fresh ? new Map() : saveRowScrolls(this.list, SCROLL_BOXES, rowsKey);
+    this.fresh = false;
     const cards = Array.isArray(layout) ? [] : layout.cards ?? [];
     const whole = cards.length > 0;
     this.page = Array.isArray(layout) ? null : layout.page ?? null;
@@ -119,12 +131,16 @@ export class HubPanel {
     // A plain line under the lanes (the Templates area's): words, not an option.
     if (!Array.isArray(layout) && layout.foot) nodes.push(element("p", "hub__foot", layout.foot));
     this.list.replaceChildren(...nodes);
+    restoreRowScrolls(this.list, SCROLL_BOXES, rowsKey, scrolled);
     const again = this.againIndex(before, was);
     // Untouched, the panel starts on the first task, the row most likely acted on.
     const first = this.touched ? -1
       : this.options.findIndex((option) => option.row?.task !== undefined && !option.row.addSubtask);
     this.active = Math.max(0, first >= 0 ? first : again);
     this.markActive();
+    // Keys pressed while the panel redraws (its data arriving) moved the cursor in the old rows:
+    // keep it in view in its card, never by scrolling the page.
+    if (hadFocus && this.touched) revealInBox(this.list.querySelectorAll("[role=option]")[this.active], this.list);
     if (hadFocus) this.focus();
   }
 
@@ -202,6 +218,8 @@ export class HubPanel {
     // With cards, each section is a Tab stop; one a row unfolds goes with the row's.
     if (whole && !(section.reveal && this.stop >= 0)) this.stop += 1;
     const group = element("div", `hub__section hub__section--${section.key}`);
+    if (section.main) group.classList.add("hub__section--main");
+    if (section.folded) group.classList.add("hub__section--folded");
     group.setAttribute("role", "group");
     const heading = this.option(element("div", "hub__heading"), { type: "heading", section });
     heading.setAttribute("aria-expanded", String(!section.folded));
@@ -233,10 +251,12 @@ export class HubPanel {
         ...section.columns.map((name) => element("span", "hub__column", name)));
       group.append(head);
     }
-    for (const row of section.rows) group.append(row.subheading !== undefined ? subheading(row) : this.row(section, row));
-    if (section.more) {
-      group.append(this.option(element("div", "hub__more", `Show All (${section.total ?? section.rows.length + section.more})`),
-        { type: "more", section }));
+    // The rows alone scroll (a card on a dashboard): the heading, tabs, columns and footer stay.
+    if (section.rows.length) {
+      const rows = element("div", "hub__rows");
+      rows.dataset.section = section.key;
+      for (const row of section.rows) rows.append(row.subheading !== undefined ? subheading(row) : this.row(section, row));
+      group.append(rows);
     }
     if (section.caption && section.rows.length) group.append(element("div", "hub__caption", section.caption));
     if (section.footer) {
@@ -363,7 +383,6 @@ export class HubPanel {
     if (option.type === "heading") return this.handlers.onToggle(option.section);
     if (option.type === "empty" && option.section.history) return this.handlers.onHistory?.(option.section.history);
     if (option.type === "empty") return option.section.add ? this.handlers.onAdd(option.section) : undefined;
-    if (option.type === "more") return this.handlers.onMore(option.section);
     if (option.type === "footer") return this.handlers.onHistory?.(option.section.footer.tab);
     if (option.row?.cards) {
       const card = option.row.cards[this.cardIndex(option.row)];
@@ -537,7 +556,11 @@ export class HubPanel {
     const node = nodes[this.active];
     if (node) {
       this.list.setAttribute("aria-activedescendant", node.id);
-      if (reveal) node.scrollIntoView?.({ block: "nearest" });
+      if (reveal) {
+        node.scrollIntoView?.({ block: "nearest" });
+        // On a card's first row, its rows go back to the top (what sits over that row shows).
+        revealInBox(node, this.list);
+      }
     } else {
       this.list.removeAttribute("aria-activedescendant");
     }
@@ -550,6 +573,7 @@ export class HubPanel {
 
   reset() {
     this.touched = false;
+    this.fresh = true;
     this.options = [];
     this.active = 0;
   }

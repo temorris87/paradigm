@@ -179,7 +179,7 @@ test("phase cards row: j k reach it, h l cross its cards, Enter opens the card's
   const opened = [];
   const commands = [];
   try {
-    const panel = new HubPanel(root, { onRow: (section, row) => opened.push(row.id), onToggle() {}, onMore() {}, onAdd() {}, onRowAction() {},
+    const panel = new HubPanel(root, { onRow: (section, row) => opened.push(row.id), onToggle() {}, onAdd() {}, onRowAction() {},
       onCommand: (action) => commands.push(action), onLeave() {} });
     const cards = phaseCards(tree(), plan(), 1, TODAY);
     panel.draw({ wide: [{ key: "phases", label: "Phases", detail: "3 · Build is current", folded: false, empty: "No phases yet", add: "Phase",

@@ -18,10 +18,6 @@
 //   wasDueText(day, today)          "was due Tue" (within 6 days), "was due 20 Nov"
 //   dueText(day, today)             "due today", "due Thu" (within 6 days), "due 4 Dec"
 //   followText(name, day, today)    "Ben Ortiz · Fri", "Ben Ortiz" (no day)
-//   limitRows(rows, n)              a section's first n rows that aren't subheadings (rows with
-//                                   subheading set), with the subheadings over them; one with
-//                                   no row left under it is dropped
-//   rowCount(rows)                  how many rows aren't subheadings
 // The tabs over a grouped list (spec 065): All, then each group, every one shown even when empty.
 //   TASK_TABS                       [{ key, label }]: { key: "all", label: "All" }, then TASK_GROUPS
 //   tabCounts(groups)               { all, late, follow, week, later, undated } from [{ key, count }]
@@ -92,10 +88,6 @@ export function followText(name, day, today) {
 
 const isSubheading = (row) => row.subheading !== undefined;
 
-export function rowCount(rows) {
-  return rows.filter((row) => !isSubheading(row)).length;
-}
-
 export const TASK_TABS = Object.freeze([Object.freeze({ key: "all", label: "All" }), ...TASK_GROUPS]);
 
 export function tabCounts(groups) {
@@ -126,16 +118,4 @@ export function filterGroup(rows, key) {
 export function stepTab(key, step) {
   const at = Math.max(0, TASK_TABS.findIndex((tab) => tab.key === key));
   return TASK_TABS[(at + step + TASK_TABS.length) % TASK_TABS.length].key;
-}
-
-export function limitRows(rows, n) {
-  const out = [];
-  let taken = 0;
-  for (const row of rows) {
-    if (!isSubheading(row) && taken >= n) break;
-    out.push(row);
-    if (!isSubheading(row)) taken += 1;
-  }
-  while (out.length && isSubheading(out[out.length - 1])) out.pop();
-  return out;
 }

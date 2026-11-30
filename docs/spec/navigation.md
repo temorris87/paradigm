@@ -42,7 +42,11 @@ How the app behaves. Kept up to date by each feature that changes it.
   working days only, the timesheet's holidays skipped), `d` delegate, `z` snooze to tomorrow,
   `i` import today's calendar, `o`/Enter open, `h`/`l` and ←/→ across Now, Next and the side
   column (below: Columns) (`static/js/today/today-keys.js`, also the
-  key-hint bar at the foot; `i` has no hint there, the panel shows it).
+  key-hint bar at the foot; `i` has no hint there, the panel shows it). From 1100 px the page
+  fits the window and never scrolls down (feature 077, Figma `92:3498`; hubs.md "Dashboards
+  fit the window"): each column fills the height, and the day, Up Next's rows (under its
+  heading and tabs), Projects and the Inbox scroll inside; `j`/`k` scroll the part, never the
+  page.
 - Today's Import panel (Figma Today 15:105, Tyson, 2026-11-27; feature 030): while nothing was
   imported today and Not Today (or the Week's Plan Without It) wasn't chosen today, the Week's
   Import panel sits centred over the day column, which greys out and takes no clicks; the Now
@@ -409,7 +413,8 @@ How the app behaves. Kept up to date by each feature that changes it.
   page's first draw or a redraw never scrolls to its cursor's row (dashboards, Today, list pages,
   the task page, the Plan chart); only a move by a key, a click or a filter brings it into view.
   Inner boxes keep their own ways: the Week grid still opens at the working hours and Settings'
-  cards scroll their own box. Live keeps its own scroll (Tyson, 2026-11-28): opening it (`gn`,
+  cards scroll their own box; a dashboard's and Today's cards keep their scroll across a
+  redraw, and another note's dashboard opens with them at the top (feature 077). Live keeps its own scroll (Tyson, 2026-11-28): opening it (`gn`,
   `:live`, Back or Forward) never resets it to the top nor restores a stored value; it scrolls
   to the caret, as before. Not kept across a reload; the note window is unchanged. Each history
   entry left keeps its scroll in its state (`scroll`), so Back after a reload in the same tab

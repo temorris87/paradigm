@@ -269,34 +269,32 @@ test("hub page: Enter or z on a heading folds it; folds are remembered per kind"
   assertEqual(JSON.parse(localStorage.getItem("paradigm.hub.folds"))["project:notes"], false);
 }));
 
-test("hub page: a Files section's folders sit outside its limit; heading and Show all count files", () => withPage(({ section, hub }) => {
+test("hub page: a Files section draws every folder and file, folders first, no Show All (spec 077)", () => withPage(({ section, hub }) => {
   const folders = [1, 2, 3].map((id) => ({ id, note_id: 1, path: `/od/F${id}`, name: `F${id}` }));
   const names = Array.from({ length: 10 }, (_, i) => `f${String(i).padStart(2, "0")}.xlsx`);
   const files = new Files({ folders, files: names.map((name, i) => ({ id: i + 1, folder_id: 1, rel_path: name, name, missing: false })),
     links: names.map((_, i) => ({ file_id: i + 1, note_id: 1 })) });
   hub.show({ tree: tree(), files }, 1);
-  const filesSection = () => section.querySelector(".hub__section--files");
-  const shownRows = () => [...filesSection().querySelectorAll(".hub__row .hub__title")].map((n) => n.textContent);
-  assertEqual(shownRows().filter((t) => t.startsWith("📁")).length, 3, "every folder shown");
-  assertEqual(shownRows().filter((t) => !t.startsWith("📁")).length, 8, "the limit's 8 files, not 8 rows");
-  assertEqual(filesSection().querySelector(".hub__count").textContent, "10");
-  const more = filesSection().querySelector(".hub__more");
-  assertEqual(more.textContent, "Show All (10)", "the same count as the heading");
-  more.click();
-  assertEqual(shownRows().length, 13);
+  const filesSection = section.querySelector(".hub__section--files");
+  const shownRows = [...filesSection.querySelectorAll(".hub__row .hub__title")].map((n) => n.textContent);
+  assertEqual(shownRows.length, 13, "3 folders and 10 files");
+  assertTrue(shownRows.slice(0, 3).every((t) => t.startsWith("📁")), "the folders first");
+  assertEqual(filesSection.querySelector(".hub__count").textContent, "10");
+  assertEqual(section.querySelectorAll(".hub__more").length, 0);
+  assertTrue(!section.textContent.includes("Show All"), "no Show All anywhere");
 }, { hideSections: ["plan"] }));
 
-test("hub page: a section past its limit shows Show all", () => withPage(({ section, hub }) => {
+test("hub page: a long section draws all its rows, inside its rows box; heading and footer outside it (spec 077)", () => withPage(({ section, hub }) => {
   const many = [...NOTES, ...Array.from({ length: 7 }, (_, i) => ({ id: 100 + i, parent_id: 2, title: `Q${i}` }))];
   const records = { get: (id) => ({ id, kind: "question", day: `2026-11-0${(id % 9) + 1}`, people: [], answered: "", source_id: null }), all: () => [] };
   const t = new NoteTree(many.map((n) => (n.id >= 100 ? { ...n, kind: "question" } : n)));
   hub.show({ tree: t, records }, 2);
-  assertEqual(section.querySelectorAll(".hub__section--questions .hub__row").length, 5);
-  const more = section.querySelector(".hub__more");
-  assertEqual(more.textContent, "Show All (7)");
-  more.click();
-  assertEqual(section.querySelectorAll(".hub__section--questions .hub__row").length, 7);
-  assertEqual(section.querySelector(".hub__section--questions .hub__count").textContent, "7 open");
+  const questions = section.querySelector(".hub__section--questions");
+  assertEqual(questions.querySelectorAll(".hub__row").length, 7);
+  assertEqual(questions.querySelectorAll(":scope > .hub__rows > .hub__row").length, 7, "the rows in the one box that scrolls");
+  assertTrue(questions.querySelector(":scope > .hub__heading") !== null, "the heading stays outside the rows box");
+  assertEqual(questions.querySelector(".hub__count").textContent, "7 open");
+  assertEqual(section.querySelectorAll(".hub__more").length, 0, "no Show All");
 }));
 
 test("hub page: a redraw of the same hub keeps the active row; a click on a row opens it", () => withPage(({ section, hub, opened }) => {

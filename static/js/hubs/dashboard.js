@@ -6,7 +6,9 @@
 // (hub-sections.js). A project's phases are a section of their own (Phases, phase-cards.js).
 // The Templates area's head makes text and plan templates (+ Text template, + Plan template).
 //
-//   const dashboard = new Dashboard({ head, text });   text: { box, label, body, edit, more }
+//   const dashboard = new Dashboard({ head, text });   text: { box, label, body, edit }
+// A long text scrolls inside its band, under its label (dashboard.css: the dashboard fits the
+// window, spec 077).
 //   dashboard.attach(app)      the NotesApp it works for (its plan, commands, renderer)
 //   dashboard.show(ctx, note, body, pageShown)    after every redraw
 //   focusFirst(app, controls)  the facts row's controls: focus back on the page, then the dialog
@@ -22,9 +24,6 @@ import { newPlanTemplateDialog, openNeighbourPhase, togglePhaseDone } from "../p
 import { newTemplateDialog } from "../templates/template-commands.js";
 import { hubLineControls } from "./hub-actions.js";
 import { openNoteMenu } from "../notes/note-actions.js";
-
-// Past this height (rem) the rendered text folds under Show more.
-const FOLD_REM = 24;
 
 export class Dashboard {
   constructor({ head, text }) {
@@ -63,13 +62,6 @@ export class Dashboard {
       onArchive: (note, restore) => fromHead(() => (restore ? this.app.restoreCommand() : this.app.archiveCommand())),
       controls: () => this.headControls,
     });
-    // Long text is folded under "Show More" (never a scroll box inside the scrolling page);
-    // opened stays opened for that note until another note is shown.
-    this.unfolded = null;
-    text.more?.addEventListener("click", () => {
-      this.unfolded = this.unfolded === this.note?.id ? null : this.note?.id;
-      this.fold();
-    });
     text.edit.addEventListener("click", () => this.note && this.app.guard(this.app.openInNoteWindow(this.note.id)));
     // A link in the rendered text opens like any other: a dashboard here, a note there.
     followNoteLinks(text.body, (id) => this.app.guard(this.app.open(id)));
@@ -99,18 +91,6 @@ export class Dashboard {
     this.text.body.innerHTML = body.trim() ? renderMarkdown(body, this.app.markdownOptions())
       : `<p class="dash-text__empty">${escapeHtml(fields.main.hint || "Nothing written yet")}: Edit ↗ to write it</p>`;
     drawRendered(this.text.body);
-    this.fold();
-  }
-
-  fold() {
-    const { body, more } = this.text;
-    if (!more) return;
-    const open = this.unfolded === this.note?.id;
-    body.classList.remove("dash-text__body--folded");
-    const tall = body.scrollHeight > FOLD_REM * parseFloat(getComputedStyle(document.documentElement).fontSize);
-    body.classList.toggle("dash-text__body--folded", tall && !open);
-    more.hidden = !tall;
-    more.textContent = open ? "Show Less" : "Show More";
   }
 
   focus() {}

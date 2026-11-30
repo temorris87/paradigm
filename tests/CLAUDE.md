@@ -39,8 +39,8 @@ tests/js/                index.html runner, harness.js, fakes.js, editor-helpers
                          mode, Import panel) closes on Esc with nothing chosen, the focus
                          back, and no Esc reaching the page behind;
                          test_task_groups.js: the task groups' boundaries (today, Sunday,
-                         delegated with no day), the rows' words, Show All past the
-                         subheadings, a project's and an area's Tasks, j k over them;
+                         delegated with no day), the rows' words, a project's and an
+                         area's Tasks, j k over them;
                          test_task_tabs.js: the task tabs' counts, filter and wrap, the
                          tab row and its badges, a project's Tasks (a click, a reload,
                          < > wrapping, j k past the row, a tab gone empty kept chosen, an
@@ -91,6 +91,13 @@ tests/js/                index.html runner, harness.js, fakes.js, editor-helpers
                          L L and fast browser Forward keep the page passed through its
                          own scroll, a slow H stores the live one; reveals.js
                          counts scrollIntoView calls for it);
+                         test_dashboard_fit.js: dashboards and Today at 1536×730 in a
+                         frame with the real stylesheets: the page never scrolls, each
+                         card's rows scroll under its heading and tabs, the main card,
+                         floors (a Phases row, an area's lanes and Weekly Digest), a
+                         person's cards, j k scrolling the card never the page, a
+                         redraw keeping scrolls and another note opening at the top,
+                         stacked at 1000 px, no scrollbars with 2 tasks;
                          test_gantt_view.js: one today line over every row, fitDayPx at
                          12 and a short plan filling the width, the first-planned outline
                          and its legend swatch, the Date History modal's rows, a bar's

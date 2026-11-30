@@ -9,9 +9,10 @@
 //
 //   sectionsFor(note)          the sections for a hub, person or meeting note, in page order
 //   dashboardFor(note, ctx)    the main window's lanes { wide: [...], cards: [...], act: [...],
-//                              know: [...], emptyLine, foot }, or null; cards: a row of equal cards
+//                              know: [...], emptyLine, foot, main }, or null; cards: a row of equal cards
 //                              over the lanes, each a column of its own (a person's); foot: a
-//                              line under the lanes (the Templates area's); the Templates
+//                              line under the lanes (the Templates area's); main: the key of
+//                              the main list card (Tasks, a person's Backlinks) or null; the Templates
 //                              area (ctx.templatesAreaId) has a layout of its own
 //   section.rows(ctx, note)    [{ id, title, depth, detail, date?, cells?, muted?, late?, actions?,
 //                              snippet?, at?, task?, file?, template?, addSubtask?, next?,
@@ -65,9 +66,6 @@
 //   section.add                { label } of its add button (hub-actions.js), or null
 //   section.menu               { label } of its heading's "···" menu button (hub-actions.js
 //                              menu: the Files section's), or none
-//   section.limit              rows shown before "Show all"
-//   section.pinned(row)        true for rows always shown, outside the limit and Show all's
-//                              count (the Files section's folder rows)
 //   section.folded             folded until opened (remembered per browser: hub-folds.js)
 //   section.tabs               a grouped task list (groupedTaskRows): tabs over it choose a group
 //                              (tasks/task-tabs.js; the choice remembered in hub-folds.js)
@@ -127,7 +125,6 @@ const TAKE_BACK = Object.freeze({ key: "takeBack", label: "Take Back" });
 const DELETE = Object.freeze({ key: "remove", label: "Delete" });
 const HISTORY = Object.freeze({ key: "history", label: "History" });
 const RAISED = Object.freeze({ key: "done", label: "Raised" });
-const LIMIT = 5;
 // A project's Decisions: the latest few; the rest are on its History page.
 const LATEST_DECISIONS = 3;
 
@@ -150,6 +147,8 @@ export const SECTION_ORDER = {
 // what needs doing, Know what is looked up; each section keeps its place, full or empty.
 // wide: full width over the two lanes (an area's Projects table).
 // emptyLine "foot": the empty sections of both lanes share one line under them (a project's).
+// main: the lane's main list card, which takes the height its lane's other cards leave (spec
+// 077: the dashboard fits the window; every card's rows scroll inside it).
 export const DASHBOARD_LAYOUT = {
   // Now and next (Figma): its status is in the head, its history on its History page.
   project: {
@@ -158,11 +157,13 @@ export const DASHBOARD_LAYOUT = {
     act: ["openTasks", "projectQuestions"],
     know: ["outcome", "nextMeetings", "latestDecisions", "projectPeople", "notes", "files", "projectAnswered"],
     emptyLine: "foot",
+    main: "openTasks",
   },
   area: {
     wide: ["projects"],
     act: ["portfolio", "tasks", "openQuestions", "where"],
     know: ["digest", "meetings", "decisions", "answeredQuestions", "notes", "files", "people"],
+    main: "tasks",
   },
   // The Templates area (spec 060, Figma 66:1952): used in place of the area's for the one area
   // the server keeps the templates in (ctx.templatesAreaId). foot: a line under both lanes.
@@ -176,6 +177,7 @@ export const DASHBOARD_LAYOUT = {
     act: ["phaseTasks", "phaseMilestones"],
     know: ["phaseOutcome", "phaseMeetings", "phaseDecisions", "phaseQuestions", "phaseFiles"],
     emptyLine: "foot",
+    main: "phaseTasks",
   },
   // A person as 1:1 prep: three cards in a row, then their Backlinks (wide) and, beside
   // them, Notes over Together (narrow; person-cards.css). Archived unfolds under Together.
@@ -183,6 +185,7 @@ export const DASHBOARD_LAYOUT = {
     cards: ["waiting", "owe", "raise"],
     act: ["personBacklinks"],
     know: ["personNotes", "together", "togetherArchived"],
+    main: "personBacklinks",
   },
 };
 
@@ -254,7 +257,6 @@ export const HUB_SECTIONS = [
       ? "No questions from this meeting yet. Select text in the notes and right-click to add one."
       : "No questions yet. Select text in a note and right-click to add one.",
     add: { label: "New Question" },
-    limit: LIMIT,
   },
   {
     key: "openQuestions",
@@ -264,7 +266,6 @@ export const HUB_SECTIONS = [
     detail: (rows) => String(rows.length),
     empty: () => "No open questions. Select text in a note and right-click to add one.",
     add: { label: "New Question" },
-    limit: LIMIT,
   },
   {
     key: "answeredQuestions",
@@ -274,7 +275,6 @@ export const HUB_SECTIONS = [
     detail: (rows) => String(rows.length),
     empty: () => "No answered questions yet",
     add: null,
-    limit: LIMIT,
     folded: true,
   },
   {
@@ -317,7 +317,6 @@ export const HUB_SECTIONS = [
     detail: (rows) => counted(rows.filter((row) => row.depth === 0 && row.task && !row.done).length, "open"),
     empty: () => "No tasks in this phase yet",
     add: { label: "Task" },
-    limit: 12,
   },
   {
     key: "phaseMilestones",
@@ -348,7 +347,6 @@ export const HUB_SECTIONS = [
     detail: (rows) => String(rows.length),
     empty: () => "No meetings in this phase yet",
     add: { label: "Meeting" },
-    limit: LIMIT,
   },
   {
     key: "phaseDecisions",
@@ -361,7 +359,6 @@ export const HUB_SECTIONS = [
     detail: (rows) => String(rows.length),
     empty: () => "No decisions yet",
     add: { label: "Decision" },
-    limit: LIMIT,
   },
   {
     key: "phaseQuestions",
@@ -371,7 +368,6 @@ export const HUB_SECTIONS = [
     detail: (rows) => String(rows.length),
     empty: () => "No open questions",
     add: { label: "Question" },
-    limit: LIMIT,
   },
   {
     key: "phaseFiles",
@@ -382,7 +378,6 @@ export const HUB_SECTIONS = [
     empty: () => "No files yet",
     add: { label: "File" },
     menu: { label: "More file actions" },
-    limit: 8,
   },
   {
     key: "milestones",
@@ -415,7 +410,6 @@ export const HUB_SECTIONS = [
     detail: (rows) => counted(rows.filter((row) => row.depth === 0 && row.task && !row.done).length, "open"),
     empty: (owner) => owner.kind === "meeting" ? "No action items from this meeting yet" : "No tasks yet",
     add: { label: "New Task" },
-    limit: 12,
   },
   {
     key: "owe",
@@ -487,13 +481,10 @@ export const HUB_SECTIONS = [
     // in the Add file picker.
     rows: (ctx, owner) => [...folderRows(ctx.files ?? new Files(), owner), ...fileRows(ctx, owner)],
     detail: (rows) => String(rows.filter((row) => row.folder === undefined).length),
-    // Folder rows are always shown and sit outside the limit, so they never push files out of view.
-    pinned: (row) => row.folder !== undefined,
     empty: () => "No files yet. Link a OneDrive folder, then add its files here.",
     add: { label: "Add File" },
     // Search linked files…, Link a folder…, Unlink a folder…
     menu: { label: "More file actions" },
-    limit: 8,
   },
   {
     key: "planTemplates",
@@ -546,7 +537,6 @@ export const HUB_SECTIONS = [
       ? "No decisions from this meeting yet. Select text in the notes and right-click to add one."
       : "No decisions yet. Select text in a note and right-click to add one.",
     add: { label: "New Decision" },
-    limit: LIMIT,
   },
   {
     key: "notes",
@@ -574,7 +564,6 @@ export const HUB_SECTIONS = [
     detail: (rows) => String(rows.length),
     empty: (owner) => `No meetings in this ${owner.kind} yet`,
     add: { label: "New Meeting" },
-    limit: LIMIT,
   },
   {
     key: "upcomingMeetings",
@@ -585,7 +574,6 @@ export const HUB_SECTIONS = [
     detail: (rows) => String(rows.length),
     empty: () => "No meetings coming up",
     add: { label: "New Meeting" },
-    limit: LIMIT,
   },
   {
     key: "pastMeetings",
@@ -596,7 +584,6 @@ export const HUB_SECTIONS = [
     detail: (rows) => String(rows.length),
     empty: () => "No past meetings",
     add: null,
-    limit: LIMIT,
     folded: true,
   },
   {
@@ -620,7 +607,6 @@ export const HUB_SECTIONS = [
     empty: () => "No open tasks",
     add: { label: "Task" },
     footer: (ctx, owner) => historyFooter(ctx, owner, "tasks", (n) => `Open and upcoming only · ${n} done`),
-    limit: 12,
   },
   {
     key: "projectQuestions",
@@ -631,7 +617,6 @@ export const HUB_SECTIONS = [
     empty: () => "No open questions",
     add: { label: "Question" },
     footer: (ctx, owner) => historyFooter(ctx, owner, "answered", (n) => `${n} answered`),
-    limit: LIMIT,
   },
   {
     key: "nextMeetings",
@@ -727,7 +712,6 @@ export const HUB_SECTIONS = [
     detail: (rows) => String(rows.length),
     empty: (person) => `No note mentions ${person.title} yet. Write @${person.title.replace(/\s+/g, "")} in any note.`,
     add: null,
-    limit: 10,
   },
 ];
 
@@ -762,7 +746,7 @@ export function dashboardFor(note, ctx = {}) {
   if (!layout) return null;
   const sections = (keys = []) => keys.map((key) => BY_KEY.get(key));
   return { wide: sections(layout.wide), cards: sections(layout.cards), act: sections(layout.act), know: sections(layout.know),
-    emptyLine: layout.emptyLine ?? "lane", foot: layout.foot ?? "" };
+    emptyLine: layout.emptyLine ?? "lane", foot: layout.foot ?? "", main: layout.main ?? null };
 }
 
 function questionRows(ctx, owner) {

@@ -12,8 +12,9 @@ static/
   vendor/katex-0.19.1/   KaTeX exactly as audited (package paths kept; checked against
                          docs/security/katex-0.19.1.sha256 by tests/python/test_vendor.py)
   vendor/mermaid-12.3.0/ Mermaid exactly as audited (same check, mermaid-12.3.0.sha256)
-  css/                   dashboard.css (the main window's dashboard: sections flowing down
-                         columns, long text folded under Show More),
+  css/                   dashboard.css (the main window's dashboard: sections in lanes that
+                         fit the window from 1100 px, each card's rows scrolling under
+                         its heading: spec 077),
                          phase-cards.css (a project's Phases row: a card per phase,
                          wrapping; the current one lit),
                          person-cards.css (a person's dashboard: the three cards in a
@@ -183,7 +184,8 @@ static/
                          answerDialog, newMeetingDialog, newRecordDialog), fields.js (THE field
                          table: the label over each text box per kind: Outcome, Purpose,
                          Agenda + Notes, Why, Answer, Notes), hub-panel.js (the sections: one
-                         focus stop, headings fold, Show All), section-sheet.js (the note
+                         focus stop, headings fold, rows in a .hub__rows box, the main card
+                         marked, a new note's cards at the top), section-sheet.js (the note
                          window's sheet: the bar of counts, open / close, its focus rules),
                          section-summary.js (the bar's counts: "Tasks 3 (1 late)"; pure),
                          hub-sections.js (THE section
@@ -316,6 +318,9 @@ static/
                          dashboards, the task page; pure),
                          reselect.js (the cursor's row after a redraw dropped its own: the
                          next one down, else above; dashboards, Today; pure),
+                         rows-scroll.js (a card's rows box keeps its scroll across a redraw,
+                         by key; revealInBox: a row into view in its boxes (rows, lane),
+                         never the page, the first row back to the top; dashboards, Today),
                          clipboard.js
                          (copyRich: HTML + text), dates.js (THE on-screen
                          day and time format: "Wed 25 Nov", "Thu 26" (dayText, month: false),
@@ -397,8 +402,8 @@ static/
                          open list of mine and its filter; today's blocks; pure),
                          task-groups.js (THE grouping of every task list: Late Tasks,
                          Follow Up, Due This Week, Later, No Due Date; the rows' "was due
-                         Tue" / "due Thu" / "Name · Fri"; Show All's limit past the
-                         subheadings; the tabs' counts, filter and wrap; pure),
+                         Tue" / "due Thu" / "Name · Fri"; the tabs' counts, filter
+                         and wrap; pure),
                          task-tabs.js (the All · Late Tasks · ... tab row with count
                          badges over a page's Tasks, Up Next and the Week tray),
                          task-commands.js, task-page.js (a task's page

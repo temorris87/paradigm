@@ -156,8 +156,7 @@ const app = boot({
       status: $(".status-line"),
       dashboard: new Dashboard({
         head: $(".dash-head"),
-        text: { box: $(".dash-text"), label: $(".dash-text__label"), body: $(".dash-text__body"), edit: $(".dash-text__edit"),
-          more: $(".dash-text__more") },
+        text: { box: $(".dash-text"), label: $(".dash-text__label"), body: $(".dash-text__body"), edit: $(".dash-text__edit") },
       }),
     };
   },
