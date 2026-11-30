@@ -6,9 +6,7 @@
 //   projectChartRows(tree, plan, note, today, { archived })  projectRows for the Plan page,
 //                                               with a second line under a phase's label
 //                                               (done, or the slack before the due date) and
-//                                               the due date on the Milestones row; each
-//                                               phase followed by its stories' step rows
-//                                               (spec 076, plan-stories-model.js storyRows)
+//                                               the due date on the Milestones row
 //   areaRows(tree, plan, areaId, today)         a bar per live project: the span of its plan
 //   templateRows(template, templates)           a template's phases, blocks and milestones, in
 //                                               working days from 0 (the chart's "offsets"
@@ -16,36 +14,24 @@
 //                                               is followed by its template's rows, shifted to
 //                                               its day, kind "inner" and readOnly
 //   weekdaysBetween(start, end)                 weekdays from one day to another, both counted
-// A milestone (or the Due) not done that the work before it ends after is missed (spec 081,
-// forecast-model.js): a phase's milestone against its phase's work end, a project's own (and the
-// Due) against the whole plan's; the chart fills it red and its detail says how much later.
-// Row keys: "phase:ID", "task:ID" (a story's step task), "story:ID" (a story with no steps), "milestones:ID", "project:ID", "item:ID", "items:ID"; a block's rows
+// Row keys: "phase:ID", "milestones:ID", "project:ID", "item:ID", "items:ID"; a block's rows
 // "item:ID>TEMPLATE:ITEM" (deeper blocks add another ">TEMPLATE:ITEM"). A phase row's done:
 // marked done (its bar in the done colour).
 import { projectsIn } from "../hubs/hub-areas.js";
 import { templateDays } from "../templates/templates-model.js";
-import { storyRows } from "./plan-stories-model.js";
-import { dayNumber, dayString, milestonesOf, phasesOf, projectSpan, projectSlipping, shortDay, slipOf, slipText } from "./plan-model.js";
-import { laterText, missedBy, phaseWorkEnd, workEnd } from "./forecast-model.js";
+import { dayNumber, milestonesOf, phasesOf, projectSpan, projectSlipping, shortDay, slipOf, slipText } from "./plan-model.js";
 import { dayText } from "../ui/dates.js";
 
-/** The work end a milestone is held against: its phase's, or the whole project's for its own. */
-function endFor(plan, projectId, entry) {
-  return entry.phase ? phaseWorkEnd(plan, entry.phase.id) : workEnd(plan, projectId);
-}
-
-function mark(plan, { note, milestone }, today, draggable, end = "") {
+function mark(plan, { note, milestone }, today, draggable) {
   const slip = slipOf(plan, note.id);
   const done = Boolean(milestone.done_day);
-  const missed = done ? 0 : missedBy(plan, milestone.day, end);
   return {
     key: `milestone:${note.id}`, id: note.id, label: note.title, at: dayNumber(milestone.day), done, draggable,
     // Where it was first planned: the chart outlines it when the milestone has moved since.
     baseline: milestone.baseline_day ? dayNumber(milestone.baseline_day) : NaN,
     late: !done && (milestone.day < today || slip.keepsSlipping),
-    missed: missed > 0,
-    detail: [shortDay(milestone.day, today), done ? `reached ${shortDay(milestone.done_day, today)}` : "", slipText(slip),
-      missed > 0 ? laterText(missed) : ""].filter(Boolean).join(" · "),
+    detail: [shortDay(milestone.day, today), done ? `reached ${shortDay(milestone.done_day, today)}` : "", slipText(slip)]
+      .filter(Boolean).join(" · "),
   };
 }
 
@@ -60,13 +46,13 @@ export function projectRows(tree, plan, projectId, today, { draggable = true } =
       badge: slip.moves ? `${slipText(slip)}${slip.keepsSlipping ? " · keeps slipping" : ""}` : "",
       late: slip.keepsSlipping,
       detail: `${shortDay(phase.start, today)} → ${shortDay(phase.end, today)}`,
-      marks: milestones.filter((entry) => entry.phase?.id === note.id).map((entry) => mark(plan, entry, today, draggable, endFor(plan, projectId, entry))),
+      marks: milestones.filter((entry) => entry.phase?.id === note.id).map((entry) => mark(plan, entry, today, draggable)),
     };
   });
   const own = milestones.filter((entry) => entry.phase === null);
   if (own.length) {
     rows.push({ key: `milestones:${projectId}`, id: projectId, kind: "milestone", label: "Milestones", start: NaN, end: NaN,
-      marks: own.map((entry) => mark(plan, entry, today, draggable, endFor(plan, projectId, entry))) });
+      marks: own.map((entry) => mark(plan, entry, today, draggable)) });
   }
   return rows;
 }
@@ -85,29 +71,14 @@ export function projectChartRows(tree, plan, note, today, { archived = false } =
       Object.assign(row, { note: `${slack} d of slack left`, noteTone: slack <= 3 ? "warn" : "dim" });
     }
   }
-  const end = workEnd(plan, note.id);
   if (note.due) {
-    const missed = missedBy(plan, note.due, end);
     const due = { key: `due:${note.id}`, id: note.id, label: "Due", at: dayNumber(note.due), done: false, draggable: false, late: note.due < today,
-      missed: missed > 0, detail: [`due ${dayText(note.due, { today })}`, missed > 0 ? laterText(missed) : ""].filter(Boolean).join(" · ") };
+      detail: `due ${dayText(note.due, { today })}` };
     const own = rows.find((row) => row.kind === "milestone");
     if (own) own.marks = [...own.marks, due];
     else rows.push({ key: `milestones:${note.id}`, id: note.id, kind: "milestone", label: "Milestones", start: NaN, end: NaN, marks: [due] });
   }
-  const own = rows.find((row) => row.kind === "milestone");
-  if (own) Object.assign(own, missedNote(plan, own.marks, end, today));
-  return rows.flatMap((row) => (row.kind === "phase" ? [row, ...storyRows(plan, row.id, today)] : [row]));
-}
-
-/** The Milestones row's second line: the first of its marks that misses, by day, and how many
- * more do; {} when none misses, so the row keeps no second line. */
-function missedNote(plan, marks, end, today) {
-  const missed = marks.filter((each) => each.missed).sort((a, b) => a.at - b.at);
-  if (!missed.length) return {};
-  const first = missed[0];
-  const day = dayString(first.at);
-  const more = missed.length > 1 ? ` · +${missed.length - 1} more` : "";
-  return { note: `${first.label} · ${dayText(day, { today })} · ${laterText(missedBy(plan, day, end))}${more}`, noteTone: "late" };
+  return rows;
 }
 
 export function areaRows(tree, plan, areaId, today) {
@@ -121,7 +92,7 @@ export function areaRows(tree, plan, areaId, today) {
       late: slipping,
       badge: [project.status === "on_hold" ? "on hold" : "", slipping ? "keeps slipping" : "", span ? "" : "no plan yet"].filter(Boolean).join(" · "),
       detail: span ? `${shortDay(span.start, today)} → ${shortDay(span.end, today)}` : "",
-      marks: milestonesOf(tree, plan, project.id).map((entry) => mark(plan, entry, today, false, endFor(plan, project.id, entry))),
+      marks: milestonesOf(tree, plan, project.id).map((entry) => mark(plan, entry, today, false)),
     };
   });
 }

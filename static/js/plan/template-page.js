@@ -4,8 +4,7 @@
 // milestone's Kind, Start, Length, Note from template and Standard tasks; a block's At day,
 // Open the template ↗ and Remove. A block's own phases show under it on the chart, faint and
 // read-only. Every change is saved at once. Buttons only: no keys of its own past the chart's
-// (a on the chart is + Task). A standard task can be scheduled (spec 061): a length in working
-// days, Who (You or a role name, never a person) and After another task: "· 3 d · Dev 1 · after Fix".
+// (a on the chart is + Task). A standard task is a plain task: its name, and its subtasks.
 //
 //   const page = new TemplatePage(section, { app: () => notesApp, onLeave() });
 //   page.show(ctx)      ctx.planTemplates, ctx.templateId, ctx.tree, ctx.plan
@@ -15,7 +14,6 @@ import { confirmDialog, formDialog } from "../ui/dialog.js";
 import { focusFirstKey, focusedKey } from "../ui/dom.js";
 import { templateRows } from "./plan-rows.js";
 import { addBlockDialog, applyToProjectDialog } from "./plan-commands.js";
-import { LOOP_MESSAGE, templateAfterChoices, templateRoleNames, templateSchedule, templateTaskFacts, templateWouldLoop } from "./plan-tasks-model.js";
 import { blockInUseRefusal, noteChoiceText, templateCounts, textTemplatesIn, usageText } from "../templates/templates-model.js";
 
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
@@ -142,7 +140,6 @@ export class TemplatePage {
       button("+ Task", "A task it brings to every project", () => this.run(() => this.addTask(item))));
     box.append(head);
     const tops = item.tasks.filter((task) => task.parent_id === null);
-    const all = this.template.items.flatMap((each) => each.tasks ?? []);
     if (!tops.length) {
       box.append(element("p", "plan-template__empty", "None yet"));
       return box;
@@ -150,12 +147,10 @@ export class TemplatePage {
     const list = element("ul", "plan-template__tasks");
     for (const task of tops) {
       const li = element("li", "plan-template__task");
-      const facts = templateTaskFacts(task, all);
       // The words wrap in what room is left; the buttons stay together on the task's row.
       const words = element("span", "plan-template__task-text", `☐ ${task.title}`);
-      if (facts) words.append(element("span", "plan-template__task-facts", `· ${facts}`));
       const tools = element("span", "plan-template__task-tools");
-      tools.append(button("Edit…", "Its name, length, who and after", () => this.run(() => this.editTask(task))),
+      tools.append(button("Edit…", "Its name", () => this.run(() => this.editTask(task))),
         button("+ Subtask", "A subtask of it", () => this.run(() => this.addTask(item, task))),
         button("×", `Take "${task.title}" out`, () => this.run(() => this.removeTask(task))));
       li.append(words, tools);
@@ -239,11 +234,10 @@ export class TemplatePage {
       fields: [
         { key: "item", label: "In", type: "select", options: items.map((item) => [String(item.id), `${item.title} (${item.kind})`]) },
         { key: "title", label: "Task" },
-        ...this.scheduleFields(null),
       ],
       submit: "Add",
-      run: async ({ item, title, ...values }) => {
-        await this.app().planTemplatesApi.addTask(Number(item), title.trim(), null, templateSchedule(values));
+      run: async ({ item, title }) => {
+        await this.app().planTemplatesApi.addTask(Number(item), title.trim());
         await this.changed("");
       },
       fallbackFocus: () => this.focus(),
@@ -332,11 +326,10 @@ export class TemplatePage {
   addTask(item, parent = null) {
     return formDialog({
       title: parent ? `New Subtask of "${parent.title}"` : `New Task in "${item.title}"`,
-      // Only a top-level task goes on the chart when applied: a subtask has no length.
-      fields: [{ key: "title", label: parent ? "Subtask" : "Task" }, ...(parent ? [] : this.scheduleFields(null))],
+      fields: [{ key: "title", label: parent ? "Subtask" : "Task" }],
       submit: "Add",
-      run: async ({ title, ...values }) => {
-        await this.app().planTemplatesApi.addTask(item.id, title.trim(), parent?.id ?? null, parent ? {} : templateSchedule(values));
+      run: async ({ title }) => {
+        await this.app().planTemplatesApi.addTask(item.id, title.trim(), parent?.id ?? null);
         await this.changed("");
       },
       fallbackFocus: () => this.focus(),
@@ -347,28 +340,14 @@ export class TemplatePage {
     const top = task.parent_id === null;
     return formDialog({
       title: `"${task.title}"`,
-      fields: [{ key: "title", label: top ? "Task" : "Subtask", value: task.title }, ...(top ? this.scheduleFields(task) : [])],
+      fields: [{ key: "title", label: top ? "Task" : "Subtask", value: task.title }],
       submit: "Save",
-      run: async ({ title, ...values }) => {
-        const schedule = top ? templateSchedule(values) : {};
-        if (templateWouldLoop(this.template, task.id, schedule.after_task_id)) throw new Error(LOOP_MESSAGE);
-        await this.app().planTemplatesApi.updateTask(task.id, { title: title.trim(), ...schedule });
+      run: async ({ title }) => {
+        await this.app().planTemplatesApi.updateTask(task.id, { title: title.trim() });
         await this.changed(`"${title.trim()}" saved`);
       },
       fallbackFocus: () => this.focus(),
     });
-  }
-
-  /** A template task's Length, Who (You or a role name) and After: blank length, not on the chart. */
-  scheduleFields(task) {
-    return [
-      { key: "days", label: "Length in Working Days (blank: not on the chart)", type: "number", optional: true,
-        value: task?.plan_days ? String(task.plan_days) : "", placeholder: "1–260" },
-      { key: "who", label: "Who", optional: true, value: task?.role_name || "You", placeholder: "You, or a role such as Dev 1",
-        suggestions: ["You", ...templateRoleNames(this.template)] },
-      { key: "after", label: "After", type: "select", value: task?.after_task_id ? String(task.after_task_id) : "",
-        options: templateAfterChoices(this.template, task?.id ?? null) },
-    ];
   }
 
   async removeTask(task) {
@@ -416,7 +395,7 @@ export class TemplatePage {
   onAction(action, row) {
     if (action === "newPhase") return this.run(() => this.addItem("phase"));
     if (action === "newMilestone") return this.run(() => this.addItem("milestone"));
-    if (action === "addStory") return this.run(() => this.addTaskTo());
+    if (action === "addTask") return this.run(() => this.addTaskTo());
     if (action === "edit" && row && !row.readOnly) {
       return this.run(() => this.editItem(row.kind === "phase" || row.kind === "block" ? row.id : row.marks?.[0]?.id));
     }

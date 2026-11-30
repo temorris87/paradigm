@@ -1,6 +1,7 @@
 # 081 Gantt forecast against target
 
 Status: built (2026-11-29)
+Removed by 085 (2026-11-30): the plan was pared down; see docs/features/085-pare-down-plan.md.
 Backlog item: "Gantt forecast against target: the plan's head says \"Work ends Tue 22 Dec · Go-live Fri 11 Dec · 7 working days late\" (or \"3 d spare\"). A milestone stays a fixed target and is drawn red when the work ends after it. With no Due set, the project's Due shows the forecast. (Figma first)"
 Decided with Tyson: 2026-11-29
 Lanes: frontend

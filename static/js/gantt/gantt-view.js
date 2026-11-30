@@ -1,30 +1,13 @@
 // A Gantt chart: a label column and a track per row, bars for phases (and projects), diamonds
 // for milestones, the baseline as a dashed outline behind a bar or diamond that moved, today as
-// one line over every row, and any other days the page marks (lines) the same way. It draws what it is given and reports what the pointer and keys did;
+// one line over every row. It draws what it is given and reports what the pointer and keys did;
 // the page decides the rest.
 //
 //   const chart = new GanttView(element, { label, onOpen(row, mark?), onDrop(row, mark, { start, end }),
-//                                          onAction(action, row), onActive(row), onPick(row, mark?),
-//                                          onMenu(row, labelNode), onName(row) });
-//     onMenu: a right-click on a row's label, or the context-menu key (Shift+F10) on the chart,
-//       chooses the row (the key: the chosen one); the page may open that row's menu under its label
-//     onName: a click on a row's row.nameLink, the start of its label drawn as its own span
-//       (spec 083: a step row's "US2 Choose items and reason" of "US2 Choose items and reason ·
-//       Build"): the row is chosen, then onName(row) (Edit Story); the rest of the label only
-//       chooses the row. Without onName (or row.nameLink) the label is one plain name.
+//                                          onAction(action, row), onActive(row), onPick(row, mark?) });
 //     row.note: a second line under its label, in its tone (row.noteTone: done | late | warn)
 //     row.done: a phase marked done, its bar in the done colour
-//     row.kind "task" (spec 061): a scheduled task, indented under its phase; row.role { text,
-//       filled } its role's chip (dashed when not filled), row.unfilled its bar dashed and pale;
-//       row.follows the keys of the rows it comes after (one key or a list; spec 076: a step's
-//       previous step, a story's waited-for stories' last steps): a thin elbow line from each
-//       bar's end
-//     row.queued { start, end } (spec 080): the days a step waited for its worker, free of other
-//       work: a hollow outlined span in front of its bar, a thin line joining it to the bar
-//     mark.missed (spec 081): a milestone the work ends after, its diamond filled red
-//   chart.draw({ rows, mode: "dates" | "offsets", today, tools: [button nodes], empty, lines })
-//     lines: [{ at, label }] (day numbers): each a line over every row like today's, labelled at
-//       the top (the Plan page's "Work ends"); one outside the chart's days is left out
+//   chart.draw({ rows, mode: "dates" | "offsets", today, tools: [button nodes], empty })
 //   chart.focus()
 //   chart.scrollToToday()   sideways, so today sits a quarter of the way in (the plan's start
 //                           when today is before it): the page calls it when it opens
@@ -32,11 +15,11 @@
 // The track fills the box's width at 12 px a day or more; a longer plan stays at 12 and
 // scrolls sideways, its labels held at the left. A change of the box's width draws it again.
 // Dragging a bar moves it, dragging either end changes that end, by whole days; dragging a
-// diamond moves the milestone. Each drop is one change (the page records it). A click with no
-// drag on a bar or diamond chooses the row and calls onPick (a plan's date history); a click on
-// a label only chooses it. The chart is one focus stop (a listbox of its rows); its keys are in
+// diamond moves the milestone. A drag chooses its row; each drop is one change (the page records
+// it). A click with no drag on a bar or diamond chooses the row and calls onPick (a plan's date
+// history); a click on a label only chooses it. The chart is one focus stop (a listbox of its rows); its keys are in
 // gantt-keys.js.
-import { barBox, chartAxis, dayAt, dragged, elbowSegments, fitDayPx, markLeft, ticksFor } from "./gantt-model.js";
+import { barBox, chartAxis, dayAt, dragged, fitDayPx, markLeft, ticksFor } from "./gantt-model.js";
 import { chip } from "../ui/chip.js";
 import { toneOf } from "../ui/chip-tones.js";
 import { ganttAction } from "./gantt-keys.js";
@@ -46,17 +29,15 @@ const LABEL_PX = 220;
 const TODAY_AT = 0.25;
 const EDGE_PX = 6;
 const DRAG_THRESHOLD_PX = 4;
-// The room between a waiting span and its bar, where the joining line runs.
-const QUEUE_GAP_PX = 4;
 
 // About how wide one character of a milestone's label is, in pixels (--fs-xs).
 const LABEL_CHARS_PX = 6.5;
 
 export class GanttView {
   constructor(root, { label = "Plan", onOpen = () => {}, onDrop = () => {}, onAction = () => {}, onActive = () => {},
-    onPick = () => {}, onMenu = null, onName = null } = {}) {
+    onPick = () => {} } = {}) {
     this.root = root;
-    this.handlers = { onOpen, onDrop, onAction, onActive, onPick, onMenu, onName };
+    this.handlers = { onOpen, onDrop, onAction, onActive, onPick };
     this.rows = [];
     this.active = 0;
     root.classList.add("gantt");
@@ -69,7 +50,6 @@ export class GanttView {
     this.scroll.append(this.list);
     root.replaceChildren(this.tools, this.scroll);
     this.list.addEventListener("keydown", (event) => this.onKey(event));
-    this.list.addEventListener("contextmenu", (event) => this.onContextMenu(event));
     this.scroll.addEventListener("scroll", () => this.hideTodayUnderLabels(), { passive: true });
     this.last = null;
     this.watchWidth();
@@ -99,7 +79,7 @@ export class GanttView {
   }
 
   draw(state) {
-    const { rows, mode = "dates", today = null, tools = [], empty = "Nothing planned yet", lines = [] } = state;
+    const { rows, mode = "dates", today = null, tools = [], empty = "Nothing planned yet" } = state;
     this.last = state;
     // A redraw (after a save, or the window taking the focus back) replaces the tool buttons:
     // one that had the focus keeps it, by its text, rather than the focus jumping to the grid.
@@ -123,14 +103,10 @@ export class GanttView {
       this.list.removeAttribute("aria-activedescendant");
       return;
     }
-    this.bars = new Map();
     // Today first: one line over the whole track column, under every bar and diamond.
     const todayNodes = this.axis.today !== null ? [this.todayLine()] : [];
     this.list.classList.toggle("gantt__grid--today", todayNodes.length > 0);
-    const lineNodes = lines.filter((line) => line.at >= this.axis.first && line.at < this.axis.first + this.axis.days)
-      .map((line) => this.dayLine(line));
-    this.list.replaceChildren(...todayNodes, ...lineNodes, ...head, ...rows.flatMap((row, index) => this.rowNodes(row, index)));
-    this.drawLinks();
+    this.list.replaceChildren(...todayNodes, ...head, ...rows.flatMap((row, index) => this.rowNodes(row, index)));
     const again = rows.findIndex((row) => row.key === activeKey);
     this.active = Math.max(0, Math.min(again >= 0 ? again : this.active, rows.length - 1));
     this.markActive();
@@ -148,9 +124,6 @@ export class GanttView {
   /** Today scrolled under the sticky label column is hidden, line and label: the labels would
    * cover it only where their own boxes are, leaving bits of it in the head and between rows. */
   hideTodayUnderLabels() {
-    for (const line of this.list.querySelectorAll(".gantt__line")) {
-      line.classList.toggle("gantt__line--under-labels", markLeft(this.axis, Number(line.dataset.at), this.dayPx) - 1 < this.scroll.scrollLeft);
-    }
     const line = this.list.querySelector(".gantt__today");
     if (!line || this.axis?.today == null) return;
     const left = markLeft(this.axis, this.axis.today, this.dayPx);
@@ -174,16 +147,6 @@ export class GanttView {
     line.setAttribute("aria-hidden", "true");
     line.style.setProperty("left", `${LABEL_PX + markLeft(this.axis, this.axis.today, this.dayPx)}px`);
     line.append(element("span", "gantt__today-label", "Today"));
-    return line;
-  }
-
-  /** A page's line (its "Work ends"): placed as today's is, its label at the top beside it. */
-  dayLine({ at, label = "" }) {
-    const line = element("div", "gantt__line");
-    line.setAttribute("aria-hidden", "true");
-    line.dataset.at = String(at);
-    line.style.setProperty("left", `${LABEL_PX + markLeft(this.axis, at, this.dayPx)}px`);
-    if (label) line.append(element("span", "gantt__line-label", label));
     return line;
   }
 
@@ -218,19 +181,11 @@ export class GanttView {
     label.id = `${this.root.id || "gantt"}-row-${index}`;
     label.setAttribute("role", "option");
     label.dataset.index = String(index);
-    label.append(this.nameNode(row, index));
+    label.append(element("span", "gantt__name", row.label));
     // A row that keeps slipping says so in a danger chip; any other slip stays a quiet line.
     if (row.badge) label.append(row.late ? chip(row.badge, toneOf("late")) : element("span", "gantt__badge", row.badge));
     const note = row.note ? element("span", `gantt__note-line gantt__note-line--${row.noteTone ?? "dim"}`, row.note) : null;
-    if (row.role) {
-      const role = chip(row.role.text, "task", { title: row.role.filled ? "A role of the project, filled" : "A role of the project, not filled yet" });
-      if (!row.role.filled) role.classList.add("gantt__role--unfilled");
-      role.classList.add("gantt__role");
-      // The chip shares the second line with "8 d · after …", so a role's row is no taller.
-      const meta = element("span", "gantt__meta");
-      meta.append(role, ...(note ? [note] : []));
-      label.append(meta);
-    } else if (note) label.append(note);
+    if (note) label.append(note);
     label.title = [row.label, row.detail, row.badge].filter(Boolean).join("\n");
     label.addEventListener("click", () => this.choose(index));
     const track = element("div", `gantt__track gantt__track--${row.kind}`);
@@ -240,11 +195,9 @@ export class GanttView {
       ghost.title = "Where it was first planned (the baseline)";
       track.append(ghost);
     }
-    if (row.queued && Number.isFinite(row.start)) track.append(...this.queuedNodes(row));
     if (row.kind !== "milestone" && Number.isFinite(row.start)) {
-      const bar = element("div", `gantt__bar gantt__bar--${row.kind}${row.muted ? " gantt__bar--muted" : ""}${row.late ? " gantt__bar--late" : ""}${row.done ? " gantt__bar--done" : ""}${row.unfilled ? " gantt__bar--unfilled" : ""}`);
+      const bar = element("div", `gantt__bar gantt__bar--${row.kind}${row.muted ? " gantt__bar--muted" : ""}${row.late ? " gantt__bar--late" : ""}${row.done ? " gantt__bar--done" : ""}`);
       place(bar, barBox(this.axis, row, this.dayPx));
-      this.bars.set(row.key, { track, bar, row });
       bar.title = [row.label, row.detail].filter(Boolean).join("\n");
       bar.append(element("span", "gantt__bar-text", row.label));
       if (row.draggable) {
@@ -264,7 +217,7 @@ export class GanttView {
       track.append(ghost);
     }
     for (const mark of row.marks) {
-      const node = element("div", `gantt__mark${mark.done ? " gantt__mark--done" : ""}${mark.late ? " gantt__mark--late" : ""}${mark.missed ? " gantt__mark--missed" : ""}`);
+      const node = element("div", `gantt__mark${mark.done ? " gantt__mark--done" : ""}${mark.late ? " gantt__mark--late" : ""}`);
       node.style.setProperty("left", `${markLeft(this.axis, mark.at, this.dayPx)}px`);
       node.title = [mark.label, mark.detail].filter(Boolean).join("\n");
       node.setAttribute("aria-hidden", "true");
@@ -278,68 +231,6 @@ export class GanttView {
       track.append(node);
     }
     return [label, track];
-  }
-
-  /** Waiting in the queue: the span from the day it was ready to the day before it starts, a
-   * little short of the bar so the line joining them shows. */
-  queuedNodes(row) {
-    const box = barBox(this.axis, row.queued, this.dayPx);
-    const barLeft = barBox(this.axis, row, this.dayPx).left;
-    const gap = Math.min(QUEUE_GAP_PX, Math.max(box.width - 2, 0));
-    const span = element("div", "gantt__queued");
-    place(span, { left: box.left, width: Math.max(barLeft - box.left - gap, 2) });
-    span.setAttribute("aria-hidden", "true");
-    const line = element("div", "gantt__queued-line");
-    place(line, { left: barLeft - gap, width: gap });
-    line.setAttribute("aria-hidden", "true");
-    return [span, line];
-  }
-
-  /** The label's name; a row's nameLink part a link of its own when the page takes onName. */
-  nameNode(row, index) {
-    const name = element("span", "gantt__name");
-    const link = this.handlers.onName && row.nameLink && row.label.startsWith(row.nameLink) ? row.nameLink : null;
-    if (!link) {
-      name.textContent = row.label;
-      return name;
-    }
-    // Split in two so a long story name is cut short on its own and " · Build" stays in view:
-    // where the link ends must be seen. The full label shows on hover.
-    name.classList.add("gantt__name--split");
-    name.title = row.label;
-    const part = element("span", "gantt__name-link", link);
-    part.addEventListener("click", (event) => {
-      event.stopPropagation();
-      this.choose(index);
-      this.handlers.onName(this.rows[index]);
-    });
-    name.append(part, element("span", "gantt__name-rest", row.label.slice(link.length)));
-    return name;
-  }
-
-  /** After lines: drawn once the rows are laid out, over the tracks (under the sticky labels). */
-  drawLinks() {
-    const links = [...this.bars.values()].flatMap((to) => [to.row.follows ?? []].flat()
-      .filter((key) => this.bars.has(key)).map((key) => ({ to, from: this.bars.get(key) })));
-    if (!links.length) return;
-    const layer = element("div", "gantt__links");
-    layer.setAttribute("aria-hidden", "true");
-    layer.style.setProperty("left", `${LABEL_PX}px`);
-    const middle = ({ track, bar }) => track.offsetTop + bar.offsetTop + bar.offsetHeight / 2;
-    for (const { to, from } of links) {
-      const fromBox = barBox(this.axis, from.row, this.dayPx);
-      const toBox = barBox(this.axis, to.row, this.dayPx);
-      const below = to.track.offsetTop > from.track.offsetTop;
-      const edge = to.track.offsetTop + to.bar.offsetTop + (below ? 0 : to.bar.offsetHeight);
-      for (const segment of elbowSegments({ x: fromBox.left + fromBox.width, y: middle(from) }, { x: toBox.left, y: edge })) {
-        const line = element("span", `gantt__link gantt__link--${segment.kind}`);
-        line.style.setProperty("left", `${segment.left}px`);
-        line.style.setProperty("top", `${segment.top}px`);
-        line.style.setProperty(segment.kind === "h" ? "width" : "height", `${segment.length}px`);
-        layer.append(line);
-      }
-    }
-    this.list.append(layer);
   }
 
   /** A click on a label: the row is chosen, nothing more. */
@@ -380,6 +271,9 @@ export class GanttView {
       node.removeEventListener("pointercancel", up);
       node.classList.remove("gantt--dragging");
       if (!moved) return this.pick(index, row, mark);
+      // The dragged row becomes the chosen one, so e or t right after a drag acts on it.
+      this.active = index;
+      this.markActive();
       if (span.start === from.start && span.end === from.end) return undefined;
       return this.handlers.onDrop(row, mark, span);
     };
@@ -406,20 +300,6 @@ export class GanttView {
       return;
     }
     this.handlers.onAction(action, row);
-  }
-
-  /** A right-click on a row's label opens that row's menu; the context-menu key (or Shift+F10)
-   * fires at the focused grid itself, so it opens the chosen row's. Anywhere else (a track) the
-   * browser's own menu stays, as does a row the page has no menu for. */
-  onContextMenu(event) {
-    if (!this.handlers.onMenu) return;
-    const labels = [...this.list.querySelectorAll("[role=option]")];
-    const clicked = event.target.closest?.("[role=option]");
-    const label = clicked && labels.includes(clicked) ? clicked : event.target === this.list ? labels[this.active] : null;
-    const index = labels.indexOf(label);
-    if (index < 0 || !this.rows[index]) return;
-    this.choose(index);
-    if (this.handlers.onMenu(this.rows[index], label)) event.preventDefault();
   }
 
   /** Only a move by a key or a click scrolls the row into view: a first draw or a redraw leaves

@@ -34,7 +34,6 @@ class PlansApiTest(unittest.TestCase):
         self.assertEqual(phase["kind"], "phase")
         milestone = self.post("/api/milestone/create", {"owner_id": phase["id"], "title": "Sign-off",
                                                         "day": "2026-11-13"})["note"]
-        self.post("/api/plan/scope", {"project_id": project, "final": True})
         changes = self.post("/api/plan/dates", {"id": phase["id"], "end": "2026-11-20", "reason": "late"})["changes"]
         self.assertEqual(changes[0]["reason"], "late")
         self.post("/api/plan/dates", {"id": phase["id"], "start": "2026-12-01"}, 400)  # after its end
@@ -52,8 +51,8 @@ class PlansApiTest(unittest.TestCase):
         self.assertEqual(note["kind"], "template")
 
     def test_bug_2_the_plan_lists_the_holidays_its_working_days_skip(self) -> None:
-        # The Gantt's slips and Edit dates' live text count working days, as the Scope Creep
-        # report does: the front end needs the timesheet's holidays over the plan's days.
+        # The Gantt's slips and Edit dates' live text count working days: the front end needs
+        # the timesheet's holidays over the plan's days.
         project = self.hub("Pilot", "project")
         self.post("/api/phase/create", {"project_id": project, "title": "Build", "start": "2026-11-16",
                                         "end": "2026-12-04"})
@@ -61,6 +60,43 @@ class PlansApiTest(unittest.TestCase):
         self.assertIn("2026-11-26", plan["holidays"])          # Thanksgiving, in the seeded list
         self.assertIn("2026-12-25", plan["holidays"])          # past the plan's end, for a move there
         self.assertEqual(plan["holidays"], sorted(plan["holidays"]))
+
+    def test_the_pared_down_plan_085(self) -> None:
+        project = self.hub("Pilot", "project")
+        phase = self.post("/api/phase/create", {"project_id": project, "title": "Build", "start": "2026-11-16",
+                                                "end": "2026-12-04"})["note"]
+        # A move on a project never finalized is logged.
+        changes = self.post("/api/plan/dates", {"id": phase["id"], "end": "2026-12-07"})["changes"]
+        self.assertEqual([(c["field"], c["old"], c["new"]) for c in changes], [("end", "2026-12-04", "2026-12-07")])
+        _, plan = self.running.get_json("/api/plan")
+        self.assertEqual(set(plan), {"phases", "milestones", "changes", "applied", "holidays"})
+        self.post("/api/task/create", {"note_id": phase["id"], "title": "Write the API"})
+        _, tasks = self.running.get_json("/api/tasks")
+        self.assertFalse({"story_id", "step", "mine"} & set(tasks["tasks"][0]))
+        for path in ("/api/plan/scope", "/api/plan/story/create", "/api/plan/story/update", "/api/plan/story/remove",
+                     "/api/plan/story/move", "/api/plan/story/paste", "/api/plan/settings", "/api/plan/task/update",
+                     "/api/plan/role/create", "/api/plan/role/update", "/api/plan/role/fill", "/api/plan/role/remove",
+                     "/api/plan/team", "/api/plan/team/remove"):
+            self.post(path, {"project_id": project}, 404)
+        got, _ = self.running.get_json("/api/plan/scope-creep?project_id={}".format(project))
+        self.assertEqual(got, 404)
+
+    def test_a_template_task_is_a_plain_task(self) -> None:
+        template = self.post("/api/plan_template/create", {"title": "Launch"})
+        template = self.post("/api/plan_template/item", {"template_id": template["id"], "kind": "phase",
+                                                         "title": "Build", "start": 0, "end": 4})
+        item = template["items"][0]["id"]
+        # The old scheduling fields are ignored if sent.
+        template = self.post("/api/plan_template/task", {"item_id": item, "title": "Draft", "plan_days": 3,
+                                                         "role_name": "Dev 1", "after_task_id": None})
+        task = template["items"][0]["tasks"][0]
+        self.assertEqual(set(task), {"id", "parent_id", "title"})
+        updated = self.post("/api/plan_template/task/update", {"id": task["id"], "title": "Draft it", "plan_days": 2,
+                                                                "role_name": "QA"})["task"]
+        self.assertEqual(updated, {"id": task["id"], "parent_id": None, "title": "Draft it"})
+        project = self.hub("Pilot", "project")
+        made = self.post("/api/plan_template/apply", {"id": template["id"], "project_id": project, "start": "2027-01-04"})
+        self.assertEqual((made["phases"], made["tasks"]), (1, 1))
 
     def test_phase_done_and_its_plan_fields(self) -> None:
         project = self.hub("Pilot", "project")

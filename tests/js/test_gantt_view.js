@@ -1,12 +1,13 @@
 // The Gantt chart's look (spec 062): one today line over every row, the day width that fits
 // the box (12 px at least), the first-planned outline and its legend swatch, a row's Date
-// History modal, and the plan page's clicks and t.
+// History modal, and the plan page's clicks and t; spec 085's pared-down Plan page.
 import { chartAxis, fitDayPx, MIN_DAY_PX } from "../../static/js/gantt/gantt-model.js";
 import { GanttView } from "../../static/js/gantt/gantt-view.js";
 import { dateHistory, openHistoryDialog } from "../../static/js/plan/history-dialog.js";
 import { dayNumber } from "../../static/js/plan/plan-model.js";
 import { Plan } from "../../static/js/plan/plan-model.js";
 import { legendItems, PlanPage } from "../../static/js/plan/plan-page.js";
+import { projectChartRows } from "../../static/js/plan/plan-rows.js";
 import { NoteTree } from "../../static/js/notes/tree-model.js";
 import { assertEqual, assertTrue, test } from "./harness.js";
 
@@ -152,25 +153,6 @@ test("gantt: a moved phase and milestone get a dashed outline where they were fi
   });
 });
 
-test("gantt: a step waiting in the queue gets a hollow span up to its bar, joined by a thin line (spec 080)", async () => {
-  await withChart(1200, (chart, root) => {
-    const waiting = [{ key: "t", label: "US2 · Build", kind: "task", start: dayNumber("2026-11-30"), end: dayNumber("2026-12-03"),
-      queued: { start: dayNumber("2026-11-23"), end: dayNumber("2026-11-29") }, detail: "waited 5 working days for Ben Ortiz", marks: [] }];
-    chart.draw({ rows: waiting, today: TODAY });
-    const span = root.querySelector(".gantt__queued");
-    const line = root.querySelector(".gantt__queued-line");
-    const bar = root.querySelector(".gantt__bar");
-    const style = getComputedStyle(span);
-    assertEqual([style.borderTopStyle, style.borderTopWidth, style.backgroundColor].join(), "solid,1px,rgba(0, 0, 0, 0)");
-    const [s, l, b] = [span, line, bar].map((node) => node.getBoundingClientRect());
-    assertTrue(Math.abs(s.height - (b.height - 4)) < 0.6, `the bar's height less 4 px: ${s.height} vs ${b.height}`);
-    assertTrue(Math.abs(s.right - l.left) < 0.6 && Math.abs(l.right - b.left) < 0.6, "the line joins the span to the bar");
-    assertTrue(bar.title.includes("waited 5 working days for Ben Ortiz"), "the bar's tooltip says how long it waited");
-    chart.draw({ rows: [{ ...waiting[0], queued: null }], today: TODAY });
-    assertEqual(root.querySelectorAll(".gantt__queued, .gantt__queued-line").length, 0);
-  });
-});
-
 test("gantt: today scrolled under the label column is hidden, line and label", async () => {
   await withChart(1200, (chart, root) => {
     const long = [{ key: "l", label: "Long", kind: "phase", start: dayNumber("2026-06-01"), end: dayNumber("2027-03-01"), marks: [] }];
@@ -219,27 +201,22 @@ test("gantt: a click on a label only chooses the row; one on a bar picks it", ()
   }
 });
 
-test("gantt: a click on a row's nameLink calls onName after choosing it; the rest of the label only chooses (spec 083)", () => {
-  const named = [];
+test("gantt: a drag on a bar chooses its row before the drop is reported", () => {
+  const dropped = [];
   const root = document.createElement("div");
   document.body.append(root);
   try {
-    const story = { key: "s", label: "US2 Choose items · Build", nameLink: "US2 Choose items", kind: "task", start: dayNumber("2026-11-23"),
-      end: dayNumber("2026-11-24"), marks: [] };
-    const chart = new GanttView(root, { onName: (row) => named.push(row.key) });
-    chart.draw({ rows: [...rows(), story], today: TODAY });
-    const label = root.querySelectorAll(".gantt__label")[4];
-    const link = label.querySelector(".gantt__name-link");
-    assertEqual(JSON.stringify([link.textContent, label.querySelector(".gantt__name").textContent]), JSON.stringify(["US2 Choose items", "US2 Choose items · Build"]));
-    label.querySelector(".gantt__name").click();
-    assertEqual(JSON.stringify([chart.activeRow.key, named.length]), JSON.stringify(["s", 0]), "the step part only chooses");
-    root.querySelectorAll(".gantt__label")[0].click();
-    link.click();
-    assertEqual(JSON.stringify([chart.activeRow.key, named.join()]), JSON.stringify(["s", "s"]), "chosen first, then onName");
-    assertEqual(root.querySelectorAll(".gantt__name-link").length, 1, "rows without a nameLink stay plain");
-    const plain = new GanttView(root);
-    plain.draw({ rows: [story], today: TODAY });
-    assertEqual(root.querySelectorAll(".gantt__name-link").length, 0, "without onName the label is one plain name");
+    const chart = new GanttView(root, { onDrop: (row) => dropped.push([row.key, chart.activeRow.key]) });
+    chart.draw({ rows: rows().map((row) => ({ ...row, draggable: true })), today: TODAY });
+    assertEqual(chart.activeRow.key, "a");
+    const bar = root.querySelectorAll(".gantt__bar")[1];
+    bar.setPointerCapture = () => {}; // a made-up pointer has nothing to capture
+    const x = bar.getBoundingClientRect().left + bar.getBoundingClientRect().width / 2;
+    bar.dispatchEvent(new PointerEvent("pointerdown", { button: 0, clientX: x, bubbles: true }));
+    bar.dispatchEvent(new PointerEvent("pointermove", { clientX: x + chart.dayPx * 3, bubbles: true }));
+    bar.dispatchEvent(new PointerEvent("pointerup", { button: 0, bubbles: true }));
+    assertEqual(dropped.map((each) => each.join(">")).join(), "b>b");
+    assertEqual(chart.activeRow.key, "b");
   } finally {
     root.remove();
   }
@@ -262,19 +239,6 @@ test("date history: newest first, the reason on its own line, the baseline last"
   assertEqual(history.baseline, "First planned 23 Nov – 30 Nov · the baseline");
   assertEqual(dateHistory(tree(), plan(), 4, TODAY).baseline, "First planned 18 Dec · the baseline");
   assertEqual(dateHistory(tree(), plan(), 1, TODAY), null, "a project has no date history");
-  assertEqual(history.notice, "", "a finalized scope needs no notice");
-});
-
-test("date history: before the scope is finalized the modal says moves aren't logged yet (specs 061, 062)", async () => {
-  const shaping = new Plan({ phases: [{ id: 3, start: "2026-12-07", end: "2026-12-18", baseline_start: "2026-12-07",
-    baseline_end: "2026-12-18" }], scope: { 1: "" } });
-  const history = dateHistory(tree(), shaping, 3, TODAY);
-  assertEqual(history.notice, "Scope not finalized: date moves aren't logged yet.");
-  const closed = openHistoryDialog(history);
-  const dialog = document.querySelector("dialog.history-dialog");
-  assertEqual(dialog.querySelector(".history-dialog__empty").textContent, history.notice);
-  dialog.querySelector(".dialog__button").click();
-  await closed;
 });
 
 test("date history: the modal lists the rows; with none it says so; Escape closes it", async () => {
@@ -396,16 +360,6 @@ test("plan page: on an area's chart a click on a project's bar opens the project
   });
 });
 
-test("date history: before the scope is finalized, only the notice, no first-planned line", async () => {
-  const shown = openHistoryDialog({ title: "Build · Date History", rows: [], baseline: "First planned 23 Nov – 4 Dec · the baseline",
-    notice: "Scope not finalized: date moves aren't logged yet." });
-  const dialog = document.querySelector("dialog.history-dialog");
-  assertEqual(dialog.querySelectorAll(".history-dialog__baseline").length, 0);
-  assertTrue(dialog.textContent.includes("Scope not finalized"), "the notice shows");
-  dialog.querySelector(".dialog__button").click();
-  await shown;
-});
-
 // changed_at is a UTC moment: its row says the local day the move was made on.
 test("BUG-1 date history: a move is dated by its local day, not its UTC day", () => {
   const late = new Date(2026, 10, 29, 23, 30).toISOString();
@@ -416,7 +370,7 @@ test("BUG-1 date history: a move is dated by its local day, not its UTC day", ()
   assertEqual(dateHistory(tree(), moved, 2, TODAY).rows.map((row) => row.day).join(), "29 Nov,29 Nov");
 });
 
-// Working days (weekends and the timesheet's holidays skipped), as the Scope Creep report counts.
+// Working days (weekends and the timesheet's holidays skipped), as slips count.
 test("BUG-2 date history: a move's shift counts working days", () => {
   const moved = new Plan({ phases: [{ id: 2, start: "2026-11-23", end: "2026-11-30", baseline_start: "2026-11-23", baseline_end: "2026-11-25" }],
     changes: [{ id: 1, note_id: 2, field: "end", old: "2026-11-25", new: "2026-11-30", changed_at: "2026-11-24T10:00:00Z", reason: "" }],
@@ -424,96 +378,53 @@ test("BUG-2 date history: a move's shift counts working days", () => {
   assertEqual(dateHistory(tree(), moved, 2, TODAY).rows[0].what, "End +2 d → Mon 30 Nov", "Thu 26 a holiday, Sat and Sun skipped");
 });
 
-// ---- spec 081: the forecast ----------------------------------------------------------------
-test("gantt: a page's line is drawn over every row with its label; a missed diamond is filled red", async () => {
-  await withChart(1200, (chart, root) => {
-    const marked = rows();
-    marked[3].marks[0].missed = true;
-    chart.draw({ rows: marked, today: TODAY, lines: [{ at: dayNumber("2026-12-16"), label: "Work ends" }, { at: dayNumber("2027-06-01"), label: "Off" }] });
-    const lines = root.querySelectorAll(".gantt__line");
-    assertEqual(lines.length, 1, "a line outside the chart's days is left out");
-    assertEqual(lines[0].parentElement, chart.list);
-    assertEqual(lines[0].querySelector(".gantt__line-label").textContent, "Work ends");
-    const line = lines[0].getBoundingClientRect();
-    const grid = chart.list.getBoundingClientRect();
-    assertEqual(Math.round(line.top), Math.round(grid.top));
-    assertEqual(Math.round(line.bottom), Math.round(grid.bottom));
-    const mark = root.querySelector(".gantt__mark");
-    assertTrue(mark.classList.contains("gantt__mark--missed"));
-    assertEqual(getComputedStyle(mark).backgroundColor, getComputedStyle(mark).borderTopColor, "filled in its border's red");
-    chart.draw({ rows: rows(), today: TODAY });
-    assertEqual(root.querySelectorAll(".gantt__line, .gantt__mark--missed").length, 0, "no lines given, none drawn");
+// ---- spec 085: the pared-down plan ---------------------------------------------------------
+test("plan page: the head has Add Phase and Add Milestone, no story, team, scope or forecast controls (spec 085)", () => {
+  withPlanPage(1, ({ section }) => {
+    assertEqual([...section.querySelectorAll(".gantt__tools .gantt__tool")].map((node) => node.textContent).join(" | "),
+      "Add Phase | Add Milestone | Apply Plan Template… | Save as Plan Template…");
+    for (const gone of [".plan-page__scope", ".plan-page__creep", ".plan-page__forecast", ".plan-page__team", ".plan-page__work",
+      ".gantt__line", ".gantt__mark--missed", ".gantt__label--task"]) {
+      assertEqual(section.querySelectorAll(gone).length, 0, `no ${gone}`);
+    }
+    assertEqual([...section.querySelectorAll(".gantt__label .gantt__name")].map((node) => node.textContent).join(),
+      "Design,Build,Milestones", "a row per phase, then the Milestones row");
   });
 });
 
-test("gantt: a page's line scrolled under the label column is hidden", async () => {
-  await withChart(500, (chart, root) => {
-    const long = [{ key: "a", label: "A", kind: "phase", start: dayNumber("2026-11-02"), end: dayNumber("2027-03-01"), marks: [] }];
-    chart.draw({ rows: long, today: TODAY, lines: [{ at: dayNumber("2026-11-10"), label: "Work ends" }] });
-    const line = root.querySelector(".gantt__line");
-    assertTrue(!line.classList.contains("gantt__line--under-labels"));
-    chart.scroll.scrollLeft = 2000;
-    chart.hideTodayUnderLabels();
-    assertTrue(line.classList.contains("gantt__line--under-labels"));
+test("plan page: the legend names the bar, first planned, today and the Due (spec 085)", () => {
+  assertEqual(legendItems({ due: "2026-12-24" }).map((item) => item.className.replace("plan-page__key plan-page__key--", "")).join(),
+    "bar,baseline,today,due");
+});
+
+test("plan page: P, J, K, E and c do nothing on the chart; a is no Plan key (spec 085)", () => {
+  withPlanPage(1, ({ page, dialog }) => {
+    page.focus();
+    for (const key of ["P", "J", "K", "E", "c"]) {
+      const event = new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true });
+      page.chart.list.dispatchEvent(event);
+      assertTrue(!event.defaultPrevented, `${key} is no chart key`);
+    }
+    assertEqual(document.querySelectorAll("dialog").length, 0, "no dialog opened");
+    assertEqual(dialog(), null);
   });
 });
 
-// The Plan page's head line on its own sample: Build's open step ends Thu 24 Dec, Go-live Fri 11 Dec.
-function withForecastPage({ due = "", tasks, milestoneDone = "" }, body) {
-  const notes = new NoteTree([
-    { id: 1, parent_id: null, title: "Self-service returns", kind: "project", status: "active", due, updated_at: T },
-    { id: 2, parent_id: 1, title: "Build", kind: "phase", updated_at: T },
-    { id: 3, parent_id: 2, title: "Go-live", kind: "milestone", updated_at: T },
-  ]);
-  const forecastPlan = new Plan({
-    phases: [{ id: 2, start: "2026-11-30", end: "2026-12-11", baseline_start: "2026-11-30", baseline_end: "2026-12-11" }],
-    milestones: [{ id: 3, day: "2026-12-11", baseline_day: "2026-12-11", done_day: milestoneDone }],
-    tasks: tasks ?? [{ id: 9, project_id: 1, phase_id: 2, title: "Build US1", start: "2026-12-14", end: "2026-12-24", done: false }],
-    holidays: ["2026-12-25"],
-  });
-  const app = { currentId: 1, tree: notes, plan: forecastPlan, guard: (promise) => promise, open: () => {} };
-  const section = document.createElement("section");
-  document.body.append(section);
+test("gantt: a redraw keeps the focus on the tool button that had it, not the grid", () => {
+  const box = document.createElement("div");
+  document.body.append(box);
+  const tools = () => ["Add Phase", "Add Milestone"].map((text) => Object.assign(document.createElement("button"), { type: "button", textContent: text }));
   try {
-    const page = new PlanPage(section, { app: () => app, onLeave: () => {} });
-    page.show({ tree: notes, plan: forecastPlan, today: new Date(2026, 10, 29) });
-    const line = section.querySelector(".plan-page__forecast");
-    return body({ section, line, chip: line.querySelector(".chip"), text: line.querySelector(".plan-page__forecast-text") });
+    const chart = new GanttView(box);
+    const drawn = projectChartRows(tree(), plan(), tree().get(1), TODAY);
+    chart.draw({ rows: drawn, today: TODAY, tools: tools() });
+    box.querySelectorAll(".gantt__tools button")[1].focus();
+    chart.draw({ rows: drawn, today: TODAY, tools: tools() });
+    assertTrue(document.activeElement === box.querySelectorAll(".gantt__tools button")[1], "Add Milestone keeps the focus");
+    chart.focus();
+    chart.draw({ rows: drawn, today: TODAY, tools: tools() });
+    assertTrue(document.activeElement === box.querySelector(".gantt__grid"), "the grid keeps it too");
   } finally {
-    section.remove();
+    box.remove();
   }
-}
-
-test("plan page: the forecast line, late, with a work-ends line on the chart", () => {
-  withForecastPage({}, ({ section, line, chip, text }) => {
-    assertTrue(!line.hidden);
-    // In the head line under the title row, before 080's booked work.
-    assertEqual(line.parentElement.previousElementSibling, section.querySelector(".plan-page__head"), "under the title row");
-    assertEqual(line.nextElementSibling, section.querySelector(".plan-page__work"), "before the booked work");
-    assertEqual(chip.textContent, "9 working days late");
-    assertTrue(chip.classList.contains("chip--danger"));
-    assertEqual(text.textContent, "Work ends Thu 24 Dec · Go-live Fri 11 Dec");
-    assertEqual(section.querySelector(".gantt__line-label")?.textContent, "Work ends");
-    assertTrue(section.querySelector(".gantt__mark").classList.contains("gantt__mark--missed"));
-  });
-});
-
-test("plan page: the forecast line, spare against the Due, and with no target", () => {
-  withForecastPage({ due: "2026-12-29" }, ({ chip, text }) => {
-    assertEqual(chip.textContent, "2 d spare");
-    assertTrue(chip.classList.contains("chip--caution"));
-    assertEqual(text.textContent, "Work ends Thu 24 Dec · Due Tue 29 Dec");
-  });
-  withForecastPage({ milestoneDone: "2026-12-11" }, ({ chip, text }) => {
-    assertEqual(chip, null, "no target: no chip");
-    assertEqual(text.textContent, "Work ends Thu 24 Dec");
-  });
-});
-
-test("plan page: with every step done the forecast line and the work-ends line are gone", () => {
-  const done = [{ id: 9, project_id: 1, phase_id: 2, title: "Build US1", start: "2026-12-14", end: "2026-12-24", done: true }];
-  withForecastPage({ tasks: done }, ({ section, line }) => {
-    assertTrue(line.hidden);
-    assertEqual(section.querySelectorAll(".gantt__line").length, 0);
-  });
 });

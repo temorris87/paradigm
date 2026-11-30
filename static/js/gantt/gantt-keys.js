@@ -8,18 +8,14 @@ export const GANTT_KEYS = [
   { keys: ["k", "ArrowUp"], action: "previous", help: "previous row" },
   { keys: ["gg", "Home"], action: "first", help: "first row" },
   { keys: ["G", "End"], action: "last", help: "last row" },
-  { keys: ["Enter"], action: "open", help: "open the row: a phase or milestone's note, a task's page, a project's dashboard", hint: "open" },
-  { keys: ["e"], action: "edit", help: "Edit dates…; on a step row Edit Task (its days and who), on a story's row Edit Story", hint: "edit dates" },
-  { keys: ["E"], action: "editStory", help: "Edit Story (also a click on the story's name)" },
-  { keys: ["J"], action: "moveStoryDown", help: "move the story down the priority (dates follow)" },
-  { keys: ["K"], action: "moveStoryUp", help: "move the story up the priority" },
+  { keys: ["Enter"], action: "open", help: "open the row: a phase or milestone's note, a project's dashboard", hint: "open" },
+  { keys: ["e"], action: "edit", help: "Edit dates…", hint: "edit dates" },
   { keys: [" "], action: "done", help: "mark a milestone done, or not done", hint: "done" },
-  { keys: ["t"], action: "history", help: "Date History (in a window); on a task row, its page's history" },
-  { keys: ["c"], action: "scopeCreep", help: "Scope Creep (in a window): the dates moved since the scope was finalized" },
+  { keys: ["t"], action: "history", help: "Date History (in a window)" },
   { keys: ["p"], action: "newPhase", help: "+ Phase", hint: "phase" },
   { keys: ["m"], action: "newMilestone", help: "+ Milestone (in the chosen phase, if one is)", hint: "milestone" },
-  { keys: ["P"], action: "pasteStories", help: "Paste Stories: add or update stories from a pasted list (a preview first when the plan has some)" },
-  { keys: ["a"], action: "addStory", help: "Add Story: a user story with its steps in the chosen row's phase (or the first); on a plan template, + Task", hint: "story" },
+  // A plan template's chart only (template-page.js): a project's chart has no task rows.
+  { keys: ["a"], action: "addTask", help: "+ Task" },
 ];
 
 const read = keyReader(GANTT_KEYS);

@@ -36,7 +36,6 @@ import { NO_CONTROLS } from "./hub-line-controls.js";
 import { archiveControl } from "./archive-control.js";
 import { areaOf } from "./hub-areas.js";
 import { HEAD_HEALTH, dueFact, headStatus, milestoneFact, outcomeLine, outcomeText } from "./project-facts.js";
-import { workEnd } from "../plan/forecast-model.js";
 import { neighbourPhases, phaseChip, phaseDates, phaseMilestone, phaseSlip, phaseTaskEntries, phaseTasks } from "../plan/phase-state.js";
 
 export { outcomeLine };
@@ -282,7 +281,7 @@ DashHead.prototype.facts = function facts(ctx, project, today) {
     box.append(element("dt", "dash-facts__label", label), body);
     row.append(box);
   };
-  fact("Due", dueFact(project, today, ctx.plan ? workEnd(ctx.plan, project.id) : ""), "Change the due date", () => controls.due(project));
+  fact("Due", dueFact(project, today), "Change the due date", () => controls.due(project));
   fact("Next Milestone", milestoneFact(ctx.tree, ctx.plan, project, today));
   const area = areaOf(ctx.tree, project.id);
   fact("Area", area?.title ?? "", "Put this project in an area", () => controls.area(project));

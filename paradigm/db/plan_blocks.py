@@ -76,8 +76,7 @@ def expand(conn: sqlite3.Connection, template_id: int, shift: int = 0, path: Tup
 
 
 def _tasks(conn: sqlite3.Connection, item_id: int) -> List[Dict]:
-    return [{"id": row["id"], "parent_id": row["parent_id"], "title": row["title"], "plan_days": row["plan_days"],
-             "role_name": row["role_name"], "after_task_id": row["after_task_id"]} for row in conn.execute(
+    return [{"id": row["id"], "parent_id": row["parent_id"], "title": row["title"]} for row in conn.execute(
         "SELECT * FROM plan_item_tasks WHERE item_id = ? ORDER BY parent_id IS NOT NULL, position, id", (item_id,))]
 
 

@@ -317,8 +317,6 @@ export class TodayPage {
   upNextRow(item, register) {
     const node = element("div", `today-next__row today-next__row--${item.reasonKind}`);
     const title = element("span", "today-next__title", item.title);
-    // A story's step ("US1 · Build"): two steps of one story share its title.
-    if (item.chip) title.append(" ", chip(item.chip.text, item.chip.tone));
     if (item.detail) title.append(element("span", "today-next__detail", ` · ${item.detail}`));
     const glyph = element("span", "today-next__glyph", item.glyph);
     // A follow-up's → opens Followed up… (onClick reads data-action).

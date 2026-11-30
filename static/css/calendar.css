@@ -200,15 +200,6 @@ body.is-dragging * {
   color: var(--text-strong);
 }
 
-/* The title, then a story step's chip ("US1 · Build") on the same line. */
-.cal-task__head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--sp-2);
-  min-width: 0;
-}
-
 .cal-task--done .cal-task__title {
   color: var(--text-dim);
 }

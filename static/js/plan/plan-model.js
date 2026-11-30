@@ -7,31 +7,8 @@
 //   plan.phase(id) / plan.milestone(id)     the row, or null
 //   plan.changesOf(id)                      its date changes, oldest first
 //   plan.appliedTo(projectId)               { template_id, title, applied_at } or null
-//   plan.task(id) / plan.role(id)           a scheduled task (spec 061: on the Gantt, with a
-//                                           length, its dates worked out) or a role, or null
-//   plan.tasksOf(projectId) / plan.tasksIn(phaseId)   its scheduled tasks, by start then title
-//   plan.rolesOf(projectId)                 its roles ("Dev 1", "QA"), as the server lists them
-//   plan.story(id) / plan.storiesOf(projectId)   a user story (spec 076: code "US1", title, its
-//                                           steps, waits_for) or null / the project's, in their
-//                                           priority order (position)
-//   plan.nextCodeOf(projectId)             the ID a new story would get ("US8"), stories in
-//                                           trashed phases counted (GET /api/plan next_codes);
-//                                           null when the server didn't say
-//   plan.storyOf(taskId)                    the story a step task belongs to, or null
-//   plan.tasksOfStory(storyId)              its step tasks, in step order (step_pos)
-//   plan.stepsOf(projectId)                 the project's step list (DEFAULT_STEPS when not set)
-//   plan.teamOf(projectId)                  its Team (spec 080): the members, in the strip's order
-//                                           (You, people by name, roles), [] when not listed
-//   plan.member(projectId, kind, id)        one of them ("you" with id null, "person", "role"), or null
-//   plan.scopeOf(projectId)                 the day its scope was finalized ('' = still planning
-//                                           or not listed)
-//   plan.scopeFinal(projectId)              whether it is finalized: a day, or not listed at all
-//                                           (a plan read without scope behaves as before it)
 //   plan.holidays                           Set of the timesheet's holiday days (GET /api/plan)
 //   plan.workingDaysBetween(a, b)           workingDaysBetween over the plan's holidays
-//   movesLogged(tree, plan, id)             whether a phase's or milestone's date moves are
-//                                           logged: its project's scope is finalized (an area's
-//                                           milestone: always)
 //   phasesOf(tree, plan, projectId)         [{ note, phase }] by start day
 //   milestonesOf(tree, plan, ownerId)       [{ note, milestone, phase }] in the owner (a project:
 //                                           its phases' too; phase: the phase note or null)
@@ -45,8 +22,7 @@
 //                                           else "kept its dates"
 //   moveImpact(tree, plan, id, { start?, end?, day? }, due?)   what a move does, in working days: "+4 d · 4th move
 //                                           later · pushes Dual-write and Cutover; 2 d slack left
-//                                           before due" ("" when nothing moves; no "nth move"
-//                                           while the scope isn't finalized)
+//                                           before due" ("" when nothing moves)
 //   slipWords(slip)                         "9 days later than planned, moved 3 times" ("" never moved; working days)
 //   projectSpan(tree, plan, projectId)      { start, end } over its phases and milestones, or null
 //   nextMilestone(tree, plan, projectId, today)   the first milestone not done, or null
@@ -56,21 +32,16 @@
 //   addWorkingDays(day, n, holidays)        the day n working days after a working day
 //   workingDaysBetween(a, b, holidays)      how many working days after a's working day b is
 //                                           (weekends and holidays skipped; negative when b is
-//                                           earlier): paradigm/notes/days.py's count, the one the
-//                                           Scope Creep report and the scheduler use
+//                                           earlier): paradigm/notes/days.py's count
 import { dayText, localDayOf } from "../ui/dates.js";
 
 export const KEEPS_SLIPPING = 3;
-// A project's steps until its Plan Settings change them (the server's default too).
-export const DEFAULT_STEPS = Object.freeze(["Build", "Test"]);
 
-const NO_PLAN = { phases: [], milestones: [], changes: [], applied: [], tasks: [], roles: [], scope: {}, stories: [], settings: {},
-  holidays: [], team: {}, next_codes: {} };
+const NO_PLAN = { phases: [], milestones: [], changes: [], applied: [], holidays: [] };
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 export class Plan {
-  constructor({ phases = [], milestones = [], changes = [], applied = [], tasks = [], roles = [], scope = {}, stories = [],
-    settings = {}, holidays = [], team = {}, next_codes: nextCodes = {} } = NO_PLAN) {
+  constructor({ phases = [], milestones = [], changes = [], applied = [], holidays = [] } = NO_PLAN) {
     this.phases = new Map(phases.map((row) => [row.id, row]));
     this.milestones = new Map(milestones.map((row) => [row.id, row]));
     this.changes = new Map();
@@ -79,83 +50,11 @@ export class Plan {
       this.changes.get(change.note_id).push(change);
     }
     this.applied = new Map(applied.map((row) => [row.project_id, row]));
-    this.scheduled = new Map(tasks.map((row) => [row.id, row]));
-    this.roles = new Map(roles.map((row) => [row.id, row]));
-    // Keyed by the project's id as a string (JSON object keys).
-    this.scope = new Map(Object.entries(scope ?? {}).map(([id, day]) => [Number(id), day ?? ""]));
-    this.stories = new Map((stories ?? []).map((row) => [row.id, row]));
-    this.steps = new Map(Object.entries(settings ?? {}).map(([id, steps]) => [Number(id), steps]));
     this.holidays = new Set(holidays ?? []);
-    this.team = new Map(Object.entries(team ?? {}).map(([id, members]) => [Number(id), members ?? []]));
-    this.nextCodes = new Map(Object.entries(nextCodes ?? {}).map(([id, code]) => [Number(id), code]));
-  }
-
-  teamOf(projectId) {
-    return [...(this.team.get(projectId) ?? [])];
-  }
-
-  member(projectId, kind, id = null) {
-    return this.teamOf(projectId).find((each) => each.kind === kind && (kind === "you" || each.id === id)) ?? null;
   }
 
   workingDaysBetween(a, b) {
     return workingDaysBetween(a, b, this.holidays);
-  }
-
-  story(id) {
-    return this.stories.get(id) ?? null;
-  }
-
-  storiesOf(projectId) {
-    return [...this.stories.values()].filter((story) => story.project_id === projectId)
-      .sort((a, b) => a.position - b.position || a.id - b.id);
-  }
-
-  nextCodeOf(projectId) {
-    return this.nextCodes.get(projectId) ?? null;
-  }
-
-  storyOf(taskId) {
-    const task = this.task(taskId);
-    return task?.story_id ? this.story(task.story_id) : null;
-  }
-
-  tasksOfStory(storyId) {
-    return [...this.scheduled.values()].filter((task) => task.story_id === storyId)
-      .sort((a, b) => (a.step_pos ?? 0) - (b.step_pos ?? 0) || a.id - b.id);
-  }
-
-  stepsOf(projectId) {
-    const steps = this.steps.get(projectId);
-    return steps?.length ? [...steps] : [...DEFAULT_STEPS];
-  }
-
-  scopeOf(projectId) {
-    return this.scope.get(projectId) ?? "";
-  }
-
-  scopeFinal(projectId) {
-    return !this.scope.has(projectId) || Boolean(this.scope.get(projectId));
-  }
-
-  task(id) {
-    return this.scheduled.get(id) ?? null;
-  }
-
-  role(id) {
-    return this.roles.get(id) ?? null;
-  }
-
-  tasksOf(projectId) {
-    return byStart([...this.scheduled.values()].filter((task) => task.project_id === projectId));
-  }
-
-  tasksIn(phaseId) {
-    return byStart([...this.scheduled.values()].filter((task) => task.phase_id === phaseId));
-  }
-
-  rolesOf(projectId) {
-    return [...this.roles.values()].filter((role) => role.project_id === projectId);
   }
 
   phase(id) {
@@ -173,10 +72,6 @@ export class Plan {
   appliedTo(projectId) {
     return this.applied.get(projectId) ?? null;
   }
-}
-
-function byStart(tasks) {
-  return tasks.sort((a, b) => String(a.start).localeCompare(String(b.start)) || a.title.localeCompare(b.title) || a.id - b.id);
 }
 
 /** Day number (days since 1970-01-01) of a 'YYYY-MM-DD' day. */
@@ -244,14 +139,6 @@ export function phasesOf(tree, plan, projectId) {
     .sort((a, b) => a.phase.start.localeCompare(b.phase.start) || a.phase.end.localeCompare(b.phase.end) || a.note.id - b.note.id);
 }
 
-export function movesLogged(tree, plan, id) {
-  let owner = tree.get(tree.parentId(id));
-  if (owner && plan.phase(owner.id)) owner = tree.get(tree.parentId(owner.id));
-  // Only a project has a scope to finalize: an area's milestones are always logged.
-  if (!owner || owner.kind !== "project") return true;
-  return plan.scopeFinal(owner.id);
-}
-
 export function milestonesOf(tree, plan, ownerId) {
   const owner = tree.get(ownerId);
   if (!owner) return [];
@@ -296,8 +183,8 @@ export function changeText(change, today = null) {
 }
 
 /** The status line after a date save. before: the dates it had ({ start, end } or { day });
- * values: the dates sent. changes: what the server logged, which is nothing before the scope
- * is finalized, so moves are worked out from before and values, not from changes alone. */
+ * values: the dates sent. changes: what the server logged; with none, the moves are worked out
+ * from before and values. */
 export function savedText(title, before, values, changes, today = null) {
   if (changes.length) return `"${title}": ${changes.map((change) => changeText(change, today)).join("; ")}`;
   const moves = ["start", "end", "day"].filter((field) => values[field] && before[field] && values[field] !== before[field])
@@ -333,8 +220,7 @@ export function moveImpact(tree, plan, id, values, due = "") {
   if (!oldEnd || !newEnd || newEnd === oldEnd) return "";
   const shift = plan.workingDaysBetween(oldEnd, newEnd);
   const parts = [`${shift > 0 ? "+" : ""}${shift} d`];
-  // Before the scope is finalized a move isn't logged, so it isn't the nth of anything.
-  if (shift > 0 && movesLogged(tree, plan, id)) {
+  if (shift > 0) {
     const later = slipOf(plan, id).later + 1;
     const nth = later === 1 ? "1st" : later === 2 ? "2nd" : later === 3 ? "3rd" : `${later}th`;
     parts.push(`${nth} move later`);

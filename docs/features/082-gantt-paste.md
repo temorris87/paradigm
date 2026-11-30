@@ -1,6 +1,7 @@
 # 082 Gantt paste stories
 
 Status: built (2026-11-29)
+Removed by 085 (2026-11-30): the plan was pared down; see docs/features/085-pare-down-plan.md.
 Backlog item: "Gantt paste stories: paste a list of stories (`P`) into a project's plan, with a copyable AI prompt that writes that list. Each story carries its ID, title, story text, acceptance criteria, days and who per step, and the IDs it waits for; the list's order is the priority. A second paste shows a preview first, matched by ID: \"n new, n changed, n not in the paste\". Nothing changes until I confirm, and stories not in the paste stay unless I tick \"remove them\". (Figma first)"
 Decided with Tyson: 2026-11-29
 Lanes: backend, frontend

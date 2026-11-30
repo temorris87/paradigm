@@ -199,9 +199,9 @@ How the app behaves. Kept up to date by each feature that changes it.
     and the tooltips name them; the note menu, which on a project in the main window also has Area… and Put on Hold /
     Make It Active, since the card is gone). A dialog or menu opened from the head or the facts
     row gives the focus back to the page's list on Esc or Cancel, not to the button.
-  - Facts row (small caps labels over values; empty "—"): DUE "Fri 11 Dec · in 15 days" (with
-    no Due set and open steps on the Gantt, the forecast: "~ Thu 24 Dec (forecast)", feature 081,
-    tasks.md Gantt forecast; still the Change the due date button), NEXT
+  - Facts row (small caps labels over values; empty "—"): DUE "Fri 11 Dec · in 15 days" ("—"
+    with no Due set; the "~ Thu 24 Dec (forecast)" of feature 081 went with feature 085, 2026-11-30;
+    still the Change the due date button), NEXT
     MILESTONE "Pilot go-live · Mon 7 Dec" (a milestone past its day and not ticked done stays
     next, with "· 2 days late", as Due says it), AREA, TIME CODE. No PEOPLE there (Tyson,
     2026-11-28): a project's people are in the People section of the right column, and its
@@ -316,17 +316,10 @@ How the app behaves. Kept up to date by each feature that changes it.
   timesheet's holidays; the applied dates are the baseline; it never replaces anything.
   "Save as Plan Template…" turns a project's plan into one in the Templates area; templates keep one
   level of subtasks, so a subtask's own subtasks are left out (2026-11-26).
-  - Scheduled template tasks (feature 061; Tyson, 2026-11-28): a template task can have a
-    length in working days, a role name ('' = You) and an After (another task of the
-    template); its line reads "· 3 d · Dev 1 · after X" and its dialog's Who offers You or a
-    role name, not people. Apply makes each role by name in the project (reusing one of the
-    same name), maps the Afters and works the dates out (tasks.md, Gantt scheduling); since
-    feature 076 each applied task is a one-step story and its After a wait (tasks.md, Gantt
-    stories); Save as
-    Plan Template writes a role's name back, and a person's task as You. A role that is already
-    filled in the project gives the task to its person, as Fill Role does (Tyson, 2026-11-29);
-    an unfilled one keeps it on the role. Before the project's scope is finalized, the applied
-    dates are its baseline and nothing is logged (tasks.md, Scope Finalized).
+  - A template task is a plain task (feature 085, 2026-11-30; tasks.md, Plan): its dialog has
+    no Length, Who or After and its line no "· 3 d · Dev 1 · after X" (feature 061's scheduled
+    template tasks are gone). Apply makes phases, milestones and plain tasks with their
+    subtasks, as before 061; the applied dates are the baseline.
   - Plan blocks (Tyson, 2026-11-28: template inside template; feature 060): + Block asks for a
     Plan template (the others) and At day (a working day from 0); Enter adds, Esc cancels and
     the focus goes back to the button. A block is drawn as a dashed bar in the warning tone,
@@ -489,9 +482,8 @@ How the app behaves. Kept up to date by each feature that changes it.
     last row, unbroken by the gaps between rows, behind bars and diamonds, with a small
     "Today" label over the axis. Scrolled under the label column, it is hidden. Template pages
     have no today line.
-  - A project's chart also has a "Work ends" line drawn the same way, in `--text-strong`, at
-    the day its open steps' work ends, and a milestone the work ends after is a filled red
-    diamond (feature 081; tasks.md, Gantt forecast).
+  - No "Work ends" line and no filled red "missed" diamonds, on a project's chart, an area's
+    or Portfolio (feature 081's forecast went with feature 085, 2026-11-30).
   - Width: the track fills the box when that gives 12 px a day or more; a longer plan stays
     at 12 px a day and scrolls sideways, the label column held at the left. On opening, the
     chart scrolls so today sits a quarter of the way in (the plan's start when today is
@@ -500,11 +492,10 @@ How the app behaves. Kept up to date by each feature that changes it.
   - Date History (Tyson, 2026-11-28): `t` on a phase or milestone row, or a click on its bar or
     diamond, opens "{name} · Date History" in a modal: its changes newest first (the day, "End
     +2 d → Wed 2 Dec", the reason under them), then "First planned 23 Nov – 4 Dec · the
-    baseline"; with no changes, "No date changes yet."; before the project's scope is
-    finalized, only "Scope not finalized: date moves aren't logged yet." (tasks.md, Scope
-    Finalized), with no first-planned line, and Edit Dates says the same. Esc or Close shuts
+    baseline"; with no changes, "No date changes yet." Every move is logged (no "Scope not
+    finalized" notice since feature 085). Esc or Close shuts
     it, the row still chosen. A click on a label only chooses the row; Enter still opens its
-    note. A click on a story step's bar opens the task's page (features 061, 076). On an area's
+    note. On an area's
     chart a click on a project's bar opens that project. A template has no history: its clicks only choose, and its `?` list leaves
     out `t`.
   - Where it was first planned: a dashed orange outline (`--state-warning-fg`, 2 px) around

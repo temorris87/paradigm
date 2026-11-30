@@ -2,7 +2,6 @@
 import { confirmDialog, formDialog } from "../../static/js/ui/dialog.js";
 import { closeMenu, openMenu, openedMenu } from "../../static/js/ui/menu.js";
 import { filterItems, pickFrom } from "../../static/js/ui/picker.js";
-import { remainingOptions } from "../../static/js/ui/chip-picker.js";
 import { UI_KEYS, uiAction } from "../../static/js/ui/ui-keys.js";
 import { assertEqual, assertTrue, test } from "./harness.js";
 
@@ -235,40 +234,3 @@ test("confirm dialog: the button runs the action", async () => {
   assertTrue(ran);
 });
 
-test("chip picker: the options not chosen yet, in their order", () => {
-  const options = [["1", "US1 A"], ["2", "US2 B"], ["3", "US3 C"]];
-  assertEqual(JSON.stringify(remainingOptions(options, ["3", 1])), JSON.stringify([["2", "US2 B"]]));
-  assertEqual(remainingOptions(options, []).length, 3);
-});
-
-test("form dialog: a chips field: × removes a chip, Add… adds one from a filtered list, its value the chosen ones", async () => {
-  const result = formDialog({ title: "Edit", fields: [{ key: "waits", label: "Waits For", type: "chips", value: ["1", "9"],
-    options: [["1", "US1 Start"], ["2", "US2 Choose"], ["3", "US3 Print"]], pickTitle: "Add to Waits For" }] });
-  const dialog = document.querySelector("dialog.dialog");
-  const chips = () => [...dialog.querySelectorAll(".chip-picker__chip")].map((node) => node.firstChild.textContent);
-  assertEqual(chips().join(), "US1 Start", "a value with no option has no chip");
-  dialog.querySelector(".chip-picker__add").click();
-  await tick();
-  const picker = document.querySelector(".picker");
-  assertEqual([...picker.querySelectorAll(".picker__title")].map((node) => node.textContent).join(), "US2 Choose,US3 Print",
-    "the chosen one is not offered");
-  const box = picker.querySelector(".picker__box");
-  box.value = "print";
-  box.dispatchEvent(new Event("input", { bubbles: true }));
-  key(box, "Enter");
-  await tick();
-  assertEqual(chips().join(), "US1 Start,US3 Print");
-  dialog.querySelector(".chip-picker__remove").click();
-  assertEqual(chips().join(), "US3 Print");
-  dialog.querySelector("form").requestSubmit();
-  assertEqual(JSON.stringify(await result), JSON.stringify({ waits: ["3"] }));
-});
-
-test("form dialog: a chips field with no options says so and has no Add…", async () => {
-  const result = formDialog({ title: "Edit", fields: [{ key: "waits", label: "Waits For", type: "chips", value: [], options: [],
-    empty: "No other stories yet" }] });
-  const dialog = document.querySelector("dialog.dialog");
-  assertEqual(JSON.stringify([dialog.querySelector(".chip-picker__empty")?.textContent, dialog.querySelector(".chip-picker__add")]), JSON.stringify(["No other stories yet", null]));
-  key(dialog.querySelector(".chip-picker"), "Escape");
-  assertEqual(await result, null);
-});

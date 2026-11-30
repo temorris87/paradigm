@@ -1,6 +1,7 @@
 # 083 Gantt Edit Story
 
 Status: built (2026-11-29)
+Removed by 085 (2026-11-30): the plan was pared down; see docs/features/085-pare-down-plan.md.
 Backlog item: "Gantt Edit Story: `e` on a story's row, or a click on its name, opens one form with the whole story: ID, title, a row per step (days · who), what it waits for, its phase, story text and acceptance criteria. I can delete a story there. On the chart, `J`/`K` move a story up or down the priority. This is how I fix what the AI got wrong. (Figma first)"
 Decided with Tyson: 2026-11-29
 Lanes: backend, frontend

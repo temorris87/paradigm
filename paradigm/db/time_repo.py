@@ -6,7 +6,6 @@ from datetime import date, timedelta
 from typing import Callable, Dict, List, Optional, Set, Tuple
 
 from paradigm.db.connection import Database
-from paradigm.db.notes_repo import utc_now
 from paradigm.notes.hubs import clean_time_code
 from paradigm.notes.meetings import BadWhen, clean_day, clean_time
 from paradigm.notes.sessions import clean_span, minutes
@@ -15,9 +14,6 @@ from paradigm.timesheet.report import QUARTER, Item, Off, Settings, clock, cover
 
 __all__ = ["TimeRepository", "BadSetting", "BadRule", "BadWhen", "NoSuchEntry", "NotATimeBlock", "monday_of",
            "holiday_dates", "whole_days_off"]
-
-# Works every project's schedule out again inside the caller's transaction: (conn, now).
-ReplanAll = Callable[[sqlite3.Connection, str], None]
 
 # A meeting with no end time lasts this long (as on the calendar).
 DEFAULT_MEETING_MINUTES = 30
@@ -54,15 +50,8 @@ def monday_of(day: date) -> date:
 
 
 class TimeRepository:
-    def __init__(self, db: Database, replan: Optional[ReplanAll] = None, clock: Callable[[], str] = utc_now):
-        """replan: run after a holiday or a day off changes, since the Gantt's dates skip them."""
+    def __init__(self, db: Database):
         self._db = db
-        self._replan = replan
-        self._clock = clock
-
-    def _days_changed(self, conn: sqlite3.Connection) -> None:
-        if self._replan is not None:
-            self._replan(conn, self._clock())
 
     # ---- settings ----
 
@@ -97,9 +86,6 @@ class TimeRepository:
                 raise BadSetting("Lunch must start and end inside the working day (or leave both empty)")
             conn.executemany("INSERT INTO time_settings (key, value) VALUES (?, ?) "
                              "ON CONFLICT (key) DO UPDATE SET value = excluded.value", list(cleaned.items()))
-            # Observed holidays move days off the Gantt: Sat -> Fri, Sun -> Mon.
-            if "observed" in cleaned:
-                self._days_changed(conn)
         return self.settings()
 
     def add_holiday(self, name: object, rule: object) -> Dict:
@@ -107,7 +93,6 @@ class TimeRepository:
         with self._db.transaction() as conn:
             _seed(conn)
             conn.execute("INSERT INTO holidays (name, rule) VALUES (?, ?)", (name, rule))
-            self._days_changed(conn)
         return self.settings()
 
     def update_holiday(self, holiday_id: int, name: object, rule: object) -> Dict:
@@ -115,14 +100,12 @@ class TimeRepository:
         with self._db.transaction() as conn:
             if not conn.execute("UPDATE holidays SET name = ?, rule = ? WHERE id = ?", (name, rule, holiday_id)).rowcount:
                 raise NoSuchEntry("No such holiday: {}".format(holiday_id))
-            self._days_changed(conn)
         return self.settings()
 
     def remove_holiday(self, holiday_id: int) -> Dict:
         with self._db.transaction() as conn:
             if not conn.execute("DELETE FROM holidays WHERE id = ?", (holiday_id,)).rowcount:
                 raise NoSuchEntry("No such holiday: {}".format(holiday_id))
-            self._days_changed(conn)
         return self.settings()
 
     def add_time_off(self, kind: object, first: object, last: object = "", hours: object = 0, note: object = "",
@@ -133,7 +116,6 @@ class TimeRepository:
             fields = _clean_off(conn, kind, first, last, hours, note, start, end)
             entry_id = conn.execute("INSERT INTO time_off (kind, first, last, minutes, note, start_min, end_min) "
                                     "VALUES (?, ?, ?, ?, ?, ?, ?)", fields).lastrowid
-            self._days_changed(conn)
         return self._with_entry(entry_id)
 
     def update_time_off(self, entry_id: int, kind: object, first: object, last: object = "", hours: object = 0,
@@ -146,7 +128,6 @@ class TimeRepository:
             fields = _clean_off(conn, kind, first, last, hours, note, start, end, entry_id)
             conn.execute("UPDATE time_off SET kind = ?, first = ?, last = ?, minutes = ?, note = ?, "
                          "start_min = ?, end_min = ? WHERE id = ?", fields + (entry_id,))
-            self._days_changed(conn)
         return self._with_entry(entry_id)
 
     def move_time_off(self, entry_id: int, day: object, start: object, end: object) -> Dict:
@@ -160,7 +141,6 @@ class TimeRepository:
                 raise NotATimeBlock("Only a time block on one day can be moved")
             _refuse_non_working(conn, day)
             begin, finish = minutes(start), minutes(end)
-            # Never a whole day (minutes 0), so the Gantt's days are unchanged: no replan.
             conn.execute("UPDATE time_off SET first = ?, last = ?, start_min = ?, end_min = ?, minutes = ? "
                          "WHERE id = ?", (day, day, begin, finish, _block_minutes(conn, begin, finish), entry_id))
         return self._with_entry(entry_id)
@@ -174,7 +154,6 @@ class TimeRepository:
         with self._db.transaction() as conn:
             if not conn.execute("DELETE FROM time_off WHERE id = ?", (entry_id,)).rowcount:
                 raise NoSuchEntry("No such day off: {}".format(entry_id))
-            self._days_changed(conn)
         return self.settings()
 
     # ---- the week ----

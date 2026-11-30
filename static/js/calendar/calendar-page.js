@@ -260,7 +260,7 @@ export class CalendarPage {
 
   drawSide() {
     this.side.draw({ tree: this.data.tree, tasks: this.data.tasks, sessions: this.data.sessions, pending: this.data.pending,
-      hubs: liveHubs(this.data.tree), today: localDay(this.today()), monday: this.monday, plan: this.data.plan });
+      hubs: liveHubs(this.data.tree), today: localDay(this.today()), monday: this.monday });
   }
 
   // A message replaces the last drop's Undo; without one, the Undo stays (a redraw keeps it).

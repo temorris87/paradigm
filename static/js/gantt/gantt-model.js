@@ -13,9 +13,6 @@
 //   dayAt(axis, x, dayPx)          the day under an x offset in the track
 //   dragged(row, part, delta)      { start, end } after dragging by delta days: part "body"
 //                                  moves both, "start" / "end" moves one (never past the other)
-//   elbowSegments(from, to)        an After's line (spec 061): from { x, y }, the end of the bar it
-//                                  follows, along and then down (or up) to { x, y }, the follower's
-//                                  start edge: [{ kind: "h" | "v", left, top, length }]
 //   fitDayPx(axis, width)          pixels per day so the axis fills width exactly, never under 12
 //                                  (a longer plan keeps 12 and the chart scrolls sideways)
 //   ticksFor(axis, dayPx)          the ticks that fit (each a label's width past the last; a
@@ -28,7 +25,6 @@ const OFFSET_TICK = 5;
 
 export function chartAxis(rows, { mode = "dates", today = null, minDays = 28 } = {}) {
   const points = rows.flatMap((row) => [row.start, row.end, ...(row.baseline ? [row.baseline.start, row.baseline.end] : []),
-    ...(row.queued ? [row.queued.start] : []),
     ...row.marks.flatMap((mark) => [mark.at, mark.baseline])]).filter((value) => Number.isFinite(value));
   if (mode === "offsets") {
     const last = Math.max(minDays - 1, ...points.map((point) => point + 2));
@@ -94,17 +90,6 @@ export function dragged(row, part, delta) {
   if (part === "start") return { start: Math.min(row.start + delta, row.end), end: row.end };
   if (part === "end") return { start: row.start, end: Math.max(row.end + delta, row.start) };
   return { start: row.start + delta, end: row.end + delta };
-}
-
-// How far into the follower's bar an After's line comes down, in pixels.
-export const ELBOW_PX = 6;
-
-export function elbowSegments(from, to) {
-  const x = Math.max(from.x, to.x + ELBOW_PX);
-  const segments = [];
-  if (x !== from.x) segments.push({ kind: "h", left: from.x, top: from.y, length: x - from.x });
-  if (to.y !== from.y) segments.push({ kind: "v", left: x, top: Math.min(from.y, to.y), length: Math.abs(to.y - from.y) });
-  return segments;
 }
 
 export function fitDayPx(axis, width) {

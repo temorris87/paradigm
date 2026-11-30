@@ -20,9 +20,6 @@ from paradigm.notes.sessions import clean_span
 from paradigm.notes.tasks import BadTask, clean_estimate, clean_optional_day, clean_task_notes, clean_task_title
 
 Clock = Callable[[], str]
-# Works the schedule of a task's project out again, if the task is on the Gantt, inside the
-# caller's transaction: (conn, task id, now). The task may be removed already.
-Replan = Callable[[sqlite3.Connection, int, str], None]
 
 __all__ = ["TaskRepository", "insert_task", "close_task", "live_task", "remove_task_tree", "MAX_TASK_DEPTH", "NotFound", "BadWhen", "BadTask", "NotAPerson",
            "NoTasksHere"]
@@ -52,12 +49,10 @@ class NoTasksHere(NoteError):
 
 class TaskRepository:
     def __init__(self, db: Database, clock: Clock = utc_now, today: Callable[[], str] = local_today,
-                 emails_dir: Optional[Path] = None, replan: Optional[Replan] = None):
+                 emails_dir: Optional[Path] = None):
         self._db = db
         self._clock = clock
         self._today = today
-        # replan: run after a scheduled task is done, reopened, moved or removed.
-        self._replan = replan
         # Where the tasks' emails are saved (EmailRepository's folder); None: no files to remove.
         self._emails_dir = emails_dir
 
@@ -125,7 +120,6 @@ class TaskRepository:
                 close_task(conn, task_id, self._today())
             else:
                 conn.execute("UPDATE tasks SET done = 0, done_day = '' WHERE id = ?", (task_id,))
-            self._replan_for(conn, task_id)
             return _task(_task_row(conn, task_id))
 
     def move(self, task_id: int, before_id: Optional[int]) -> Dict:
@@ -139,7 +133,6 @@ class TaskRepository:
             siblings.insert(index, task_id)
             conn.executemany("UPDATE tasks SET position = ? WHERE id = ?",
                              [(place, each) for place, each in enumerate(siblings, 1)])
-            self._replan_for(conn, task_id)
             return _task(_task_row(conn, task_id))
 
     def remove(self, task_id: int) -> List[int]:
@@ -154,13 +147,8 @@ class TaskRepository:
         with self._db.transaction() as conn:
             _task_row(conn, task_id)
             ids, with_emails = remove_task_tree(conn, task_id, self._clock())
-            self._replan_for(conn, task_id)
         remove_saved(self._emails_dir, with_emails)
         return ids
-
-    def _replan_for(self, conn: sqlite3.Connection, task_id: int) -> None:
-        if self._replan is not None:
-            self._replan(conn, task_id, self._clock())
 
     # ---- blocks of time ----
 
@@ -265,11 +253,7 @@ def _task(row: sqlite3.Row) -> Dict:
             "position": row["position"],
             "snoozed_until": row["snoozed_until"], "estimate_min": row["estimate_min"],
             "for_person_id": row["for_person_id"], "source_id": row["source_id"], "quote": row["quote"] or "",
-            "follow_up_count": row["follow_up_count"],
-            # A story's step (037_gantt_stories.sql); mine: not planned for a person or a role,
-            # so my own lists show it.
-            "story_id": row["story_id"], "step": row["step"],
-            "mine": row["assignee_id"] is None and row["plan_role_id"] is None}
+            "follow_up_count": row["follow_up_count"]}
 
 
 def _session(row: sqlite3.Row) -> Dict:

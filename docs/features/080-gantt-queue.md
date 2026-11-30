@@ -1,6 +1,7 @@
 # 080 Gantt queue and capacity
 
 Status: built (2026-11-29)
+Removed by 085 (2026-11-30): the plan was pared down; see docs/features/085-pare-down-plan.md.
 Backlog item: "Gantt queue and capacity: each person or role works one step at a time, taking stories in priority order once the stories they wait for are done, so the end date is honest (in the roleplay Ben ran four builds at once and the plan looked on time). Each person or role has a capacity % for the project (100% by default), set on a Team strip (today's Roles strip, people and roles together), and it stretches their steps. The strip shows what each one has booked and when they are free: \"Ben 50% · 14 d · free from Tue 5 Jan\". (Figma first)"
 Decided with Tyson: 2026-11-29
 Lanes: backend, frontend

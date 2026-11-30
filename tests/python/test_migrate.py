@@ -1,4 +1,3 @@
-import sqlite3
 import tempfile
 import unittest
 from pathlib import Path
@@ -7,26 +6,57 @@ from paradigm.db.connection import Database
 from paradigm.db.migrate import SchemaTooNew, migrate, migrations, schema_version
 
 
-def upto38_with_two_side_by_side_steps(db: Database, tmp: Path) -> None:
-    """A database before 039: two of your steps in one phase, stored side by side."""
-    folder = tmp / "upto38"
+def upto39_with_stories(db: Database, tmp: Path) -> None:
+    """A database at 039: a two-step story, a one-step story and a two-step story on a trashed
+    phase; tasks for a person, a filled role, an unfilled role, You, and one delegated already."""
+    folder = tmp / "upto39"
     folder.mkdir()
-    for number, path in migrations()[:38]:
+    for number, path in migrations()[:39]:
         (folder / path.name).write_text(path.read_text(encoding="utf-8"), encoding="utf-8")
     migrate(db, folder)
     with db.transaction() as conn:
-        conn.execute("INSERT INTO notes (id, parent_id, title, kind, created_at, updated_at) "
-                     "VALUES (1, NULL, 'Acme returns', 'project', 'x', 'x')")
-        conn.execute("INSERT INTO notes (id, parent_id, title, created_at, updated_at) "
-                     "VALUES (2, 1, 'Build', 'x', 'x')")
-        conn.execute("INSERT INTO phases (note_id, start, end, baseline_start, baseline_end) "
-                     "VALUES (2, '2026-11-23', '2026-11-27', '2026-11-23', '2026-11-27')")
-        for task_id, title in ((10, "Returns form"), (11, "Refund rules")):
-            conn.execute("INSERT INTO plan_stories (id, project_id, phase_id, code, title, position) "
-                         "VALUES (?, 1, 2, ?, ?, ?)", (task_id, "US{}".format(task_id - 9), title, task_id - 9))
-            conn.execute("INSERT INTO tasks (id, note_id, title, created_at, plan_days, story_id, step, "
-                         "plan_start, plan_end, due) VALUES (?, 2, ?, 'x', 3, ?, 'Build', '2026-11-23', "
-                         "'2026-11-25', '2026-11-25')", (task_id, title, task_id))
+        for note_id, parent, title, kind, deleted in [(1, None, "Acme returns", "project", None),
+                                                      (2, 1, "Build", None, None), (3, 1, "Old phase", None, "x"),
+                                                      (20, None, "Ana Example", None, None),
+                                                      (21, None, "Ben Example", None, None),
+                                                      (22, None, "Cy Example", None, None),
+                                                      (50, None, "Templates", "area", None)]:
+            conn.execute("INSERT INTO notes (id, parent_id, title, kind, created_at, updated_at, deleted_at) "
+                         "VALUES (?, ?, ?, ?, 'x', 'x', ?)", (note_id, parent, title, kind, deleted))
+        conn.execute("UPDATE notes SET scope_final_day = '2026-11-20' WHERE id = 1")
+        for phase in (2, 3):
+            conn.execute("INSERT INTO phases (note_id, start, end, baseline_start, baseline_end) "
+                         "VALUES (?, '2026-11-23', '2026-12-04', '2026-11-23', '2026-12-04')", (phase,))
+        conn.execute("INSERT INTO schedule_changes (note_id, field, old, new, changed_at, reason) "
+                     "VALUES (2, 'end', '2026-12-03', '2026-12-04', 'x', 'Worked out from its tasks')")
+        conn.execute("INSERT INTO plan_roles (id, project_id, name, person_id) VALUES (30, 1, 'Dev 1', 21)")
+        conn.execute("INSERT INTO plan_roles (id, project_id, name, person_id) VALUES (31, 1, 'QA', NULL)")
+        for story in [(40, 2, "US1", "Request form", "As a clerk I file a request", "Given a form, it saves", 1),
+                      (41, 2, "US2", "Sign-in", "", "", 2),
+                      (42, 3, "US3", "Old work", "As an admin I see old work", "", 3)]:
+            conn.execute("INSERT INTO plan_stories (id, project_id, phase_id, code, title, story_text, criteria, "
+                         "position) VALUES (?, 1, ?, ?, ?, ?, ?, ?)", story)
+        conn.execute("INSERT INTO plan_story_waits (story_id, waits_for_id) VALUES (41, 40)")
+        conn.execute("INSERT INTO plan_settings (project_id, steps) VALUES (1, 'Build\nTest')")
+        conn.execute("INSERT INTO plan_team (project_id, role_id, capacity) VALUES (1, 30, 50)")
+        conn.execute("INSERT INTO plan_team (project_id, person_id, capacity) VALUES (1, 20, 80)")
+        conn.execute("INSERT INTO plan_team (project_id, you, capacity) VALUES (1, 1, 100)")
+        # (id, note, title, notes, due, done, done_day, story, step, step_pos, days, assignee, role, delegate)
+        for task in [(100, 2, "Request form", "Call Ana first", "2026-12-01", 0, "", 40, "Build", 0, 3, 20, None, None),
+                     (101, 2, "Request form", "", "2026-12-03", 1, "2026-12-02", 40, "Test", 1, 1, None, 30, None),
+                     (102, 2, "Sign-in", "", "2026-12-04", 0, "", 41, "Build", 0, 2, None, 31, None),
+                     (103, 3, "Old work", "", "2026-12-01", 0, "", 42, "Build", 0, 2, None, 30, 22),
+                     (104, 3, "Old work", "", "2026-12-02", 0, "", 42, "Test", 1, 1, None, None, None),
+                     (105, 2, "Plain task", "", "2026-12-05", 0, "", None, "", 0, None, None, None, None)]:
+            conn.execute("INSERT INTO tasks (id, note_id, title, notes, due, done, done_day, story_id, step, step_pos, "
+                         "plan_days, assignee_id, plan_role_id, delegate_id, plan_start, plan_end, created_at) "
+                         "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '2026-11-23', '2026-11-25', 'x')", task)
+        conn.execute("UPDATE tasks SET plan_after_id = 100 WHERE id = 102")
+        conn.execute("INSERT INTO plan_templates (id, area_id, title, created_at) VALUES (1, 50, 'Launch', 'x')")
+        conn.execute("INSERT INTO plan_items (id, template_id, kind, title, start, end) "
+                     "VALUES (1, 1, 'phase', 'Build', 0, 4)")
+        conn.execute("INSERT INTO plan_item_tasks (id, item_id, title, plan_days, role_name) "
+                     "VALUES (1, 1, 'Draft the form', 3, 'Dev 1')")
 
 
 class MigrateTest(unittest.TestCase):
@@ -159,102 +189,6 @@ class MigrateTest(unittest.TestCase):
                                 (2, None, "Review", "", 1, "2026-11-20"),
                                 (3, 1, "Outline", "", 0, "")])
 
-    def test_gantt_scheduling_comes_to_existing_tasks_unscheduled(self) -> None:
-        folder = Path(self.tmp.name) / "upto35"
-        folder.mkdir()
-        for number, path in migrations()[:35]:
-            (folder / path.name).write_text(path.read_text(encoding="utf-8"), encoding="utf-8")
-        self.assertEqual(migrate(self.db, folder), 35)
-        with self.db.transaction() as conn:
-            conn.execute("INSERT INTO notes (id, title, kind, created_at, updated_at) "
-                         "VALUES (1, 'Northwind', 'project', 'x', 'x')")
-            conn.execute("INSERT INTO tasks (id, note_id, title, due, position, created_at) "
-                         "VALUES (1, 1, 'Draft', '2026-12-01', 1, 'x')")
-        migrate(self.db)
-        with self.db.reading() as conn:
-            row = conn.execute("SELECT plan_days, assignee_id, plan_role_id, plan_after_id, plan_start, plan_end, due "
-                               "FROM tasks").fetchone()
-            template_columns = {each[1] for each in conn.execute("PRAGMA table_info(plan_item_tasks)")}
-            roles = conn.execute("SELECT count(*) FROM plan_roles").fetchone()[0]
-        self.assertEqual(tuple(row), (None, None, None, None, "", "", "2026-12-01"))
-        self.assertTrue({"plan_days", "role_name", "after_task_id"} <= template_columns)
-        self.assertEqual(roles, 0)
-
-    def test_projects_with_a_plan_come_finalized_trashed_or_not_and_the_rest_not(self) -> None:
-        folder = Path(self.tmp.name) / "upto35"
-        folder.mkdir()
-        for number, path in migrations()[:35]:
-            (folder / path.name).write_text(path.read_text(encoding="utf-8"), encoding="utf-8")
-        migrate(self.db, folder)
-        with self.db.transaction() as conn:
-            for note_id, parent, title, kind, deleted in [(1, None, "Northwind", "project", None),
-                                                          (2, 1, "Build", None, None),
-                                                          (3, None, "Acme", "project", None),
-                                                          (4, None, "Old", "project", "x"),
-                                                          (5, 4, "Design", None, "x"),
-                                                          (6, None, "Pilot", "project", None),
-                                                          (7, 6, "Go-live", None, None)]:
-                conn.execute("INSERT INTO notes (id, parent_id, title, kind, created_at, updated_at, deleted_at) "
-                             "VALUES (?, ?, ?, ?, 'x', 'x', ?)", (note_id, parent, title, kind, deleted))
-            for phase in (2, 5):
-                conn.execute("INSERT INTO phases (note_id, start, end, baseline_start, baseline_end) "
-                             "VALUES (?, '2026-11-02', '2026-11-13', '2026-11-02', '2026-11-13')", (phase,))
-            conn.execute("INSERT INTO milestones (note_id, day, baseline_day) VALUES (7, '2026-12-18', '2026-12-18')")
-        migrate(self.db)
-        with self.db.reading() as conn:
-            days = dict(conn.execute("SELECT id, scope_final_day FROM notes WHERE parent_id IS NULL").fetchall())
-        self.assertEqual(len(days[1]), 10)                  # today, YYYY-MM-DD
-        self.assertEqual(days[6], days[1])                  # a milestone alone counts
-        self.assertEqual(days[3], "")                       # no plan
-        self.assertEqual(days[4], days[1])                  # trashed, so a restore logs its moves
-
-    def test_scheduled_tasks_become_one_step_stories_and_afters_waits(self) -> None:
-        folder = Path(self.tmp.name) / "upto36"
-        folder.mkdir()
-        for number, path in migrations()[:36]:
-            (folder / path.name).write_text(path.read_text(encoding="utf-8"), encoding="utf-8")
-        self.assertEqual(migrate(self.db, folder), 36)
-        with self.db.transaction() as conn:
-            for note_id, parent, title, kind, deleted in [(1, None, "Northwind", "project", None),
-                                                          (2, 1, "Build", None, None),
-                                                          (3, 1, "Old phase", None, "x"),
-                                                          (4, None, "Acme", "project", None),
-                                                          (5, 4, "Design", None, None),
-                                                          (6, 1, "Plain note", None, None)]:
-                conn.execute("INSERT INTO notes (id, parent_id, title, kind, created_at, updated_at, deleted_at) "
-                             "VALUES (?, ?, ?, ?, 'x', 'x', ?)", (note_id, parent, title, kind, deleted))
-            for phase in (2, 3, 5):
-                conn.execute("INSERT INTO phases (note_id, start, end, baseline_start, baseline_end) "
-                             "VALUES (?, '2026-11-23', '2026-12-04', '2026-11-23', '2026-12-04')", (phase,))
-            # (id, note, parent, title, plan_days, after, start, removed)
-            for row in [(10, 2, None, "API", 3, None, "2026-11-23", None),
-                        (11, 2, None, "Sign-in", 2, 10, "2026-11-26", None),
-                        (12, 2, None, "Form", 4, None, "2026-11-23", None),
-                        (13, 3, None, "Trashed phase task", 1, None, "2026-11-23", None),
-                        (14, 5, None, "Acme task", 1, None, "2026-11-24", None),
-                        (15, 2, 10, "A subtask", 1, None, "", None),
-                        (16, 2, None, "Not scheduled", None, None, "", None),
-                        (17, 2, None, "Removed", 2, None, "2026-11-23", "x"),
-                        (18, 6, None, "Not in a phase", 2, None, "2026-11-23", None)]:
-                conn.execute("INSERT INTO tasks (id, note_id, parent_id, title, plan_days, plan_after_id, plan_start, "
-                             "removed_at, position, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, 'x')", row)
-        migrate(self.db)
-        with self.db.reading() as conn:
-            stories = [tuple(row) for row in conn.execute(
-                "SELECT id, project_id, phase_id, code, title, position FROM plan_stories ORDER BY id")]
-            tasks = {row[0]: tuple(row[1:]) for row in conn.execute("SELECT id, story_id, step, step_pos FROM tasks")}
-            waits = [tuple(row) for row in conn.execute("SELECT story_id, waits_for_id FROM plan_story_waits")]
-            settings = conn.execute("SELECT count(*) FROM plan_settings").fetchone()[0]
-        self.assertEqual(stories, [(10, 1, 2, "US1", "API", 1), (11, 1, 2, "US4", "Sign-in", 4),
-                                   (12, 1, 2, "US2", "Form", 2), (13, 1, 3, "US3", "Trashed phase task", 3),
-                                   (14, 4, 5, "US1", "Acme task", 1)])
-        self.assertEqual(tasks[10], (10, "Build", 0))
-        self.assertEqual(tasks[11], (11, "Build", 0))
-        for unchanged in (15, 16, 17, 18):
-            self.assertEqual(tasks[unchanged], (None, "", 0))
-        self.assertEqual(waits, [(11, 10)])
-        self.assertEqual(settings, 0)
-
     def test_days_off_come_untimed(self) -> None:
         folder = Path(self.tmp.name) / "upto37"
         folder.mkdir()
@@ -268,20 +202,55 @@ class MigrateTest(unittest.TestCase):
             row = conn.execute("SELECT kind, minutes, start_min, end_min FROM time_off").fetchone()
         self.assertEqual(tuple(row), ("sick", 0, None, None))
 
-    def test_team_capacities_and_ready_days_come_empty(self) -> None:
-        upto38_with_two_side_by_side_steps(self.db, Path(self.tmp.name))
-        migrate(self.db)
-        with self.db.transaction() as conn:
-            self.assertEqual(conn.execute("SELECT DISTINCT plan_ready FROM tasks").fetchall()[0][0], "")
-            self.assertEqual(conn.execute("SELECT count(*) FROM plan_team").fetchone()[0], 0)
-            conn.execute("INSERT INTO plan_team (project_id, you, capacity) VALUES (1, 1, 50)")
-            for bad in ("INSERT INTO plan_team (project_id, you, capacity) VALUES (1, 1, 60)",       # one You
-                        "INSERT INTO plan_team (project_id, capacity) VALUES (1, 60)",               # nobody
-                        "INSERT INTO plan_team (project_id, person_id, you) VALUES (1, 2, 1)",       # two
-                        "INSERT INTO plan_team (project_id, person_id, capacity) VALUES (1, 2, 0)",
-                        "INSERT INTO plan_team (project_id, person_id, capacity) VALUES (1, 2, 101)"):
-                with self.assertRaises(sqlite3.IntegrityError, msg=bad):
-                    conn.execute(bad)
+    def test_paring_down_the_plan_keeps_step_tasks_as_ordinary_tasks(self) -> None:
+        upto39_with_stories(self.db, Path(self.tmp.name))
+        self.assertEqual(migrate(self.db), migrations()[-1][0])
+        with self.db.reading() as conn:
+            tasks = {row["id"]: row for row in conn.execute("SELECT * FROM tasks")}
+            tables = {row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type IN ('table', 'index')")}
+            task_columns = {row[1] for row in conn.execute("PRAGMA table_info(tasks)")}
+            template_columns = {row[1] for row in conn.execute("PRAGMA table_info(plan_item_tasks)")}
+            note_columns = {row[1] for row in conn.execute("PRAGMA table_info(notes)")}
+            changes = conn.execute("SELECT count(*) FROM schedule_changes").fetchone()[0]
+            template_task = conn.execute("SELECT id, title FROM plan_item_tasks").fetchone()
+        # A two-step story's tasks get their step; a one-step story's keeps its title.
+        self.assertEqual(tasks[100]["title"], "Request form · Build")
+        self.assertEqual(tasks[101]["title"], "Request form · Test")
+        self.assertEqual(tasks[102]["title"], "Sign-in")
+        # The story's text and criteria head its first step's notes, above the notes it had.
+        self.assertEqual(tasks[100]["notes"], "Story:\nAs a clerk I file a request\n\n"
+                                              "Acceptance criteria:\nGiven a form, it saves\n\nCall Ana first")
+        self.assertEqual(tasks[101]["notes"], "")
+        self.assertEqual(tasks[102]["notes"], "")
+        # Open step tasks lose the scheduler's due; a done one and a plain task keep theirs.
+        self.assertEqual(tasks[100]["due"], "")
+        self.assertEqual(tasks[102]["due"], "")
+        self.assertEqual((tasks[101]["due"], tasks[101]["done"], tasks[101]["done_day"]), ("2026-12-03", 1, "2026-12-02"))
+        self.assertEqual(tasks[105]["due"], "2026-12-05")
+        # Who: a person and a filled role become the delegate; an unfilled role and You don't;
+        # an already delegated task keeps its delegate.
+        self.assertEqual(tasks[100]["delegate_id"], 20)
+        self.assertEqual(tasks[101]["delegate_id"], 21)
+        self.assertIsNone(tasks[102]["delegate_id"])
+        self.assertEqual(tasks[103]["delegate_id"], 22)
+        self.assertIsNone(tasks[104]["delegate_id"])
+        self.assertEqual(tasks[100]["follow_up"], "")
+        # A trashed phase's step tasks are converted too.
+        self.assertEqual((tasks[103]["title"], tasks[104]["title"]), ("Old work · Build", "Old work · Test"))
+        self.assertEqual(tasks[103]["notes"], "Story:\nAs an admin I see old work")
+        self.assertEqual(tasks[104]["due"], "")
+        # Everything the plan layer used is gone; its date history stays.
+        for gone in ("plan_story_waits", "plan_team", "plan_team_person", "plan_team_role", "plan_team_you",
+                     "plan_roles", "plan_stories", "plan_settings"):
+            self.assertNotIn(gone, tables)
+        self.assertFalse({"story_id", "step", "step_pos", "plan_days", "assignee_id", "plan_role_id", "plan_after_id",
+                          "plan_start", "plan_end", "plan_ready"} & task_columns)
+        self.assertFalse({"plan_days", "role_name", "after_task_id"} & template_columns)
+        self.assertNotIn("scope_final_day", note_columns)
+        self.assertEqual(changes, 1)
+        self.assertEqual(tuple(template_task), (1, "Draft the form"))
+        with self.db.reading() as conn:
+            self.assertEqual(conn.execute("PRAGMA foreign_key_check").fetchall(), [])
 
     def test_foreign_keys_are_on(self) -> None:
         with self.db.reading() as conn:

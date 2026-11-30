@@ -101,8 +101,6 @@ test("project facts: due in n days, the next milestone, the head's status, initi
   assertEqual(dueFact({ due: "2026-11-27" }, NOW), "Fri 27 Nov · today");
   assertEqual(dueFact({ due: "2026-11-26" }, NOW), "Thu 26 Nov · 1 day late");
   assertEqual(dueFact({ due: "" }, NOW), "");
-  assertEqual(dueFact({ due: "" }, NOW, "2026-12-24"), "~ Thu 24 Dec (forecast)", "no Due: the forecast (spec 081)");
-  assertEqual(dueFact({ due: "2026-12-11" }, NOW, "2026-12-24"), "Fri 11 Dec · in 14 days", "a Due set: the forecast is ignored");
   assertEqual(milestoneFact(c.tree, c.plan, project(c), NOW), "Go-live · Mon 7 Dec");
   assertEqual(milestoneFact(c.tree, c.plan, project(c), new Date(2026, 11, 9, 12)), "Go-live · Mon 7 Dec · 2 days late",
     "a past milestone not done says it is late");

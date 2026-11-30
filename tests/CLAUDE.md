@@ -12,15 +12,6 @@ tests/python/            unittest; helpers.py runs a real server on a free port
                          focus at 3:1, TEXT_SOLIDS equal to the fills --text-on-solid is on,
                          the --code-* tokens at 4.5:1 on --surface-sunken in nord-light
                          and nord-dark;
-                         test_plan_stories_api.py: stories, steps, waits, Plan Settings,
-                         a phase moved to another project, story/move (ends, other phases
-                         skipped, trashed-phase order, dates follow); test_stories.py: codes, step lists;
-                         test_story_paste.py: the paste grammar (separators, keys, \r\n,
-                         every problem, limits); test_story_paste_api.py: first and second
-                         paste, dry runs keep nothing, remove_missing, priority, loops;
-                         test_plan_team_api.py: the Team routes, their errors, a dry run
-                         keeping nothing, members, booked days and free-from, who is on
-                         the strip, a queue wait never moving a saved phase start;
                          msg_fixture.py: writes sample Outlook .msg compound files, made-up
                          senders and subjects only, never a real email)
 tests/js/                index.html runner, harness.js, fakes.js, editor-helpers.js,
@@ -127,24 +118,10 @@ tests/js/                index.html runner, harness.js, fakes.js, editor-helpers
                          test_gantt_view.js: one today line over every row, fitDayPx at
                          12 and a short plan filling the width, the first-planned outline
                          and its legend swatch, the Date History modal's rows, a bar's
-                         click opening it and a label's only choosing, a lines entry and
-                         a missed diamond, the Plan page's forecast line, a story name's
-                         span calling onName and the rest only choosing;
-                         test_scope_creep.js: the Scope Creep modal's words (summary,
-                         badges, spans, rows, the two empty texts), Esc and the focus
-                         back, and on a real PlanPage: the head button only while
-                         finalized, c and :scope refused off a project's Gantt
-                         test_plan_stories.js: stories' step rows and elbows, codes, the
-                         loop check, Waits For kept with a hidden wait, the step list's checks,
-                         the priority line, step dates, J / K's neighbour and end words,
-                         Delete Story's confirm;
-                         test_plan_team.js: the Team strip's chips, the head line, capacity
-                         checks and rounding, the Team dialogs' lines, the capacity hint;
-                         test_plan_forecast.js: work end (done steps left out), the target
-                         (Due, last open milestone, none), late and spare over a weekend
-                         and a holiday, the chip's words and tones, a milestone missed;
-                         test_paste_stories.js: Paste Stories' words, the AI prompt, the
-                         dry run on typing, the Preview, Apply and its settle window;
+                         click opening it and a label's only choosing, a drag choosing its
+                         row before the drop, the Plan page's head and legend (spec 085:
+                         no story, team, scope or forecast controls), P J K E c doing
+                         nothing, a redraw keeping the focus on its tool button;
                          markdown-sample.html: dev-only page rendering every Markdown construct
 ```
 

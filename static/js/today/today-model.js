@@ -51,11 +51,10 @@ import { DEFAULT_LENGTH, clock, minutes } from "../calendar/week-model.js";
 import { StatusLogs, firstSentence, healthOf } from "../status/status-model.js";
 import { carriedReason } from "../tasks/follow-up-model.js";
 import { groupLabel, wasDueText, weekSunday } from "../tasks/task-groups.js";
-import { estimateText, isMine, taskEntries } from "../tasks/tasks-model.js";
+import { estimateText, taskEntries } from "../tasks/tasks-model.js";
 import { addWorkingDays, dayCapacity, freeGaps, hoursText, isWorkingDay, workingSpans } from "../week/capacity.js";
 import { dayText } from "../ui/dates.js";
 import { openQuestions } from "./today-facts.js";
-import { storyStepChip } from "../plan/plan-stories-model.js";
 
 // A gap shorter than this isn't worth a line on the timeline.
 const MIN_GAP = 30;
@@ -214,8 +213,7 @@ export function upNext(ctx, now) {
   const day = localDay(now);
   const settings = planningSettings(ctx.timeSettings);
   const soon = addWorkingDays(day, SOON_WORKING_DAYS, settings);
-  // A plan step given to someone else or a role (spec 076) is never in my list.
-  const open = liveEntries(ctx).filter((entry) => !entry.task.done && !resting(ctx, entry) && isMine(entry.task)
+  const open = liveEntries(ctx).filter((entry) => !entry.task.done && !resting(ctx, entry)
     && !(entry.task.snoozed_until && entry.task.snoozed_until > day));
   const mine = open.filter((entry) => entry.task.delegate_id === null);
   const taken = new Set();
@@ -262,8 +260,7 @@ function taskItem(ctx, entry, reason, reasonKind, kind, now) {
   const where = [person?.title, hub?.title ?? note.title, entry.parent ? `in ${entry.parent.title}` : ""].filter(Boolean).join(" · ");
   const placement = kind === "followup" ? { place: "nudge", placed: false } : placementOf(ctx, task.id, now);
   return { key: `task:${task.id}`, kind, reason, reasonKind, glyph: kind === "followup" ? "→" : "☐", title: task.title,
-    detail: where, estimate: estimateText(task.estimate_min), ...placement, id: note.id, taskId: task.id, hubId: hub?.id ?? null,
-    chip: storyStepChip(ctx.plan, task) };
+    detail: where, estimate: estimateText(task.estimate_min), ...placement, id: note.id, taskId: task.id, hubId: hub?.id ?? null };
 }
 
 /** Where a task is on the calendar: "in calendar" (a block later), "15:00" (today), or the

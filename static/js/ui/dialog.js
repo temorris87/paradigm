@@ -16,24 +16,10 @@
 //         options: [["on_track", "On Track", "1"], ...] },                     // the key picks it
 //       { key: "text", type: "textarea", add: { label: "Since last log:", lines: ["..."] } },
 //       { key: "hours", label: "Hours", type: "number", min: "0", max: "24", step: "0.25" },
-//       { key: "capacity", label: "Capacity", type: "number", suffix: "%" },  // words after the box
 //       { key: "kind", label: "", ariaLabel: "Kind", type: "choice", tabEach: true,
 //         options: [...] },             // no label shown; Tab stops on each choice, not only the one on
 //       { key: "note", label: "Note", shown: (values) => values.kind !== "meeting" },
-//       { key: "waits", label: "Waits For", type: "chips", value: ["3"], options: [["3", "US3 Search"]],
-//         empty: "No other stories yet", pickTitle: "Add to Waits For" },  // chips with ×, then Add…
-//                                               // (a filtered list); its value the chosen ones' values
-//                                               // (ui/chip-picker.js)
-//       { key: "days:0", label: "", ariaLabel: "Build Days", type: "number", row: "step:0",
-//         rowLabel: "Build", heading: "Steps", suffix: "d" },  // fields sharing a row sit side by
-//                                               // side after the row's label (no rowLabel: each
-//                                               // with its label over it); heading: a label over
-//                                               // the field (or row); suffix: a word after the box
-//       { key: "code", label: "ID", row: "head", width: "narrow" },  // width "narrow" | "wide" in a row
-//       { key: "who:0", ..., after: "Mon 7 – Thu 10 Dec", below: "A dim line under the row" },
-//                                               // after: dim words at the row's right end;
-//                                               // below: a dim line after the field (or its row)
-//       { key: "story", type: "textarea", rows: 1, grow: 3 },  // grows with its text, up to 3 lines
+//       { key: "text", type: "textarea", rows: 1, grow: 3 },  // grows with its text, up to 3 lines
 //     ],                                // add: lines a click puts in the text box; shown: the
 //                                       // field shows only while true (a hidden one isn't
 //                                       // required), worked out again as the fields change
@@ -46,23 +32,17 @@
 //                                       // (every red confirm; Tab, a click or Ctrl-Enter confirms)
 //     cancel: "Cancel",                 // the safe button's label ("Keep the Meeting")
 //     anchor: null,                     // an element to open under (an On call cell), not centred
-//     extra: { text, title, run },      // a third button, on the left (Edit Task's Remove): run()
+//     extra: { text, title, run },      // a third button, on the left: run()
 //                                       // closes it with what it returned (null: stays closed
 //                                       // too); a throw shows here and keeps it open;
 //                                       // disabled: true greys it out (title says why)
 //     live: (values) => "...",          // a line under the fields, worked out again as they
 //                                       // change (Edit dates' knock-on effect), in red; or
 //                                       // { text, plain: true }: dim, not a warning (a preview)
-//     preview: (values) => [{ text, plain }] or a Promise of them,  // lines under the live one,
-//                                       // asked on opening and again previewWait ms (300) after
-//                                       // the fields stop changing (a dry run on the server);
-//                                       // only the newest ask's answer shows, a throw in red
 //     run: async (values) => ...,       // throws: its message shows here and the dialog stays
-//     subtitle: "",                     // a dim line under the title (Edit Story's priority)
-//     wide: false,                      // a wider dialog (Edit Story's form)
 //   });                                 // -> what run returned, or null when cancelled
 //
-// extra.run may return KEEP_OPEN: the dialog stays open as it is (Delete Story's confirm,
+// extra.run may return KEEP_OPEN: the dialog stays open as it is (a confirm it asked first,
 // cancelled, goes back to the form with its edits).
 //
 //   await confirmDialog({ title, text, confirm: "Move to Trash", danger: true, run })
@@ -71,28 +51,23 @@
 // and Ctrl-Enter too (from a text box with several lines).
 // Text fields are required unless optional. Afterwards the focus goes back to returnFocus, or
 // where it was; when that element is gone (or was the page itself), fallbackFocus() decides.
-import { chipPicker } from "./chip-picker.js";
 import { element, openModal, restoreFocus, uniqueId } from "./dom.js";
 import { uiAction } from "./ui-keys.js";
-
-// How long the fields must stay still before a preview is asked for again.
-const PREVIEW_WAIT_MS = 300;
 
 export const KEEP_OPEN = Symbol("keep the dialog open");
 
 export function formDialog({ title, text = "", lines = [], fields = [], submit = "OK", danger = false, run = async (values) => values,
   returnFocus = null, fallbackFocus = () => {}, live = null, safeFocus = false, cancel: cancelLabel = "Cancel",
-  anchor = null, extra = null, preview = null, previewWait = PREVIEW_WAIT_MS, subtitle = "", wide = false }) {
+  anchor = null, extra = null }) {
   return new Promise((resolve) => {
     const before = document.activeElement;
-    const dialog = element("dialog", `dialog${wide ? " dialog--wide" : ""}`);
+    const dialog = element("dialog", "dialog");
     const form = element("form", "dialog__form");
     form.method = "dialog";
     const heading = element("h2", "dialog__title", title);
     heading.id = uniqueId("dialog-title");
     dialog.setAttribute("aria-labelledby", heading.id);
     form.append(heading);
-    if (subtitle) form.append(element("p", "dialog__subtitle", subtitle));
     if (text) form.append(element("p", "dialog__text", text));
     if (lines.length) {
       const list = element("ul", "dialog__lines");
@@ -101,31 +76,10 @@ export function formDialog({ title, text = "", lines = [], fields = [], submit =
     }
     const inputs = new Map(fields.map((field) => [field.key, fieldInput(field)]));
     const boxes = new Map(fields.map((field) => [field.key, labelled(field, inputs.get(field.key))]));
-    const rows = new Map();
-    for (const field of fields) {
-      const box = boxes.get(field.key);
-      if (!field.row) {
-        if (field.heading) form.append(element("span", "dialog__label dialog__heading", field.heading));
-        form.append(box);
-        if (field.below) form.append(element("p", "dialog__below", field.below));
-        continue;
-      }
-      if (!rows.has(field.row)) {
-        if (field.heading) form.append(element("span", "dialog__label dialog__heading", field.heading));
-        const row = element("div", `dialog__row${field.rowLabel ? "" : " dialog__row--labelled"}`);
-        if (field.rowLabel) row.append(element("span", "dialog__row-label", field.rowLabel));
-        rows.set(field.row, row);
-        form.append(row);
-      }
-      rows.get(field.row).append(box);
-      if (field.after !== undefined) rows.get(field.row).append(element("span", "dialog__row-note", field.after));
-      if (field.below) form.append(element("p", "dialog__below", field.below));
-    }
+    for (const field of fields) form.append(boxes.get(field.key));
     const hidden = (field) => boxes.get(field.key).hidden;
     const liveLine = live ? element("p", "dialog__live") : null;
     if (liveLine) form.append(liveLine);
-    const previewBox = preview ? element("div", "dialog__preview") : null;
-    if (previewBox) form.append(previewBox);
     const error = element("p", "dialog__error");
     error.setAttribute("role", "alert");
     error.hidden = true;
@@ -163,31 +117,13 @@ export function formDialog({ title, text = "", lines = [], fields = [], submit =
     };
     label();
     let done = false;
-    // Each ask is numbered: an answer that comes back after a newer ask was made is dropped.
-    let asked = 0;
-    let timer = null;
-    const showPreview = (said) => previewBox.replaceChildren(...(said ?? []).filter((line) => line?.text).map((line) =>
-      element("p", `dialog__live${line.plain ? " dialog__live--plain" : ""}`, line.text)));
-    const ask = async () => {
-      const mine = ++asked;
-      try {
-        const said = await preview(values());
-        if (mine === asked && !done) showPreview(said);
-      } catch (failure) {
-        if (mine === asked && !done) showPreview([{ text: failure?.message ?? String(failure) }]);
-      }
-    };
     form.addEventListener("input", () => {
       label();
       error.hidden = true;
-      if (!preview) return;
-      clearTimeout(timer);
-      timer = setTimeout(ask, previewWait);
     });
     const finish = (result) => {
       if (done) return;
       done = true;
-      clearTimeout(timer);
       dialog.close();
       dialog.remove();
       restoreFocus(returnFocus ?? before, fallbackFocus);
@@ -221,7 +157,7 @@ export function formDialog({ title, text = "", lines = [], fields = [], submit =
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
       if (blocked || ok.disabled) return;
-      const missing = fields.find((field) => field.type !== "select" && field.type !== "chips" && !field.optional && !hidden(field)
+      const missing = fields.find((field) => field.type !== "select" && !field.optional && !hidden(field)
         && !String(inputs.get(field.key).value).trim());
       if (missing) {
         show(error, `${missing.label} is needed`);
@@ -245,7 +181,6 @@ export function formDialog({ title, text = "", lines = [], fields = [], submit =
     if (anchor) dialog.classList.add("dialog--anchored");
     openModal(dialog, first);
     for (const input of inputs.values()) input.fit$?.();
-    if (preview) ask();
     if (anchor) placeUnder(dialog, anchor);
     // Typing replaces what a text or number field opened with ("4" -> "5", not "45").
     if (first.select && (first.type === "text" || first.type === "number")) first.select();
@@ -271,14 +206,12 @@ export function confirmDialog({ title, text, lines = [], confirm = "OK", danger 
 
 function fieldInput(field) {
   const input = plainInput(field);
-  if (field.ariaLabel && field.type !== "choice" && field.type !== "chips") input.setAttribute("aria-label", field.ariaLabel);
+  if (field.ariaLabel && field.type !== "choice") input.setAttribute("aria-label", field.ariaLabel);
   return input;
 }
 
 function plainInput(field) {
   if (field.type === "choice") return choiceInput(field);
-  if (field.type === "chips") return chipPicker({ label: field.ariaLabel ?? field.label, value: field.value ?? [],
-    options: field.options ?? [], empty: field.empty ?? "", pickTitle: field.pickTitle ?? "" });
   if (field.type === "textarea") return textArea(field);
   if (field.type === "select") {
     const select = element("select", "dialog__input");
@@ -367,14 +300,9 @@ function textArea(field) {
 }
 
 function labelled(field, input) {
-  const width = field.width ? ` dialog__field--${field.width}` : "";
-  const label = element(field.type === "choice" || field.type === "chips" ? "div" : "label", `dialog__field${width}`);
+  const label = element(field.type === "choice" ? "div" : "label", "dialog__field");
   if (field.label) label.append(element("span", "dialog__label", field.label));
-  if (field.suffix) {
-    const box = element("span", "dialog__suffixed");
-    box.append(input, element("span", "dialog__suffix", field.suffix));
-    label.append(box);
-  } else label.append(input);
+  label.append(input);
   if (input.list$) label.append(input.list$);
   if (field.add?.lines?.length) label.append(addLines(field.add, input));
   return label;

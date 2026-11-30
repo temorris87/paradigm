@@ -124,18 +124,6 @@
   margin: 0;
 }
 
-/* A dim line under the title (Edit Story's "Priority 2 of 8 · ends Mon 14 Dec"). */
-.dialog__subtitle {
-  margin: calc(-1 * var(--sp-2)) 0 0;
-  color: var(--text-dim);
-  font-size: var(--fs-sm);
-}
-
-/* A wider dialog for a form with rows of fields (Edit Story). */
-.dialog--wide {
-  width: min(44rem, calc(100vw - 2rem));
-}
-
 .dialog__field {
   display: flex;
   flex-direction: column;
@@ -143,156 +131,9 @@
   font-size: var(--fs-sm);
 }
 
-/* A dialog's preview lines (formDialog's preview: a dry run's answer), under the live line. */
-.dialog__preview {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-0);
-}
-
-.dialog__preview:empty {
-  display: none;
-}
-
 /* A field the dialog's other choices hide (formDialog's shown). */
 .dialog__field[hidden] {
   display: none;
-}
-
-/* A label over a group of fields (Add Story's "Steps"). */
-.dialog__heading {
-  margin-bottom: calc(-1 * var(--sp-2));
-  font-size: var(--fs-sm);
-  font-weight: 600;
-}
-
-/* Fields side by side after the row's own label (a story's step: name · days · Who). */
-.dialog__row {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-2);
-}
-
-.dialog__row-label {
-  flex: 0 0 7rem;
-  overflow: hidden;
-  color: var(--text-strong);
-  font-size: var(--fs-sm);
-  font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.dialog__row > .dialog__field {
-  flex: 1 1 0;
-  min-width: 0;
-}
-
-.dialog__row > .dialog__field:has(input[type="number"]) {
-  flex: 0 0 5rem;
-}
-
-/* Fields with their labels over them, side by side (Edit Story's ID · Title · Phase). */
-.dialog__row--labelled {
-  align-items: flex-start;
-}
-
-.dialog__row > .dialog__field--narrow {
-  flex: 0 0 6rem;
-}
-
-.dialog__row > .dialog__field--wide {
-  flex: 2 1 0;
-}
-
-/* Dim words at a row's right end (a step's dates). */
-.dialog__row-note {
-  flex: 0 0 9rem;
-  color: var(--text-dim);
-  font-size: var(--fs-sm);
-  text-align: right;
-  white-space: nowrap;
-}
-
-/* A dim line under a field or a row ("0 d skips a step for this story."). */
-.dialog__below {
-  margin: calc(-1 * var(--sp-1)) 0 0;
-  color: var(--text-dim);
-  font-size: var(--fs-xs);
-}
-
-/* A box with a word after it: "4 d". */
-.dialog__suffixed {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-1);
-}
-
-/* A field of its own (Capacity's "50 %"), not a box in a row of them: a short box. */
-:not(.dialog__row) > .dialog__field > .dialog__suffixed .dialog__input {
-  width: 6rem;
-}
-
-.dialog__suffix {
-  color: var(--text-dim);
-  font-size: var(--fs-sm);
-}
-
-/* Chips with ×, then Add… (ui/chip-picker.js: Waits For). */
-.chip-picker {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--sp-1);
-}
-
-.chip-picker__chip {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sp-1);
-  padding-right: var(--sp-0);
-}
-
-.chip-picker__remove {
-  padding: 0 var(--sp-1);
-  border: 0;
-  border-radius: var(--radius-sm);
-  background: none;
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-}
-
-.chip-picker__remove:hover {
-  background: var(--surface-hover);
-}
-
-.chip-picker__remove:focus-visible,
-.chip-picker__add:focus-visible {
-  outline: 2px solid var(--border-focus);
-  outline-offset: 1px;
-}
-
-.chip-picker__add {
-  padding: 0 var(--sp-2);
-  border: 1px dashed var(--border-control);
-  border-radius: var(--radius-sm);
-  background: none;
-  color: var(--link-secondary);
-  font: inherit;
-  font-size: var(--fs-sm);
-  line-height: 19px;
-  cursor: pointer;
-}
-
-.chip-picker__add:disabled {
-  color: var(--text-faint);
-  cursor: default;
-}
-
-.chip-picker__empty {
-  margin: 0;
-  color: var(--text-dim);
 }
 
 .dialog__input {
@@ -313,7 +154,7 @@
   font: inherit;
 }
 
-/* A text box that grows with its text (Edit Story's Story): no fixed height of its own. */
+/* A text box that grows with its text: no fixed height of its own. */
 .dialog__input--grow {
   min-height: 0;
   resize: none;
@@ -351,7 +192,7 @@
   cursor: pointer;
 }
 
-/* A third button, kept apart on the left (Edit Task's Remove). */
+/* A third button, kept apart on the left. */
 .dialog__button--extra {
   margin-right: auto;
   color: var(--state-danger-fg);

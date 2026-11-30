@@ -32,16 +32,11 @@ paradigm/                Python package
                          remove: tasks as records, subtasks 4 levels deep; /api/sessions,
                          /api/session/add|move|remove: blocks of time);
                          plans.py (/api/plan: phases, milestones, their date changes,
-                         stories, step lists; /api/phase/create|make|unmake|done,
-                         /api/milestone/create|done, /api/plan/dates|scope,
-                         /api/plan/scope-creep (spec 072: the moves since the scope was
-                         finalized), /api/plan/story/create|update|remove|move|paste (spec
-                         083: J / K's priority swap; spec 082: Paste Stories),
-                         /api/plan/settings,
-                         /api/plan/task/update; /api/plan_template/...: create, items, tasks,
-                         apply, save; blocks, notes from text templates); plan_team.py
-                         (spec 080: /api/plan/team, /api/plan/team/remove: capacity per
-                         project, dry runs); templates.py (/api/template/area,
+                         holidays; /api/phase/create|make|unmake|done,
+                         /api/milestone/create|done, /api/plan/dates (every move logged);
+                         /api/plan_template/...: create, items, tasks,
+                         apply, save; blocks, notes from text templates);
+                         templates.py (/api/template/area,
                          /api/template/create: note templates, in the templates area);
                          files.py (/api/files, /api/folders/browse, /api/folder/link|unlink|
                          scan, /api/file/attach|detach|open|pick|attach_path: OneDrive files);
@@ -114,7 +109,11 @@ paradigm/                Python package
                          end_min: Sick and Time Off as a time block on one day), 039
                          plan_team (capacity per project of you, a person or an unfilled
                          role; no row: 100) + tasks.plan_ready (the day a queued step was
-                         ready; app.py works every plan out again once after it)
+                         ready), 040 pares the plan down (spec 085): step tasks made
+                         ordinary tasks (" · {step}" on a story's several, its text and
+                         criteria atop the first one's notes, open ones' due cleared), Who
+                         made delegate_id, then 036, 037 and 039's tables and columns and
+                         notes.scope_final_day dropped)
                          connection.py (one locked connection, transactions, VACUUM at start
                          when worth it), migrate.py
                          (migrations/NNN_name.sql, PRAGMA user_version), notes_repo.py,
@@ -142,21 +141,6 @@ paradigm/                Python package
                          working days, weekends and the timesheet's holidays skipped, blocks
                          expanded, notes filled from text templates; save from a project),
                          plan_blocks.py (reading through blocks: length, loop check, expand),
-                         plan_tasks_repo.py (Gantt step tasks: a length and Who, a
-                         project's roles; reschedule_project/all/for_task work the dates out
-                         in the caller's transaction, injected as replan into the task, plan
-                         and time repositories by app.py), plan_stories_repo.py (stories,
-                         their steps as tasks, waits with loops refused, a project's step
-                         list; move swaps a story with the next of its phase (spec 083);
-                         purge_stories for the Trash; follow_phase, injected into
-                         notes_repo as phase_moved, takes a moved phase's stories, steps and
-                         roles to its new project), story_paste_repo.py (a pasted list of
-                         stories: Who resolved, matched by ID, kept ones merged into the
-                         paste's priority or removed, one reschedule; a dry run rolls back),
-                         plan_steps.py (reading a
-                         project's step list and what each step task follows),
-                         plan_team_repo.py (a project's Team: members with booked days and
-                         free-from, capacity set or removed, a dry run rolled back),
                          special_hubs_repo.py (the templates area: ensure() at start-up finds
                          or makes it and gathers every template; area_in for new ones; it
                          is not trashed, archived or refiled while it holds templates),
@@ -220,12 +204,6 @@ paradigm/                Python package
                          save's list of @mentions), tasks.py (a task's fields), follow_ups.py
                          (a logged follow-up's outcome, note and next day), plans.py (a
                          phase's dates, a move's reason), days.py (working days),
-                         schedule.py (the Gantt's dates from lengths and Afters, one step
-                         at a time per worker, stretched by capacity; phase spans, story
-                         wait loops), stories.py (a story's ID, texts, the step
-                         list), story_paste.py (the paste's grammar: blocks, keys,
-                         steps, waits, problems), scope_creep.py (the Scope Creep report: moves since a
-                         project's scope was finalized, slips in working days),
                          sessions.py (a block's day, start, end)
 ```
 

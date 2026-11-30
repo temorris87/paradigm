@@ -114,7 +114,6 @@ import { isOpen, peopleOf, recordsOn } from "../records/records-model.js";
 import { openCount, subtaskText, taskTree, tasksOn, waitingOn } from "../tasks/tasks-model.js";
 import { dueText as groupDueText, followText, groupTasks, wasDueText } from "../tasks/task-groups.js";
 import { Files, fileDir, filesOn, folderSummary, foldersOf } from "../files/files-model.js";
-import { storyStepChip } from "../plan/plan-stories-model.js";
 import { Plan, daysBetween, milestonesOf, nextMilestone, phasesOf, shortDay, slipOf, slipText } from "../plan/plan-model.js";
 import { phaseCards, phaseTaskEntries, phasesSummary } from "../plan/phase-state.js";
 import { initials, projectFactsText, statusText } from "./project-facts.js";
@@ -438,7 +437,6 @@ export const HUB_SECTIONS = [
       const today = localDay(ctx.today ?? new Date());
       return {
         id: entry.note.id, title: entry.task.title, depth: 0, task: entry.task.id, done: false,
-        chip: storyStepChip(plan(ctx), entry.task),
         chips: dueChips(entry.task.due, today),
         detail: [entry.hub?.title ?? "", placedText(ctx, entry.task.id)].filter(Boolean).join(" · "),
         actions: [DONE, EDIT, DELEGATE],
@@ -1022,8 +1020,6 @@ function taskRows(ctx, owner, entry, { delegate = true } = {}) {
   const row = {
     id: note.id,
     title: task.title || "(no text)",
-    // A story's step ("US1 · Build") after the title: two steps of one story share it.
-    chip: storyStepChip(plan(ctx), task),
     depth: 0,
     detail: [subtaskText(entry), delegate ? delegateText(ctx, task) : "", open && note.id !== owner.id ? `in ${note.title}` : "",
       open ? nextBlockText(ctx, task.id) : "", archived ? "archived" : ""].filter(Boolean).join(" · "),

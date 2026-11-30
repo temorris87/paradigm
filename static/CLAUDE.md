@@ -335,13 +335,7 @@ static/
                          errors show inside and keep it open; a blocked submit; no key caps
                          on the buttons or choices; anchor: opens under an element; extra: a third button
                          on the left (KEEP_OPEN: it stays), disabled: greyed out; a field's
-                         shown: there only while it holds; preview: lines under the live one,
-                         asked 300 ms after typing stops, the newest answer shown (spec 080's
-                         dry runs); chips: chips with × and Add… (chip-picker.js);
-                         row/rowLabel: fields side by side, width, suffix (words after the
-                         box: "%", "d"), after, below; subtitle, wide), chip-picker.js
-                         (chosen options as chips, Add… a filtered picker of the rest;
-                         remainingOptions pure), picker.js
+                         shown: there only while it holds), picker.js
                          (a text box over a
                          filtered list; filterItems is pure), ui-keys.js (THE key table of
                          menus, pickers, dialogs, follow mode, the \ menu and the Import
@@ -373,39 +367,17 @@ static/
                          before and after; pure), plan-rows.js (a chart's rows: project,
                          the Plan page's (projectChartRows), area, template (a block: a dashed
                          bar, its template's rows under it, read-only); Portfolio bars; pure),
-                         plan-tasks-model.js (scheduled tasks, spec 061: their facts, the
-                         roles' words, Who choices, a template task's schedule; pure),
-                         plan-stories-model.js (user stories, spec 076: a row per step and their
-                         elbows, codes, the loop check, the step list's checks; spec 083: the
-                         priority line, a step's dates, J / K's neighbour and words; pure),
-                         forecast-model.js (spec 081: when the open steps' work ends against
-                         the Due or the last open milestone, late / spare in working days, the
-                         head's chip and words, a milestone missed; pure),
-                         story-dialog.js (Add Story / Edit Story: the whole story, Waits For
-                         chips, Delete Story), paste-dialog.js (Paste
-                         Stories, P: the pasted list's dry run on typing, the AI Prompt, the
-                         Preview and Apply; spec 082), paste-model.js (its words, all read from
-                         the server's answer, and the AI prompt; pure), plan-settings-dialog.js (Plan
-                         Settings: the project's step list), plan-task-commands.js (Edit Task:
-                         one step's days and Who), plan-team-model.js (spec 080: the Team strip's
-                         chips, the head line, capacity and its rounding, the Team dialogs'
-                         words, Add Story's capacity hint; pure), team-dialogs.js (Team member,
-                         Team role: capacity with a dry run's live lines, rename, fill, remove),
                          plan-page.js (&plan: the full Gantt over a dashboard, the page's full
-                         width, gp; the forecast line and the head line of booked work, the Team
-                         strip, the Scope Finalized switch, the chart's "Work ends" line; a story
-                         name's click and e on a story's row open Edit Story, J / K its priority),
-                         history-dialog.js (a row's Date History modal: t, or a click on its bar
-                         or diamond; dateHistory pure), scope-creep-model.js (spec 072: the
-                         Scope Creep modal's words; pure), scope-creep-dialog.js (the modal: the
-                         head button, c, :scope), plan-commands.js (dialogs: new phase /
-                         milestone, edit dates + why, history, Back to planning?, apply / save
-                         templates, + Plan template, + Block), template-page.js (a plan template's page in the
+                         width, gp; + Phase, + Milestone, the legend: Bar, First Planned,
+                         Today, Due), history-dialog.js (a row's Date History modal: t, or a
+                         click on its bar or diamond; dateHistory pure), plan-commands.js
+                         (dialogs: new phase / milestone, edit dates + why, history, apply /
+                         save templates, + Plan template, + Block), template-page.js (a plan template's page in the
                          main window: + Phase, + Milestone, + Block, + Task, Apply; the chart
                          and the item cards: Note from template, Standard tasks; a block's)
   js/gantt/              gantt-model.js (axis, bars, drags, the day width: fits, 12 px at
-                         least; pure), gantt-view.js (the chart: drag bars, ends, diamonds; one
-                         today line; a step's hollow "waiting in the queue" span, spec 080;
+                         least; pure), gantt-view.js (the chart: a bar per phase, diamonds; drag
+                         bars, ends, diamonds, a drag choosing its row; one today line;
                          sideways scroll, drawn again on a resize), gantt-keys.js
                          (THE Gantt key table)
   js/templates/          api.js (create, the Templates area), template-text.js ({{date}} as

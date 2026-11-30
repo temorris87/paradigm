@@ -299,36 +299,14 @@ test("view keys: a plan template's ? list leaves out t, since a template has no 
   assertTrue(!actions("template").includes("history"), "the template page does not");
 });
 
-test("view keys: the Gantt's a is Add Story and E Edit Story; a plan template lists neither E nor t (spec 076)", () => {
-  const entry = (action) => GANTT_KEYS.find((each) => each.action === action);
-  assertEqual(`${entry("addStory").keys.join()} ${entry("addStory").hint}`, "a story");
-  assertTrue(/^Add Story/.test(entry("addStory").help), "its help names Add Story");
-  assertEqual(entry("editStory").keys.join(), "E");
-  assertTrue(!GANTT_KEYS.some((each) => each.action === "addTask"), "no Add Task on the Gantt any more");
+test("view keys: the Gantt has no story, scope or paste keys; a is a plan template's + Task only (spec 085)", () => {
+  const keys = GANTT_KEYS.flatMap((each) => each.keys);
+  for (const key of ["E", "J", "K", "c", "P"]) assertTrue(!keys.includes(key), `${key} is gone`);
+  assertTrue(!GANTT_KEYS.some((each) => /\bstor(y|ies)\b/i.test(`${each.help} ${each.hint ?? ""}`)), "no story words");
+  assertEqual(GANTT_KEYS.find((each) => each.action === "edit").help, "Edit dates…");
   const actions = (view) => viewTable(view).table.map((each) => each.action);
-  assertTrue(actions("plan").includes("editStory") && !actions("template").includes("editStory"));
-});
-
-test("view keys: J and K move a story down and up the priority; e and E read as spec 083 says; a template lists none of J, K, E", () => {
-  const entry = (action) => GANTT_KEYS.find((each) => each.action === action);
-  assertEqual(JSON.stringify([entry("moveStoryDown").keys.join(), entry("moveStoryDown").help]), JSON.stringify(["J", "move the story down the priority (dates follow)"]));
-  assertEqual(JSON.stringify([entry("moveStoryUp").keys.join(), entry("moveStoryUp").help]), JSON.stringify(["K", "move the story up the priority"]));
-  assertEqual(entry("edit").help, "Edit dates…; on a step row Edit Task (its days and who), on a story's row Edit Story");
-  assertEqual(entry("editStory").help, "Edit Story (also a click on the story's name)");
-  const actions = (view) => viewTable(view).table.map((each) => each.action);
-  for (const action of ["moveStoryDown", "moveStoryUp", "editStory"]) {
-    assertTrue(actions("plan").includes(action) && !actions("template").includes(action), action);
-  }
-  // A template has no step or story rows, so its e speaks of what it has.
+  assertTrue(!actions("plan").includes("addTask") && actions("template").includes("addTask"), "a is listed on a template only");
+  assertTrue(!hintsOf(viewTable("plan").table).some(({ words }) => /story/.test(words)), "the hint bar has no a story");
   const templateEdit = viewTable("template").table.find((each) => each.action === "edit");
   assertEqual(templateEdit.help, "edit the chosen phase, milestone or task (its name and days)");
-  assertEqual(templateEdit.keys.join(), "e");
-});
-
-test("view keys: the Gantt's P is Paste Stories; a plan template leaves it out (spec 082)", () => {
-  const entry = GANTT_KEYS.find((each) => each.action === "pasteStories");
-  assertEqual(entry.keys.join(), "P");
-  assertTrue(/^Paste Stories/.test(entry.help), "its help names Paste Stories");
-  const actions = (view) => viewTable(view).table.map((each) => each.action);
-  assertTrue(actions("plan").includes("pasteStories") && !actions("template").includes("pasteStories"));
 });

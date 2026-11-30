@@ -26,11 +26,10 @@
 import { hubScope } from "../people/people-model.js";
 import { milestonesOf } from "../plan/plan-model.js";
 import { groupLabel, tabCounts } from "../tasks/task-groups.js";
-import { estimateText, isMine, taskEntries } from "../tasks/tasks-model.js";
+import { estimateText, taskEntries } from "../tasks/tasks-model.js";
 import { dayText } from "../ui/dates.js";
 import { minutes } from "../calendar/week-model.js";
 import { dayCapacity, isWorkingDay } from "./capacity.js";
-import { storyStepChip } from "../plan/plan-stories-model.js";
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 export const OTHER_NOTES = "other";
@@ -54,13 +53,12 @@ function firstPlaced(sessions, taskId, from) {
     .sort((a, b) => `${a.day} ${a.start}`.localeCompare(`${b.day} ${b.start}`))[0] ?? null;
 }
 
-export function trayGroups({ tree, tasks, sessions = [], plan = null }, today, monday, { hubId = null, text = "" } = {}) {
+export function trayGroups({ tree, tasks, sessions = [] }, today, monday, { hubId = null, text = "" } = {}) {
   const sunday = weekEnd(monday);
   const scope = hubId === null || hubId === OTHER_NOTES ? null : hubScope(tree, hubId);
   const inScope = (entry) => hubId === OTHER_NOTES ? !entry.hub : scope === null || (entry.hub && scope.includes(entry.hub.id));
   const words = String(text).toLowerCase().split(/\s+/).filter(Boolean);
-  // A plan step given to someone else or a role (spec 076) is never in my tray.
-  const live = taskEntries(tree, tasks).filter((entry) => !entry.archived && !entry.task.done && entry.depth === 0 && isMine(entry.task)
+  const live = taskEntries(tree, tasks).filter((entry) => !entry.archived && !entry.task.done && entry.depth === 0
     && entry.hub?.status !== "on_hold" && inScope(entry)
     && words.every((word) => `${entry.task.title} ${entry.note.title} ${entry.hub?.title ?? ""}`.toLowerCase().includes(word)));
   const mine = live.filter((entry) => entry.task.delegate_id === null);
@@ -69,8 +67,7 @@ export function trayGroups({ tree, tasks, sessions = [], plan = null }, today, m
     const label = groupLabel(key);
     const items = entries.filter((entry) => !taken.has(entry.task.id)).map((entry) => {
       taken.add(entry.task.id);
-      return { entry, meta: metaOf(entry), estimate: estimateText(entry.task.estimate_min), est: Boolean(entry.task.estimate_min),
-        chip: storyStepChip(plan, entry.task) };
+      return { entry, meta: metaOf(entry), estimate: estimateText(entry.task.estimate_min), est: Boolean(entry.task.estimate_min) };
     });
     return { key, label, items };
   };

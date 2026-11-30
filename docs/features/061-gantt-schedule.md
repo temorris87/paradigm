@@ -1,6 +1,7 @@
 # 061 Gantt scheduling from estimates
 
 Status: built 2026-11-28; the changes after the batch merge built 2026-11-29
+Removed by 085 (2026-11-30): the plan was pared down; see docs/features/085-pare-down-plan.md.
 Backlog item: "Gantt scheduling from estimates: when building a Gantt chart, from scratch or from a plan, I can add tasks with an estimate and an assignee, including placeholders (Dev 1, Dev 2) that are filled in with real people later, and their dates are worked out automatically from each piece's length. (Figma first) (Settled 2026-11-28: tasks run side by side unless one is given a prerequisite task, then it starts after that one ends; dates skip weekends and time off, but each bar is drawn through those days as one solid rectangle, with no gaps.)"
 Decided with Tyson: 2026-11-28
 Lanes: backend, frontend

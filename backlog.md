@@ -382,13 +382,6 @@ Features in build order. "build feature" takes the first unchecked item.
   people and roles together), and it stretches their steps. The strip shows what each one has
   booked and when they are free: "Ben 50% · 14 d · free from Tue 5 Jan". (Figma first) (done 2026-11-29)
   Figma: [Stories view](https://www.figma.com/design/WiWq1ftWbEclRLbUyhcwKi/Paradigm-UI?node-id=82-2682), [People view](https://www.figma.com/design/WiWq1ftWbEclRLbUyhcwKi/Paradigm-UI?node-id=83-2764), [Team member](https://www.figma.com/design/WiWq1ftWbEclRLbUyhcwKi/Paradigm-UI?node-id=85-2961), [Team role](https://www.figma.com/design/WiWq1ftWbEclRLbUyhcwKi/Paradigm-UI?node-id=85-2978).
-- [ ] Gantt phases and sprints are fixed boxes: a phase keeps the dates I give it and no longer
-  follows its tasks. Work past its end shows in red as overflow, and the phase says "+4 d over".
-  Sprints inside a phase are fixed boxes too, their length set in the project's settings (2
-  weeks by default), drawn as shaded columns named in the axis. The queue works out which sprint
-  each story falls in. A story that crosses a sprint's end is marked, and moving a story up or
-  down the priority moves it between sprints. (Figma first)
-  Figma: [Stories view](https://www.figma.com/design/WiWq1ftWbEclRLbUyhcwKi/Paradigm-UI?node-id=82-2682), [Plan Settings](https://www.figma.com/design/WiWq1ftWbEclRLbUyhcwKi/Paradigm-UI?node-id=85-2919).
 - [x] Gantt forecast against target: the plan's head says "Work ends Tue 22 Dec · Go-live Fri 11
   Dec · 7 working days late" (or "3 d spare"). A milestone stays a fixed target and is drawn
   red when the work ends after it. With no Due set, the project's Due shows the forecast.
@@ -406,13 +399,6 @@ Features in build order. "build feature" takes the first unchecked item.
   and acceptance criteria. I can delete a story there. On the chart, `J`/`K` move a story up or
   down the priority. This is how I fix what the AI got wrong. (Figma first) (done 2026-11-29)
   Figma: [Edit Story](https://www.figma.com/design/WiWq1ftWbEclRLbUyhcwKi/Paradigm-UI?node-id=85-2849), [Stories view](https://www.figma.com/design/WiWq1ftWbEclRLbUyhcwKi/Paradigm-UI?node-id=82-2682).
-- [ ] Gantt views: a Stories view (the default) shows each phase, then its stories in priority
-  order, one row each, the steps as segments of one bar ("Build · Ben" then "Test · QA"),
-  labels beside the bar and never clipped. A People view (`v` toggles it) has a lane per person or
-  role with their queued steps in order. In both, the date axis and the label column stay in
-  place when the chart scrolls either way, and the chart opens on the plan's start, not a week
-  before it. (Figma first)
-  Figma: [Stories view](https://www.figma.com/design/WiWq1ftWbEclRLbUyhcwKi/Paradigm-UI?node-id=82-2682), [People view](https://www.figma.com/design/WiWq1ftWbEclRLbUyhcwKi/Paradigm-UI?node-id=83-2764).
 - [x] Gantt small fixes found in the roleplay: Add Story with no phase yet opens Add Phase
   instead of showing an error. A new phase starts on the next working day, not on today when
   today is a Sunday. Who doesn't say New role "Ben" while what's typed still begins a known name. (done 2026-11-29)
@@ -439,3 +425,14 @@ Features in build order. "build feature" takes the first unchecked item.
 - [x] Today fits the window: Up Next and the day's timeline each scroll inside their own column,
   and the Projects and Inbox column the same, so the page itself never scrolls. (Figma first) (done 2026-11-29)
   Figma: [Today fits](https://www.figma.com/design/WiWq1ftWbEclRLbUyhcwKi/Paradigm-UI?node-id=92-3498).
+- [x] Pare down the plan: a project's Gantt goes back to a bar per phase and a diamond per
+  milestone that I drag to move. Stories, steps, waits, Paste Stories and its AI prompt, Edit
+  Story, the Team strip and capacity, the queue, the forecast, Scope Finalized and Scope Creep
+  all go, and so do day lengths on tasks. Tasks that were steps stay as ordinary tasks.
+  A migration drops the tables and columns they used. (done 2026-11-30)
+- [ ] No date history: a phase has a start and an end and a milestone has a day, nothing more.
+  The dashed first-planned outline, "+n d, moved n×", Why It Moved and the Date History modal
+  go, along with the schedule_changes table.
+- [ ] No status log: Log Status, the health chip, "Where I Am", an area's Health and Latest
+  Status columns, its Status tab and Weekly Digest, and History's Status tab go. A migration
+  drops status_logs.

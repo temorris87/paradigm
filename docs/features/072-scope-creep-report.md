@@ -1,6 +1,7 @@
 # 072 Scope creep report
 
 Status: built (2026-11-29)
+Removed by 085 (2026-11-30): the plan was pared down; see docs/features/085-pare-down-plan.md.
 Backlog item: "Scope creep report: show where scope creep happened at the project level, from the date moves logged after a project's Scope Finalized toggle is on. (Figma first)"
 Decided with Tyson: 2026-11-29
 Lanes: backend, frontend

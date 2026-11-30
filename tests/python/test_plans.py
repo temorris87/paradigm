@@ -7,13 +7,12 @@ from pathlib import Path
 
 from paradigm.db.connection import Database
 from paradigm.db.files_repo import FileRepository
+from paradigm.db.follow_ups_repo import FollowUpRepository
 from paradigm.db.meetings_repo import MeetingRepository
 from paradigm.db.migrate import migrate
 from paradigm.db.notes_repo import NotFound, NoteRepository, NoNotesUnder, StaysInAHub
 from paradigm.db.people_repo import PeopleRepository
-from paradigm.db.plan_repo import HasMilestones, NotInAProject, PlanRepository, scope_is_final
-from paradigm.db.plan_stories_repo import PlanStoryRepository
-from paradigm.db.plan_tasks_repo import PlanTaskRepository, reschedule_for_notes
+from paradigm.db.plan_repo import HasMilestones, NotInAProject, PlanRepository
 from paradigm.db.plan_templates_repo import BadPlan, PlanTemplateRepository
 from paradigm.db.records_repo import RecordRepository
 from paradigm.db.special_hubs_repo import TemplatesArea
@@ -55,14 +54,6 @@ class Repos(unittest.TestCase):
         self.notes.set_kind(note["id"], kind)
         return note["id"]
 
-    def story(self, phase, title, days, waits_for=(), **who):
-        """A one-step story (Build) in a phase: (the story, its step task's id)."""
-        made = PlanStoryRepository(self.db, clock=self.clock).create(
-            {"phase_id": phase, "title": title, "steps": [dict(who, step="Build", days=days)],
-             "waits_for": list(waits_for)})
-        return made, made["steps"][0]["task_id"]
-
-
 class WorkingDaysTest(unittest.TestCase):
     def test_counting(self) -> None:
         friday = date(2026, 11, 20)
@@ -93,10 +84,6 @@ class PlanTest(Repos):
         self.assertEqual(self.notes.get(design)["kind"], "phase")
         self.assertEqual(self.notes.get(live)["kind"], "milestone")
 
-        self.plan.set_dates(design, {"start": "2026-11-03"})                    # not finalized: not logged
-        self.assertEqual(self.plan.plan()["changes"], [])
-        self.plan.set_dates(design, {"start": "2026-11-02"})
-        self.assertEqual(self.plan.set_scope(project, True), "2026-11-21")      # moves are logged from here
         self.clock.now = "2026-11-10T09:00:00.000Z"
         made = self.plan.set_dates(design, {"end": "2026-11-20"}, "vendor late")
         self.assertEqual([(c["field"], c["old"], c["new"], c["reason"]) for c in made],
@@ -107,11 +94,12 @@ class PlanTest(Repos):
         phase = next(p for p in plan["phases"] if p["id"] == design)
         self.assertEqual((phase["baseline_end"], phase["end"]), ("2026-11-13", "2026-11-20"))
         self.assertEqual(len(plan["changes"]), 2)
+        self.assertEqual(set(plan), {"phases", "milestones", "changes"})
         self.assertEqual(self.plan.set_milestone_done(live, True)["done_day"], "2026-11-21")
         with self.assertRaises(HasMilestones):
             self.plan.unmake_phase(design)
 
-    def test_an_areas_milestone_is_always_finalized(self) -> None:
+    def test_every_move_is_logged_from_the_first_and_the_baseline_stays(self) -> None:
         area = self.hub("Ops", "area")
         project = self.hub("Pilot", "project")
         design = self.plan.create_phase(project, "Design", "2026-11-02", "2026-11-13")
@@ -120,13 +108,12 @@ class PlanTest(Repos):
                                  "VALUES (?, 'Audit', '', 'x', 'x', 1)", (area,)).lastrowid
             conn.execute("INSERT INTO milestones (note_id, day, baseline_day) VALUES (?, '2026-12-01', '2026-12-01')",
                          (owned,))
-            self.assertTrue(scope_is_final(conn, owned))
-            self.assertFalse(scope_is_final(conn, design))
         self.assertEqual(len(self.plan.set_dates(owned, {"day": "2026-12-02"})), 1)
-        self.plan.set_scope(project, True)
-        with self.db.reading() as conn:
-            self.assertTrue(scope_is_final(conn, design))
-        self.assertEqual(self.plan.set_scope(project, False), "")
+        made = self.plan.set_dates(design, {"start": "2026-11-03", "end": "2026-11-16"})
+        self.assertEqual([(c["field"], c["old"], c["new"]) for c in made],
+                         [("start", "2026-11-02", "2026-11-03"), ("end", "2026-11-13", "2026-11-16")])
+        phase = next(p for p in self.plan.plan()["phases"] if p["id"] == design)
+        self.assertEqual((phase["baseline_start"], phase["baseline_end"]), ("2026-11-02", "2026-11-13"))
 
     def test_a_plain_note_becomes_a_phase(self) -> None:
         project = self.hub("Pilot", "project")
@@ -384,62 +371,30 @@ class PurgeTest(Repos):
                           "file_folders", "files", "file_links"):
                 self.assertEqual(conn.execute("SELECT count(*) FROM " + table).fetchone()[0], 0, table)
 
-    def test_purge_takes_a_projects_roles_and_frees_a_persons_tasks(self) -> None:
-        plan_tasks = PlanTaskRepository(self.db, clock=self.clock)
-        kept = self.hub("Northwind", "project")
-        gone = self.hub("Acme", "project")
-        kept_phase = self.plan.create_phase(kept, "Build", "2026-11-23", "2026-12-04")
-        gone_phase = self.plan.create_phase(gone, "Build", "2026-11-23", "2026-12-04")
-        person, _ = PeopleRepository(self.db, clock=self.clock).create("Ben Ortiz")
-        role = plan_tasks.create_role(kept, "QA")
-        plan_tasks.fill_role(role["id"], person)
-        _, mine = self.story(kept_phase, "API", 2, assignee_id=person)
-        lead, _ = self.story(gone_phase, "Spec", 2, role_name="Dev 1")
-        self.story(gone_phase, "Form", 2, waits_for=[lead["id"]])
-        self.notes.delete(gone, recursive=True)
-        self.notes.delete(person, recursive=True)
-        self.clock.now = "2026-12-01T12:00:00.000Z"
-        self.assertGreater(TrashRepository(self.db, clock=self.clock, keep_days=7).purge(), 0)
-        self.assertEqual([(each["name"], each["person_id"]) for each in plan_tasks.roles()], [("QA", None)])
-        task = next(each for each in plan_tasks.tasks() if each["id"] == mine)
-        self.assertEqual(task["assignee_id"], None)
-        with self.db.reading() as conn:
-            self.assertEqual(conn.execute("SELECT count(*) FROM plan_roles WHERE project_id = ?", (gone,)).fetchone()[0], 0)
-            # The gone project's stories went with it, their waits too; the kept one's stayed.
-            self.assertEqual(conn.execute("SELECT count(*) FROM plan_stories").fetchone()[0], 1)
-            self.assertEqual(conn.execute("SELECT count(*) FROM plan_story_waits").fetchone()[0], 0)
 
-    def test_purging_a_phase_takes_its_stories_and_the_waits_on_them(self) -> None:
-        project = self.hub("Northwind", "project")
-        gone_phase = self.plan.create_phase(project, "Design", "2026-11-23", "2026-12-04")
-        kept_phase = self.plan.create_phase(project, "Build", "2026-11-23", "2026-12-04")
-        lead, _ = self.story(gone_phase, "Spec", 2)
-        kept, _ = self.story(kept_phase, "Form", 2, waits_for=[lead["id"]])
-        stories = PlanStoryRepository(self.db, clock=self.clock)
-        stories.set_settings(project, ["Build", "Test"])
-        self.notes.delete(gone_phase, recursive=True)
-        self.assertEqual([each["code"] for each in stories.stories()], ["US2"])
-        self.clock.now = "2026-12-01T12:00:00.000Z"
-        TrashRepository(self.db, clock=self.clock, keep_days=7, replan=reschedule_for_notes).purge()
-        self.assertEqual([(each["id"], each["waits_for"]) for each in stories.stories()], [(kept["id"], [])])
-        with self.db.reading() as conn:
-            self.assertEqual(conn.execute("SELECT count(*) FROM plan_stories").fetchone()[0], 1)
-            self.assertEqual(conn.execute("SELECT count(*) FROM plan_settings").fetchone()[0], 1)
+class PhasesKeepTheirDatesTest(Repos):
+    """Nothing works a phase's dates out from its tasks any more (085-pare-down-plan)."""
 
-    def test_purging_a_person_reworks_their_tasks_round_your_days_off(self) -> None:
-        plan_tasks = PlanTaskRepository(self.db, clock=self.clock)
-        project = self.hub("Northwind", "project")
-        phase = self.plan.create_phase(project, "Build", "2026-12-07", "2026-12-11")
+    def test_days_off_tasks_follow_ups_moves_and_the_trash_leave_the_dates_alone(self) -> None:
+        project = self.hub("Pilot", "project")
+        other = self.hub("Northwind", "project")
+        build = self.plan.create_phase(project, "Build", "2026-12-07", "2026-12-11")
+        task = self.tasks.create(build, "Form")
+        delegated = self.tasks.create(build, "Rules")
         person, _ = PeopleRepository(self.db, clock=self.clock).create("Ben Ortiz")
-        TimeRepository(self.db, clock=self.clock).add_time_off("time_off", "2026-12-08", "2026-12-08")
-        story, theirs = self.story(phase, "API", 3, assignee_id=person)
-        self.assertEqual((story["start"], story["end"]), ("2026-12-07", "2026-12-09"))
-        self.notes.delete(person, recursive=True)
-        self.clock.now = "2026-12-01T12:00:00.000Z"
-        TrashRepository(self.db, clock=self.clock, keep_days=7, replan=reschedule_for_notes).purge()
-        task = next(each for each in plan_tasks.tasks() if each["id"] == theirs)
-        # Now yours, so it skips your day off.
-        self.assertEqual((task["assignee_id"], task["start"], task["end"]), (None, "2026-12-07", "2026-12-10"))
+        self.tasks.delegate(delegated["id"], person, "2026-12-08")
+        time = TimeRepository(self.db)
+        time.add_holiday("Founders' day", "2026-12-08")
+        time.add_time_off("time_off", "2026-12-09", "2026-12-09")
+        self.tasks.set_done(task["id"], True)
+        FollowUpRepository(self.db, clock=self.clock).log(delegated["id"], "closed", "", "", "2026-12-08")
+        self.notes.move(build, other)
+        self.notes.delete(other, recursive=True)
+        TrashRepository(self.db, clock=self.clock, keep_days=7).restore(other)
+        plan = self.plan.plan()
+        self.assertEqual([(p["id"], p["start"], p["end"]) for p in plan["phases"]], [(build, "2026-12-07", "2026-12-11")])
+        self.assertEqual(plan["changes"], [])
+        self.assertEqual(self.notes.get(build)["parent_id"], other)
 
 
 if __name__ == "__main__":

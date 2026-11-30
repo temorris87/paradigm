@@ -8,9 +8,6 @@ import { SETTINGS_SECTIONS } from "../../static/js/settings/settings-model.js";
 import { TASK_GROUPS } from "../../static/js/tasks/task-groups.js";
 import { DIAGRAM_TYPES, diagramGroups } from "../../static/js/diagrams/mermaid-types.js";
 import { HUB_GROUPS, addLabel } from "../../static/js/notes/hub-groups.js";
-import { People } from "../../static/js/people/people-model.js";
-import { Plan } from "../../static/js/plan/plan-model.js";
-import { storyDialog } from "../../static/js/plan/story-dialog.js";
 import { assertEqual, assertTrue, test } from "./harness.js";
 
 // The words kept lowercase inside a label (never first or last).
@@ -110,44 +107,9 @@ test("ui labels: the landing pages' column headers are Title Case", async () => 
   checkAll("landing-page.js", columns);
 });
 
-test("ui labels: the Gantt's story dialogs and head buttons are Title Case (spec 076)", () => {
-  checkAll("plan page and story dialogs", ["Add Story", "Plan Settings", "Edit Story", "Waits For", "Story", "Acceptance Criteria",
-    "Add Step", "Steps"]);
-});
-
-test("ui labels: the plan page's head has no Roles button; the Team dialogs' labels are Title Case (spec 080)", async () => {
+test("ui labels: the plan page's head buttons are Title Case, with no story, team or scope ones (spec 085)", async () => {
   const source = await (await fetch("../../static/js/plan/plan-page.js")).text();
   const tools = [...source.matchAll(/tool\("([^"]*)"/g)].map((match) => match[1]);
-  assertTrue(tools.includes("Add Story") && tools.includes("Plan Settings"), "the head's tools were found");
-  assertTrue(!tools.includes("Roles"), "no Roles button: a role is made in Who and changed in Team role");
+  assertEqual(tools.join(), "Add Phase,Add Milestone,Apply Plan Template…,Save as Plan Template…");
   checkAll("plan page tools", tools);
-  checkAll("team dialogs", ["Capacity on This Project", "Fill With", "Name", "Remove from Team", "Remove Role", "Team"]);
-});
-
-test("ui labels: Edit Story's title, field labels and buttons are Title Case (spec 083)", async () => {
-  const tree = new NoteTree([{ id: 2, parent_id: null, title: "Acme returns", kind: "project", status: "active", updated_at: "" },
-    { id: 3, parent_id: 2, title: "Build", kind: "phase", updated_at: "" }]);
-  const plan = new Plan({ phases: [{ id: 3, start: "2026-11-23", end: "2026-12-18", baseline_start: "2026-11-23", baseline_end: "2026-12-18" }],
-    stories: [{ id: 1, project_id: 2, phase_id: 3, code: "US1", title: "Start a return", story_text: "", criteria: "", position: 1, waits_for: [] },
-      { id: 2, project_id: 2, phase_id: 3, code: "US2", title: "Choose items", story_text: "", criteria: "", position: 2, waits_for: [1] }] });
-  const app = { tree, plan, people: new People([]), today: () => new Date(2026, 10, 23), planApi: {}, changes: { send() {} },
-    refreshTree: async () => {}, say() {}, focusNote() {} };
-  const open = storyDialog(app, tree.get(2), { story: plan.story(2) });
-  await Promise.resolve();
-  const dialog = [...document.querySelectorAll("dialog")].at(-1);
-  try {
-    const labels = [...dialog.querySelectorAll(".dialog__title, .dialog__label, .dialog__button, .chip-picker__add")]
-      .map((node) => node.textContent);
-    assertEqual(labels.join(), "Edit Story · US2,ID,Title,Phase,Story,Acceptance Criteria,Steps,Waits For,Add…,Delete Story,Cancel,Save");
-    checkAll("Edit Story", labels);
-  } finally {
-    dialog.querySelector(".dialog__button:not(.dialog__button--ok):not(.dialog__button--extra)").click();
-    await open;
-  }
-});
-
-test("ui labels: Paste Stories' buttons, titles and headings are Title Case (spec 082)", () => {
-  checkAll("paste dialogs", ["Paste Stories", "Copy AI Prompt…", "Copy Prompt", "Preview…", "Apply", "Add 8 Stories", "Add 1 Story",
-    "Paste Stories into Acme", "AI Prompt for Acme", "Paste into Acme · Preview", "New", "Changed",
-    "Not in the Paste (kept)", "Not in the Paste (removed)"]);
 });

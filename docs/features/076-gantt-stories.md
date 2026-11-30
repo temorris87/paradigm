@@ -1,6 +1,7 @@
 # 076 Gantt stories (the foundation)
 
 Status: built (2026-11-29)
+Removed by 085 (2026-11-30): the plan was pared down; see docs/features/085-pare-down-plan.md.
 Backlog item: "Gantt stories: a user story is the thing planned on the Gantt. It has an ID (US1), a title, its story text ("As a … I want … so that …") and acceptance criteria (in its notes), and a place in the project's priority order. Its steps come from the project's step list: Build → Test by default, which a project setting can change (e.g. Design → Build → Review → Test). A step with 0 days is skipped. Each step is a task with its days and who (you, a person or a role), so it still shows in task lists and on the task page. A story's steps follow each other, and a story can wait for one or more other stories. Today's scheduled tasks become one-step stories, and Add Task becomes Add Story. (Figma first)"
 Decided with Tyson: 2026-11-29
 Lanes: backend, frontend
