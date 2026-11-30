@@ -159,16 +159,16 @@ How the app behaves. Kept up to date by each feature that changes it.
   cards or a task page's subtasks. Rows say what their group asks: a late one a quiet "was due
   Tue" ("was due 20 Nov" over 6 days ago; no red dot, though the note window's bar still
   counts it in "1 late"), a follow-up "Ben Ortiz · Fri", the others "due Thu". `j`/`k` move
-  over the rows and pass the subheadings; `{` `}` still go section to section; Show All's
-  limit counts rows, never subheadings. After a tick, a delegation or a new due date the list
-  regroups and the cursor stays on the same task. `static/js/tasks/task-groups.js`.
+  over the rows and pass the subheadings; `{` `}` still go section to section (no Show All
+  limit since feature 077: a long list scrolls inside its card, hubs.md). After a tick, a
+  delegation or a new due date the list regroups and the cursor stays on the same task. `static/js/tasks/task-groups.js`.
 - Task tabs (Tyson, 2026-11-28; feature 065, Figma 73:2149, 73:2550, 74:2225; tabs, not a
   dropdown): a grouped task list has a row of tabs under its heading, **Late Tasks · Follow Up ·
   Due This Week · Later · No Due Date**, on a project's, a phase's, an area's, a resource's, a
   meeting's and a plain note's Tasks (both windows), Today's Up Next and the Week tray's To Plan
   (the row wraps onto two lines there; To Plan / To File above it stay). There is no All tab on
   any task list: it overloaded the UI (Tyson, 2026-11-29; feature 074). A group's tab shows
-  only its rows, under no subheading, and the limit and Show All apply to what it shows; the
+  only its rows, under no subheading (a long one scrolls inside its card, feature 077); the
   Done tasks are on the page's History link. Each tab is an icon with its count badge, not a
   text label (feature 074, Figma 96:3340; icons from `static/js/ui/icons.js`, the top bar's
   line style): Late Tasks an alert circle, Follow Up a reply arrow, Due This Week a calendar,

@@ -85,8 +85,9 @@ How the app behaves. Kept up to date by each feature that changes it.
   the lower half of the text: a click on the bar, Tab out of the text onto it, or `:hub`.
   Escape, the bar, its ✕ or the focus back in the text close it; it stays open under its
   dialogs, menus and pickers; another note opens with it closed. The main window's dashboard
-  is unchanged. Tab or `:hub` reaches the sections: one focus stop, headings fold (Enter or `z`, remembered per kind), long
-  sections end in "Show All (n)"; its keys live in `static/js/hubs/hub-keys.js`. Each
+  is unchanged. Tab or `:hub` reaches the sections: one focus stop, headings fold (Enter or `z`, remembered per kind); every
+  section shows all its rows (no "Show All" since feature 077: a long one scrolls inside its
+  card, below); its keys live in `static/js/hubs/hub-keys.js`. Each
   section that can grow has an add button (`add` in its row, and the `a` key); rows that are
   links have Role… / Remove (`r`, `x`); an open question has Answer… (`r`). New record types
   become new rows in `hub-sections.js`. `:inarea {area}` puts a project in an area; a note
@@ -104,6 +105,42 @@ How the app behaves. Kept up to date by each feature that changes it.
   the text box only when the text runs past its first line. The full Gantt is its own page,
   `&plan` (`gp`, or Gantt on the Phases row; Escape back). A project's dashboard is laid out as in
   Figma since 2026-11-27 (next bullet): an area's keeps this one.
+- Dashboards fit the window (Tyson, 2026-11-29; feature 077, Figma Fit row `88:2868`,
+  `90:2964`, `91:3070`, `92:3133`, `92:3498`): from 1100 px wide a project's, an area's (the
+  Templates area's too), a phase's and a person's dashboard, and Today, never scroll the page
+  down; at 1536×730 (1080p at 125%) they fit. The head (name, status line, facts, the card, a
+  project's Phases row) keeps its natural height at the top; the lanes fill the rest.
+  - In a lane the main list card (Tasks on a project, area or phase; Backlinks on a person; Up
+    Next on Today) takes the height the others leave, never less than about half a tall lane;
+    the others keep their own height up to about 3 rows (14rem) and scroll past it. A lane with
+    no main card shares its height among its cards. A card gives way only down to a floor: one
+    of a row or two keeps its height, a longer one (or one tall block of text, such as an
+    area's Weekly Digest) keeps its heading, tabs, footer and about two rows. A folded card is
+    its heading alone.
+  - Inside a card the heading, the task tabs, the columns and the footer stay put; only the
+    rows scroll, as the People list and the Week tray do. A scrollbar shows only where a card
+    overflows: a project with 2 tasks shows none. Show All is gone: every card shows all its
+    rows.
+  - When even the cards' floors don't fit (a project's many open questions under a tall
+    Phases row; an area's Act lane, Portfolio, Tasks and Open Questions, at 730 px tall), the
+    lane scrolls inside itself as a last resort; the page still never does. Accepted by Tyson
+    for projects (2026-11-29) until the Fit items that follow.
+  - An area's text is a band under the head, its body scrolling under its label and Edit ↗
+    (no more Show More / Show Less fold); on a short window it gives way to the lanes, down to
+    a few lines. An area's Projects table over the lanes is capped like a card, its rows
+    scrolling.
+  - A person: the top row of cards (They Owe Me, I Owe, To Raise) shares one height (168 px),
+    each scrolling inside; Backlinks takes the rest; Notes keeps its height (capped); Together
+    takes the rest of the right column.
+  - Today: each column fills the height; the day's timeline, Up Next's rows (under its heading
+    and tabs), Projects and the Inbox scroll inside their parts.
+  - Keys: `j`/`k` onto a row out of view scroll its card (and the lane, when it scrolls),
+    never the page; `k` back to a card's first row scrolls its rows to the top, so a subheading
+    over it shows. A redraw of the same note keeps each card's scroll; another note's dashboard
+    opens with its cards at the top, its first task in view.
+  - Under 1100 px the lanes stack and the page scrolls; each card is capped (20rem) and
+    scrolls inside. `static/css/dashboard.css`, `static/css/today.css`,
+    `static/js/ui/rows-scroll.js`.
 - Project page (Tyson, 2026-11-27; Figma "Project"; where Figma and the old page differ, Figma
   wins): a project's dashboard in the main window shows now and next, this week on.
   - Head: the name (`--fs-xl`), under it the health chip ("On Track" success, "At Risk"

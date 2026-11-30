@@ -530,8 +530,104 @@
   padding: var(--sp-4) var(--sp-2);
 }
 
+/* ---- The page fits the window (spec 077, Figma 92:3498) ----
+   From 1100 px wide the page never scrolls down: each column fills the main scroller's
+   height. The day's rows scroll under the Now card and the day's heading, Up next's under its
+   heading and tabs, Projects' under its heading above the Inbox (kept to --today-cap). */
+.today {
+  --today-cap: 14rem;
+}
+
+.today__rows {
+  min-height: 0;
+}
+
+.today-day {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+@media (min-width: 1100px) {
+  [data-role="main"] .app__note[data-view="home"] {
+    padding-bottom: var(--sp-4);
+  }
+
+  /* A window too short even for a few rows scrolls. */
+  .today {
+    flex: 1 1 0;
+    min-height: 20rem;
+  }
+
+  .today__grid {
+    flex: 1 1 auto;
+    min-height: 0;
+    grid-template-rows: minmax(0, 1fr);
+    align-items: stretch;
+  }
+
+  .today__col {
+    min-height: 0;
+    /* Only if even the headings don't fit: never the page. */
+    overflow-y: auto;
+  }
+
+  .today__col > *,
+  .today-now {
+    flex: none;
+  }
+
+  .today__col > .today-daycell {
+    flex: 1 1 0;
+    grid-template-rows: minmax(0, 1fr);
+    min-height: 0;
+  }
+
+  .today-daycell > .import-panel {
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  .today__col--next,
+  .today-next {
+    min-height: 0;
+  }
+
+  .today__col > .today-next {
+    flex: 1 1 0;
+  }
+
+  .today-next__rows {
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  .today__col > .today-projects {
+    flex: 0 1 auto;
+    min-height: 0;
+  }
+
+  .today__col > .today-inbox {
+    max-height: var(--today-cap);
+  }
+
+  .today-day > .today__rows,
+  .today-projects > .today__rows,
+  .today-inbox > .today__rows {
+    flex: 0 1 auto;
+    overflow-y: auto;
+  }
+}
+
 /* One column: Now, Up next, the day, Projects, Inbox. */
 @media (max-width: 1099.98px) {
+  /* Stacked, the page scrolls; each part's rows are capped and scroll inside. */
+  .today__rows,
+  .today-next__rows {
+    max-height: 20rem;
+    overflow-y: auto;
+  }
+
   .today__grid {
     grid-template-columns: minmax(0, 1fr);
   }

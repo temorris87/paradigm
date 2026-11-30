@@ -1,0 +1,484 @@
+// Dashboards fit the window (spec 077): in a frame the size of the main window's page on a
+// 1080p screen at 125% (1536 × 730), with the app's own CSS, a dashboard never scrolls the
+// page: the head keeps its height, the lanes take the rest, the main list card the height its
+// lane leaves, and a card's rows scroll under its heading. j past the visible rows scrolls the
+// card, never the page. Under 1100 px the lanes stack, the page scrolls and each card is capped.
+import { HubPanel } from "../../static/js/hubs/hub-panel.js";
+import { dashboardFor } from "../../static/js/hubs/hub-sections.js";
+import { Meetings } from "../../static/js/meetings/meetings-model.js";
+import { NoteTree } from "../../static/js/notes/tree-model.js";
+import { Records } from "../../static/js/records/records-model.js";
+import { StatusLogs } from "../../static/js/status/status-model.js";
+import { Tasks } from "../../static/js/tasks/tasks-model.js";
+import { TodayPage } from "../../static/js/today/today-page.js";
+import { assertEqual, assertTrue, test } from "./harness.js";
+
+const FIT = { width: 1536, height: 730 };
+
+/** A frame holding the main window's page (index.html without its scripts), with its CSS. */
+async function mainFrame({ width, height }) {
+  const source = await (await fetch(new URL("../../static/index.html", import.meta.url))).text();
+  const parsed = new DOMParser().parseFromString(source, "text/html");
+  parsed.querySelectorAll("script").forEach((node) => node.remove());
+  for (const link of parsed.querySelectorAll("link[rel=stylesheet]")) {
+    link.setAttribute("href", new URL(`../../static${link.getAttribute("href")}`, import.meta.url).href);
+  }
+  const frame = document.createElement("iframe");
+  Object.assign(frame.style, { width: `${width}px`, height: `${height}px`, border: "0", position: "fixed", left: "0", top: "0",
+    visibility: "hidden" });
+  document.body.append(frame);
+  const loaded = new Promise((resolve) => frame.addEventListener("load", resolve, { once: true }));
+  frame.srcdoc = `<!DOCTYPE html>${parsed.documentElement.outerHTML}`;
+  await loaded;
+  const doc = frame.contentDocument;
+  await Promise.all([...doc.querySelectorAll("link[rel=stylesheet]")].map((link) => (link.sheet ? null
+    : new Promise((resolve) => { link.addEventListener("load", resolve, { once: true }); link.addEventListener("error", resolve, { once: true }); }))));
+  const main = doc.querySelector(".app__note");
+  return { frame, doc, main, remove: () => frame.remove() };
+}
+
+/** A dashboard's head: a title and a line of facts, about as tall as a project's. */
+function showHead(doc) {
+  const head = doc.querySelector(".dash-head");
+  head.hidden = false;
+  const title = doc.createElement("h1");
+  title.textContent = "Acme rollout";
+  const facts = doc.createElement("p");
+  facts.textContent = "On track · due 4 Dec · 3 of 5 phases";
+  head.append(title, facts);
+}
+
+const taskRows = (n) => Array.from({ length: n }, (_, i) => ({ id: 2, title: `Task ${i + 1}`, depth: 0, detail: "", task: i + 1 }));
+const plainRows = (n, name) => Array.from({ length: n }, (_, i) => ({ id: 100 + i, title: `${name} ${i + 1}`, depth: 0, detail: "" }));
+const section = (key, label, rows, more = {}) => ({ key, label, detail: String(rows.length), folded: false, rows, empty: "Nothing yet",
+  add: null, menu: null, ...more });
+
+function projectLayout(tasks) {
+  return {
+    act: [section("openTasks", "Tasks", taskRows(tasks), { main: true, tabs: { chosen: "all", counts: { all: tasks } },
+      footer: { text: "Open and upcoming only · 4 done", tab: "tasks" } }), section("projectQuestions", "Open Questions", plainRows(2, "Question"))],
+    know: [section("outcome", "Outcome", plainRows(1, "Outcome")), section("nextMeetings", "Meetings", plainRows(2, "Meeting")),
+      section("latestDecisions", "Decisions", plainRows(3, "Decision")), section("projectPeople", "People", plainRows(4, "Person"))],
+    emptyLine: "foot",
+    page: "project",
+  };
+}
+
+/** The project's dashboard drawn in the frame: its head, then the panel. */
+function drawProject(doc, main, tasks) {
+  main.dataset.page = "project";
+  showHead(doc);
+  const hub = doc.querySelector(".hub");
+  hub.hidden = false;
+  const panel = new HubPanel(hub, { onRow() {}, onToggle() {}, onAdd() {}, onRowAction() {}, onLeave() {} });
+  panel.draw(projectLayout(tasks));
+  return panel;
+}
+
+const overflows = (node) => node.scrollHeight > node.clientHeight + 1;
+
+async function inFrame(size, body) {
+  const frame = await mainFrame(size);
+  try {
+    await body(frame);
+  } finally {
+    frame.remove();
+  }
+}
+
+test("dashboard fit: the layout table marks each lane's main list card", () => {
+  assertEqual(dashboardFor({ kind: "project" }).main, "openTasks");
+  assertEqual(dashboardFor({ kind: "area" }).main, "tasks");
+  assertEqual(dashboardFor({ kind: "phase" }).main, "phaseTasks");
+  assertEqual(dashboardFor({ kind: "person" }).main, "personBacklinks");
+  assertEqual(dashboardFor({ kind: "area" }, { templatesAreaId: 1 }).main, "tasks", "another area: an area's");
+  assertEqual(dashboardFor({ id: 1, kind: "area" }, { templatesAreaId: 1 }).main, null, "the Templates area: its cards share the height");
+});
+
+test("dashboard fit: the main card carries its class; rows sit in one box under the heading and tabs, over the footer", () => {
+  const host = document.createElement("section");
+  document.body.append(host);
+  try {
+    new HubPanel(host, { onRow() {}, onToggle() {}, onAdd() {}, onRowAction() {}, onLeave() {} }).draw(projectLayout(4));
+    const tasks = host.querySelector(".hub__section--openTasks");
+    assertTrue(tasks.classList.contains("hub__section--main"), "Tasks is the main card");
+    assertTrue(!host.querySelector(".hub__section--projectQuestions").classList.contains("hub__section--main"));
+    assertEqual([...tasks.children].map((node) => node.className.split(" ")[0]).join(), "hub__heading,task-tabs,hub__rows,hub__footer");
+    assertEqual(tasks.querySelectorAll(".hub__rows > .hub__row").length, 4);
+  } finally {
+    host.remove();
+  }
+});
+
+test("dashboard fit: 30 tasks at 1536×730 don't scroll the page; the Tasks card scrolls, its heading and tabs in view", () => inFrame(FIT, ({ doc, main }) => {
+  drawProject(doc, main, 30);
+  assertTrue(!overflows(main), `the main scroller: ${main.scrollHeight} in ${main.clientHeight}`);
+  assertTrue(!overflows(doc.scrollingElement), "the document");
+  const tasks = doc.querySelector(".hub__section--openTasks");
+  const rows = tasks.querySelector(".hub__rows");
+  assertTrue(overflows(rows), "the Tasks rows scroll inside the card");
+  const bottom = main.getBoundingClientRect().bottom;
+  for (const part of [".hub__heading", ".task-tabs", ".hub__footer"]) {
+    const box = tasks.querySelector(part).getBoundingClientRect();
+    assertTrue(box.top >= 0 && box.bottom <= bottom + 1, `${part} in view`);
+  }
+  assertTrue(tasks.getBoundingClientRect().height > doc.querySelector(".hub__section--projectQuestions").getBoundingClientRect().height,
+    "the main card takes the free height");
+}));
+
+test("dashboard fit: j down the Tasks card past its visible rows scrolls the card, never the page", () => inFrame(FIT, ({ doc, main }) => {
+  const panel = drawProject(doc, main, 30);
+  panel.focus();
+  const list = doc.querySelector(".hub__list");
+  for (let i = 0; i < 28; i += 1) list.dispatchEvent(new KeyboardEvent("keydown", { key: "j", bubbles: true, cancelable: true }));
+  const rows = doc.querySelector(".hub__section--openTasks .hub__rows");
+  assertTrue(rows.scrollTop > 0, "the card scrolled");
+  assertEqual(main.scrollTop, 0, "the page did not");
+  const cursor = doc.getElementById(list.getAttribute("aria-activedescendant")).getBoundingClientRect();
+  const box = rows.getBoundingClientRect();
+  assertTrue(cursor.top >= box.top - 1 && cursor.bottom <= box.bottom + 1, "the cursor's row is in view");
+}));
+
+test("dashboard fit: a redraw keeps the Tasks card's scroll and the cursor in view (keys pressed while the data arrived)", () => inFrame(FIT, ({ doc, main }) => {
+  const panel = drawProject(doc, main, 30);
+  panel.focus();
+  const list = doc.querySelector(".hub__list");
+  for (let i = 0; i < 28; i += 1) list.dispatchEvent(new KeyboardEvent("keydown", { key: "j", bubbles: true, cancelable: true }));
+  panel.draw(projectLayout(30));
+  const rows = doc.querySelector(".hub__section--openTasks .hub__rows");
+  assertTrue(rows.scrollTop > 0, "the new rows box kept the scroll");
+  assertEqual(main.scrollTop, 0, "the page did not scroll");
+  const cursor = doc.getElementById(list.getAttribute("aria-activedescendant")).getBoundingClientRect();
+  const box = rows.getBoundingClientRect();
+  assertTrue(cursor.top >= box.top - 1 && cursor.bottom <= box.bottom + 1, "the cursor's row is in view");
+}));
+
+test("dashboard fit: a Phases band keeps its natural height; with 15 open questions, Tasks and Questions both keep rows", () => inFrame(FIT, ({ doc, main }) => {
+  main.dataset.page = "project";
+  showHead(doc);
+  const hub = doc.querySelector(".hub");
+  hub.hidden = false;
+  const layout = projectLayout(30);
+  layout.wide = [section("phases", "Phases", plainRows(4, "Phase"))];
+  layout.act[1] = section("projectQuestions", "Open Questions", plainRows(15, "Question"));
+  new HubPanel(hub, { onRow() {}, onToggle() {}, onAdd() {}, onRowAction() {}, onLeave() {} }).draw(layout);
+  assertTrue(!overflows(main), `the page: ${main.scrollHeight} in ${main.clientHeight}`);
+  const phases = doc.querySelector(".hub__section--phases .hub__rows");
+  assertTrue(!overflows(phases), `the Phases row is part of the head, never clipped: ${phases.clientHeight} of ${phases.scrollHeight}`);
+  const tasks = doc.querySelector(".hub__section--openTasks .hub__rows");
+  // A short lane: each card keeps its floor, about two rows (dashboard.css), and the lane fits.
+  assertTrue(tasks.clientHeight >= 48, `Tasks shows rows: ${tasks.clientHeight}`);
+  const questions = doc.querySelector(".hub__section--projectQuestions .hub__rows");
+  assertTrue(questions.clientHeight >= 48, `Open Questions shows rows: ${questions.clientHeight}`);
+  assertTrue(!overflows(doc.querySelector(".hub__lane--act")), "the lane itself doesn't scroll");
+}));
+
+test("dashboard fit: a project with 2 tasks shows no scrollbars at all", () => inFrame(FIT, ({ doc, main }) => {
+  drawProject(doc, main, 2);
+  assertTrue(!overflows(main), "the page");
+  const scrolling = [...doc.querySelectorAll(".hub__rows, .hub__lane")].filter(overflows);
+  assertEqual(scrolling.length, 0, "no card or lane overflows");
+}));
+
+test("dashboard fit: at 1000 px the lanes stack, the page scrolls and each card is capped", () => inFrame({ width: 1000, height: FIT.height }, ({ doc, main }) => {
+  drawProject(doc, main, 30);
+  assertTrue(overflows(main), "the page scrolls");
+  const [act, know] = [".hub__lane--act", ".hub__lane--know"].map((lane) => doc.querySelector(lane).getBoundingClientRect());
+  assertTrue(know.top >= act.bottom - 1, "stacked");
+  const tasks = doc.querySelector(".hub__section--openTasks");
+  assertTrue(tasks.getBoundingClientRect().height <= 20 * 16 + 1, `capped: ${tasks.getBoundingClientRect().height}`);
+  assertTrue(overflows(tasks.querySelector(".hub__rows")), "its rows scroll inside");
+}));
+
+test("dashboard fit: an area with a long text, 20 projects and full lanes doesn't scroll the page", () => inFrame(FIT, ({ doc, main }) => {
+  main.dataset.page = "area";
+  showHead(doc);
+  const text = doc.querySelector(".dash-text");
+  text.hidden = false;
+  doc.querySelector(".dash-text__body").innerHTML = Array.from({ length: 30 }, (_, i) => `<p>Purpose line ${i + 1}</p>`).join("");
+  const hub = doc.querySelector(".hub");
+  hub.hidden = false;
+  const projects = plainRows(20, "Project").map((row) => ({ ...row, cells: ["On track", "Fine", "2 d", "Beta", "3 · 1?"] }));
+  new HubPanel(hub, { onRow() {}, onToggle() {}, onAdd() {}, onRowAction() {}, onLeave() {} }).draw({
+    wide: [section("projects", "Projects", projects, { columns: ["Health", "Latest Status", "Updated", "Next Milestone", "Open"] })],
+    act: [section("portfolio", "Portfolio", plainRows(20, "Bar")), section("tasks", "Tasks", taskRows(30), { main: true }),
+      section("openQuestions", "Open Questions", plainRows(9, "Question"))],
+    know: ["digest", "meetings", "decisions", "answeredQuestions", "notes", "files", "people"].map((key) => section(key, key, plainRows(12, key))),
+    emptyLine: "lane",
+    page: "area",
+  });
+  const parts = [...main.children].filter((node) => node.getBoundingClientRect().height).map((node) => `${node.className.split(" ")[0]} ${Math.round(node.getBoundingClientRect().height)}`).join("; ");
+  assertTrue(!overflows(main), `the page: ${main.scrollHeight} in ${main.clientHeight}: ${parts}`);
+  assertTrue(overflows(doc.querySelector(".dash-text__body")), "the text scrolls inside its band");
+  const table = doc.querySelector(".hub__section--projects");
+  assertTrue(overflows(table.querySelector(".hub__rows")), "the Projects table's rows scroll");
+  assertTrue(table.querySelector(":scope > .hub__columns") !== null, "under its column names, which stay put");
+  // The bands over the lanes give way first: the lanes keep at least 12rem.
+  for (const lane of doc.querySelectorAll(".hub__lane--act, .hub__lane--know")) {
+    assertTrue(lane.getBoundingClientRect().height >= 12 * 16 - 1, `a lane keeps its rows' room: ${lane.getBoundingClientRect().height}`);
+  }
+  // An unfolded Portfolio over the main Tasks card still shows rows, and Tasks shows several.
+  const portfolio = doc.querySelector(".hub__section--portfolio .hub__rows");
+  assertTrue(portfolio.clientHeight >= 20, `Portfolio shows rows: ${portfolio.clientHeight}`);
+  const tasks = doc.querySelector(".hub__section--tasks .hub__rows");
+  assertTrue(tasks.clientHeight >= 100, `Tasks shows several rows: ${tasks.clientHeight}`);
+  // Every other card in the lane keeps about two rows: none is squeezed to its heading.
+  assertTrue(portfolio.clientHeight >= 60, `Portfolio keeps its floor: ${portfolio.clientHeight}`);
+  const questions = doc.querySelector(".hub__section--openQuestions .hub__rows");
+  assertTrue(questions.clientHeight >= 60, `Open Questions keeps its floor: ${questions.clientHeight}`);
+}));
+
+test("dashboard fit: when an area's Act lane can't hold every card's floor, it scrolls inside and j reveals each question, never the page", () => inFrame(FIT, ({ doc, main }) => {
+  main.dataset.page = "area";
+  showHead(doc);
+  const text = doc.querySelector(".dash-text");
+  text.hidden = false;
+  doc.querySelector(".dash-text__body").innerHTML = Array.from({ length: 30 }, (_, i) => `<p>Purpose line ${i + 1}</p>`).join("");
+  const hub = doc.querySelector(".hub");
+  hub.hidden = false;
+  const projects = plainRows(12, "Project").map((row) => ({ ...row, cells: ["On track", "Fine", "2 d", "Beta", "3 · 1?"] }));
+  const panel = new HubPanel(hub, { onRow() {}, onToggle() {}, onAdd() {}, onRowAction() {}, onLeave() {} });
+  panel.draw({
+    wide: [section("projects", "Projects", projects, { columns: ["Health", "Latest Status", "Updated", "Next Milestone", "Open"] })],
+    act: [section("portfolio", "Portfolio", plainRows(12, "Bar")), section("tasks", "Tasks", taskRows(30), { main: true, tabs: { chosen: "all", counts: { all: 30 } } }),
+      section("openQuestions", "Open Questions", plainRows(8, "Question"))],
+    know: [section("digest", "Weekly Digest", plainRows(12, "Line"))],
+    emptyLine: "lane",
+    page: "area",
+  });
+  panel.focus();
+  const list = doc.querySelector(".hub__list");
+  const lane = doc.querySelector(".hub__lane--act");
+  for (let i = 0; i < 60; i += 1) {
+    list.dispatchEvent(new KeyboardEvent("keydown", { key: "j", bubbles: true, cancelable: true }));
+    const cursor = doc.getElementById(list.getAttribute("aria-activedescendant"));
+    if (!cursor?.closest(".hub__section--openQuestions .hub__rows")) continue;
+    const at = cursor.getBoundingClientRect();
+    for (const box of [cursor.closest(".hub__rows"), lane]) {
+      const frame = box.getBoundingClientRect();
+      assertTrue(at.top >= frame.top - 1 && at.bottom <= frame.bottom + 1, `${cursor.textContent} in view in ${box.className}`);
+    }
+  }
+  assertEqual(main.scrollTop, 0, "the page did not scroll");
+  assertTrue(!overflows(main), `the page: ${main.scrollHeight} in ${main.clientHeight}`);
+}));
+
+test("dashboard fit: a person's three cards share one height; Backlinks and Together take the rest", () => inFrame(FIT, ({ doc, main }) => {
+  main.dataset.page = "person";
+  showHead(doc);
+  const hub = doc.querySelector(".hub");
+  hub.hidden = false;
+  new HubPanel(hub, { onRow() {}, onToggle() {}, onAdd() {}, onRowAction() {}, onLeave() {} }).draw({
+    cards: [section("waiting", "They Owe Me", taskRows(9)), section("owe", "I Owe", taskRows(2)), section("raise", "To Raise", plainRows(9, "Topic"))],
+    act: [section("personBacklinks", "Backlinks", plainRows(40, "Note"), { main: true })],
+    know: [section("personNotes", "Notes", plainRows(1, "Notes")), section("together", "Together", plainRows(30, "Meeting"))],
+    emptyLine: "lane",
+    page: "person",
+  });
+  assertTrue(!overflows(main), `the page: ${main.scrollHeight} in ${main.clientHeight}`);
+  const cards = [...doc.querySelectorAll(".hub__lane--card")].map((lane) => Math.round(lane.getBoundingClientRect().height));
+  assertEqual(cards.join(), "168,168,168", "Figma's 168 px");
+  assertTrue(overflows(doc.querySelector(".hub__section--waiting .hub__rows")), "a full card scrolls inside");
+  assertTrue(overflows(doc.querySelector(".hub__section--personBacklinks .hub__rows")), "Backlinks scrolls");
+  const notes = doc.querySelector(".hub__section--personNotes").getBoundingClientRect().height;
+  const together = doc.querySelector(".hub__section--together").getBoundingClientRect().height;
+  assertTrue(together > notes, "Together takes the rest of the right column");
+}));
+
+test("dashboard fit: Today at 1536×730 doesn't scroll; Up Next, the day, Projects and the Inbox scroll inside", () => inFrame(FIT, async ({ doc, main }) => {
+  const now = new Date(2026, 10, 23, 10, 0);
+  const T = "2026-11-01T12:00:00.000Z";
+  const projects = Array.from({ length: 25 }, (_, i) => ({ id: 1 + i, parent_id: null, title: `Project ${i + 1}`, kind: "project",
+    status: "active", updated_at: T }));
+  const inbox = Array.from({ length: 25 }, (_, i) => ({ id: 100 + i, parent_id: null, title: `Loose note ${i + 1}`, updated_at: T }));
+  const tasks = Array.from({ length: 40 }, (_, i) => ({ id: 200 + i, note_id: 1 + (i % 25), parent_id: null, title: `Late task ${i + 1}`,
+    notes: "", due: "2026-11-20", delegate_id: null, follow_up: "", done: false, done_day: "", position: i, snoozed_until: "" }));
+  const sessions = Array.from({ length: 16 }, (_, i) => ({ id: 1 + i, task_id: 200 + i, day: "2026-11-23",
+    start: `${String(8 + Math.floor(i / 2)).padStart(2, "0")}:${i % 2 ? "30" : "00"}`,
+    end: `${String(8 + Math.floor((i + 1) / 2)).padStart(2, "0")}:${(i + 1) % 2 ? "30" : "00"}` }));
+  main.dataset.view = "home";
+  const home = doc.querySelector(".home");
+  home.hidden = false;
+  const page = new TodayPage(home, { onOpen() {}, onLeave() {}, today: () => now, actions: {}, storage: { getItem: () => null, setItem() {} } });
+  page.show({ tree: new NoteTree([...projects, ...inbox]), tasks: new Tasks(tasks), sessions, meetings: new Meetings([]),
+    records: new Records([]), statusLogs: new StatusLogs([]),
+    timeSettings: { settings: { day_start: "08:00", day_end: "17:00", lunch_start: "12:00", lunch_end: "13:00" }, upcoming: [] },
+    importStatus: { days: { "2026-11-23": { imported: true } } } });
+  // The Import panel may cover the day; it isn't what this checks.
+  const panel = home.querySelector(".today-daycell > .import-panel");
+  if (panel) panel.hidden = true;
+  assertTrue(!overflows(main), `the page: ${main.scrollHeight} in ${main.clientHeight}`);
+  assertTrue(overflows(home.querySelector(".today-next__rows")), "Up Next scrolls under its heading and tabs");
+  assertTrue(overflows(home.querySelector(".today-projects__rows")), "Projects scrolls inside its card");
+  assertTrue(overflows(home.querySelector(".today-inbox__rows")), "the Inbox scrolls inside its card");
+  const heading = home.querySelector(".today-next__heading").getBoundingClientRect();
+  assertTrue(heading.top >= 0, "Up Next's heading in view");
+}));
+
+/** An area with a 30-line Purpose, its Projects table over full lanes. */
+function drawArea(doc, main, projectCount) {
+  main.dataset.page = "area";
+  showHead(doc);
+  const text = doc.querySelector(".dash-text");
+  text.hidden = false;
+  doc.querySelector(".dash-text__body").innerHTML = Array.from({ length: 30 }, (_, i) => `<p>Purpose line ${i + 1}</p>`).join("");
+  const hub = doc.querySelector(".hub");
+  hub.hidden = false;
+  const projects = plainRows(projectCount, "Project").map((row) => ({ ...row, cells: ["On track", "Fine", "2 d", "Beta", "3 · 1?"] }));
+  new HubPanel(hub, { onRow() {}, onToggle() {}, onAdd() {}, onRowAction() {}, onLeave() {} }).draw({
+    wide: [section("projects", "Projects", projects, { columns: ["Health", "Latest Status", "Updated", "Next Milestone", "Open"] })],
+    act: [section("portfolio", "Portfolio", plainRows(12, "Bar")), section("tasks", "Tasks", taskRows(30), { main: true, tabs: { chosen: "all", counts: { all: 30 } } }),
+      section("openQuestions", "Open Questions", plainRows(8, "Question"))],
+    know: [section("digest", "Weekly Digest", plainRows(12, "Line"))],
+    emptyLine: "lane",
+    page: "area",
+  });
+}
+
+for (const size of [FIT, { width: 1257, height: 730 }, { width: 1400, height: 813 }]) {
+  for (const count of [12, 20]) {
+    test(`dashboard fit: an area's Projects table keeps rows in view at ${size.width}×${size.height} (${count} projects), the text giving way first`, () => inFrame(size, ({ doc, main }) => {
+      drawArea(doc, main, count);
+      const parts = [".dash-text", ".hub", ".hub__section--projects", ".hub__lane--act"].map((sel) => `${sel} ${Math.round(doc.querySelector(sel).getBoundingClientRect().height)}`).join("; ");
+      assertTrue(!overflows(main), `the page: ${main.scrollHeight} in ${main.clientHeight}: ${parts}`);
+      const table = doc.querySelector(".hub__section--projects");
+      const rows = table.querySelector(".hub__rows");
+      assertTrue(rows.clientHeight >= 48, `the Projects table shows about two rows: ${rows.clientHeight} of ${rows.scrollHeight}: ${parts}`);
+      assertTrue(overflows(rows), "the rest scroll inside the table");
+      const lanes = doc.querySelector(".hub__lane--act").getBoundingClientRect();
+      assertTrue(table.getBoundingClientRect().bottom <= lanes.top + 1, `the table isn't drawn over the lanes: ${parts}`);
+      assertTrue(lanes.height >= 12 * 16 - 1, `the lanes keep their room: ${parts}`);
+    }));
+  }
+}
+
+test("dashboard fit: under a Phases row a short Know lane keeps each card's rows, never one drawn over the next", () => inFrame({ width: 1257, height: 730 }, ({ doc, main }) => {
+  main.dataset.page = "project";
+  showHead(doc);
+  const hub = doc.querySelector(".hub");
+  hub.hidden = false;
+  const layout = projectLayout(20);
+  layout.wide = [section("phases", "Phases", plainRows(3, "Phase"))];
+  layout.act[1] = section("projectQuestions", "Open Questions", plainRows(6, "Question"));
+  layout.know = [section("outcome", "Outcome", plainRows(1, "Outcome")),
+    section("nextMeetings", "Meetings", plainRows(1, "Meeting"), { footer: { text: "0 earlier", tab: "meetings" } }),
+    section("latestDecisions", "Decisions", plainRows(1, "Decision"), { footer: { text: "Latest 3 shown", tab: "decisions" } }),
+    section("projectPeople", "People", plainRows(3, "Person"))];
+  new HubPanel(hub, { onRow() {}, onToggle() {}, onAdd() {}, onRowAction() {}, onLeave() {} }).draw(layout);
+  assertTrue(!overflows(main), `the page: ${main.scrollHeight} in ${main.clientHeight}`);
+  const cards = [...doc.querySelectorAll(".hub__lane--know > .hub__section")];
+  for (const card of cards) {
+    const rows = card.querySelector(".hub__rows");
+    assertTrue(rows.clientHeight >= Math.min(rows.scrollHeight, 48) - 1, `${card.className}: rows ${rows.clientHeight} of ${rows.scrollHeight}`);
+  }
+  for (let i = 1; i < cards.length; i += 1) {
+    const last = cards[i - 1].lastElementChild.getBoundingClientRect();
+    assertTrue(last.bottom <= cards[i].getBoundingClientRect().top + 1, `${cards[i - 1].className} ends above the next card`);
+  }
+}));
+
+test("dashboard fit: k back up to the Tasks card's first row scrolls its rows to the top, so leaving the card leaves them unscrolled", () => inFrame(FIT, ({ doc, main }) => {
+  // The rows open with a group's subheading, which sits over the first row.
+  main.dataset.page = "project";
+  showHead(doc);
+  const hub = doc.querySelector(".hub");
+  hub.hidden = false;
+  const panel = new HubPanel(hub, { onRow() {}, onToggle() {}, onAdd() {}, onRowAction() {}, onLeave() {} });
+  const layout = projectLayout(30);
+  layout.act[0].rows.unshift({ subheading: "late", title: "Late Tasks", count: 30 });
+  panel.draw(layout);
+  panel.focus();
+  const list = doc.querySelector(".hub__list");
+  const press = (key, times) => {
+    for (let i = 0; i < times; i += 1) list.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
+  };
+  press("j", 28);
+  const rows = doc.querySelector(".hub__section--openTasks .hub__rows");
+  assertTrue(rows.scrollTop > 0, "the card scrolled");
+  const first = rows.querySelector("[role=option]");
+  for (let i = 0; i < 60 && doc.getElementById(list.getAttribute("aria-activedescendant")) !== first; i += 1) press("k", 1);
+  assertEqual(doc.getElementById(list.getAttribute("aria-activedescendant")), first, "the cursor is on the first row");
+  assertEqual(rows.scrollTop, 0, "the rows are back at the top");
+  assertEqual(main.scrollTop, 0, "the page did not scroll");
+}));
+
+test("dashboard fit: an area's tall Weekly Digest gives way in its Know lane, so the cards under it still show rows", () => inFrame(FIT, ({ doc, main }) => {
+  main.dataset.page = "area";
+  showHead(doc);
+  const hub = doc.querySelector(".hub");
+  hub.hidden = false;
+  const digest = Array.from({ length: 18 }, (_, i) => `Project ${i + 1}: on track, fine this week`).join("\n");
+  const panel = new HubPanel(hub, { onRow() {}, onToggle() {}, onAdd() {}, onRowAction() {}, onLeave() {} });
+  panel.draw({
+    wide: [section("projects", "Projects", plainRows(4, "Project").map((row) => ({ ...row, cells: ["On track", "Fine", "2 d", "Beta", "3"] })),
+      { columns: ["Health", "Latest Status", "Updated", "Next Milestone", "Open"] })],
+    act: [section("tasks", "Tasks", taskRows(5), { main: true, tabs: { chosen: "all", counts: { all: 5 } } })],
+    know: [section("digest", "Weekly Digest", [{ id: 1, title: "", depth: 0, pre: digest, digest: true }]),
+      section("meetings", "Meetings", plainRows(6, "Meeting")), section("decisions", "Decisions", plainRows(6, "Decision"))],
+    emptyLine: "lane",
+    page: "area",
+  });
+  assertTrue(!overflows(main), `the page: ${main.scrollHeight} in ${main.clientHeight}`);
+  const lane = doc.querySelector(".hub__lane--know").getBoundingClientRect();
+  for (const key of ["meetings", "decisions"]) {
+    const row = doc.querySelector(`.hub__section--${key} .hub__rows [role=option]`).getBoundingClientRect();
+    assertTrue(row.top >= lane.top && row.bottom <= lane.bottom + 1, `a ${key} row shows in the lane`);
+  }
+}));
+
+test("dashboard fit: a phase with 30 tasks at 1536×730 doesn't scroll the page; its Tasks card scrolls inside", () => inFrame(FIT, ({ doc, main }) => {
+  main.dataset.page = "phase";
+  showHead(doc);
+  const hub = doc.querySelector(".hub");
+  hub.hidden = false;
+  new HubPanel(hub, { onRow() {}, onToggle() {}, onAdd() {}, onRowAction() {}, onLeave() {} }).draw({
+    act: [section("phaseTasks", "Tasks", taskRows(30), { main: true }), section("phaseMilestones", "Milestones", plainRows(6, "Milestone"))],
+    know: ["phaseOutcome", "phaseMeetings", "phaseDecisions", "phaseQuestions", "phaseFiles"].map((key) => section(key, key, plainRows(8, key))),
+    emptyLine: "foot",
+    page: "phase",
+  });
+  assertTrue(!overflows(main), `the page: ${main.scrollHeight} in ${main.clientHeight}`);
+  assertTrue(overflows(doc.querySelector(".hub__section--phaseTasks .hub__rows")), "the phase's Tasks rows scroll inside the card");
+  const heading = doc.querySelector(".hub__section--phaseTasks .hub__heading").getBoundingClientRect();
+  assertTrue(heading.top >= 0 && heading.bottom <= main.getBoundingClientRect().bottom, "its heading in view");
+}));
+
+test("dashboard fit: the Templates area at 1536×730 doesn't scroll the page; its cards share the height, the foot line in view", () => inFrame(FIT, ({ doc, main }) => {
+  main.dataset.page = "area";
+  showHead(doc);
+  const hub = doc.querySelector(".hub");
+  hub.hidden = false;
+  new HubPanel(hub, { onRow() {}, onToggle() {}, onAdd() {}, onRowAction() {}, onLeave() {} }).draw({
+    act: [section("planTemplates", "Plan Templates", plainRows(30, "Plan"))],
+    know: [section("textTemplates", "Text Templates", plainRows(30, "Text"))],
+    emptyLine: "lane",
+    foot: "The area can't be trashed while it holds templates.",
+    main: null,
+    page: "area",
+  });
+  assertTrue(!overflows(main), `the page: ${main.scrollHeight} in ${main.clientHeight}`);
+  for (const key of ["planTemplates", "textTemplates"]) {
+    assertTrue(overflows(doc.querySelector(`.hub__section--${key} .hub__rows`)), `${key} rows scroll inside the card`);
+  }
+  const foot = doc.querySelector(".hub__foot").getBoundingClientRect();
+  assertTrue(foot.height > 0 && foot.bottom <= main.getBoundingClientRect().bottom + 1, "the foot line is in view");
+}));
+
+test("dashboard fit: another note's dashboard opens with its cards unscrolled, the first task in view", () => inFrame(FIT, ({ doc, main }) => {
+  const panel = drawProject(doc, main, 30);
+  panel.focus();
+  const list = doc.querySelector(".hub__list");
+  for (let i = 0; i < 28; i += 1) list.dispatchEvent(new KeyboardEvent("keydown", { key: "j", bubbles: true, cancelable: true }));
+  assertTrue(doc.querySelector(".hub__section--openTasks .hub__rows").scrollTop > 0, "project A's Tasks card scrolled");
+  panel.reset(); // HubPage.show on another hub
+  panel.draw(projectLayout(30));
+  const rows = doc.querySelector(".hub__section--openTasks .hub__rows");
+  assertEqual(rows.scrollTop, 0, "project B's Tasks card starts at the top");
+  const cursor = doc.getElementById(list.getAttribute("aria-activedescendant")).getBoundingClientRect();
+  const box = rows.getBoundingClientRect();
+  assertTrue(cursor.top >= box.top - 1 && cursor.bottom <= box.bottom + 1, "the first task is in view");
+  // Within one note, a redraw keeps the scroll again.
+  for (let i = 0; i < 28; i += 1) list.dispatchEvent(new KeyboardEvent("keydown", { key: "j", bubbles: true, cancelable: true }));
+  panel.draw(projectLayout(30));
+  assertTrue(doc.querySelector(".hub__section--openTasks .hub__rows").scrollTop > 0, "a later redraw keeps the scroll");
+}));

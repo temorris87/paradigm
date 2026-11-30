@@ -1,13 +1,13 @@
 // Every task list grouped under subheadings (spec 057): Late Tasks, Follow Up, Due This Week,
 // Later, No Due Date. The grouping's boundaries (today, Sunday, no date, delegated with no
-// day), the rows' texts, Show all's limit, a project's page and an area's on sample data,
+// day), the rows' texts, a project's page and an area's on sample data,
 // j k over the panel skipping the subheadings, the cursor kept on its task after a regroup, and
 // moved to the next task when a tick drops its row.
 import { HUB_SECTIONS } from "../../static/js/hubs/hub-sections.js";
 import { HubPanel, doneRows } from "../../static/js/hubs/hub-panel.js";
 import { sectionSummary } from "../../static/js/hubs/section-summary.js";
 import { NoteTree } from "../../static/js/notes/tree-model.js";
-import { TASK_GROUPS, dueText, followText, groupOf, groupTasks, limitRows, rowCount, wasDueText, weekSunday }
+import { TASK_GROUPS, dueText, followText, groupOf, groupTasks, wasDueText, weekSunday }
   from "../../static/js/tasks/task-groups.js";
 import { Tasks } from "../../static/js/tasks/tasks-model.js";
 import { UP_NEXT_GROUPS } from "../../static/js/today/today-model.js";
@@ -65,16 +65,6 @@ test("task groups: the rows' words: was due, due, a follow-up's name and day", (
   assertEqual(followText("Ben Ortiz", "2026-11-27", TODAY), "Ben Ortiz · Fri");
   assertEqual(followText("Ben Ortiz", TODAY, TODAY), "Ben Ortiz · today");
   assertEqual(followText("Ben Ortiz", "", TODAY), "Ben Ortiz");
-});
-
-test("task groups: Show all's limit counts rows, never subheadings, and drops a subheading left bare", () => {
-  const head = (key) => ({ subheading: key, title: key });
-  const row = (id) => ({ id, title: `R${id}` });
-  const rows = [head("late"), row(1), row(2), head("follow"), row(3), head("later"), row(4)];
-  assertEqual(rowCount(rows), 4);
-  assertEqual(limitRows(rows, 2).map((each) => each.title).join(), "late,R1,R2", "Follow Up's heading goes with its row");
-  assertEqual(limitRows(rows, 3).map((each) => each.title).join(), "late,R1,R2,follow,R3");
-  assertEqual(limitRows(rows, 9).length, rows.length);
 });
 
 // ---- on a page: sample data --------------------------------------------------------------
@@ -144,7 +134,7 @@ test("task groups: j k move over task rows and skip the subheadings; a regroup k
   const root = document.createElement("section");
   document.body.append(root);
   try {
-    const panel = new HubPanel(root, { onRow() {}, onToggle() {}, onMore() {}, onAdd() {}, onRowAction() {} });
+    const panel = new HubPanel(root, { onRow() {}, onToggle() {}, onAdd() {}, onRowAction() {} });
     const ctx = ctxOf();
     panel.draw(drawnTasks(section("openTasks").rows(ctx, ctx.tree.get(2))));
     const list = root.querySelector(".hub__list");
@@ -189,7 +179,7 @@ test("task groups: ticking a task in an open-tasks list moves the cursor to the 
   const root = document.createElement("section");
   document.body.append(root);
   try {
-    const panel = new HubPanel(root, { onRow() {}, onToggle() {}, onMore() {}, onAdd() {}, onRowAction() {} });
+    const panel = new HubPanel(root, { onRow() {}, onToggle() {}, onAdd() {}, onRowAction() {} });
     let list = SAMPLE;
     const redraw = () => panel.draw(drawnTasks(section("openTasks").rows(ctxOf(list), ctxOf(list).tree.get(2))));
     const tick = (id) => {
@@ -223,7 +213,7 @@ test("task groups: on an area's Tasks (done ones stay, under Done) a tick moves 
   const root = document.createElement("section");
   document.body.append(root);
   try {
-    const panel = new HubPanel(root, { onRow() {}, onToggle() {}, onMore() {}, onAdd() {}, onRowAction() {} });
+    const panel = new HubPanel(root, { onRow() {}, onToggle() {}, onAdd() {}, onRowAction() {} });
     let list = SAMPLE.map((each) => ({ ...each, note_id: 1 })).concat(task(16, { note_id: 1, title: "Finished", done: true, done_day: "2026-11-20" }));
     const redraw = () => panel.draw(drawnTasks(section("tasks").rows(ctxOf(list), ctxOf(list).tree.get(1))));
     const set = (id, done) => {

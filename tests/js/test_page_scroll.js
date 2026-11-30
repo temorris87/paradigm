@@ -189,7 +189,7 @@ test("hub panel: its first draw and a redraw never scroll to the cursor; a key's
   document.body.append(root);
   try {
     countingReveals((reveals) => {
-      const panel = new HubPanel(root, { onRow() {}, onToggle() {}, onMore() {}, onAdd() {}, onRowAction() {} });
+      const panel = new HubPanel(root, { onRow() {}, onToggle() {}, onAdd() {}, onRowAction() {} });
       const layout = [section("notes", "One", "Two", "Three")];
       panel.draw(layout);
       panel.draw(layout);

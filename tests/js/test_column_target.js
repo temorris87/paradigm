@@ -59,7 +59,7 @@ test("column target: on a person's page l stops at the last card; h and l cross 
   const root = document.createElement("section");
   document.body.append(root);
   try {
-    const panel = new HubPanel(root, { onRow() {}, onToggle() {}, onMore() {}, onAdd() {}, onRowAction() {} });
+    const panel = new HubPanel(root, { onRow() {}, onToggle() {}, onAdd() {}, onRowAction() {} });
     const card = (key, title) => ({ key, label: key, detail: "", folded: false, rows: [{ id: key, title, actions: [] }],
       empty: "", add: null, addPlain: false, menu: null, more: 0, footer: null, history: null });
     panel.draw({ wide: [], cards: [card("waiting", "W"), card("owe", "O"), card("raise", "R")],
@@ -96,7 +96,7 @@ function withPanel(layout, style, body) {
   const root = document.createElement("section");
   document.body.append(root);
   try {
-    const panel = new HubPanel(root, { onRow() {}, onToggle() {}, onMore() {}, onAdd() {}, onRowAction() {} });
+    const panel = new HubPanel(root, { onRow() {}, onToggle() {}, onAdd() {}, onRowAction() {} });
     panel.draw(layout);
     style(root);
     const title = () => {

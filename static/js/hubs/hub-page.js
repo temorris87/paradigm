@@ -34,7 +34,7 @@
 // page carries data-page (project, area, resource, person, meeting, decision, question,
 // note) for the CSS: how tall each text box is.
 import { Tasks } from "../tasks/tasks-model.js";
-import { filterGroup, groupCounts, limitRows, openingTab, rowCount } from "../tasks/task-groups.js";
+import { filterGroup, groupCounts, openingTab } from "../tasks/task-groups.js";
 import { Meetings } from "../meetings/meetings-model.js";
 import { hubOf, isDecisionOrQuestion, isHub, isMeeting, isMilestone, isPerson, isPhase } from "../notes/hub-groups.js";
 import { Links } from "../notes/links.js";
@@ -71,14 +71,12 @@ export class HubPage {
     this.hub = null;
     this.sections = [];
     this.folds = loadFolds();
-    this.showingAll = new Set(); // "hubId:section" while its "Show all" is on
     this.revealed = false; // a person's Archived, unfolded under Together
     this.panel = new HubPanel(section, {
       onRow: (sectionDef, row) => this.onRow(sectionDef, row),
       onToggle: (sectionDef) => this.toggle(sectionDef),
       onTab: (sectionDef, key) => this.chooseTab(sectionDef, key),
       onExpand: (sectionDef, row) => this.expand(row),
-      onMore: (sectionDef) => this.showAll(sectionDef),
       // A split section ("openQuestions") adds and acts as the section it is cut from.
       onAdd: (sectionDef) => this.tabActions.add(sectionDef.base ?? sectionDef.key, this.hub),
       // The menu (and any dialog from it) gives the focus back to the list, so the sheet stays open.
@@ -121,7 +119,6 @@ export class HubPage {
       && !(this.dashboard && isPerson(tree, currentId));
     const note = tree.get(currentId) ?? null;
     if (this.hub?.id !== note?.id) {
-      this.showingAll.clear();
       this.revealed = false;
       this.expanded.clear();
       this.sheet?.close();
@@ -133,7 +130,7 @@ export class HubPage {
       && (!section.reveal || this.revealed));
     const lanes = this.dashboard ? dashboardFor(this.hub, this.ctx) : null;
     this.lanes = lanes && { wide: shown(lanes.wide), cards: shown(lanes.cards), act: shown(lanes.act), know: shown(lanes.know),
-      emptyLine: lanes.emptyLine, foot: lanes.foot };
+      emptyLine: lanes.emptyLine, foot: lanes.foot, main: lanes.main };
     this.sections = this.lanes ? [...this.lanes.wide, ...this.lanes.cards, ...this.lanes.act, ...this.lanes.know]
       : shown(sectionsFor(this.hub));
     this.page.dataset.page = this.hub?.kind ?? "note";
@@ -154,21 +151,14 @@ export class HubPage {
 
   drawn(section, rows) {
     const hub = this.hub;
-    const all = this.showingAll.has(`${hub.id}:${section.key}`);
     // A grouped task list with any rows has tabs; the chosen group's rows alone are drawn (no
-    // subheading, no Done: those are on History), and the limit and Show all apply to them (spec
-    // 065, 074). With nothing remembered it opens on the first group with tasks. A chosen tab
-    // keeps the row even once the list has emptied (its last open task ticked): it stays chosen.
+    // subheading, no Done: those are on History; spec 065, 074). With nothing remembered it opens
+    // on the first group with tasks. A chosen tab keeps the row even once the list has emptied
+    // (its last open task ticked): it stays chosen. Every row is drawn: a long list scrolls inside
+    // its card (spec 077).
     const stored = section.tabs ? chosenTab(this.folds, hub.id, section) : null;
     const counts = section.tabs ? groupCounts(rows) : null;
     const tabs = section.tabs && (rows.length || stored) ? { chosen: openingTab(stored, counts), counts } : null;
-    const shownRows = tabs ? filterGroup(rows, tabs.chosen) : rows;
-    // Pinned rows (a Files section's folders) are always drawn; the limit and Show all count the rest.
-    const pinned = section.pinned ? shownRows.filter(section.pinned) : [];
-    const counted = section.pinned ? shownRows.filter((row) => !section.pinned(row)) : shownRows;
-    // A task group's subheadings (Late Tasks, ...) aren't counted: they come with their rows.
-    const total = rowCount(counted);
-    const limit = section.limit && !all ? section.limit : total;
     return {
       key: section.key,
       base: section.base ?? null,
@@ -180,9 +170,9 @@ export class HubPage {
       reveal: Boolean(section.reveal),
       history: section.history ?? null,
       folded: isFolded(this.folds, hub.kind, section),
-      rows: [...pinned, ...limitRows(counted, limit)],
-      more: Math.max(0, total - limit),
-      total,
+      rows: tabs ? filterGroup(rows, tabs.chosen) : rows,
+      // The lane's main list card takes the height the lane's other cards leave.
+      main: this.lanes?.main === section.key,
       empty: tabs ? "Nothing here" : section.empty(hub),
       tabs,
       // live: nothing is added to an archived owner (a project's Phases).
@@ -243,11 +233,6 @@ export class HubPage {
     const section = this.sections.find((each) => each.key === sectionDef.key);
     if (!section?.tabs) return;
     this.folds = rememberFold(tabKey(this.hub.id, section), key);
-    this.redraw();
-  }
-
-  showAll(sectionDef) {
-    this.showingAll.add(`${this.hub.id}:${sectionDef.key}`);
     this.redraw();
   }
 

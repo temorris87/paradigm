@@ -73,7 +73,10 @@ How the app behaves. Kept up to date by each feature that changes it.
     Together ("{title} · Tue 24 Nov", the last meeting that has ended), Meetings This Month
     (this calendar month's, cancelled left out), and a quiet "Archived n" line that Enter or
     a click unfolds into that list under it (it read "Backlinks n · Archived n" before
-    feature 055). Under 1100 px everything stacks into one column (feature 054). A person in the note
+    feature 055). From 1100 px the page fits the window (feature 077, Figma `91:3070`): the
+    three cards share one height (168 px), each scrolling inside, Backlinks and Together take
+    the rest (hubs.md "Dashboards fit the window"). Under 1100 px everything stacks into one
+    column (feature 054). A person in the note
     window keeps its own section order.
   - Person keys (`static/js/hubs/hub-keys.js`, rows with page: "person"): j k move in a
     card; Tab / Shift+Tab the next / previous card, then Backlinks, Notes, Together (past the last
