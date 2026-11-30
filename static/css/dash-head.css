@@ -402,6 +402,94 @@
   border-top: 1px solid var(--border-divider);
 }
 
+/* The Scope Creep button, beside the Scope Finalized switch while it is on (spec 072). */
+.plan-page__creep {
+  align-self: center;
+  padding: var(--sp-0) var(--sp-3);
+  border: 1px solid var(--border-default);
+  border-radius: 4px;
+  background: var(--surface-raised);
+  color: var(--text-control);
+  font: inherit;
+  font-size: var(--fs-sm);
+  cursor: pointer;
+}
+
+.plan-page__creep:hover {
+  background: var(--surface-hover);
+}
+
+/* A project's Scope Creep, in a modal (plan/scope-creep-dialog.js): the summary line, then a
+   card per phase or milestone that moved, its moves in Date History's rows. */
+.scope-creep-dialog {
+  width: min(36rem, calc(100vw - 2rem));
+}
+
+.scope-creep-dialog__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  max-height: 65vh;
+  margin: 0 0 var(--sp-3);
+  overflow: auto;
+}
+
+.scope-creep-dialog__summary {
+  margin: 0;
+  color: var(--text-dim);
+  font-size: var(--fs-sm);
+}
+
+.scope-creep-dialog__card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  padding: var(--sp-3);
+  border: 1px solid var(--border-divider);
+  border-radius: 4px;
+  background: var(--surface-sunken);
+}
+
+.scope-creep-dialog__head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-2);
+}
+
+.scope-creep-dialog__title {
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  color: var(--text-strong);
+  font-size: var(--fs-md);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.scope-creep-dialog__kind {
+  flex-shrink: 100;
+  color: var(--text-dim);
+  font-size: var(--fs-sm);
+}
+
+.scope-creep-dialog__slip {
+  margin-left: auto;
+}
+
+.scope-creep-dialog__spans {
+  margin: 0;
+  color: var(--text-dim);
+  font-size: var(--fs-sm);
+}
+
+/* The card scrolls with the body, not on its own. */
+.scope-creep-dialog__moves {
+  max-height: none;
+  margin: 0;
+  overflow: visible;
+}
+
 /* A project's head (Figma): name, the status line, the buttons, then the facts row. */
 .dash-head--project {
   flex-wrap: wrap;

@@ -6,18 +6,22 @@
 // area's chart a click on a project's bar or diamond opens that project, as Enter does. Under
 // each phase, its scheduled tasks (spec 061): a's Add Task, e's Edit Task on a task row, Enter
 // its page; the Roles strip over the chart. A project's head has the Scope Finalized switch:
-// until it is on, date moves aren't logged.
+// until it is on, date moves aren't logged. While it is on, the Scope Creep button beside it
+// (c, :scope) opens the moves since then (spec 072: scope-creep-dialog.js).
 //
 //   const page = new PlanPage(section, { app: () => notesApp, onLeave() });
 //   page.show(ctx)      the open note's plan (app.currentId)
 //   page.enter()        the page is opening: the next draw scrolls the chart to today
 //   page.focus()
+//   page.scopeCreep()   the Scope Creep modal of the project shown (:scope); refused elsewhere
 import { GanttView } from "../gantt/gantt-view.js";
 import { valueOf } from "../gantt/gantt-model.js";
 import { localDay } from "../meetings/meeting-days.js";
 import { applyTemplateDialog, dropDates, editDatesDialog, newMilestoneDialog, newPhaseDialog,
   saveTemplateDialog, setMilestoneDone, setScopeFinal } from "./plan-commands.js";
 import { dateHistory, openHistoryDialog } from "./history-dialog.js";
+import { SCOPE_REFUSAL, openScopeCreepDialog } from "./scope-creep-dialog.js";
+import { scopeCreepView } from "./scope-creep-model.js";
 import { areaRows, projectChartRows } from "./plan-rows.js";
 import { fillRoleDialog, rolesDialog, taskDialog } from "./plan-task-commands.js";
 import { roleText } from "./plan-tasks-model.js";
@@ -41,7 +45,13 @@ export class PlanPage {
     back.addEventListener("click", () => onLeave());
     this.scope = scopeSwitch();
     this.scope.input.addEventListener("click", (event) => this.toggleScope(event));
-    this.head.append(back, this.title, this.scope.label);
+    // Shown only while the scope is finalized (drawScope): before, no moves are counted.
+    this.creep = element("button", "plan-page__creep", "Scope Creep");
+    this.creep.type = "button";
+    this.creep.title = "The dates moved since the scope was finalized (c)";
+    this.creep.hidden = true;
+    this.creep.addEventListener("click", () => this.app().guard(this.scopeCreep()));
+    this.head.append(back, this.title, this.scope.label, this.creep);
     // Over the chart: the project's roles, a pill each; a click opens Fill Role.
     this.roles = element("div", "plan-page__roles");
     this.roles.setAttribute("aria-label", "Roles");
@@ -74,6 +84,7 @@ export class PlanPage {
     this.note = note && (note.kind === "project" || note.kind === "area") ? note : null;
     this.title.textContent = this.note ? `${this.note.title} · Plan` : "No plan here";
     this.scope.label.hidden = this.note?.kind !== "project";
+    this.creep.hidden = true;
     if (!this.note) {
       this.roles.hidden = true;
       this.chart.draw({ rows: [], today: localDay(ctx.today ?? new Date()), empty: "Plans belong to projects and areas" });
@@ -147,6 +158,7 @@ export class PlanPage {
     this.scope.input.checked = ctx.plan.scopeFinal(note.id);
     this.scope.input.disabled = archived;
     this.scope.since.textContent = day ? `· since ${dayText(day, { today, weekday: false })}` : "";
+    this.creep.hidden = !this.scope.input.checked;
     this.scope.label.title = this.scope.input.checked ? "Date moves are logged and counted. Off: back to planning"
       : "Still planning: date moves aren't logged. On: the dates now are the baseline";
   }
@@ -166,6 +178,17 @@ export class PlanPage {
       show(!final);
       throw error;
     }));
+  }
+
+  /** The Scope Creep modal (the head button, c, :scope); the focus comes back to the chart, its
+   * row still chosen. Before the scope is finalized there is nothing to ask the server for. */
+  async scopeCreep() {
+    const note = this.note;
+    if (!note || note.kind !== "project" || !this.ctx) throw new Error(SCOPE_REFUSAL);
+    const today = localDay(this.ctx.today ?? new Date());
+    const report = this.ctx.plan.scopeFinal(note.id) ? await this.app().planApi.scopeCreep(note.id)
+      : { project_title: note.title, scope_final_day: "", items: [] };
+    return openScopeCreepDialog(scopeCreepView(report, today), { returnFocus: () => this.focus() });
   }
 
   /** Add Task in the chosen row's phase (a phase row, or a task row's phase), else the first. */
@@ -229,6 +252,7 @@ export class PlanPage {
         : row?.kind === "task" ? app.tree.get(row.phaseId) ?? note : note));
       case "edit": return planned !== null ? app.guard(editDatesDialog(app, planned)) : undefined;
       case "history": return planned !== null ? app.guard(this.showHistory(planned)) : undefined;
+      case "scopeCreep": return app.guard(this.scopeCreep());
       case "done": {
         const milestone = marks.find((each) => !each.done) ?? marks[0];
         return milestone ? app.guard(setMilestoneDone(app, milestone.id, !milestone.done)) : undefined;

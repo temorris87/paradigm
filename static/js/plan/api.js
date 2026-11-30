@@ -15,6 +15,9 @@ export const planApi = {
   phaseDone: (id, done) => call("/api/phase/done", { payload: { id, done } }),
   // Scope Finalized on (date moves logged from now, baseline = current) or off. -> { project_id, scope_final_day }
   setScope: (projectId, final) => call("/api/plan/scope", { payload: { project_id: projectId, final } }),
+  // The moves since Scope Finalized went on (spec 072) -> { project_id, project_title,
+  // scope_final_day ("" not finalized), moved_count, move_count, end_slip_days, items }
+  scopeCreep: (projectId) => call(`/api/plan/scope-creep?project_id=${encodeURIComponent(projectId)}`),
   // values: { start?, end? } of a phase, { day? } of a milestone -> { changes }
   setDates: (id, values, reason = "") => call("/api/plan/dates", { payload: { id, ...values, reason } }),
   // A scheduled task (spec 061). fields: { title, plan_days, assignee_id, role_id, role_name,

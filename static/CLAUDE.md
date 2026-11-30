@@ -362,7 +362,9 @@ static/
                          plan-page.js (&plan: the full Gantt over a dashboard, the page's full
                          width, gp; the Roles strip, the Scope Finalized switch),
                          history-dialog.js (a row's Date History modal: t, or a click on its bar
-                         or diamond; dateHistory pure), plan-commands.js (dialogs: new phase /
+                         or diamond; dateHistory pure), scope-creep-model.js (spec 072: the
+                         Scope Creep modal's words; pure), scope-creep-dialog.js (the modal: the
+                         head button, c, :scope), plan-commands.js (dialogs: new phase /
                          milestone, edit dates + why, history, Back to planning?, apply / save
                          templates, + Plan template, + Block), template-page.js (a plan template's page in the
                          main window: + Phase, + Milestone, + Block, + Task, Apply; the chart

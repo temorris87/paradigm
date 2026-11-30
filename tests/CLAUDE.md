@@ -94,7 +94,11 @@ tests/js/                index.html runner, harness.js, fakes.js, editor-helpers
                          test_gantt_view.js: one today line over every row, fitDayPx at
                          12 and a short plan filling the width, the first-planned outline
                          and its legend swatch, the Date History modal's rows, a bar's
-                         click opening it and a label's only choosing
+                         click opening it and a label's only choosing;
+                         test_scope_creep.js: the Scope Creep modal's words (summary,
+                         badges, spans, rows, the two empty texts), Esc and the focus
+                         back, and on a real PlanPage: the head button only while
+                         finalized, c and :scope refused off a project's Gantt
                          markdown-sample.html: dev-only page rendering every Markdown construct
 ```
 
