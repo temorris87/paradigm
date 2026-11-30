@@ -274,15 +274,15 @@ test("plan tasks: Edit Task saves one step's days and a new role, never an After
   }
 });
 
-test("plan page: Add Story and Plan Settings in the head, no Roles (spec 080: the Team strip has them)", () => {
+test("plan page: Paste Stories, Add Story and Plan Settings in the head, no Roles (spec 080: the Team strip has them; spec 082)", () => {
   const section = document.createElement("section");
   document.body.append(section);
   try {
     const app = { ...fakeApp([]), currentId: 2, open: async () => {} };
     const page = new PlanPage(section, { app: () => app, onLeave() {} });
     page.show({ tree: app.tree, plan: app.plan, today: new Date(2026, 10, 23) });
-    assertEqual([...section.querySelectorAll(".gantt__tool")].map((node) => node.textContent).slice(0, 4),
-      ["Add Phase", "Add Milestone", "Add Story", "Plan Settings"]);
+    assertEqual([...section.querySelectorAll(".gantt__tool")].map((node) => node.textContent).slice(0, 5),
+      ["Add Phase", "Add Milestone", "Paste Stories", "Add Story", "Plan Settings"]);
     assertTrue(section.querySelector(".plan-page__team").hidden, "no team sent: no strip");
   } finally {
     section.remove();

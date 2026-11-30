@@ -18,6 +18,7 @@ export const GANTT_KEYS = [
   { keys: ["c"], action: "scopeCreep", help: "Scope Creep (in a window): the dates moved since the scope was finalized" },
   { keys: ["p"], action: "newPhase", help: "+ Phase", hint: "phase" },
   { keys: ["m"], action: "newMilestone", help: "+ Milestone (in the chosen phase, if one is)", hint: "milestone" },
+  { keys: ["P"], action: "pasteStories", help: "Paste Stories: add or update stories from a pasted list (a preview first when the plan has some)" },
   { keys: ["a"], action: "addStory", help: "Add Story: a user story with its steps in the chosen row's phase (or the first); on a plan template, + Task", hint: "story" },
 ];
 

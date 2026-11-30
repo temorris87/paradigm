@@ -48,6 +48,7 @@ from paradigm.db.plan_tasks_repo import (PlanTaskRepository, reschedule_all, res
 from paradigm.db.plan_templates_repo import PlanTemplateRepository
 from paradigm.db.records_repo import RecordRepository
 from paradigm.db.special_hubs_repo import TemplatesArea
+from paradigm.db.story_paste_repo import StoryPasteRepository
 from paradigm.db.task_history import TaskHistory
 from paradigm.db.tasks_repo import TaskRepository
 from paradigm.db.templates_repo import TemplateRepository
@@ -210,7 +211,8 @@ def install_apis(server: ParadigmServer, config: Config, presence: Presence) -> 
     EmailsApi(EmailRepository(db, config.emails_dir)).register(server.router)
     team = PlanTeamRepository(db)
     PlansApi(PlanRepository(db, replan=reschedule_project), PlanTemplateRepository(db, tasks), notes,
-             PlanTaskRepository(db), PlanStoryRepository(db, emails_dir=config.emails_dir), team).register(server.router)
+             PlanTaskRepository(db), PlanStoryRepository(db, emails_dir=config.emails_dir),
+             StoryPasteRepository(db, emails_dir=config.emails_dir), team).register(server.router)
     PlanTeamApi(team).register(server.router)
     TemplatesApi(TemplateRepository(db), notes, templates_area).register(server.router)
     files = FileRepository(db)

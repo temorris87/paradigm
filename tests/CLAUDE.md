@@ -15,6 +15,9 @@ tests/python/            unittest; helpers.py runs a real server on a free port
                          test_plan_stories_api.py: stories, steps, waits, Plan Settings,
                          a phase moved to another project, story/move (ends, other phases
                          skipped, trashed-phase order, dates follow); test_stories.py: codes, step lists;
+                         test_story_paste.py: the paste grammar (separators, keys, \r\n,
+                         every problem, limits); test_story_paste_api.py: first and second
+                         paste, dry runs keep nothing, remove_missing, priority, loops;
                          test_plan_team_api.py: the Team routes, their errors, a dry run
                          keeping nothing, members, booked days and free-from, who is on
                          the strip, a queue wait never moving a saved phase start;
@@ -140,6 +143,8 @@ tests/js/                index.html runner, harness.js, fakes.js, editor-helpers
                          test_plan_forecast.js: work end (done steps left out), the target
                          (Due, last open milestone, none), late and spare over a weekend
                          and a holiday, the chip's words and tones, a milestone missed;
+                         test_paste_stories.js: Paste Stories' words, the AI prompt, the
+                         dry run on typing, the Preview, Apply and its settle window;
                          markdown-sample.html: dev-only page rendering every Markdown construct
 ```
 

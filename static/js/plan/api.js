@@ -3,11 +3,12 @@
 import { call } from "../notes/api.js";
 
 export const planApi = {
-  // -> { phases, milestones, changes, applied, tasks, roles, scope, stories, settings, team } (tasks:
+  // -> { phases, milestones, changes, applied, tasks, roles, scope, stories, settings, team, next_codes } (tasks:
   // the scheduled ones, spec 061, each a story's step: story_id, step, step_pos, and since spec 080
   // worker ("person:7") and queued_from ("" when it never waited); scope: { "projectId":
   // "YYYY-MM-DD" finalized, or "" still planning }; settings: { "projectId": [step names] };
-  // team: { "projectId": [MEMBER] } in the Team strip's order, spec 080)
+  // team: { "projectId": [MEMBER] } in the Team strip's order, spec 080; next_codes:
+  // { "projectId": "US8" }, the ID a new story would get, trashed phases counted, spec 082)
   list: () => call("/api/plan"),
   createPhase: (projectId, title, start, end) => call("/api/phase/create", { payload: { project_id: projectId, title, start, end } }),
   makePhase: (id, start, end) => call("/api/phase/make", { payload: { id, start, end } }),
@@ -33,6 +34,13 @@ export const planApi = {
   // One place up (-1, earlier) or down (1, later) the priority, past the next story of its phase
   // (spec 083). -> { story, moved, swapped_with } (moved false at the phase's end: nothing changed)
   moveStory: (id, direction) => call("/api/plan/story/move", { payload: { id, direction } }),
+  // Paste Stories (spec 082): the pasted text, parsed by the server; new stories go into phaseId.
+  // dryRun: nothing is kept (the dialog's counts and the Preview); removeMissing: the project's
+  // stories not in the paste go too. -> { applied, stories, steps, problems, new, changed, missing,
+  // unchanged, removed, plan_end_before, plan_end, end_shift }; a dry run with nothing to add
+  // answers 200 with { error, problems } and zeros (the 400 only when not dry)
+  pasteStories: (projectId, phaseId, text, { removeMissing = false, dryRun = false } = {}) => call("/api/plan/story/paste",
+    { payload: { project_id: projectId, phase_id: phaseId, text, remove_missing: removeMissing, dry_run: dryRun } }),
   // The project's step list (["Design", "Build", "Test"]); rename { from, to } renames the step on
   // every step task of the project. -> { settings: { project_id, steps } }
   setSteps: (projectId, steps, rename = null) => call("/api/plan/settings",

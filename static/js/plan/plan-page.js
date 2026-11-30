@@ -7,11 +7,12 @@
 // each phase, its stories' steps (spec 076), a row each: a's Add Story, E's Edit Story and e's
 // Edit Task (that step's days and Who) on a step row, Enter its task page; a click on a step
 // row's story name, or e on a story's own row, opens Edit Story too, and J / K move the story
-// down / up the priority among its phase's (spec 083); Plan Settings (the project's step list)
-// in the head; the Team strip over the chart (spec 080: a chip per worker, its capacity, booked
-// days and free-from day; a click opens Team member or Team role), and under the title the head
-// line of booked work ("Ben 16 d, Dev 2 13 d of work, one step at a time"). A step that waited
-// for its worker shows the span it waited. A project's head has the
+// down / up the priority among its phase's (spec 083); P's Paste Stories (a pasted list, spec
+// 082: paste-dialog.js); Plan Settings (the project's step list) in the head; the Team strip
+// over the chart (spec 080: a chip per worker, its capacity, booked days and free-from day; a
+// click opens Team member or Team role), and under the title the head line of booked work
+// ("Ben 16 d, Dev 2 13 d of work, one step at a time"). A step that waited for its worker shows
+// the span it waited. A project's head has the
 // Scope Finalized switch: until it is on, date moves aren't logged. While it is on, the Scope
 // Creep button beside it (c, :scope) opens the moves since then (spec 072: scope-creep-dialog.js).
 // Under a project's head, when its work ends against its target (spec 081: forecast-model.js):
@@ -37,6 +38,7 @@ import { dayNumber } from "./plan-model.js";
 import { planSettingsDialog } from "./plan-settings-dialog.js";
 import { taskDialog } from "./plan-task-commands.js";
 import { storyDialog } from "./story-dialog.js";
+import { pasteStoriesDialog } from "./paste-dialog.js";
 import { teamDialog } from "./team-dialogs.js";
 import { memberKey, memberText, workLine } from "./plan-team-model.js";
 import { MOVE_HINT, endText, moveTarget, nowPriorityText } from "./plan-stories-model.js";
@@ -142,6 +144,7 @@ export class PlanPage {
     const tools = archived ? [] : [
       tool("Add Phase", "A stretch of the work, with its tasks and notes (p)", () => newPhaseDialog(app, note)),
       tool("Add Milestone", "A dated point to reach (m)", () => newMilestoneDialog(app, note)),
+      tool("Paste Stories", "Add or update stories from a pasted list, with an AI prompt that writes it (P)", () => this.pasteStories(app, note)),
       tool("Add Story", "A user story with its steps' days and who does them: its dates are worked out (a)", () => this.addStory(app, note)),
       tool("Plan Settings", "The steps every story goes through, in order", () => planSettingsDialog(app, note)),
       tool("Apply Plan Template…", "Make phases, milestones and tasks from a plan template", () => applyTemplateDialog(app, note)),
@@ -267,6 +270,12 @@ export class PlanPage {
     return storyDialog(app, note, { phaseId });
   }
 
+  /** Paste Stories (spec 082): new stories go into the chosen row's phase, else the first, as Add Story's. */
+  pasteStories(app, note, row = this.chart.activeRow) {
+    const phaseId = row?.kind === "phase" ? row.id : row?.phaseId ?? null;
+    return pasteStoriesDialog(app, note, { phaseId });
+  }
+
   /** Edit Story for a step row (or a story's row with no steps). */
   editStory(app, note, row) {
     const story = row?.storyId ? app.plan.story(row.storyId) : null;
@@ -364,6 +373,7 @@ export class PlanPage {
     if (row?.kind === "story" && ["history", "edit", "done"].includes(action)) return action === "edit" ? this.editStory(app, note, row) : undefined;
     switch (action) {
       case "addStory": return note.archived_at ? undefined : app.guard(this.addStory(app, note));
+      case "pasteStories": return note.archived_at ? undefined : app.guard(this.pasteStories(app, note, row ?? this.chart.activeRow));
       case "editStory": return this.editStory(app, note, row);
       case "moveStoryDown": return app.guard(this.moveStory(app, note, row, 1));
       case "moveStoryUp": return app.guard(this.moveStory(app, note, row, -1));

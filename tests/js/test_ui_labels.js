@@ -145,3 +145,9 @@ test("ui labels: Edit Story's title, field labels and buttons are Title Case (sp
     await open;
   }
 });
+
+test("ui labels: Paste Stories' buttons, titles and headings are Title Case (spec 082)", () => {
+  checkAll("paste dialogs", ["Paste Stories", "Copy AI Prompt…", "Copy Prompt", "Preview…", "Apply", "Add 8 Stories", "Add 1 Story",
+    "Paste Stories into Acme", "AI Prompt for Acme", "Paste into Acme · Preview", "New", "Changed",
+    "Not in the Paste (kept)", "Not in the Paste (removed)"]);
+});

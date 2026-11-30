@@ -324,3 +324,11 @@ test("view keys: J and K move a story down and up the priority; e and E read as 
   assertEqual(templateEdit.help, "edit the chosen phase, milestone or task (its name and days)");
   assertEqual(templateEdit.keys.join(), "e");
 });
+
+test("view keys: the Gantt's P is Paste Stories; a plan template leaves it out (spec 082)", () => {
+  const entry = GANTT_KEYS.find((each) => each.action === "pasteStories");
+  assertEqual(entry.keys.join(), "P");
+  assertTrue(/^Paste Stories/.test(entry.help), "its help names Paste Stories");
+  const actions = (view) => viewTable(view).table.map((each) => each.action);
+  assertTrue(actions("plan").includes("pasteStories") && !actions("template").includes("pasteStories"));
+});

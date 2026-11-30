@@ -382,7 +382,10 @@ static/
                          the Due or the last open milestone, late / spare in working days, the
                          head's chip and words, a milestone missed; pure),
                          story-dialog.js (Add Story / Edit Story: the whole story, Waits For
-                         chips, Delete Story), plan-settings-dialog.js (Plan
+                         chips, Delete Story), paste-dialog.js (Paste
+                         Stories, P: the pasted list's dry run on typing, the AI Prompt, the
+                         Preview and Apply; spec 082), paste-model.js (its words, all read from
+                         the server's answer, and the AI prompt; pure), plan-settings-dialog.js (Plan
                          Settings: the project's step list), plan-task-commands.js (Edit Task:
                          one step's days and Who), plan-team-model.js (spec 080: the Team strip's
                          chips, the head line, capacity and its rounding, the Team dialogs'

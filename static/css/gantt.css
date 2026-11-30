@@ -612,3 +612,129 @@
   flex: none;
   white-space: nowrap;
 }
+
+/* Paste Stories (plan/paste-dialog.js, spec 082): the Paste dialog, the AI Prompt and the
+   Preview. The box is monospace, about 18 lines; the chips and problems sit under it. */
+.dialog.paste-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  width: min(44rem, calc(100vw - 2rem));
+}
+
+.dialog.paste-dialog:not([open]) {
+  display: none;
+}
+
+.paste-dialog__head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-3);
+}
+
+.paste-dialog__head .dialog__title {
+  flex: 1;
+  min-width: 0;
+}
+
+.paste-dialog__prompt {
+  flex-shrink: 0;
+  font-size: var(--fs-sm);
+}
+
+.paste-dialog__intro {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-0);
+  color: var(--text-dim);
+  font-size: var(--fs-sm);
+}
+
+/* Doubled class: ui.css's .dialog__input (font: inherit) loads after this file. */
+.dialog__input.paste-dialog__text {
+  min-height: 0;
+  resize: vertical;
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+  line-height: 1.4;
+  white-space: pre;
+  overflow-wrap: normal;
+}
+
+.paste-dialog__status {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+.paste-dialog__status:empty {
+  display: none;
+}
+
+.paste-dialog__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+
+.paste-dialog__problems {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-0);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.paste-dialog__problem {
+  margin: 0;
+  color: var(--state-danger-fg);
+  font-size: var(--fs-sm);
+}
+
+.paste-preview__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  max-height: 60vh;
+  overflow-y: auto;
+}
+
+.paste-preview__heading {
+  margin: var(--sp-2) 0 0;
+  color: var(--text-heading);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+.paste-preview__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--fs-sm);
+}
+
+.paste-preview__head {
+  color: var(--text-strong);
+  font-weight: 600;
+}
+
+.paste-preview__detail {
+  color: var(--text-dim);
+}
+
+.paste-preview__end {
+  margin: var(--sp-2) 0 0;
+  font-size: var(--fs-sm);
+}
+
+.paste-preview__end--later {
+  color: var(--state-danger-fg);
+}
+
+.paste-preview__end--earlier {
+  color: var(--state-success-fg);
+}

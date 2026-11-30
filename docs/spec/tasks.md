@@ -214,7 +214,7 @@ How the app behaves. Kept up to date by each feature that changes it.
   (feature 062), a click on a step's bar its task page (061, 076), a click on a label only chooses the row (except a story's
   name, which opens Edit Story, feature 083); its keys are in
   `static/js/gantt/gantt-keys.js` (`e` Edit dates…, `t` Date History (it was `h`, 2026-11-28), Space a milestone done,
-  `p` / `m` new). An area's chart has a bar per project; a click on one opens the project. The note window lists the same as
+  `p` / `m` new, `P` Paste Stories). An area's chart has a bar per project; a click on one opens the project. The note window lists the same as
   the project's Plan section; a phase's page has Tasks, Milestones, Files, Notes. A phase can be
   marked done (`phases.done_day`, migration 034; `POST /api/phase/done`; Tyson, 2026-11-28),
   and in the main window it has a dashboard of its own (hubs.md, Phase dashboard).
@@ -242,7 +242,8 @@ How the app behaves. Kept up to date by each feature that changes it.
   Ortiz", "8 d · You"; a role chip, dashed when not filled); the bar is task-coloured, with a
   dashed border while its role isn't filled; an elbow line joins a step to what it follows. A
   Team strip over the chart (the Roles strip and the head's Roles button until feature 080;
-  below), and Add Story and Plan Settings in the head (Add Task until feature 076). Who choices: You, the project's people, then its roles; anyone can still be
+  below), and Paste Stories (feature 082), Add Story and Plan Settings in the head (Add Task
+  until feature 076). Who choices: You, the project's people, then its roles; anyone can still be
   typed, and a name that matches nothing offers New role. The line under a Who box (Add Story,
   Edit Story, Edit Task) says nothing for empty, You or an exact name; while what's typed is the
   start of known names (the whole name's start, case and outer spaces ignored: "Ort" isn't Ben
@@ -313,6 +314,54 @@ How the app behaves. Kept up to date by each feature that changes it.
     nothing is sent; it never moves a story into another phase (Phase in the form does). On a
     phase, milestone or empty row: "J/K move a story: choose one of its rows". Archived
     projects and templates: nothing, and a template's `?` lists neither `J`, `K` nor `E`.
+  - Paste Stories (feature 082; Tyson, 2026-11-29; Figma Paste Stories `84:2833`, AI Prompt
+    `84:2860`, Paste preview `84:2874`): the head button (between Add Milestone and Add Story)
+    or `P` on a project's Gantt opens "Paste Stories into {Project}"; not on an archived
+    project, an area's chart or a plan template (whose `?` leaves `P` out); with no phase yet
+    the error "add a phase first" (Add Story opens New Phase instead since feature 084). Its line names the step list ("Steps: Build → Test (Plan
+    Settings)"), the Who choices ("… or a new role") and "New stories go into {phase}" (the
+    chosen row's phase, else the first). A monospace text box takes one block per story, most
+    important first:
+    `## US1 · Title` (one to three `#`; `·`, `-`, `–`, `—`, `:`, `.` or a space after the ID),
+    story text, `Criteria:` (or `Acceptance criteria:`) and its lines, a line per step
+    (`Build: 5 d · Ben Ortiz`; 0 days skips the step, a step not given is 0) and `Waits for:
+    US1, US2` (`—` for none); keys in any case, `\r\n` read as `\n`, at most 200 stories and
+    200,000 characters. **Only the server parses** (Tyson, 2026-11-29): 400 ms after typing
+    stops the dialog asks a dry run (`POST /api/plan/story/paste`, `dry_run`) and shows a green
+    chip "8 stories · 16 steps", a red "n problems" and the first 5 problems ("and n more"),
+    the first ending "Fix it here, or add the rest and fix US6 after." Problems don't block:
+    a bad step line loses that step, a bad wait (unknown ID, itself, a loop) that wait, a bad
+    block (no ID or title, an ID given twice, an ID a trashed phase's story has) the whole
+    block. With nothing valid: "Nothing to add: …" and the problems that left the blocks out
+    (Tyson, 2026-11-29). Who: You (or empty), a project role, a live person by name, else a
+    new role made only on apply. Ctrl-Enter submits (the box takes Enter); a submit under way
+    ignores another. Copy AI Prompt… opens "AI Prompt for {Project}": a read-only monospace
+    prompt asking for exactly this format, with the project's steps, its Who choices and IDs
+    from the next free US number (stories in trashed phases counted, Tyson, 2026-11-29); Copy
+    Prompt copies it ("AI prompt copied"; refused: "Couldn't copy: select the text and copy
+    it"); Close or Esc goes back to the paste.
+    - First paste (no live stories): **Add n Stories** adds them in the paste's order, "8
+      stories added to Build".
+    - Later pastes: **Preview…** opens "Paste into {Project} · Preview", matched by ID (any
+      case): chips "n new", "n changed", "n not in the paste"; New lines ("US9 Partial refunds ·
+      Build 3 d · Dev 2 → Test 1 d · QA"), Changed lines ("Build 4 d → 5 d · Waits for: US5 →
+      US5, US9 · Priority 4 → 2", "Test dropped (its task is removed)", Tyson, 2026-11-29), Not
+      in the Paste (kept); the box "Remove them (n stories, n steps; their tasks are removed)",
+      off by default (Tyson, 2026-11-29), which re-asks the dry run and makes the heading
+      "(removed)"; the end line "Ends Thu 24 Dec → Tue 5 Jan (+7 working days)" (red later,
+      green earlier, "(no change)"); "Nothing changes: the plan already matches the paste." with
+      Apply off. **Nothing changes until Apply**; Cancel goes back with the text. Apply's
+      Ctrl-Enter is ignored for 400 ms after the Preview opens and on key repeat, so a double
+      Ctrl-Enter never applies an unseen Preview (a click on Apply is not delayed). Status "2
+      added, 3 changed, 3 removed".
+    - The paste's order is the priority; kept stories go right after the story before them in
+      the old order; trashed phases' stories stay after the live ones. A changed story takes
+      the paste's title, texts, steps (as Edit Story: a step not given goes to 0 and its task
+      is removed, Tyson, 2026-11-29; a kept step keeps its task) and waits; its phase stays.
+      Removed stories go Remove Story's way. One transaction, one re-plan; a dry run rolls back
+      (no role is made). Grammar: `paradigm/notes/story_paste.py`; apply:
+      `paradigm/db/story_paste_repo.py`; dialog: `static/js/plan/paste-dialog.js`,
+      `paste-model.js`.
   - Plan Settings (head button): the project's step list (default Build, Test; up to 12, names
     up to 40 characters, no blanks or twins whatever the case), a row each with ↑ ↓, Rename…
     and Remove, and an Add Step box; each change saves at once. Renaming a step renames it on

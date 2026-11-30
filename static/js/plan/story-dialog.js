@@ -23,6 +23,9 @@ import { capacityHint } from "./plan-team-model.js";
 const FIRST_PHASE = "A story belongs to a phase: add the first one, and Add Story opens in it.";
 const STEPS_HINT = "Steps come from the project's step list (Plan Settings). 0 d skips a step for this story.";
 const DELETED = "deleted";
+// Paste Stories still refuses with this when there is no phase (spec 082); Add Story opens New
+// Phase instead (spec 084).
+export const NO_PHASE = "E: add a phase first: a task on the chart belongs to one";
 
 export async function storyDialog(app, project, { phaseId = null, story = null } = {}) {
   const phases = phasesOf(app.tree, app.plan, project.id);

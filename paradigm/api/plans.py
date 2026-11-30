@@ -54,6 +54,14 @@ POST /api/plan/story/move       {id, direction: -1 up / 1 down} past the next li
                                 phase, positions swapped -> {story, moved, swapped_with}; at the
                                 phase's end {story, moved: false, swapped_with: null}; 400 bad
                                 direction, archived project; 404 no story
+POST /api/plan/story/paste      {project_id, phase_id, text, remove_missing?, dry_run?} (082-gantt-paste)
+                                -> {applied, stories, steps, problems: [{line, code, message}],
+                                new: [{code, title, summary}], changed: [{id, code, title, changes}],
+                                missing: [{id, code, title, steps}], unchanged, removed, plan_end_before,
+                                plan_end, end_shift}: the pasted text read (notes/story_paste.py), matched
+                                by ID; dry_run keeps nothing (db/story_paste_repo.py); 400 nothing to
+                                add (a dry run answers it 200: zeros plus error), too long, bad phase,
+                                archived; 404 not a project
 POST /api/plan/settings         {project_id, steps?: [names], rename?: {from, to}}
                                 -> {settings: {project_id, steps}}; 409 "Used by US1 — move their
                                 days to 0 first."
@@ -99,6 +107,7 @@ from paradigm.db.plan_team_repo import PlanTeamRepository
 from paradigm.db.plan_tasks_repo import (PLAN_TASK_FIELDS, AfterLoop, BadSchedule, NotAPerson, PlanTaskRepository,
                                          RoleTaken)
 from paradigm.db.plan_templates_repo import BadPlan, BlockInUse, NotAnArea, PlanTemplateRepository, TemplateLoop
+from paradigm.db.story_paste_repo import StoryPasteRepository
 from paradigm.db.tasks_repo import BadTask, NoTasksHere
 from paradigm.web.requests import BadRequest, bool_field, int_field, optional_int_field, read_json
 from paradigm.web.router import Router
@@ -115,13 +124,14 @@ _STORY_ONLY = ("title", "after_id")
 
 class PlansApi:
     def __init__(self, plan: PlanRepository, templates: PlanTemplateRepository, notes: NoteRepository,
-                 plan_tasks: PlanTaskRepository, stories: PlanStoryRepository,
+                 plan_tasks: PlanTaskRepository, stories: PlanStoryRepository, paste: StoryPasteRepository,
                  team: Optional[PlanTeamRepository] = None):
         self._plan = plan
         self._templates = templates
         self._notes = notes
         self._plan_tasks = plan_tasks
         self._stories = stories
+        self._paste = paste
         self._team = team
 
     def register(self, router: Router) -> None:
@@ -135,6 +145,7 @@ class PlansApi:
             ("POST", "/api/plan/story/create", self.create_story), ("POST", "/api/plan/story/update", self.update_story),
             ("POST", "/api/plan/story/remove", self.remove_story),
             ("POST", "/api/plan/story/move", self.move_story),
+            ("POST", "/api/plan/story/paste", self.paste_stories),
             ("POST", "/api/plan/settings", self.settings),
             ("POST", "/api/plan/task/update", self.update_plan_task),
             ("POST", "/api/plan/role/create", self.create_role), ("POST", "/api/plan/role/update", self.rename_role),
@@ -154,7 +165,8 @@ class PlansApi:
     def plan(self, req: BaseHTTPRequestHandler) -> Dict:
         return dict(self._plan.plan(), applied=self._templates.applied(), tasks=self._plan_tasks.tasks(),
                     roles=self._plan_tasks.roles(), scope=self._plan.scopes(), stories=self._stories.stories(),
-                    settings=self._stories.settings(), holidays=self._plan.holidays(),
+                    next_codes=self._stories.next_codes(), settings=self._stories.settings(),
+                    holidays=self._plan.holidays(),
                     team=self._team.teams() if self._team is not None else {})
 
     def scope(self, req: BaseHTTPRequestHandler) -> Dict:
@@ -219,6 +231,11 @@ class PlansApi:
         p = read_json(req)
         story, other = self._stories.move(int_field(p, "id"), p.get("direction"))
         return {"story": story, "moved": other is not None, "swapped_with": other}
+
+    def paste_stories(self, req: BaseHTTPRequestHandler) -> Dict:
+        p = read_json(req)
+        return self._paste.paste(int_field(p, "project_id"), p.get("phase_id"), p.get("text"),
+                                 bool_field(p, "remove_missing"), bool_field(p, "dry_run"))
 
     def settings(self, req: BaseHTTPRequestHandler) -> Dict:
         p = read_json(req)
