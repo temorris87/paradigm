@@ -1,6 +1,6 @@
 /* A person's dashboard cards: They owe me, I owe and To raise in a row, Backlinks and, beside
-   it, Notes over Together under them (hub-sections.js DASHBOARD_LAYOUT person, drawn by
-   hub-panel.js). */
+   it, Notes over Together (two cards) under them (hub-sections.js DASHBOARD_LAYOUT person,
+   drawn by hub-panel.js). */
 
 /* A person's three cards (They owe me, I owe, To raise) in one row of equal widths, then
    Backlinks (two of those widths) and Notes over Together (one) under them; one column under
@@ -108,12 +108,32 @@
   display: none;
 }
 
-/* Notes over Together in the right column: a rule between them (Archived, unfolded under
-   Together, goes with it). */
-.hub__list--cards .hub__lane--know .hub__section--together {
-  margin-top: var(--sp-3);
-  padding-top: var(--sp-2);
-  border-top: 1px solid var(--border-divider);
+/* Notes over Together in the right column: two cards, each with its own border, the lanes' gap
+   between them (spec 078, Figma 91:3070). Archived, unfolded under Together, is inside
+   Together's card. */
+.hub__list--cards .hub__lane--know {
+  padding: 0;
+  border: none;
+  background: none;
+}
+
+.hub__list--cards .hub__lane--know > .hub__section {
+  padding: var(--sp-2) var(--sp-3) var(--sp-3);
+  border: 1px solid var(--border-divider);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+}
+
+.hub__list--cards .hub__lane--know > .hub__section--together:has(+ .hub__section--togetherArchived) {
+  padding-bottom: 0;
+  border-bottom: none;
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+}
+
+.hub__list--cards .hub__lane--know > .hub__section--together + .hub__section--togetherArchived {
+  margin-top: calc(-1 * var(--sp-4));
+  border-top: none;
+  border-radius: 0 0 var(--radius-md) var(--radius-md);
 }
 
 @media (max-width: 1099.98px) {

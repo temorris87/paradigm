@@ -8,6 +8,8 @@
 //   phaseChip(phase, today)                 { text, tone, state }: "Done" success, "Current · week 2 of 3"
 //                                           info, "Upcoming" neutral, "Late" danger
 //   phaseDates(phase, today)                "Mon 23 Nov – Fri 4 Dec"
+//   phaseShortDates(phase, today)           the Phases strip's pill: "9–20 Nov", "23 Nov – 4 Dec" (no
+//                                           weekdays; the year only when not this year)
 //   phaseTasks(phase, counted?)             { done, total } (the API's counts; else counted from the
 //                                           tasks: { done, total })
 //   phaseTaskEntries(tree, tasks, plan, id) the tasks a phase lists and counts: on the phase note and
@@ -17,7 +19,11 @@
 //                                           first end) or "on time"
 //   phaseMilestone(tree, plan, id, today)   { text, done } the next milestone ("Next: API frozen · Wed 2 Dec"),
 //                                           else the last one reached ("API frozen · Wed 2 Dec ✓"), or null
-//   phaseCards(tree, plan, projectId, today, counted?)   a card per phase, in date order
+//   phaseSlipShort(plan, id)                "+2 d" when it moved later, else "" (the pill's slip)
+//   phaseCards(tree, plan, projectId, today, counted?)   a card per phase, in date order: its
+//                                           texts, its pill's (short, slipShort) and tooltip (tip:
+//                                           "Build: +2 d, moved 1× · Next: API frozen · Wed 2 Dec ·
+//                                           Enter opens")
 //   phasesSummary(cards)                    "3 · Build is current" (the Phases card's heading)
 //   neighbourPhases(tree, plan, id)         { project, previous, next } (notes, or null)
 import { dayText } from "../ui/dates.js";
@@ -56,6 +62,14 @@ export function phaseDates(phase, today) {
   return `${dayText(phase.start, { today })} – ${dayText(phase.end, { today })}`;
 }
 
+export function phaseShortDates(phase, today) {
+  const [start, end] = [phase.start, phase.end].map((day) => String(day ?? "").split("-").map(Number));
+  if (start.length !== 3 || end.length !== 3 || start.some(Number.isNaN) || end.some(Number.isNaN)) return phaseDates(phase, today);
+  const endText = dayText(phase.end, { today, weekday: false });
+  if (start[0] === end[0] && start[1] === end[1]) return `${start[2]}–${endText}`;
+  return `${dayText(phase.start, { today, weekday: false })} – ${endText}`;
+}
+
 export function phaseTasks(phase, counted = null) {
   if (Number.isInteger(phase.tasks_total)) return { done: phase.tasks_done ?? 0, total: phase.tasks_total };
   return counted ?? { done: 0, total: 0 };
@@ -76,6 +90,11 @@ export function phaseSlip(plan, id) {
   return slip.moves ? { text: slipText(slip), later: slip.days > 0 } : { text: "on time", later: false };
 }
 
+export function phaseSlipShort(plan, id) {
+  const slip = slipOf(plan, id);
+  return slip.moves && slip.days > 0 ? `+${slip.days} d` : "";
+}
+
 export function phaseMilestone(tree, plan, id, today) {
   const milestones = milestonesOf(tree, plan, id);
   const next = milestones.find(({ milestone }) => !milestone.done_day);
@@ -89,10 +108,13 @@ export function phaseMilestone(tree, plan, id, today) {
 export function phaseCards(tree, plan, projectId, today, counted = () => null) {
   return phasesOf(tree, plan, projectId).map(({ note, phase }) => {
     const chip = phaseChip(phase, today);
+    const milestone = phaseMilestone(tree, plan, note.id, today);
+    const slip = phaseSlip(plan, note.id);
     return {
       id: note.id, title: note.title, state: chip.state, chip: { text: chip.text, tone: chip.tone },
-      dates: phaseDates(phase, today), tasks: phaseTasksText(phaseTasks(phase, counted(note))),
-      milestone: phaseMilestone(tree, plan, note.id, today), slip: phaseSlip(plan, note.id),
+      dates: phaseDates(phase, today), short: phaseShortDates(phase, today), tasks: phaseTasksText(phaseTasks(phase, counted(note))),
+      milestone, slip, slipShort: phaseSlipShort(plan, note.id),
+      tip: `${note.title}: ${[slip.text, milestone?.text, "Enter opens"].filter(Boolean).join(" · ")}`,
       current: chip.state === "current",
     };
   });

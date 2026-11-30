@@ -15,11 +15,11 @@ static/
   css/                   dashboard.css (the main window's dashboard: sections in lanes that
                          fit the window from 1100 px, each card's rows scrolling under
                          its heading: spec 077),
-                         phase-cards.css (a project's Phases row: a card per phase,
-                         wrapping; the current one lit),
+                         phase-cards.css (a project's Phases strip: one line, a pill per
+                         phase scrolling sideways; the current one lit),
                          person-cards.css (a person's dashboard: the three cards in a
-                         row, Backlinks and, beside it, Notes over Together under them,
-                         stacked under 1100 px),
+                         row, Backlinks and, beside it, Notes over Together (two cards)
+                         under them, stacked under 1100 px),
                          gantt.css, history.css (a project's History page: its bar, tabs, week
                          groups), plan-template.css, import-panel.css (the Week Plan's
                          Import panel over the greyed grid), folder-page.css, task-page.css (a
@@ -178,8 +178,11 @@ static/
                          person's), archive-control.js (which notes have Archive / Restore,
                          in a head or the note window's bar, and the Archive page's word
                          after a restore; pure),
-                         phase-cards.js (a project's Phases row: a card per phase inside one
-                         row of the sections; h l cross the cards), hub-actions.js (what the card's
+                         phase-cards.js (a project's Phases strip: a pill per phase inside one
+                         row of the sections; h l cross the pills), tabbed-card.js (a
+                         dashboard's tabbed card, spec 078: its tabs' counts, the opening
+                         tab: remembered, else Questions while one is open, else Decisions;
+                         pure), hub-actions.js (what the card's
                          and the sections' buttons do: menus, pickers, dialogs, then the same
                          code as the ex commands; personDialog, personDetailsDialog,
                          answerDialog, newMeetingDialog, newRecordDialog), fields.js (THE field
@@ -415,7 +418,8 @@ static/
                          opening tab and wrap; pure),
                          task-tabs.js (the Late Tasks · Follow Up · ... tab row, no All:
                          an icon (ui/icons.js) with a count badge each, the tooltip naming
-                         it, over a page's Tasks, Up Next (+ Questions) and the Week tray),
+                         it, over a page's Tasks, Up Next (+ Questions) and the Week tray;
+                         any list of tabs, so a tabbed card's too: a null count no badge),
                          task-commands.js, task-page.js (a task's page
                          in the main window, &task=ID: breadcrumb, head, Notes | the side
                          column; one listbox,

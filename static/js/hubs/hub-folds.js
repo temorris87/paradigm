@@ -2,8 +2,10 @@
 // kind of page ("project:notes"). A section folded by default (a person's Archived) is
 // remembered both ways. load/save use localStorage and quietly forget when it is off.
 // The same store keeps the tab chosen over a grouped task list (spec 065), per hub and section
-// ("tab:12:tasks": "late"); a tab that has gone empty stays chosen.
-import { isTab } from "../tasks/task-groups.js";
+// ("tab:12:tasks": "late"); a tab that has gone empty stays chosen. A dashboard's tabbed card
+// (spec 078) keeps its chosen section the same way, under the card's key
+// ("tab:13:projectCard": "latestDecisions"), and folds under it ("project:projectCard").
+import { TASK_TABS, isTab } from "../tasks/task-groups.js";
 
 const FOLDS_KEY = "paradigm.hub.folds";
 
@@ -37,11 +39,12 @@ export function tabKey(hubId, section) {
   return `tab:${hubId}:${section.key}`;
 }
 
-/** The tab remembered over a hub's task section, or null: none chosen yet, or a stored "all"
- *  from before All went (spec 074), which opens on the default tab instead. */
-export function chosenTab(folds, hubId, section) {
+/** The tab remembered over a hub's task section (or tabbed card), or null: none chosen yet, or
+ *  a key that is none of tabs (a stored "all" from before All went, spec 074; an old or
+ *  renamed section), which opens on the default tab instead. */
+export function chosenTab(folds, hubId, section, tabs = TASK_TABS) {
   const key = folds[tabKey(hubId, section)];
-  return isTab(key) ? key : null;
+  return isTab(key, tabs) ? key : null;
 }
 
 function read(key) {

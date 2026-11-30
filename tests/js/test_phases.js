@@ -16,8 +16,8 @@ import { NOTE_COMMANDS } from "../../static/js/notes/commands.js";
 import { NoteTree } from "../../static/js/notes/tree-model.js";
 import { Plan } from "../../static/js/plan/plan-model.js";
 import { projectRows } from "../../static/js/plan/plan-rows.js";
-import { neighbourPhases, phaseCards, phaseChip, phaseDates, phaseMilestone, phaseSlip, phaseState, phaseTaskEntries, phaseTasks,
-  phaseWeek, phasesSummary } from "../../static/js/plan/phase-state.js";
+import { neighbourPhases, phaseCards, phaseChip, phaseDates, phaseMilestone, phaseShortDates, phaseSlip, phaseSlipShort, phaseState,
+  phaseTaskEntries, phaseTasks, phaseWeek, phasesSummary } from "../../static/js/plan/phase-state.js";
 import { Tasks } from "../../static/js/tasks/tasks-model.js";
 import { assertEqual, assertTrue, test } from "./harness.js";
 
@@ -117,6 +117,24 @@ test("phase cards: one per phase in date order, the current one lit; the heading
   assertEqual(phaseCardsNode([], 0).textContent, "No phases yet");
 });
 
+test("phases strip: a compact pill per phase: name, chip, short dates, tasks, +n d only when later; the tooltip keeps the rest", () => {
+  const cards = phaseCards(tree(), plan(), 1, TODAY);
+  assertEqual(cards.map((card) => `${card.short}|${card.slipShort}`).join(" / "), "2–20 Nov| / 23 Nov – 4 Dec|+2 d / 7–18 Dec|");
+  assertEqual(phaseShortDates({ start: "2027-01-04", end: "2027-01-15" }, TODAY), "4–15 Jan 2027", "another year: its year");
+  assertEqual(phaseShortDates({ start: "2026-12-28", end: "2027-01-08" }, TODAY), "28 Dec – 8 Jan 2027");
+  assertEqual(cards[1].tip, "Build: +2 d, moved 1× · Next: API frozen · Wed 2 Dec · Enter opens");
+  assertEqual(cards[2].tip, "Pilot: on time · Enter opens");
+  const earlier = new Plan({ ...PLAN, changes: [{ id: 9, note_id: 4, field: "end", old: "2026-12-18", new: "2026-12-16",
+    changed_at: "2026-11-24T10:00:00Z", reason: "" }], phases: PHASES.map((each) => (each.id === 4 ? { ...each, end: "2026-12-16" } : each)) });
+  assertEqual(phaseSlipShort(earlier, 4), "", "moved earlier: nothing on the pill");
+  assertEqual(phaseSlipShort(plan(), 3), "+2 d");
+  const node = phaseCardsNode(cards, 1);
+  const build = node.querySelectorAll(".phase-card")[1];
+  assertEqual(build.textContent, "BuildCurrent · week 1 of 223 Nov – 4 DecTasks 1/3+2 d");
+  assertEqual(build.title, cards[1].tip);
+  assertEqual(node.querySelectorAll(".phase-card")[2].querySelector(".phase-card__slip"), null, "on time: no slip on the pill");
+});
+
 test("phase cards: the phases before and after, in date order", () => {
   const around = (id) => { const { project, previous, next } = neighbourPhases(tree(), plan(), id);
     return [project?.title, previous?.title ?? "-", next?.title ?? "-"].join(); };
@@ -126,11 +144,16 @@ test("phase cards: the phases before and after, in date order", () => {
 });
 
 test("phase dashboard: its layout; the project's Phases row first, across both lanes", () => {
-  const lanes = (kind) => ["wide", "act", "know"].map((lane) => dashboardFor({ kind })[lane].map((each) => each.key).join()).join(" | ");
-  assertEqual(lanes("phase"), " | phaseTasks,phaseMilestones | phaseMeetings,phaseDecisions,phaseQuestions,phaseFiles");
+  const keyOf = (each) => (each.card ? `${each.key}[${each.tabs.map((tab) => tab.key).join()}]` : each.key);
+  const lanes = (kind) => ["wide", "act", "know"].map((lane) => dashboardFor({ kind })[lane].map(keyOf).join()).join(" | ");
+  assertEqual(lanes("phase"), " | phaseTasks,phaseMilestones | phaseCard[phaseMeetings,phaseDecisions,phaseQuestions,phaseFiles]",
+    "Tasks over Milestones; one tabbed card (spec 078)");
+  assertEqual(dashboardFor({ kind: "phase" }).emptyLine, "none", "each card its own empty line");
   assertEqual(DASHBOARD_LAYOUT.project.wide.join(), "phases");
   const keys = new Set(HUB_SECTIONS.map((each) => each.key));
-  for (const key of [...DASHBOARD_LAYOUT.phase.act, ...DASHBOARD_LAYOUT.phase.know]) assertTrue(keys.has(key), key);
+  for (const key of [...DASHBOARD_LAYOUT.phase.act, ...DASHBOARD_LAYOUT.phase.know.flatMap((entry) => entry.tabs ?? [entry])]) {
+    assertTrue(keys.has(key), key);
+  }
   const base = (key) => HUB_SECTIONS.find((each) => each.key === key).base;
   assertEqual(["phaseTasks", "phaseMilestones", "phaseMeetings", "phaseDecisions", "phaseQuestions", "phaseFiles"].map(base).join(),
     "tasks,milestones,meetings,decisions,questions,files", "each adds and acts as its base");
@@ -201,7 +224,7 @@ test("phase cards row: j k reach it, h l cross its cards, Enter opens the card's
     const panel = new HubPanel(root, { onRow: (section, row) => opened.push(row.id), onToggle() {}, onAdd() {}, onRowAction() {},
       onCommand: (action) => commands.push(action), onLeave() {} });
     const cards = phaseCards(tree(), plan(), 1, TODAY);
-    panel.draw({ wide: [{ key: "phases", label: "Phases", detail: "3 · Build is current", folded: false, empty: "No phases yet", add: "Phase",
+    panel.draw({ wide: [{ key: "phases", label: "Phases", detail: "3 · Build is current", folded: false, empty: "No phases yet", add: "Phase", strip: true,
       tools: [{ label: "Apply Plan Template…", title: "", action: "applyTemplate" }, { label: "Gantt", title: "", action: "plan", end: true }],
       rows: [{ id: 1, title: "Phases", depth: 0, cards }], more: 0 }],
     act: [], know: [], page: "project" });

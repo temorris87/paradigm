@@ -50,7 +50,7 @@ test("templates area: its dashboard has its own layout; other areas have no Plan
   assertEqual(lanes.foot, "The area can't be trashed while it holds templates.");
   const other = dashboardFor(tree().get(2), { templatesAreaId: 1 });
   assertTrue(![...other.wide, ...other.act, ...other.know].some((each) => /emplates/.test(each.key)), "no templates on another area");
-  assertTrue(dashboardFor(area).act.some((each) => each.key === "portfolio"), "unknown area id: an area's own layout");
+  assertTrue(dashboardFor(area).wide.some((each) => each.key === "areaProjects"), "unknown area id: an area's own layout");
   assertEqual(DASHBOARD_LAYOUT.area.know.includes("templates"), false);
   const section = (key) => HUB_SECTIONS.find((each) => each.key === key);
   assertEqual(section("planTemplates").label, "Plan Templates");
