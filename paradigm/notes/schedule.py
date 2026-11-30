@@ -1,20 +1,24 @@
 """Working out a project's Gantt dates from each task's length (036_gantt_schedule.sql). Pure.
 
-A task with no Afters starts on its phase's start (or the next working day); one with Afters
-starts on the first working day after the latest of them ends (037_gantt_stories.sql: a story's
-step follows its previous step, and its first step every story it waits for). It then runs plan_days working days.
-Working days skip weekends and holidays, and, for your own tasks, your whole days off. A done
-task keeps the dates it had. A phase with open scheduled tasks runs from their earliest start
-to their latest end, and since its start is where tasks with no After begin, that is worked
-out until it settles."""
+A task is ready on its phase's start (or the next working day) when it has no Afters, else on
+the first working day after the latest of them ends (037_gantt_stories.sql: a story's step
+follows its previous step, and its first step every story it waits for). Each worker (you, a
+person, an unfilled role: 080-gantt-queue) works one task at a time: when free, they take the
+best-ranked of their ready tasks (the story's priority, then the step's place, then the id), and
+with none ready they wait for the first that becomes ready. A task runs plan_days working days
+stretched by its worker's capacity (stretched). Working days skip weekends and holidays, and,
+for your own tasks, your whole days off. A done task keeps the dates it had and holds no queue.
+A phase with open scheduled tasks runs from their earliest ready day (a queue wait never pushes it
+later) to their latest end, and since its start is where tasks with no After begin, that is
+worked out until it settles."""
 import unicodedata
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date, timedelta
-from typing import Collection, Dict, List, Mapping, Optional, Set, Tuple
+from typing import Collection, Dict, List, Mapping, Optional, Tuple
 
 from paradigm.notes.days import add_working_days, first_working_day
 
-__all__ = ["Piece", "Schedule", "BadSchedule", "schedule", "work_out", "phase_spans", "would_loop", "loop_path",
+__all__ = ["Piece", "Schedule", "BadSchedule", "schedule", "work_out", "stretched", "phase_spans", "would_loop", "loop_path",
            "clean_plan_days", "clean_role_name", "MAX_PLAN_DAYS", "LOOP_MESSAGE", "WORKED_OUT_REASON"]
 
 MAX_PLAN_DAYS = 260
@@ -34,7 +38,9 @@ class BadSchedule(ValueError):
 @dataclass(frozen=True)
 class Piece:
     """One scheduled task. mine: nobody else does it, so your days off count. A done task's
-    start and end ('YYYY-MM-DD', '' when it never had any) are kept."""
+    start and end ('YYYY-MM-DD', '' when it never had any) are kept. worker: whose queue it is
+    in ("you", "person:7", "role:3"); capacity: their whole percentage on the project; rank:
+    (story position, step_pos, task id), lowest first."""
     id: int
     phase_id: int
     days: int
@@ -43,68 +49,146 @@ class Piece:
     done: bool = False
     start: str = ""
     end: str = ""
+    worker: str = "you"
+    capacity: int = 100
+    rank: Tuple[int, int, int] = (0, 0, 0)
 
 
 @dataclass(frozen=True)
 class Schedule:
+    """ready: the day each task that waited in its worker's queue became ready (before its start)."""
     tasks: Dict[int, Span]
     phases: Dict[int, Span]
+    ready: Dict[int, date] = field(default_factory=dict)
 
 
 def schedule(pieces: List[Piece], phase_starts: Mapping[int, date], holidays: Collection[date] = (),
              days_off: Collection[date] = ()) -> Schedule:
-    """Every piece's dates, and the new span of each phase that has open pieces."""
+    """Every piece's dates, the new span of each phase that has open pieces, and the ready day
+    of each piece that waited in its queue."""
     anchors = dict(phase_starts)
+    ready: Dict[int, date] = {}
     for _ in range(_MAX_ROUNDS):
-        dates = work_out(pieces, anchors, holidays, days_off)
-        spans = phase_spans(pieces, dates)
+        ready = {}
+        dates = work_out(pieces, anchors, holidays, days_off, ready)
+        spans = phase_spans(pieces, dates, ready)
         moved = {phase: spans[phase][0] if phase in spans else start for phase, start in anchors.items()}
         if moved == anchors:
             break
         anchors = moved
-    return Schedule(dates, spans)
+    return Schedule(dates, spans, ready)
+
+
+def stretched(days: int, capacity: int) -> int:
+    """The working days a step of days takes at capacity % (rounded up: 1 d at 30% takes 4)."""
+    return -(-days * 100 // capacity)
 
 
 def work_out(pieces: List[Piece], phase_starts: Mapping[int, date], holidays: Collection[date] = (),
-             days_off: Collection[date] = ()) -> Dict[int, Span]:
-    """{piece id: (start, end)}. An After naming no piece here counts as none; a loop in what
-    is stored (it is refused when set) is broken where it closes."""
-    by_id = {piece.id: piece for piece in pieces}
-    mine_off = set(holidays) | set(days_off)
-    found: Dict[int, Span] = {}
-    visiting: Set[int] = set()
-
-    def dates_of(piece: Piece) -> Span:
-        if piece.id in found:
-            return found[piece.id]
-        if piece.done and piece.start and piece.end:
-            found[piece.id] = (date.fromisoformat(piece.start), date.fromisoformat(piece.end))
-            return found[piece.id]
-        visiting.add(piece.id)
-        off = mine_off if piece.mine else holidays
-        befores = [by_id[each] for each in piece.after_ids if each in by_id and each not in visiting]
-        if befores:
-            latest = max(dates_of(before)[1] for before in befores)
-            start = first_working_day(latest + timedelta(days=1), off)
-        else:
-            start = first_working_day(phase_starts[piece.phase_id], off)
-        visiting.discard(piece.id)
-        found[piece.id] = (start, add_working_days(start, piece.days - 1, off))
-        return found[piece.id]
-
-    for piece in pieces:
-        dates_of(piece)
-    return found
+             days_off: Collection[date] = (), ready: Optional[Dict[int, date]] = None) -> Dict[int, Span]:
+    """{piece id: (start, end)}, each worker one piece at a time. An After naming no piece here
+    counts as none; a loop in what is stored (it is refused when set) is broken where it closes:
+    with no worker holding a ready piece, the best-ranked one left goes as if ready. ready, when
+    given, gets the ready day of each piece that waited (ready < start)."""
+    queue = _Queue(pieces, phase_starts, set(holidays), set(holidays) | set(days_off))
+    while queue.left:
+        pick = queue.next_pick()
+        if pick is None:
+            piece = min(queue.left, key=_order)
+            pick = (queue.start_of(piece, forced=True), piece)
+        queue.place(pick[1], pick[0])
+    if ready is not None:
+        ready.update(queue.waited)
+    return queue.dates
 
 
-def phase_spans(pieces: List[Piece], dates: Mapping[int, Span]) -> Dict[int, Span]:
+def _order(piece: Piece) -> Tuple[Tuple[int, int, int], int]:
+    return piece.rank, piece.id
+
+
+class _Queue:
+    """The list-scheduling pass: what is placed, what is left, and when each worker is free."""
+
+    def __init__(self, pieces: List[Piece], phase_starts: Mapping[int, date], holidays: Collection[date],
+                 mine_off: Collection[date]) -> None:
+        self._by_id = {piece.id: piece for piece in pieces}
+        self._phase_starts = phase_starts
+        self._holidays = holidays
+        self._mine_off = mine_off
+        self._free: Dict[str, date] = {}
+        self.dates: Dict[int, Span] = {}
+        self.waited: Dict[int, date] = {}
+        self.left: List[Piece] = []
+        for piece in pieces:
+            if piece.done and piece.start and piece.end:
+                self.dates[piece.id] = (date.fromisoformat(piece.start), date.fromisoformat(piece.end))
+            else:
+                self.left.append(piece)
+
+    def _off(self, piece: Piece) -> Collection[date]:
+        return self._mine_off if piece.mine else self._holidays
+
+    def _afters(self, piece: Piece) -> List[int]:
+        return [each for each in piece.after_ids if each in self._by_id and each != piece.id]
+
+    def _is_ready(self, piece: Piece) -> bool:
+        return all(each in self.dates for each in self._afters(piece))
+
+    def _ready_day(self, piece: Piece) -> date:
+        ends = [self.dates[each][1] for each in self._afters(piece) if each in self.dates]
+        if ends:
+            return first_working_day(max(ends) + timedelta(days=1), self._off(piece))
+        return first_working_day(self._phase_starts[piece.phase_id], self._off(piece))
+
+    def start_of(self, piece: Piece, forced: bool = False) -> date:
+        """The first working day it can start: ready, and (unless done) its worker free."""
+        ready = self._ready_day(piece)
+        free = None if piece.done else self._free.get(piece.worker)
+        return ready if free is None or free <= ready else first_working_day(free, self._off(piece))
+
+    def next_pick(self) -> Optional[Tuple[date, Piece]]:
+        """(start, piece) of the worker whose next start is earliest (ties: the better rank)."""
+        best: Optional[Tuple[date, Tuple[Tuple[int, int, int], int], Piece]] = None
+        for candidates in self._candidates().values():
+            starts = [(self.start_of(piece), piece) for piece in candidates]
+            soonest = min(start for start, _ in starts)
+            piece = min((piece for start, piece in starts if start <= soonest), key=_order)
+            if best is None or (soonest, _order(piece)) < best[:2]:
+                best = (soonest, _order(piece), piece)
+        return None if best is None else (best[0], best[2])
+
+    def _candidates(self) -> Dict[str, List[Piece]]:
+        """Each worker's ready pieces (a done piece with no dates is its own worker: no queue)."""
+        found: Dict[str, List[Piece]] = {}
+        for piece in self.left:
+            if self._is_ready(piece):
+                found.setdefault("done:{}".format(piece.id) if piece.done else piece.worker, []).append(piece)
+        return found
+
+    def place(self, piece: Piece, start: date) -> None:
+        end = add_working_days(start, stretched(piece.days, piece.capacity) - 1, self._off(piece))
+        self.dates[piece.id] = (start, end)
+        self.left.remove(piece)
+        ready = self._ready_day(piece)
+        if ready < start:
+            self.waited[piece.id] = ready
+        if not piece.done:
+            self._free[piece.worker] = end + timedelta(days=1)
+
+
+def phase_spans(pieces: List[Piece], dates: Mapping[int, Span],
+                ready: Optional[Mapping[int, date]] = None) -> Dict[int, Span]:
     """{phase id: (earliest start, latest end)} over each phase's open pieces. Done ones are
-    left out, so a phase moved by hand takes its open tasks with it."""
+    left out, so a phase moved by hand takes its open tasks with it. A piece that waited in its
+    queue counts from its ready day: otherwise the wait would push its phase's start later, and
+    once saved the phase would never come back."""
+    waited = ready or {}
     spans: Dict[int, Span] = {}
     for piece in pieces:
         if piece.done:
             continue
         start, end = dates[piece.id]
+        start = waited.get(piece.id, start)
         if piece.phase_id in spans:
             first, last = spans[piece.phase_id]
             start, end = min(start, first), max(end, last)

@@ -272,32 +272,51 @@
   color: var(--text-dim);
 }
 
-/* Over the full plan's chart (spec 061): "Roles", then a pill per role; one not filled is
-   dashed. */
-.plan-page__roles {
+/* Under the plan's title (spec 080): the booked work, "Ben 16 d, Dev 2 13 d of work, one step at
+   a time", in a line a chip can stand before. */
+.plan-page__line {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--sp-2);
 }
 
-.plan-page__roles[hidden] {
+.plan-page__line[hidden] {
   display: none;
 }
 
-.plan-page__roles-label {
+.plan-page__work {
+  margin: 0;
+  color: var(--text-dim);
+  font-size: var(--fs-sm);
+}
+
+/* Over the full plan's chart (spec 080): "Team", then a chip per worker; a role not filled is
+   dashed. */
+.plan-page__team {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.plan-page__team[hidden] {
+  display: none;
+}
+
+.plan-page__team-label {
   color: var(--text-heading);
   font-size: var(--fs-sm);
   font-weight: 600;
 }
 
 /* .chip comes from chip.css, which loads later, so the extra class keeps the dash. */
-.chip.plan-page__role--unfilled {
+.chip.plan-page__member--unfilled {
   border: 1px dashed var(--kind-task-solid);
   background: var(--surface-page);
 }
 
-.plan-page__role:focus-visible {
+.plan-page__member:focus-visible {
   outline: 2px solid var(--border-focus);
   outline-offset: 1px;
 }
@@ -342,6 +361,7 @@
 .plan-page__key--bar .plan-page__swatch { background: var(--chart-gantt-bar); }
 .plan-page__key--task .plan-page__swatch { background: var(--kind-task-solid); }
 .plan-page__key--role .plan-page__swatch { background: var(--kind-task-bg); border: 1px dashed var(--kind-task-solid); }
+.plan-page__key--queued .plan-page__swatch { box-sizing: border-box; border: 1px solid var(--border-default); background: none; }
 /* The first-planned swatch carries the chart's .gantt__ghost (its dashed outline), set in place. */
 .plan-page__swatch.gantt__ghost--swatch {
   position: static;

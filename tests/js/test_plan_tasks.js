@@ -11,7 +11,7 @@ import { Plan, dayNumber, moveImpact, movesLogged } from "../../static/js/plan/p
 import { editDatesDialog, historyDialog, setScopeFinal } from "../../static/js/plan/plan-commands.js";
 import { projectChartRows } from "../../static/js/plan/plan-rows.js";
 import { PlanPage } from "../../static/js/plan/plan-page.js";
-import { fillRoleDialog, rolesDialog, taskDialog } from "../../static/js/plan/plan-task-commands.js";
+import { taskDialog } from "../../static/js/plan/plan-task-commands.js";
 import { storyRows } from "../../static/js/plan/plan-stories-model.js";
 import { NO_AFTER, fillText, planDays, resolveWho, roleText, taskFacts, templateAfterChoices,
   templateRoleNames, templateSchedule, templateTaskFacts, templateWouldLoop, whoChoices, whoFields, whoLine, whoOf, whoSuggestions, whoUpdate,
@@ -181,14 +181,14 @@ test("gantt view: task bars, a dashed role, the After line", () => {
 test("gantt: a redraw keeps the focus on the tool button that had it, not the grid", () => {
   const box = document.createElement("div");
   document.body.append(box);
-  const tools = () => ["Add Phase", "Roles"].map((text) => Object.assign(document.createElement("button"), { type: "button", textContent: text }));
+  const tools = () => ["Add Phase", "Plan Settings"].map((text) => Object.assign(document.createElement("button"), { type: "button", textContent: text }));
   try {
     const chart = new GanttView(box);
     const rows = projectChartRows(tree(), plan(), tree().get(2), "2026-11-23");
     chart.draw({ rows, today: "2026-11-23", tools: tools() });
     box.querySelectorAll(".gantt__tools button")[1].focus();
     chart.draw({ rows, today: "2026-11-23", tools: tools() });
-    assertTrue(document.activeElement === box.querySelectorAll(".gantt__tools button")[1], "Roles keeps the focus");
+    assertTrue(document.activeElement === box.querySelectorAll(".gantt__tools button")[1], "Plan Settings keeps the focus");
     chart.focus();
     chart.draw({ rows, today: "2026-11-23", tools: tools() });
     assertTrue(document.activeElement === box.querySelector(".gantt__grid"), "the grid keeps it too");
@@ -215,7 +215,7 @@ function fakeApp(saved) {
 const escape = (node) => node.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
 const openDialog = () => [...document.querySelectorAll("dialog")].at(-1);
 
-test("plan tasks: Esc closes Edit Task, Roles and Fill Role without saving", async () => {
+test("plan tasks: Esc closes Edit Task without saving", async () => {
   const saved = [];
   const app = fakeApp(saved);
   try {
@@ -227,17 +227,6 @@ test("plan tasks: Esc closes Edit Task, Roles and Fill Role without saving", asy
     assertEqual([...edit.querySelectorAll(".dialog__label")].map((node) => node.textContent), ["Length in Working Days", "Who"]);
     escape(edit.querySelector("input"));
     assertEqual(await editing, null);
-    const roles = rolesDialog(app, app.tree.get(2));
-    const list = openDialog();
-    assertEqual([...list.querySelectorAll(".plan-roles__name")].map((node) => node.textContent), ["Dev 1 · not filled", "QA → Grace Liu"]);
-    escape(list.querySelector("input"));
-    await roles;
-    const filling = fillRoleDialog(app, 1);
-    const fill = openDialog();
-    assertEqual([fill.querySelector(".dialog__title").textContent, fill.querySelector(".dialog__text").textContent],
-      ["Fill Dev 1", "Its 1 task moves to the person you pick."]);
-    escape(fill.querySelector("input"));
-    assertEqual(await filling, null);
     assertEqual(saved, []);
     assertEqual(document.querySelectorAll("dialog").length, 0);
   } finally {
@@ -268,45 +257,16 @@ test("plan tasks: Edit Task saves one step's days and a new role, never an After
   }
 });
 
-test("plan tasks: Esc in a role's Rename gives the focus back to its Rename… button", async () => {
-  const app = fakeApp([]);
-  try {
-    const roles = rolesDialog(app, app.tree.get(2));
-    const list = openDialog();
-    for (const focusFirst of [true, false]) {
-      const rename = list.querySelectorAll(".plan-roles__button")[4];
-      assertEqual(rename.textContent, "Rename…");
-      // A mouse click on a Mac never focuses the button: the Add box still has the focus then.
-      if (focusFirst) rename.focus();
-      else list.querySelector("input").focus();
-      rename.click();
-      await Promise.resolve();
-      escape(openDialog().querySelector("input"));
-      await new Promise((resolve) => setTimeout(resolve, 0));
-      const focused = document.activeElement;
-      assertEqual([focused.textContent, focused.dataset.focusKey], ["Rename…", "rename:2"], focusFirst ? "focused" : "clicked");
-    }
-    escape(list.querySelector("input"));
-    await roles;
-  } finally {
-    document.querySelectorAll("dialog").forEach((node) => node.remove());
-  }
-});
-
-test("plan page: Add Story, Roles and Plan Settings in the head, the roles strip over the chart", () => {
+test("plan page: Add Story and Plan Settings in the head, no Roles (spec 080: the Team strip has them)", () => {
   const section = document.createElement("section");
   document.body.append(section);
   try {
     const app = { ...fakeApp([]), currentId: 2, open: async () => {} };
     const page = new PlanPage(section, { app: () => app, onLeave() {} });
     page.show({ tree: app.tree, plan: app.plan, today: new Date(2026, 10, 23) });
-    assertEqual([...section.querySelectorAll(".gantt__tool")].map((node) => node.textContent).slice(0, 5),
-      ["Add Phase", "Add Milestone", "Add Story", "Roles", "Plan Settings"]);
-    const strip = section.querySelector(".plan-page__roles");
-    assertTrue(!strip.hidden, "the strip shows when the project has roles");
-    assertEqual([...strip.querySelectorAll(".plan-page__role")].map((node) => node.textContent),
-      ["Dev 1 · not filled · Fill…", "QA → Grace Liu"]);
-    assertEqual(strip.querySelectorAll(".plan-page__role--unfilled").length, 1);
+    assertEqual([...section.querySelectorAll(".gantt__tool")].map((node) => node.textContent).slice(0, 4),
+      ["Add Phase", "Add Milestone", "Add Story", "Plan Settings"]);
+    assertTrue(section.querySelector(".plan-page__team").hidden, "no team sent: no strip");
   } finally {
     section.remove();
   }

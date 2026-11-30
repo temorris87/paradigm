@@ -19,7 +19,10 @@
 //                                        a row per step task ("US1 Request form · Build"), its
 //                                        elbows from the step before and, on a first step, from
 //                                        each waited-for story's last step; a story with no step
-//                                        tasks one placeholder row ("US1 Request form · no steps")
+//                                        tasks one placeholder row ("US1 Request form · no steps");
+//                                        a step that waited for its worker (spec 080) has queued
+//                                        { start, end }: from its queued_from to the day before it
+//                                        starts, and its detail says "waited 3 working days for …"
 //   waitChoices(plan, projectId, selfId) [[id, "US3 Title"]]: the project's other stories
 //   waitsUpdate(plan, story, ticked)     Edit Story's waits_for: {} when the ticked ones are what the
 //                                        story waited for (so a wait on a story in a trashed phase,
@@ -44,6 +47,7 @@
 import { dayText } from "../ui/dates.js";
 import { dayNumber } from "./plan-model.js";
 import { LOOP_MESSAGE, MAX_PLAN_DAYS, taskFacts, whoFields } from "./plan-tasks-model.js";
+import { waitedText } from "./plan-team-model.js";
 
 export const MAX_STEPS = 12;
 export const MAX_STEP_NAME = 40;
@@ -85,13 +89,15 @@ export function storyRows(plan, phaseId, today = null) {
 
 function stepRow(plan, story, task, { follows, after }, phaseId, today) {
   const unfilled = Boolean(task.role_id) && !task.role_filled;
+  const waited = waitedText(plan, task);
   return {
     key: `task:${task.id}`, id: task.id, kind: "task", phaseId, storyId: story?.id ?? null, label: stepLabel(story, task),
     draggable: false, start: dayNumber(task.start), end: dayNumber(task.end), done: Boolean(task.done), unfilled,
     note: [taskFacts(plan, task), after.length ? `after ${after.join(", ")}` : ""].filter(Boolean).join(" · "), noteTone: "dim",
     role: task.role_id ? { text: task.role_name, filled: Boolean(task.role_filled) } : null,
     follows,
-    detail: `${dayText(task.start, { today })} → ${dayText(task.end, { today })}`,
+    detail: [`${dayText(task.start, { today })} → ${dayText(task.end, { today })}`, waited].filter(Boolean).join(" · "),
+    queued: waited ? { start: dayNumber(task.queued_from), end: dayNumber(task.start) - 1 } : null,
     marks: [],
   };
 }

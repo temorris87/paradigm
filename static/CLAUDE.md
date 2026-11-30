@@ -334,8 +334,11 @@ static/
                          under a button), dialog.js (formDialog, confirmDialog on <dialog>:
                          errors show inside and keep it open; a blocked submit; no key caps
                          on the buttons or choices; anchor: opens under an element; extra: a third button
-                         on the left; a field's shown: there only while it holds; checks: a
-                         checkbox list; row/rowLabel: fields side by side), picker.js
+                         on the left, disabled: greyed out; a field's shown: there only while
+                         it holds; suffix: words after the box ("%"); preview: lines under
+                         the live one, asked 300 ms after typing stops, the newest answer
+                         shown (spec 080's dry runs); checks: a checkbox list; row/rowLabel:
+                         fields side by side), picker.js
                          (a text box over a
                          filtered list; filterItems is pure), ui-keys.js (THE key table of
                          menus, pickers, dialogs, follow mode, the \ menu and the Import
@@ -373,9 +376,13 @@ static/
                          elbows, codes, the loop check, the step list's checks; pure),
                          story-dialog.js (Add Story / Edit Story), plan-settings-dialog.js (Plan
                          Settings: the project's step list), plan-task-commands.js (Edit Task:
-                         one step's days and Who; Roles, Fill Role),
+                         one step's days and Who), plan-team-model.js (spec 080: the Team strip's
+                         chips, the head line, capacity and its rounding, the Team dialogs'
+                         words, Add Story's capacity hint; pure), team-dialogs.js (Team member,
+                         Team role: capacity with a dry run's live lines, rename, fill, remove),
                          plan-page.js (&plan: the full Gantt over a dashboard, the page's full
-                         width, gp; the Roles strip, the Scope Finalized switch),
+                         width, gp; the head line of booked work, the Team strip, the Scope
+                         Finalized switch),
                          history-dialog.js (a row's Date History modal: t, or a click on its bar
                          or diamond; dateHistory pure), scope-creep-model.js (spec 072: the
                          Scope Creep modal's words; pure), scope-creep-dialog.js (the modal: the
@@ -386,7 +393,8 @@ static/
                          and the item cards: Note from template, Standard tasks; a block's)
   js/gantt/              gantt-model.js (axis, bars, drags, the day width: fits, 12 px at
                          least; pure), gantt-view.js (the chart: drag bars, ends, diamonds; one
-                         today line; sideways scroll, drawn again on a resize), gantt-keys.js
+                         today line; a step's hollow "waiting in the queue" span, spec 080;
+                         sideways scroll, drawn again on a resize), gantt-keys.js
                          (THE Gantt key table)
   js/templates/          api.js (create, the Templates area), template-text.js ({{date}} as
                          given, ISO "2026-11-30", {{time}} {{title}} {{cursor}}; boxes become tasks;

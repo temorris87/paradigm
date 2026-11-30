@@ -28,6 +28,7 @@ const OFFSET_TICK = 5;
 
 export function chartAxis(rows, { mode = "dates", today = null, minDays = 28 } = {}) {
   const points = rows.flatMap((row) => [row.start, row.end, ...(row.baseline ? [row.baseline.start, row.baseline.end] : []),
+    ...(row.queued ? [row.queued.start] : []),
     ...row.marks.flatMap((mark) => [mark.at, mark.baseline])]).filter((value) => Number.isFinite(value));
   if (mode === "offsets") {
     const last = Math.max(minDays - 1, ...points.map((point) => point + 2));

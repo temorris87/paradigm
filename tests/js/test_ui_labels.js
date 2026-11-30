@@ -111,3 +111,12 @@ test("ui labels: the Gantt's story dialogs and head buttons are Title Case (spec
   checkAll("plan page and story dialogs", ["Add Story", "Plan Settings", "Edit Story", "Waits For", "Story Text", "Acceptance Criteria",
     "Add Step", "Steps"]);
 });
+
+test("ui labels: the plan page's head has no Roles button; the Team dialogs' labels are Title Case (spec 080)", async () => {
+  const source = await (await fetch("../../static/js/plan/plan-page.js")).text();
+  const tools = [...source.matchAll(/tool\("([^"]*)"/g)].map((match) => match[1]);
+  assertTrue(tools.includes("Add Story") && tools.includes("Plan Settings"), "the head's tools were found");
+  assertTrue(!tools.includes("Roles"), "no Roles button: a role is made in Who and changed in Team role");
+  checkAll("plan page tools", tools);
+  checkAll("team dialogs", ["Capacity on This Project", "Fill With", "Name", "Remove from Team", "Remove Role", "Team"]);
+});

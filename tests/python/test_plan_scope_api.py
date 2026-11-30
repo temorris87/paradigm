@@ -64,7 +64,7 @@ class ScopeFinalizedTest(ScopeApiBase):
     def test_a_new_project_is_not_finalized_and_logs_no_moves(self) -> None:
         self.assertEqual(self.plan()["scope"][str(self.project)], "")
         self.add("API contract", 3)
-        self.add("Load test", 12)
+        self.add("Load test", 12, role_name="Dev 2")     # another queue: side by side
         phase = self.phase()
         # Build follows its tasks, and its baseline with it: nothing logged, nothing slipped.
         self.assertEqual((phase["start"], phase["end"], phase["baseline_start"], phase["baseline_end"]),
@@ -82,7 +82,7 @@ class ScopeFinalizedTest(ScopeApiBase):
         self.assertEqual(self.plan()["scope"][str(self.project)], today)
         phase = self.phase()
         self.assertEqual((phase["baseline_start"], phase["baseline_end"]), ("2026-11-23", "2026-11-25"))
-        self.add("Load test", 5)
+        self.add("Load test", 5, role_name="Dev 2")
         phase = self.phase()
         self.assertEqual((phase["end"], phase["baseline_end"]), ("2026-11-27", "2026-11-25"))
         self.assertEqual([(each["field"], each["reason"]) for each in self.changes()],
@@ -155,7 +155,7 @@ class ReplanHooksTest(ScopeApiBase):
     def test_trashing_a_phase_frees_the_tasks_following_its_tasks(self) -> None:
         later = self.phase_in(self.project, "Later", "2026-11-30", "2026-12-11")
         api = self.add("API contract", 8)
-        self.add("Docs", 1, phase=later)                    # holds Later's start on 30 Nov
+        self.add("Docs", 1, phase=later, role_name="Dev 2")  # holds Later's start on 30 Nov (not in your queue)
         sign_in = self.add("Sign-in page", 2, phase=later, after=api)
         self.assertEqual(self.span(sign_in["id"]), ("2026-12-03", "2026-12-04"))
         self.post("/api/note/delete", {"id": self.build, "recursive": True})
@@ -166,7 +166,7 @@ class ReplanHooksTest(ScopeApiBase):
     def test_unmaking_a_phase_frees_the_tasks_following_its_tasks(self) -> None:
         later = self.phase_in(self.project, "Later", "2026-11-30", "2026-12-11")
         api = self.add("API contract", 8)
-        self.add("Docs", 1, phase=later)                    # holds Later's start on 30 Nov
+        self.add("Docs", 1, phase=later, role_name="Dev 2")  # holds Later's start on 30 Nov (not in your queue)
         sign_in = self.add("Sign-in page", 2, phase=later, after=api)
         self.post("/api/phase/unmake", {"id": self.build})
         self.assertEqual(self.span(sign_in["id"]), ("2026-11-30", "2026-12-01"))

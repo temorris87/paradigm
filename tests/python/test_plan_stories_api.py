@@ -82,7 +82,7 @@ class StoryTest(StoriesApiBase):
 
     def test_a_story_waits_for_others_and_a_loop_is_refused(self) -> None:
         first = self.request_form()
-        other = self.create("Docs", [{"step": "Build", "days": 4}])
+        other = self.create("Docs", [{"step": "Build", "days": 4, "role_name": "Dev 2"}])   # not your queue
         second = self.create("Sign-in", [{"step": "Build", "days": 1}], waits_for=[first["id"], other["id"]])
         # After the latest of them: the first story's Test ends Fri 27 Nov.
         self.assertEqual(self.spans(second), [("Build", "2026-11-30", "2026-11-30")])
@@ -248,7 +248,8 @@ class StepListTest(StoriesApiBase):
         # The steps' places follow the list.
         self.assertEqual([(each["step"], each["step_pos"]) for each in self.story(story["id"])["steps"]],
                          [("Build", 1), ("Test", 3)])
-        made = self.create("Review it", [{"step": "Design", "days": 1}, {"step": "Review", "days": 1}])
+        made = self.create("Review it", [{"step": "Design", "days": 1, "role_name": "Dev 2"},
+                                         {"step": "Review", "days": 1, "role_name": "Dev 2"}])
         self.assertEqual(self.spans(made), [("Design", "2026-11-23", "2026-11-23"), ("Review", "2026-11-24", "2026-11-24")])
         # Reordered: Test before Build now runs first.
         self.settings(steps=["Design", "Test", "Build", "Review"])

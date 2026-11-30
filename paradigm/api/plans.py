@@ -8,6 +8,8 @@ GET  /api/plan                  -> {phases: [{id, start, end, baseline_start, ba
                                     changes: [{id, note_id, field, old, new, changed_at, reason}],
                                     applied: [{project_id, template_id, title, applied_at}],
                                     tasks: [Task], roles: [Role], stories: [Story],
+                                    team: {project id: [Member]}: every live project with stories,
+                                    roles or team rows (api/plan_team.py has Member),
                                     settings: {project id: [step names]}: every live project's,
                                     scope: {project id: scope_final_day}: every live project's, '' = not
                                     finalized (its date moves carry the baseline and aren't logged),
@@ -15,7 +17,9 @@ GET  /api/plan                  -> {phases: [{id, start, end, baseline_start, ba
                                     a year past them (the Gantt's working days skip them)}
                                     Task: {id, phase_id, project_id, title, plan_days, assignee_id,
                                     assignee_title, role_id, role_name, role_filled, story_id, step,
-                                    step_pos, start, end, done}: a story's step on the Gantt
+                                    step_pos, start, end, done, worker ("you", "person:7", "role:3": whose
+                                    queue it is in), queued_from (the day it was ready before its worker
+                                    was free, '' when it didn't wait)}: a story's step on the Gantt
                                     (plan_tasks_repo.py)
                                     Role: {id, project_id, name, person_id, person_title, tasks}
                                     Story: {id, project_id, phase_id, code, title, story_text, criteria,
@@ -81,12 +85,13 @@ POST /api/plan_template/apply   {id, project_id, start}  -> {phases, milestones,
 POST /api/plan_template/save    {project_id, title}                   -> template
 """
 from http.server import BaseHTTPRequestHandler
-from typing import Dict
+from typing import Dict, Optional
 
 from paradigm.api.answers import answering
 from paradigm.db.notes_repo import NoteRepository, StaysInAHub, TitleTaken
 from paradigm.db.plan_repo import BadTitle, BadWhen, HasMilestones, NotFound, NotInAProject, NotPlanned, PlanRepository
 from paradigm.db.plan_stories_repo import STORY_FIELDS, CodeTaken, PlanStoryRepository, StepInUse
+from paradigm.db.plan_team_repo import PlanTeamRepository
 from paradigm.db.plan_tasks_repo import (PLAN_TASK_FIELDS, AfterLoop, BadSchedule, NotAPerson, PlanTaskRepository,
                                          RoleTaken)
 from paradigm.db.plan_templates_repo import BadPlan, BlockInUse, NotAnArea, PlanTemplateRepository, TemplateLoop
@@ -106,12 +111,14 @@ _STORY_ONLY = ("title", "after_id")
 
 class PlansApi:
     def __init__(self, plan: PlanRepository, templates: PlanTemplateRepository, notes: NoteRepository,
-                 plan_tasks: PlanTaskRepository, stories: PlanStoryRepository):
+                 plan_tasks: PlanTaskRepository, stories: PlanStoryRepository,
+                 team: Optional[PlanTeamRepository] = None):
         self._plan = plan
         self._templates = templates
         self._notes = notes
         self._plan_tasks = plan_tasks
         self._stories = stories
+        self._team = team
 
     def register(self, router: Router) -> None:
         routes = [
@@ -141,7 +148,8 @@ class PlansApi:
     def plan(self, req: BaseHTTPRequestHandler) -> Dict:
         return dict(self._plan.plan(), applied=self._templates.applied(), tasks=self._plan_tasks.tasks(),
                     roles=self._plan_tasks.roles(), scope=self._plan.scopes(), stories=self._stories.stories(),
-                    settings=self._stories.settings(), holidays=self._plan.holidays())
+                    settings=self._stories.settings(), holidays=self._plan.holidays(),
+                    team=self._team.teams() if self._team is not None else {})
 
     def scope(self, req: BaseHTTPRequestHandler) -> Dict:
         p = read_json(req)

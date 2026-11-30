@@ -152,6 +152,25 @@ test("gantt: a moved phase and milestone get a dashed outline where they were fi
   });
 });
 
+test("gantt: a step waiting in the queue gets a hollow span up to its bar, joined by a thin line (spec 080)", async () => {
+  await withChart(1200, (chart, root) => {
+    const waiting = [{ key: "t", label: "US2 · Build", kind: "task", start: dayNumber("2026-11-30"), end: dayNumber("2026-12-03"),
+      queued: { start: dayNumber("2026-11-23"), end: dayNumber("2026-11-29") }, detail: "waited 5 working days for Ben Ortiz", marks: [] }];
+    chart.draw({ rows: waiting, today: TODAY });
+    const span = root.querySelector(".gantt__queued");
+    const line = root.querySelector(".gantt__queued-line");
+    const bar = root.querySelector(".gantt__bar");
+    const style = getComputedStyle(span);
+    assertEqual([style.borderTopStyle, style.borderTopWidth, style.backgroundColor].join(), "solid,1px,rgba(0, 0, 0, 0)");
+    const [s, l, b] = [span, line, bar].map((node) => node.getBoundingClientRect());
+    assertTrue(Math.abs(s.height - (b.height - 4)) < 0.6, `the bar's height less 4 px: ${s.height} vs ${b.height}`);
+    assertTrue(Math.abs(s.right - l.left) < 0.6 && Math.abs(l.right - b.left) < 0.6, "the line joins the span to the bar");
+    assertTrue(bar.title.includes("waited 5 working days for Ben Ortiz"), "the bar's tooltip says how long it waited");
+    chart.draw({ rows: [{ ...waiting[0], queued: null }], today: TODAY });
+    assertEqual(root.querySelectorAll(".gantt__queued, .gantt__queued-line").length, 0);
+  });
+});
+
 test("gantt: today scrolled under the label column is hidden, line and label", async () => {
   await withChart(1200, (chart, root) => {
     const long = [{ key: "l", label: "Long", kind: "phase", start: dayNumber("2026-06-01"), end: dayNumber("2027-03-01"), marks: [] }];

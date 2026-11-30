@@ -14,6 +14,9 @@ tests/python/            unittest; helpers.py runs a real server on a free port
                          and nord-dark;
                          test_plan_stories_api.py: stories, steps, waits, Plan Settings,
                          a phase moved to another project; test_stories.py: codes, step lists;
+                         test_plan_team_api.py: the Team routes, their errors, a dry run
+                         keeping nothing, members, booked days and free-from, who is on
+                         the strip, a queue wait never moving a saved phase start;
                          msg_fixture.py: writes sample Outlook .msg compound files, made-up
                          senders and subjects only, never a real email)
 tests/js/                index.html runner, harness.js, fakes.js, editor-helpers.js,
@@ -126,7 +129,9 @@ tests/js/                index.html runner, harness.js, fakes.js, editor-helpers
                          back, and on a real PlanPage: the head button only while
                          finalized, c and :scope refused off a project's Gantt
                          test_plan_stories.js: stories' step rows and elbows, codes, the
-                         loop check, Waits For kept with a hidden wait, the step list's checks
+                         loop check, Waits For kept with a hidden wait, the step list's checks;
+                         test_plan_team.js: the Team strip's chips, the head line, capacity
+                         checks and rounding, the Team dialogs' lines, the capacity hint
                          markdown-sample.html: dev-only page rendering every Markdown construct
 ```
 

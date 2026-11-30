@@ -16,6 +16,7 @@ from paradigm.api.meetings import MeetingsApi
 from paradigm.api.folders import FoldersApi
 from paradigm.api.notes import NotesApi
 from paradigm.api.people import PeopleApi
+from paradigm.api.plan_team import PlanTeamApi
 from paradigm.api.plans import PlansApi
 from paradigm.api.records import RecordsApi
 from paradigm.api.session import SessionApi
@@ -35,12 +36,13 @@ from paradigm.db.follow_ups_repo import FollowUpRepository
 from paradigm.db.images_repo import ImageRepository
 from paradigm.db.import_repo import ImportRepository
 from paradigm.db.links_repo import LinkRepository
-from paradigm.db.migrate import SchemaTooNew, migrate
+from paradigm.db.migrate import SchemaTooNew, migrate, schema_version
 from paradigm.db.meetings_repo import MeetingRepository
-from paradigm.db.notes_repo import NoteRepository
+from paradigm.db.notes_repo import NoteRepository, utc_now
 from paradigm.db.people_repo import PeopleRepository
 from paradigm.db.plan_repo import PlanRepository
 from paradigm.db.plan_stories_repo import PlanStoryRepository, follow_phase
+from paradigm.db.plan_team_repo import PlanTeamRepository
 from paradigm.db.plan_tasks_repo import (PlanTaskRepository, reschedule_all, reschedule_for_notes, reschedule_for_task,
                                          reschedule_project)
 from paradigm.db.plan_templates_repo import PlanTemplateRepository
@@ -66,6 +68,10 @@ from paradigm.web.router import Router
 from paradigm.web.server import ParadigmServer
 
 log = logging.getLogger("paradigm")
+
+# The schema that brought work queues (039_plan_team.sql): dates stored before it were worked out
+# with every worker's steps side by side, so each plan is worked out again once.
+QUEUES_SCHEMA = 39
 
 OpenUrl = Callable[[str], object]
 STOP_POLL_SECONDS = 0.25
@@ -202,8 +208,10 @@ def install_apis(server: ParadigmServer, config: Config, presence: Presence) -> 
     TasksApi(tasks, TaskHistory(db), FollowUpRepository(db, replan=reschedule_for_task)).register(server.router)
     CaptureApi(CaptureRepository(db, tasks, notes)).register(server.router)
     EmailsApi(EmailRepository(db, config.emails_dir)).register(server.router)
+    team = PlanTeamRepository(db)
     PlansApi(PlanRepository(db, replan=reschedule_project), PlanTemplateRepository(db, tasks), notes,
-             PlanTaskRepository(db), PlanStoryRepository(db, emails_dir=config.emails_dir)).register(server.router)
+             PlanTaskRepository(db), PlanStoryRepository(db, emails_dir=config.emails_dir), team).register(server.router)
+    PlanTeamApi(team).register(server.router)
     TemplatesApi(TemplateRepository(db), notes, templates_area).register(server.router)
     files = FileRepository(db)
     FilesApi(files).register(server.router)
@@ -244,7 +252,10 @@ def sweep_images(images: ImageRepository, notes: NoteRepository) -> int:
 def open_database(config: Config) -> Database:
     db = Database.in_folder(config.data_dir)
     try:
+        before = schema_version(db)
         migrate(db)
+        if 0 < before < QUEUES_SCHEMA:
+            replan_for_queues(db)
     except SchemaTooNew as error:
         db.close()
         raise LaunchError(str(error))
@@ -252,6 +263,13 @@ def open_database(config: Config) -> Database:
         db.close()
         raise
     return db
+
+
+def replan_for_queues(db: Database) -> None:
+    """Every live, unarchived project's dates worked out with the queue, once, after 039."""
+    with db.transaction() as conn:
+        reschedule_all(conn, utc_now())
+    log.info("Plans worked out again: each one works one step at a time")
 
 
 def wait_for_stop(presence: Presence, poll_seconds: float = STOP_POLL_SECONDS) -> None:

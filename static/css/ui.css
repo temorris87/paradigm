@@ -131,6 +131,32 @@
   font-size: var(--fs-sm);
 }
 
+/* A box with words after it ("50 %": formDialog's suffix). */
+.dialog__with-suffix {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+}
+
+.dialog__with-suffix .dialog__input {
+  width: 6rem;
+}
+
+.dialog__suffix {
+  color: var(--text-dim);
+}
+
+/* A dialog's preview lines (formDialog's preview: a dry run's answer), under the live line. */
+.dialog__preview {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-0);
+}
+
+.dialog__preview:empty {
+  display: none;
+}
+
 /* A field the dialog's other choices hide (formDialog's shown). */
 .dialog__field[hidden] {
   display: none;
