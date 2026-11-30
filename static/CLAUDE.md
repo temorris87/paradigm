@@ -294,7 +294,8 @@ static/
                          Copy Weekly Digest)
   js/ui/                 shared pieces that know nothing about notes: chip.js (THE status
                          chip), chip-tones.js (a state or kind -> its tone; pure), avatar.js
-                         (a person's initials in a circle),
+                         (a person's initials in a circle), icons.js (THE small line icons
+                         drawn from code, the top bar's style: ICONS, icon(name, { size })),
                          key-hints.js (the key-hint bar from a table's hint:/label:; key
                          caps; pure apart from drawing), key-hints-pref.js (Settings > Key
                          Hints: the bar off unless localStorage paradigm.keyHints is "on";
@@ -400,9 +401,10 @@ static/
                          task-groups.js (THE grouping of every task list: Late Tasks,
                          Follow Up, Due This Week, Later, No Due Date; the rows' "was due
                          Tue" / "due Thu" / "Name · Fri"; Show All's limit past the
-                         subheadings; the tabs' counts, filter and wrap; pure),
-                         task-tabs.js (the All · Late Tasks · ... tab row with count
-                         badges over a page's Tasks, Up Next and the Week tray),
+                         subheadings; the tabs' counts, filter, opening tab and wrap; pure),
+                         task-tabs.js (the Late Tasks · Follow Up · ... tab row, no All:
+                         an icon (ui/icons.js) with a count badge each, the tooltip naming
+                         it, over a page's Tasks, Up Next (+ Questions) and the Week tray),
                          task-commands.js, task-page.js (a task's page
                          in the main window, &task=ID: breadcrumb, head, Notes | the side
                          column; one listbox,

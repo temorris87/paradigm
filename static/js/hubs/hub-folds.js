@@ -3,7 +3,7 @@
 // remembered both ways. load/save use localStorage and quietly forget when it is off.
 // The same store keeps the tab chosen over a grouped task list (spec 065), per hub and section
 // ("tab:12:tasks": "late"); a tab that has gone empty stays chosen.
-import { TASK_TABS } from "../tasks/task-groups.js";
+import { isTab } from "../tasks/task-groups.js";
 
 const FOLDS_KEY = "paradigm.hub.folds";
 
@@ -37,10 +37,11 @@ export function tabKey(hubId, section) {
   return `tab:${hubId}:${section.key}`;
 }
 
-/** The tab chosen over a hub's task section: "all" until another is chosen. */
+/** The tab remembered over a hub's task section, or null: none chosen yet, or a stored "all"
+ *  from before All went (spec 074), which opens on the default tab instead. */
 export function chosenTab(folds, hubId, section) {
   const key = folds[tabKey(hubId, section)];
-  return TASK_TABS.some((tab) => tab.key === key) ? key : "all";
+  return isTab(key) ? key : null;
 }
 
 function read(key) {

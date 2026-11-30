@@ -24,9 +24,9 @@ export const HUB_KEYS = [
   { keys: ["G", "End"], action: "last", help: "last row" },
   { keys: ["}"], action: "nextSection", help: "the next section's heading" },
   { keys: ["{"], action: "previousSection", help: "this section's heading, then the previous one's" },
-  // A grouped task list's tabs (spec 065): All, Late Tasks, Follow Up, Due This Week, Later, No Due Date.
-  { keys: ["<"], action: "previousTab", help: "the previous task tab of the list the cursor is in (Tasks: All, Late Tasks, …)" },
-  { keys: [">"], action: "nextTab", help: "the next task tab of the list the cursor is in; after No Due Date, All again" },
+  // A grouped task list's tabs (spec 065, 074): Late Tasks, Follow Up, Due This Week, Later, No Due Date.
+  { keys: ["<"], action: "previousTab", help: "the previous task tab of the list the cursor is in (Tasks: Late Tasks, Follow Up, …)" },
+  { keys: [">"], action: "nextTab", help: "the next task tab of the list the cursor is in; after No Due Date, Late Tasks again" },
   { keys: ["Tab"], action: "nextColumn", page: "person", help: "person: the next card (They owe me, I owe, To raise), then Backlinks, then Notes, then Together" },
   { keys: ["S-Tab"], action: "previousColumn", page: "person", help: "person: the card before" },
   // From the leftmost column (or with one column), h does nothing (spec 054).

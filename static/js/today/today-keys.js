@@ -13,8 +13,8 @@ export const TODAY_KEYS = [
   { keys: ["}"], action: "nextSection", help: "first row of the next part (Up next, the day, Projects, Inbox)" },
   { keys: ["{"], action: "previousSection", help: "first row of the part before" },
   // Up next's tabs (spec 065), wherever the cursor is.
-  { keys: ["<"], action: "previousTab", help: "Up next: the previous task tab (All, Late Tasks, …)" },
-  { keys: [">"], action: "nextTab", help: "Up next: the next task tab; after No Due Date, All again" },
+  { keys: ["<"], action: "previousTab", help: "Up next: the previous tab (Late Tasks, Follow Up, …, Questions)" },
+  { keys: [">"], action: "nextTab", help: "Up next: the next tab; after Questions, Late Tasks again" },
   // From the leftmost column (or with the columns stacked), h does nothing (spec 054).
   { keys: ["h", "ArrowLeft"], action: "previousColumn",
     help: "the column on the left (Now, Next, the side), the row nearest in height",

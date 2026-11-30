@@ -34,7 +34,7 @@
 // page carries data-page (project, area, resource, person, meeting, decision, question,
 // note) for the CSS: how tall each text box is.
 import { Tasks } from "../tasks/tasks-model.js";
-import { filterGroup, groupCounts, limitRows, rowCount } from "../tasks/task-groups.js";
+import { filterGroup, groupCounts, limitRows, openingTab, rowCount } from "../tasks/task-groups.js";
 import { Meetings } from "../meetings/meetings-model.js";
 import { hubOf, isDecisionOrQuestion, isHub, isMeeting, isMilestone, isPerson, isPhase } from "../notes/hub-groups.js";
 import { Links } from "../notes/links.js";
@@ -155,11 +155,13 @@ export class HubPage {
   drawn(section, rows) {
     const hub = this.hub;
     const all = this.showingAll.has(`${hub.id}:${section.key}`);
-    // A grouped task list with any rows has tabs; a chosen group's rows alone are drawn (no
-    // subheading, no Done), and the limit and Show all apply to them (spec 065). A chosen tab
+    // A grouped task list with any rows has tabs; the chosen group's rows alone are drawn (no
+    // subheading, no Done: those are on History), and the limit and Show all apply to them (spec
+    // 065, 074). With nothing remembered it opens on the first group with tasks. A chosen tab
     // keeps the row even once the list has emptied (its last open task ticked): it stays chosen.
-    const chosen = section.tabs ? chosenTab(this.folds, hub.id, section) : "all";
-    const tabs = section.tabs && (rows.length || chosen !== "all") ? { chosen, counts: groupCounts(rows) } : null;
+    const stored = section.tabs ? chosenTab(this.folds, hub.id, section) : null;
+    const counts = section.tabs ? groupCounts(rows) : null;
+    const tabs = section.tabs && (rows.length || stored) ? { chosen: openingTab(stored, counts), counts } : null;
     const shownRows = tabs ? filterGroup(rows, tabs.chosen) : rows;
     // Pinned rows (a Files section's folders) are always drawn; the limit and Show all count the rest.
     const pinned = section.pinned ? shownRows.filter(section.pinned) : [];
@@ -181,7 +183,7 @@ export class HubPage {
       rows: [...pinned, ...limitRows(counted, limit)],
       more: Math.max(0, total - limit),
       total,
-      empty: tabs && tabs.chosen !== "all" ? "Nothing here" : section.empty(hub),
+      empty: tabs ? "Nothing here" : section.empty(hub),
       tabs,
       // live: nothing is added to an archived owner (a project's Phases).
       add: section.live && hub.archived_at ? null : section.add?.label ?? null,

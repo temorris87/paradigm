@@ -171,30 +171,36 @@ test("tray sidebar: task tabs over the tasks: counts, a group alone with no subh
     const chosen = () => tabs().find((tab) => tab.getAttribute("aria-selected") === "true").dataset.tab;
     const counts = Object.fromEntries(groups.map((group) => [group.key, group.items.length]));
     assertEqual(tabs().map((tab) => tab.getAttribute("aria-label")).join("|"),
-      `All, 9|Late Tasks, ${counts.late ?? 0}|Follow Up, ${counts.follow ?? 0}|Due This Week, ${counts.week ?? 0}|Later, ${counts.later ?? 0}`
-      + `|No Due Date, ${counts.undated ?? 0}`);
+      `Late Tasks · ${counts.late ?? 0}|Follow Up · ${counts.follow ?? 0}|Due This Week · ${counts.week ?? 0}|Later · ${counts.later ?? 0}`
+      + `|No Due Date · ${counts.undated ?? 0}`, "no All");
+    assertTrue(tabs().every((tab) => tab.querySelector("svg.icon")), "each an icon");
     assertEqual(root.querySelector(".cal-side__group-tabs [role=tablist]").getAttribute("role"), "tablist");
-    assertEqual(root.querySelectorAll(".cal-group__label").length, groups.length, "All: every subheading");
-    root.querySelector(".cal-task").focus();
-    side.stepTab(1);
-    assertEqual(chosen(), "late");
-    assertEqual(localStorage.getItem(TAB_STORE), "late");
+    assertTrue(counts.late > 0, "sample data with late tasks");
+    assertEqual(chosen(), "late", "nothing remembered: the first group with tasks");
     assertEqual(root.querySelectorAll(".cal-group__label").length, 0, "no subheading");
     assertEqual(root.querySelectorAll(".cal-task").length, counts.late);
+    root.querySelector(".cal-task").focus();
+    side.stepTab(1);
+    assertEqual(chosen(), "follow");
+    assertEqual(localStorage.getItem(TAB_STORE), "follow");
     assertEqual(document.activeElement, root.querySelector(".cal-task"), "the focus on the first task shown");
     assertEqual(root.querySelector(".cal-side__tab").textContent, "To Plan · 9", "To plan still counts them all");
     side.stepTab(-1);
     side.stepTab(-1);
-    assertEqual(chosen(), "undated", "All back to No Due Date");
+    assertEqual(chosen(), "undated", "Late Tasks back to No Due Date");
     side.stepTab(1);
-    assertEqual(chosen(), "all", "and round to All");
-    tabs()[2].click();
+    assertEqual(chosen(), "late", "and round to Late Tasks");
+    localStorage.setItem(TAB_STORE, "all");
+    const old = new TaskSidebar(root, { onFilter() {} });
+    shown(old);
+    assertEqual(chosen(), "late", "a stored All from before: the first group with tasks");
+    tabs()[1].click();
     assertEqual(chosen(), "follow");
     const reloaded = new TaskSidebar(root, { onFilter() {} });
     shown(reloaded, TASKS.filter((each) => !each.delegate_id));
     assertEqual(chosen(), "follow", "kept over a reload, even with none left");
     assertEqual(root.querySelector(".cal-side__list .cal-side__empty").textContent, "Nothing here");
-    assertTrue(tabs()[2].classList.contains("task-tabs__tab--empty") && !tabs()[2].querySelector(".badge"));
+    assertTrue(tabs()[1].classList.contains("task-tabs__tab--empty") && !tabs()[1].querySelector(".badge"));
   } finally {
     root.remove();
     localStorage.removeItem(HUB_STORE);

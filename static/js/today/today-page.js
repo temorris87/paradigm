@@ -5,8 +5,9 @@
 //      subheadings Follow Up (the follow-ups due today or carried from a day past), Late Tasks,
 //      Due This Week, Later and Open questions, each with its count (spec 057); its keys are in the window's key-hint bar (layout/view-keys.js), which follows
 //      the cursor (onCursor: a follow-up row has keys of its own). Tabs over it (spec 065,
-//      tasks/task-tabs.js; < > or a click) show one group alone; All shows every group and the
-//      open questions. The chosen tab is kept in storage (UP_NEXT_TAB_STORE).
+//      tasks/task-tabs.js; < > or a click) show one group alone: Late Tasks, Follow Up, Due This
+//      Week, Later, No Due Date, then Questions (the open questions; spec 074). The chosen tab
+//      is kept in storage (UP_NEXT_TAB_STORE); with none, it opens on the first with items.
 //   3. Who is on call this week (the rota, oncall/), Projects with their latest status, the
 //      Inbox.
 // While today's calendar isn't imported (calendar/import-state.js showsPanel, today the only
@@ -45,10 +46,12 @@ import { chip } from "../ui/chip.js";
 import { toneOf } from "../ui/chip-tones.js";
 import { columnTarget, sideBySide } from "../ui/column-target.js";
 import { survivorIndex } from "../ui/reselect.js";
-import { TASK_TABS, stepTab, tabCounts } from "../tasks/task-groups.js";
+import { QUESTIONS_TAB, TASK_TABS, openingTab, stepTab, tabCounts } from "../tasks/task-groups.js";
 import { taskTabs } from "../tasks/task-tabs.js";
 
 export const UP_NEXT_TAB_STORE = "paradigm.today.upNextTab";
+// Up next's tabs: every task list's, then its open questions (Today only).
+export const UP_NEXT_TABS = Object.freeze([...TASK_TABS, QUESTIONS_TAB]);
 
 const MINUTE_MS = 60 * 1000;
 // Which column each part's rows sit in, left to right: h l move across them.
@@ -231,15 +234,16 @@ export class TodayPage {
 
   // ---- column 2 ----
 
-  /** Up next's chosen tab: "all" until another is chosen (a tab gone empty stays chosen). */
+  /** Up next's chosen tab: the one remembered (a tab gone empty stays chosen), else, as with a
+   *  stored "all" from before, the first with items as last drawn. */
   get upNextTab() {
     let key = null;
     try {
       key = this.storage?.getItem(UP_NEXT_TAB_STORE) ?? null;
     } catch {
-      // Storage off: All.
+      // Storage off: the default tab.
     }
-    return TASK_TABS.some((tab) => tab.key === key) ? key : "all";
+    return openingTab(key, this.upNextCounts ?? {}, UP_NEXT_TABS);
   }
 
   /** < >, or a click on a tab: Up next shows that group, and the cursor goes to its first row. */
@@ -256,10 +260,12 @@ export class TodayPage {
   }
 
   upNextPart(allItems, register) {
+    const countOf = (key) => allItems.filter((item) => item.group === key).length;
+    const counts = { ...tabCounts(UP_NEXT_GROUPS.map(({ key }) => ({ key, count: countOf(key) }))), [QUESTIONS_TAB.key]: countOf(QUESTIONS_TAB.key) };
+    this.upNextCounts = counts;
     const chosen = this.upNextTab;
-    const counts = tabCounts(UP_NEXT_GROUPS.map(({ key }) => ({ key, count: allItems.filter((item) => item.group === key).length })));
-    // A group's tab shows its rows alone, under no subheading; the open questions only on All.
-    const items = chosen === "all" ? allItems : allItems.filter((item) => item.group === chosen);
+    // A tab shows its rows alone, under no subheading.
+    const items = allItems.filter((item) => item.group === chosen);
     const part = element("section", "today-next");
     part.setAttribute("role", "group");
     const heading = element("h2", "today-next__heading", "Up Next");
@@ -267,21 +273,12 @@ export class TodayPage {
     part.setAttribute("aria-labelledby", heading.id);
     const ranked = allItems.filter((item) => item.group !== "follow");
     heading.append(element("span", "today__detail", `ranked across every project · ${ranked.length}`));
-    part.append(heading, taskTabs({ chosen, counts, label: "Up next: task groups", onChoose: (key) => this.chooseTab(key) }));
+    part.append(heading, taskTabs({ chosen, counts, tabs: UP_NEXT_TABS, label: "Up next: task groups", onChoose: (key) => this.chooseTab(key) }));
     const rows = element("div", "today-next__rows");
     if (!items.length) {
-      rows.append(element("p", "today__empty", chosen === "all" ? "Nothing urgent: nothing overdue, due soon or waiting on you." : "Nothing here"));
+      rows.append(element("p", "today__empty", allItems.length ? "Nothing here" : "Nothing urgent: nothing overdue, due soon or waiting on you."));
     }
-    if (chosen !== "all") rows.append(...items.map((item) => this.upNextRow(item, register)));
-    // A subheading per group with items (a heading, not an option: j k pass over it).
-    for (const { key, label } of chosen === "all" ? UP_NEXT_GROUPS : []) {
-      const group = items.filter((item) => item.group === key);
-      if (!group.length) continue;
-      const title = element("h3", `today-next__group today-next__group--${key}`, label);
-      title.append(element("span", "today-next__group-count", ` · ${group.length}`));
-      rows.append(title);
-      for (const item of group) rows.append(this.upNextRow(item, register));
-    }
+    rows.append(...items.map((item) => this.upNextRow(item, register)));
     part.append(rows);
     return part;
   }
@@ -443,8 +440,8 @@ export class TodayPage {
       // Esc with the panel over the day closes it (as Not today), not the page behind.
       case "leave": return this.panel.shown ? this.notToday() : this.onLeave();
       case "pending": return undefined;
-      case "nextTab": return this.chooseTab(stepTab(this.upNextTab, 1));
-      case "previousTab": return this.chooseTab(stepTab(this.upNextTab, -1));
+      case "nextTab": return this.chooseTab(stepTab(this.upNextTab, 1, UP_NEXT_TABS));
+      case "previousTab": return this.chooseTab(stepTab(this.upNextTab, -1, UP_NEXT_TABS));
       case "fileAll": return this.actions.fileAll?.();
       case "import": return this.pickFiles();
       default: return this.run(action);

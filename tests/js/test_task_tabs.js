@@ -1,5 +1,5 @@
-// The tabs over every grouped task list (spec 065): All, Late Tasks, Follow Up, Due This Week,
-// Later, No Due Date, each with its count badge. The pure counts, filter and wrap; the tab row's
+// The tabs over every grouped task list (spec 065, 074): Late Tasks, Follow Up, Due This Week,
+// Later, No Due Date (no All), each an icon with its count badge. The pure counts, filter and wrap; the tab row's
 // DOM; a project's Tasks on sample data (the acceptance checks): the badges, a click showing one
 // group alone, the tab kept over a reload and per hub, < > wrapping, j k skipping the row and a
 // tab gone empty staying chosen.
@@ -7,7 +7,7 @@ import { HUB_SECTIONS } from "../../static/js/hubs/hub-sections.js";
 import { HubPage } from "../../static/js/hubs/hub-page.js";
 import { HUB_KEYS } from "../../static/js/hubs/hub-keys.js";
 import { NoteTree } from "../../static/js/notes/tree-model.js";
-import { TASK_TABS, filterGroup, groupCounts, stepTab, tabCounts } from "../../static/js/tasks/task-groups.js";
+import { QUESTIONS_TAB, TASK_TABS, defaultTab, filterGroup, groupCounts, isTab, openingTab, stepTab, tabCounts } from "../../static/js/tasks/task-groups.js";
 import { badgeTone, tabName, taskTabs } from "../../static/js/tasks/task-tabs.js";
 import { Tasks } from "../../static/js/tasks/tasks-model.js";
 import { assertEqual, assertTrue, test } from "./harness.js";
@@ -16,55 +16,80 @@ const FOLDS_KEY = "paradigm.hub.folds";
 
 // ---- pure ----------------------------------------------------------------------------------
 
-test("task tabs: All, then every group, in the lists' order", () => {
-  assertEqual(TASK_TABS.map((tab) => tab.label).join(), "All,Late Tasks,Follow Up,Due This Week,Later,No Due Date");
+test("task tabs: every group in the lists' order, no All; each with its icon", () => {
+  assertEqual(TASK_TABS.map((tab) => tab.label).join(), "Late Tasks,Follow Up,Due This Week,Later,No Due Date");
+  assertEqual(TASK_TABS.map((tab) => tab.icon).join(), "late,follow,week,later,undated");
+  assertEqual(`${QUESTIONS_TAB.key} ${QUESTIONS_TAB.icon}`, "questions question");
 });
 
-test("task tabs: counts: every group (0 when absent), All the sum; Done and questions aren't counted", () => {
+test("task tabs: counts: every group (0 when absent); no All; Done and questions aren't counted", () => {
   const counts = tabCounts([{ key: "late", count: 2 }, { key: "follow", count: 1 }, { key: "week", count: 1 },
-    { key: "done", count: 5 }, { key: "questions", count: 3 }]);
-  assertEqual(TASK_TABS.map((tab) => counts[tab.key]).join(), "4,2,1,1,0,0");
+    { key: "done", count: 5 }, { key: "questions", count: 3 }, { key: "all", count: 9 }]);
+  assertEqual(JSON.stringify(counts), JSON.stringify({ late: 2, follow: 1, week: 1, later: 0, undated: 0 }));
   const rows = [{ subheading: "late", count: 2 }, { title: "a" }, { title: "b" }, { subheading: "done", count: 1 }, { title: "c" }];
-  assertEqual(groupCounts(rows).all, 2, "from the subheadings; Done left out");
+  assertEqual(JSON.stringify(groupCounts(rows)), JSON.stringify({ late: 2, follow: 0, week: 0, later: 0, undated: 0 }),
+    "from the subheadings; Done left out");
 });
 
-test("task tabs: a group's rows alone, without its subheading; All as they are; none: []", () => {
+test("task tabs: the opening tab: the remembered one, else the first with tasks, else Late Tasks", () => {
+  const counts = tabCounts([{ key: "week", count: 2 }, { key: "undated", count: 1 }]);
+  assertEqual(defaultTab(counts), "week");
+  assertEqual(defaultTab(tabCounts([])), "late", "all empty: Late Tasks");
+  assertEqual(openingTab("later", counts), "later", "a remembered empty tab stays chosen");
+  assertEqual(openingTab("all", counts), "week", "a stored All from before: the default");
+  assertEqual(openingTab(null, counts), "week");
+  assertTrue(isTab("undated") && !isTab("all") && !isTab(null) && !isTab("questions"));
+  const today = [...TASK_TABS, QUESTIONS_TAB];
+  assertEqual(defaultTab({ questions: 2 }, today), "questions", "Today: questions only");
+  assertTrue(isTab("questions", today));
+});
+
+test("task tabs: a group's rows alone, without its subheading; none: []", () => {
   const rows = [{ subheading: "late", count: 2 }, { title: "L1" }, { title: "L1 sub" }, { title: "L2" },
     { subheading: "week", count: 1 }, { title: "W1" }, { subheading: "done", count: 1 }, { title: "D1" }];
-  assertEqual(filterGroup(rows, "all"), rows);
+  assertEqual(filterGroup(rows, "all").length, 0, "All is no tab now");
   assertEqual(filterGroup(rows, "late").map((row) => row.title).join(), "L1,L1 sub,L2", "with what sits under a task");
   assertEqual(filterGroup(rows, "week").map((row) => row.title).join(), "W1", "Done isn't shown with a group");
   assertEqual(filterGroup(rows, "later").length, 0);
 });
 
 test("task tabs: the next and previous tab wrap round", () => {
-  assertEqual(stepTab("all", 1), "late");
   assertEqual(stepTab("late", 1), "follow");
   assertEqual(stepTab("follow", -1), "late");
-  assertEqual(stepTab("undated", 1), "all", "No Due Date wraps to All");
-  assertEqual(stepTab("all", -1), "undated");
-  assertEqual(stepTab("nonsense", 1), "late", "an unknown key reads as All");
+  assertEqual(stepTab("undated", 1), "late", "No Due Date wraps to Late Tasks");
+  assertEqual(stepTab("late", -1), "undated", "and back");
+  assertEqual(stepTab("nonsense", 1), "late", "an unknown key: > the first");
+  assertEqual(stepTab("nonsense", -1), "undated", "< the last");
+  const today = [...TASK_TABS, QUESTIONS_TAB];
+  assertEqual(stepTab("undated", 1, today), "questions", "Today: Questions after No Due Date");
+  assertEqual(stepTab("questions", 1, today), "late");
+  assertEqual(stepTab("late", -1, today), "questions");
 });
 
 // ---- the tab row ------------------------------------------------------------------------------
 
-test("task tabs: a tablist of tabs, the chosen one selected, badges toned, an empty tab dimmed with none", () => {
+test("task tabs: a tablist of icon tabs, the chosen one selected, badges toned, an empty tab dimmed with none", () => {
   const chosen = [];
   const row = taskTabs({ chosen: "late", counts: tabCounts([{ key: "late", count: 2 }, { key: "follow", count: 1 }, { key: "week", count: 1 }]),
     label: "Tasks", onChoose: (key) => chosen.push(key) });
   assertEqual(row.getAttribute("role"), "tablist");
   const tabs = [...row.querySelectorAll("[role=tab]")];
   assertEqual(tabs.map((tab) => tab.getAttribute("aria-label")).join("|"),
-    "All, 4|Late Tasks, 2|Follow Up, 1|Due This Week, 1|Later, 0|No Due Date, 0");
-  assertEqual(tabs.map((tab) => tab.getAttribute("aria-selected")).join(), "false,true,false,false,false,false");
+    "Late Tasks · 2|Follow Up · 1|Due This Week · 1|Later · 0|No Due Date · 0");
+  assertEqual(tabs.map((tab) => tab.title).join("|"), tabs.map((tab) => tab.getAttribute("aria-label")).join("|"), "the tooltip: the same");
+  assertEqual(tabs.map((tab) => tab.querySelector("svg")?.getAttribute("class")).join("|"),
+    "icon icon--late|icon icon--follow|icon icon--week|icon icon--later|icon icon--undated");
+  assertEqual(row.textContent, "211", "no text labels: just the badges' counts");
+  assertEqual(tabs.map((tab) => tab.getAttribute("aria-selected")).join(), "true,false,false,false,false");
   assertEqual(tabs.map((tab) => tab.querySelector(".badge")?.className ?? "-").join("|"),
-    "badge badge--neutral|badge badge--danger|badge badge--info|badge badge--neutral|-|-");
-  assertTrue(tabs[4].classList.contains("task-tabs__tab--empty") && !tabs[1].classList.contains("task-tabs__tab--empty"));
+    "badge badge--danger|badge badge--info|badge badge--neutral|-|-");
+  assertTrue(tabs[3].classList.contains("task-tabs__tab--empty") && !tabs[0].classList.contains("task-tabs__tab--empty"));
   assertTrue(tabs.every((tab) => tab.tabIndex === -1), "the tabs are for the mouse: < > are the keys");
-  tabs[4].click();
+  tabs[3].querySelector("svg").dispatchEvent(new MouseEvent("click", { bubbles: true }));
+  assertEqual(chosen.join(), "later", "an empty tab can still be chosen, its icon clicked");
   assertEqual(chosen.join(), "later", "an empty tab can still be chosen");
-  assertEqual(`${badgeTone("late")} ${badgeTone("follow")} ${badgeTone("undated")}`, "danger info neutral");
-  assertEqual(tabName(TASK_TABS[1], 2), "Late Tasks, 2");
+  assertEqual(`${badgeTone("late")} ${badgeTone("follow")} ${badgeTone("undated")} ${badgeTone("questions")}`, "danger info neutral info");
+  assertEqual(tabName(TASK_TABS[1], 1), "Follow Up · 1");
 });
 
 // ---- a project's Tasks (acceptance checks 1-4, 6) ----------------------------------------------
@@ -110,24 +135,24 @@ const titlesOf = (section) => [...tasksSection(section).querySelectorAll(".hub__
 const subheadingsOf = (section) => tasksSection(section).querySelectorAll(".hub__subheading").length;
 const activeTitle = (section) => section.querySelector("[aria-selected=true][role=option] .hub__title")?.textContent ?? "";
 
-test("task tabs: a project's Tasks: badges, All with subheadings; a click shows one group; kept over a reload", () => {
+test("task tabs: a project's Tasks: badges, no All, opens on Late Tasks alone; a click shows one group; kept over a reload", () => {
   withPage(({ section, make }) => {
     const ctx = { tree: new NoteTree(NOTES), tasks: new Tasks(TASKS), today: TODAY };
     const hub = make();
     hub.show(ctx, 2);
     assertEqual(tabsOf(section).map((tab) => `${tab.dataset.tab}:${tab.querySelector(".badge")?.textContent ?? "-"}`).join(),
-      "all:4,late:2,follow:1,week:1,later:-,undated:-");
-    assertTrue(tabsOf(section)[1].querySelector(".badge--danger") && tabsOf(section)[2].querySelector(".badge--info"));
-    assertEqual(chosenOf(section), "all");
-    assertEqual(subheadingsOf(section), 3, "All: the list as before, subheadings included");
-    tabsOf(section)[1].click();
-    assertEqual(chosenOf(section), "late");
+      "late:2,follow:1,week:1,later:-,undated:-");
+    assertTrue(tabsOf(section)[0].querySelector(".badge--danger") && tabsOf(section)[1].querySelector(".badge--info"));
+    assertEqual(chosenOf(section), "late", "the first group with tasks");
     assertEqual(titlesOf(section), "Late one,Late two");
     assertEqual(subheadingsOf(section), 0, "no subheading");
-    assertEqual(activeTitle(section), "Late one", "the cursor on the first row shown");
+    tabsOf(section)[2].click();
+    assertEqual(chosenOf(section), "week");
+    assertEqual(titlesOf(section), "Thursday");
+    assertEqual(activeTitle(section), "Thursday", "the cursor on the first row shown");
     const reloaded = make();
     reloaded.show(ctx, 2);
-    assertEqual(chosenOf(section), "late", "kept over a reload");
+    assertEqual(chosenOf(section), "week", "kept over a reload");
   });
 });
 
@@ -138,7 +163,6 @@ test("task tabs: > and < choose the next and previous tab of the cursor's list, 
     const list = section.querySelector(".hub__list");
     const press = (key) => list.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
     hub.focus();
-    press(">");
     assertEqual(chosenOf(section), "late");
     press(">");
     assertEqual(chosenOf(section), "follow");
@@ -150,11 +174,10 @@ test("task tabs: > and < choose the next and previous tab of the cursor's list, 
     press("j");
     assertEqual(activeTitle(section), "Late one", "j from the heading passes over the tabs");
     press("<");
-    press("<");
-    assertEqual(chosenOf(section), "undated");
+    assertEqual(chosenOf(section), "undated", "Late Tasks back to No Due Date");
     assertEqual(tasksSection(section).querySelector(".hub__empty").textContent, "Nothing here");
     press(">");
-    assertEqual(chosenOf(section), "all", "No Due Date wraps to All");
+    assertEqual(chosenOf(section), "late", "No Due Date wraps to Late Tasks");
   });
 });
 
@@ -163,12 +186,12 @@ test("task tabs: ticking the last late task: Late Tasks stays chosen, Nothing he
     const hub = make();
     const ctx = (tasks) => ({ tree: new NoteTree(NOTES), tasks: new Tasks(tasks), today: TODAY });
     hub.show(ctx(TASKS), 2);
-    tabsOf(section)[1].click();
+    tabsOf(section)[0].click();
     hub.show(ctx(TASKS.map((each) => ([10, 11].includes(each.id) ? { ...each, done: true, done_day: "2026-11-25" } : each))), 2);
     assertEqual(chosenOf(section), "late");
     assertEqual(tasksSection(section).querySelector(".hub__empty").textContent, "Nothing here");
-    assertTrue(!tabsOf(section)[1].querySelector(".badge") && tabsOf(section)[1].classList.contains("task-tabs__tab--empty"));
-    assertEqual(tabsOf(section)[0].querySelector(".badge").textContent, "2", "All counts the open ones");
+    assertTrue(!tabsOf(section)[0].querySelector(".badge") && tabsOf(section)[0].classList.contains("task-tabs__tab--empty"));
+    assertEqual(tabsOf(section)[1].querySelector(".badge").textContent, "1", "Follow Up still counts its own");
   });
 });
 
@@ -177,9 +200,9 @@ test("task tabs: an area's Tasks keep a tab of their own, apart from its project
     const hub = make();
     const ctx = { tree: new NoteTree(NOTES), tasks: new Tasks(TASKS), today: TODAY };
     hub.show(ctx, 2);
-    tabsOf(section)[2].click();
+    tabsOf(section)[1].click();
     hub.show(ctx, 1);
-    assertEqual(chosenOf(section), "all", "the area: still All");
+    assertEqual(chosenOf(section), "late", "the area: its own default");
     assertTrue(HUB_SECTIONS.filter((each) => each.tabs).map((each) => each.key).join() === "phaseTasks,tasks,openTasks");
     hub.show(ctx, 2);
     assertEqual(chosenOf(section), "follow", "the project's kept");
@@ -202,14 +225,30 @@ test("task tabs: a project's open Tasks emptied with Late Tasks chosen keep the 
     const open = section => section.querySelector(".hub__section--openTasks");
     const ctx = (tasks) => ({ tree: new NoteTree(NOTES), tasks: new Tasks(tasks), today: TODAY });
     hub.show(ctx(TASKS), 2);
-    open(section).querySelectorAll("[role=tab]")[1].click();
+    open(section).querySelectorAll("[role=tab]")[0].click();
     const ticked = TASKS.map((each) => (each.note_id === 2 ? { ...each, done: true, done_day: "2026-11-25" } : each));
     hub.show(ctx(ticked), 2);
     const tabs = [...open(section).querySelectorAll("[role=tab]")];
     assertEqual(tabs.find((tab) => tab.getAttribute("aria-selected") === "true")?.dataset.tab, "late", "still chosen");
     assertEqual(open(section).querySelector(".hub__empty")?.textContent, "Nothing here");
-    open(section).querySelectorAll("[role=tab]")[0].click();
-    assertEqual(open(section)?.querySelector("[role=tab]") ?? null, null, "All with no open tasks: no tabs");
+  });
+});
+
+test("task tabs: a stored All from before opens on the first group with tasks; no tasks and no choice: no tabs", () => {
+  withPage(({ section, make }) => {
+    localStorage.setItem(FOLDS_KEY, JSON.stringify({ "tab:2:tasks": "all" }));
+    const hub = make();
+    const later = TASKS.map((each) => (each.id === 13 ? each : { ...each, done: true, done_day: "2026-11-25" }));
+    hub.show({ tree: new NoteTree(NOTES), tasks: new Tasks(later), today: TODAY }, 2);
+    assertEqual(chosenOf(section), "week", "Late Tasks and Follow Up empty: Due This Week");
+    assertEqual(titlesOf(section), "Thursday", "Done rows are on History, not here");
+  });
+  withPage(({ section }) => {
+    const page = section.parentElement;
+    const dash = new HubPage({ page, line: document.createElement("div"), section, onOpen() {}, onLeave() {},
+      tabActions: { add() {}, row() {} }, dashboard: true });
+    dash.show({ tree: new NoteTree(NOTES), tasks: new Tasks(TASKS.map((each) => ({ ...each, done: true, done_day: "2026-11-25" }))), today: TODAY }, 2);
+    assertEqual(section.querySelector(".hub__section--openTasks [role=tab]") ?? null, null, "no open tasks, none chosen: no tabs");
   });
 });
 
@@ -240,9 +279,9 @@ test("task tabs: a choice in one window survives the other window's next save", 
     const second = new HubPage({ page: section.parentElement, line: document.createElement("div"), section: otherSection,
       onOpen() {}, onLeave() {}, tabActions: { add() {}, row() {} } });
     first.show(ctx, 2);
-    tabsOf(section)[1].click();
+    tabsOf(section)[0].click();
     second.show(ctx, 1);
-    tabsOf(otherSection)[2].click();
+    tabsOf(otherSection)[1].click();
     const store = JSON.parse(localStorage.getItem(FOLDS_KEY));
     assertEqual(`${store["tab:2:tasks"]} ${store["tab:1:tasks"]}`, "late follow");
   });
@@ -268,7 +307,7 @@ test("task tabs: the chosen tab inside a focused list is underlined, not drawn a
       const cursor = document.createElement("div");
       cursor.setAttribute("role", "option");
       cursor.setAttribute("aria-selected", "true");
-      list.append(taskTabs({ chosen: "late", counts: { all: 2, late: 2 } }), cursor);
+      list.append(taskTabs({ chosen: "late", counts: { late: 2 } }), cursor);
       document.body.append(list);
       list.focus();
       const tab = getComputedStyle(list.querySelector("[role=tab][aria-selected=true]"));

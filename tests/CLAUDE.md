@@ -41,11 +41,15 @@ tests/js/                index.html runner, harness.js, fakes.js, editor-helpers
                          test_task_groups.js: the task groups' boundaries (today, Sunday,
                          delegated with no day), the rows' words, Show All past the
                          subheadings, a project's and an area's Tasks, j k over them;
-                         test_task_tabs.js: the task tabs' counts, filter and wrap, the
-                         tab row and its badges, a project's Tasks (a click, a reload,
+                         test_task_tabs.js: the task tabs' counts, filter, wrap and
+                         opening tab (no All; a stored "all" opens on the first group
+                         with tasks), the icon tab row, its badges, faint empty tabs and
+                         "Follow Up · 1" tooltips, a project's Tasks (a click, a reload,
                          < > wrapping, j k past the row, a tab gone empty kept chosen, an
                          area's own tab, a folded section unchanged, the other window's
                          save), the chosen tab not drawn as the cursor's row;
+                         test_icons.js: ui/icons.js's six icons in the top bar's style,
+                         icon() sized and hidden from screen readers, unknown: null;
                          test_live_context.js: Live's context column: headings (fences
                          skipped, the renderer's ids), the marked heading, kind, hub,
                          a meeting's facts, the column hidden on leaving;
