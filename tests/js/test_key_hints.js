@@ -298,3 +298,13 @@ test("view keys: a plan template's ? list leaves out t, since a template has no 
   assertTrue(actions("plan").includes("history"), "the plan page lists t");
   assertTrue(!actions("template").includes("history"), "the template page does not");
 });
+
+test("view keys: the Gantt's a is Add Story and E Edit Story; a plan template lists neither E nor t (spec 076)", () => {
+  const entry = (action) => GANTT_KEYS.find((each) => each.action === action);
+  assertEqual(`${entry("addStory").keys.join()} ${entry("addStory").hint}`, "a story");
+  assertTrue(/^Add Story/.test(entry("addStory").help), "its help names Add Story");
+  assertEqual(entry("editStory").keys.join(), "E");
+  assertTrue(!GANTT_KEYS.some((each) => each.action === "addTask"), "no Add Task on the Gantt any more");
+  const actions = (view) => viewTable(view).table.map((each) => each.action);
+  assertTrue(actions("plan").includes("editStory") && !actions("template").includes("editStory"));
+});

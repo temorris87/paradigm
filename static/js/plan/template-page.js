@@ -416,7 +416,7 @@ export class TemplatePage {
   onAction(action, row) {
     if (action === "newPhase") return this.run(() => this.addItem("phase"));
     if (action === "newMilestone") return this.run(() => this.addItem("milestone"));
-    if (action === "addTask") return this.run(() => this.addTaskTo());
+    if (action === "addStory") return this.run(() => this.addTaskTo());
     if (action === "edit" && row && !row.readOnly) {
       return this.run(() => this.editItem(row.kind === "phase" || row.kind === "block" ? row.id : row.marks?.[0]?.id));
     }

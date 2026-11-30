@@ -51,7 +51,7 @@ import { DEFAULT_LENGTH, clock, minutes } from "../calendar/week-model.js";
 import { StatusLogs, firstSentence, healthOf } from "../status/status-model.js";
 import { carriedReason } from "../tasks/follow-up-model.js";
 import { groupLabel, wasDueText, weekSunday } from "../tasks/task-groups.js";
-import { estimateText, taskEntries } from "../tasks/tasks-model.js";
+import { estimateText, isMine, taskEntries } from "../tasks/tasks-model.js";
 import { addWorkingDays, dayCapacity, freeGaps, hoursText, isWorkingDay, workingSpans } from "../week/capacity.js";
 import { dayText } from "../ui/dates.js";
 import { openQuestions } from "./today-facts.js";
@@ -213,7 +213,8 @@ export function upNext(ctx, now) {
   const day = localDay(now);
   const settings = planningSettings(ctx.timeSettings);
   const soon = addWorkingDays(day, SOON_WORKING_DAYS, settings);
-  const open = liveEntries(ctx).filter((entry) => !entry.task.done && !resting(ctx, entry)
+  // A plan step given to someone else or a role (spec 076) is never in my list.
+  const open = liveEntries(ctx).filter((entry) => !entry.task.done && !resting(ctx, entry) && isMine(entry.task)
     && !(entry.task.snoozed_until && entry.task.snoozed_until > day));
   const mine = open.filter((entry) => entry.task.delegate_id === null);
   const taken = new Set();

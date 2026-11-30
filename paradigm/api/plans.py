@@ -7,13 +7,19 @@ GET  /api/plan                  -> {phases: [{id, start, end, baseline_start, ba
                                     milestones: [{id, day, baseline_day, done_day}],
                                     changes: [{id, note_id, field, old, new, changed_at, reason}],
                                     applied: [{project_id, template_id, title, applied_at}],
-                                    tasks: [Task], roles: [Role],
+                                    tasks: [Task], roles: [Role], stories: [Story],
+                                    settings: {project id: [step names]}: every live project's,
                                     scope: {project id: scope_final_day}: every live project's, '' = not
                                     finalized (its date moves carry the baseline and aren't logged)}
                                     Task: {id, phase_id, project_id, title, plan_days, assignee_id,
-                                    assignee_title, role_id, role_name, role_filled, after_id, start,
-                                    end, done}: a task on the Gantt (plan_tasks_repo.py)
+                                    assignee_title, role_id, role_name, role_filled, story_id, step,
+                                    step_pos, start, end, done}: a story's step on the Gantt
+                                    (plan_tasks_repo.py)
                                     Role: {id, project_id, name, person_id, person_title, tasks}
+                                    Story: {id, project_id, phase_id, code, title, story_text, criteria,
+                                    position, waits_for: [ids], steps: [{task_id, step, step_pos, days,
+                                    assignee_id, role_id, role_name, start, end, done}], start, end,
+                                    done} (plan_stories_repo.py)
 POST /api/phase/create          {project_id, title, start, end}       -> {note}
 POST /api/phase/make            {id, start, end}  a plain note in a project becomes a phase -> {note}
 POST /api/phase/unmake          {id}              back to a plain note                       -> {note}
@@ -31,12 +37,20 @@ GET  /api/plan/scope-creep?project_id=N -> {project_id, project_title, scope_fin
                                 scope was finalized, in working days (notes/scope_creep.py;
                                 move_count: a start and end moved in one edit count once);
                                 400 bad id, 404 not a live project
-POST /api/plan/task/create      {phase_id, title, plan_days, assignee_id?, role_id?, role_name?, after_id?}
-                                -> {task}; 404 phase, 409 "That would make a loop"
-POST /api/plan/task/update      {id, any of title, plan_days, assignee_id, role_id, role_name, after_id}
-                                (null clears) -> {task}; role_name makes or reuses a role and wins
-                                over role_id; a person clears the role, a role the person
-POST /api/plan/task/unplan      {id}  off the Gantt, the task stays   -> {ok}
+POST /api/plan/story/create     {phase_id, title, code?, story_text?, criteria?, steps: [{step, days
+                                (0-260; 0: no task), assignee_id?, role_id?, role_name?}], waits_for?}
+                                -> {story}; 400 bad field, unknown step, bad phase; 409 code taken,
+                                loop ("That would make a loop: US1 waits for US2, which waits for US1")
+POST /api/plan/story/update     {id, any of the create fields} -> {story}; steps replaces the set
+                                (a step's task kept, removed at 0, made when new); 404 no story
+POST /api/plan/story/remove     {id}  its step tasks removed as task remove does -> {ok}
+POST /api/plan/settings         {project_id, steps?: [names], rename?: {from, to}}
+                                -> {settings: {project_id, steps}}; 409 "Used by US1 — move their
+                                days to 0 first."
+POST /api/plan/task/update      {id, any of plan_days (1-260), assignee_id, role_id, role_name}: one
+                                step (null clears) -> {task}; role_name makes or reuses a role and
+                                wins over role_id; a person clears the role, a role the person;
+                                title or after_id: 400 (they are the story's)
 POST /api/plan/role/create      {project_id, name}   409 name taken   -> {role}
 POST /api/plan/role/update      {id, name}                            -> {role}
 POST /api/plan/role/fill        {id, person_id}  its tasks move to the person -> {role, moved}
@@ -70,6 +84,7 @@ from typing import Dict
 from paradigm.api.answers import answering
 from paradigm.db.notes_repo import NoteRepository, StaysInAHub, TitleTaken
 from paradigm.db.plan_repo import BadTitle, BadWhen, HasMilestones, NotFound, NotInAProject, NotPlanned, PlanRepository
+from paradigm.db.plan_stories_repo import STORY_FIELDS, CodeTaken, PlanStoryRepository, StepInUse
 from paradigm.db.plan_tasks_repo import (PLAN_TASK_FIELDS, AfterLoop, BadSchedule, NotAPerson, PlanTaskRepository,
                                          RoleTaken)
 from paradigm.db.plan_templates_repo import BadPlan, BlockInUse, NotAnArea, PlanTemplateRepository, TemplateLoop
@@ -80,18 +95,21 @@ from paradigm.web.router import Router
 _answer = answering({NotFound: 404, TitleTaken: 409, NotInAProject: 400, NotPlanned: 400, HasMilestones: 400,
                      NotAnArea: 400, BadPlan: 400, BadWhen: 400, BadTitle: 400, BadTask: 400, NoTasksHere: 400,
                      StaysInAHub: 400, BadRequest: 400, TemplateLoop: 400, BlockInUse: 409, AfterLoop: 409,
-                     RoleTaken: 409, BadSchedule: 400, NotAPerson: 400})
+                     RoleTaken: 409, BadSchedule: 400, NotAPerson: 400, CodeTaken: 409, StepInUse: 409})
 # The plan task fields that are ids, and so whole numbers or null.
-_ID_FIELDS = ("assignee_id", "role_id", "after_id")
+_ID_FIELDS = ("assignee_id", "role_id")
+# Sent to task/update, these are refused there: a step's title and what it follows are its story's.
+_STORY_ONLY = ("title", "after_id")
 
 
 class PlansApi:
     def __init__(self, plan: PlanRepository, templates: PlanTemplateRepository, notes: NoteRepository,
-                 plan_tasks: PlanTaskRepository):
+                 plan_tasks: PlanTaskRepository, stories: PlanStoryRepository):
         self._plan = plan
         self._templates = templates
         self._notes = notes
         self._plan_tasks = plan_tasks
+        self._stories = stories
 
     def register(self, router: Router) -> None:
         routes = [
@@ -101,8 +119,9 @@ class PlansApi:
             ("POST", "/api/milestone/create", self.create_milestone), ("POST", "/api/milestone/done", self.done),
             ("POST", "/api/plan/dates", self.dates), ("POST", "/api/plan/scope", self.scope),
             ("GET", "/api/plan/scope-creep", self.scope_creep),
-            ("POST", "/api/plan/task/create", self.create_plan_task), ("POST", "/api/plan/task/update", self.update_plan_task),
-            ("POST", "/api/plan/task/unplan", self.unplan_task),
+            ("POST", "/api/plan/story/create", self.create_story), ("POST", "/api/plan/story/update", self.update_story),
+            ("POST", "/api/plan/story/remove", self.remove_story), ("POST", "/api/plan/settings", self.settings),
+            ("POST", "/api/plan/task/update", self.update_plan_task),
             ("POST", "/api/plan/role/create", self.create_role), ("POST", "/api/plan/role/update", self.rename_role),
             ("POST", "/api/plan/role/fill", self.fill_role), ("POST", "/api/plan/role/remove", self.remove_role),
             ("GET", "/api/plan_templates", self.templates), ("POST", "/api/plan_template/create", self.create_template),
@@ -119,7 +138,8 @@ class PlansApi:
 
     def plan(self, req: BaseHTTPRequestHandler) -> Dict:
         return dict(self._plan.plan(), applied=self._templates.applied(), tasks=self._plan_tasks.tasks(),
-                    roles=self._plan_tasks.roles(), scope=self._plan.scopes())
+                    roles=self._plan_tasks.roles(), scope=self._plan.scopes(), stories=self._stories.stories(),
+                    settings=self._stories.settings())
 
     def scope(self, req: BaseHTTPRequestHandler) -> Dict:
         p = read_json(req)
@@ -168,17 +188,24 @@ class PlansApi:
         values = {key: p[key] for key in ("start", "end", "day") if key in p}
         return {"changes": self._plan.set_dates(int_field(p, "id"), values, p.get("reason", ""))}
 
-    def create_plan_task(self, req: BaseHTTPRequestHandler) -> Dict:
+    def create_story(self, req: BaseHTTPRequestHandler) -> Dict:
+        return {"story": self._stories.create(_story_values(read_json(req)))}
+
+    def update_story(self, req: BaseHTTPRequestHandler) -> Dict:
         p = read_json(req)
-        return {"task": self._plan_tasks.create(int_field(p, "phase_id"), _plan_task_values(p))}
+        return {"story": self._stories.update(int_field(p, "id"), _story_values(p))}
+
+    def remove_story(self, req: BaseHTTPRequestHandler) -> Dict:
+        self._stories.remove(int_field(read_json(req), "id"))
+        return {"ok": True}
+
+    def settings(self, req: BaseHTTPRequestHandler) -> Dict:
+        p = read_json(req)
+        return {"settings": self._stories.set_settings(int_field(p, "project_id"), p.get("steps"), p.get("rename"))}
 
     def update_plan_task(self, req: BaseHTTPRequestHandler) -> Dict:
         p = read_json(req)
         return {"task": self._plan_tasks.update(int_field(p, "id"), _plan_task_values(p))}
-
-    def unplan_task(self, req: BaseHTTPRequestHandler) -> Dict:
-        self._plan_tasks.unplan(int_field(read_json(req), "id"))
-        return {"ok": True}
 
     def create_role(self, req: BaseHTTPRequestHandler) -> Dict:
         p = read_json(req)
@@ -253,9 +280,15 @@ class PlansApi:
         return self._templates.save_from(int_field(p, "project_id"), p.get("title"))
 
 
+def _story_values(p: Dict) -> Dict:
+    """The story fields the request has (the repository checks each)."""
+    return {key: p[key] for key in STORY_FIELDS if key in p}
+
+
 def _plan_task_values(p: Dict) -> Dict:
-    """The plan task fields the request has; ids checked as whole numbers or null."""
-    values = {key: p[key] for key in PLAN_TASK_FIELDS if key in p}
+    """The plan task fields the request has, ids checked as whole numbers or null, and the
+    story's own fields for the repository to refuse."""
+    values = {key: p[key] for key in PLAN_TASK_FIELDS + _STORY_ONLY if key in p}
     for key in _ID_FIELDS:
         if key in p:
             values[key] = optional_int_field(p, key)

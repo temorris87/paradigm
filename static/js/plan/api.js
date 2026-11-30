@@ -3,8 +3,9 @@
 import { call } from "../notes/api.js";
 
 export const planApi = {
-  // -> { phases, milestones, changes, applied, tasks, roles, scope } (tasks: the scheduled ones,
-  // spec 061; scope: { "projectId": "YYYY-MM-DD" finalized, or "" still planning })
+  // -> { phases, milestones, changes, applied, tasks, roles, scope, stories, settings } (tasks: the
+  // scheduled ones, spec 061, each a story's step: story_id, step, step_pos; scope: { "projectId":
+  // "YYYY-MM-DD" finalized, or "" still planning }; settings: { "projectId": [step names] })
   list: () => call("/api/plan"),
   createPhase: (projectId, title, start, end) => call("/api/phase/create", { payload: { project_id: projectId, title, start, end } }),
   makePhase: (id, start, end) => call("/api/phase/make", { payload: { id, start, end } }),
@@ -20,12 +21,18 @@ export const planApi = {
   scopeCreep: (projectId) => call(`/api/plan/scope-creep?project_id=${encodeURIComponent(projectId)}`),
   // values: { start?, end? } of a phase, { day? } of a milestone -> { changes }
   setDates: (id, values, reason = "") => call("/api/plan/dates", { payload: { id, ...values, reason } }),
-  // A scheduled task (spec 061). fields: { title, plan_days, assignee_id, role_id, role_name,
-  // after_id }; role_name makes (or reuses) a role by that name; null clears. -> { task }
-  createTask: (phaseId, fields) => call("/api/plan/task/create", { payload: { phase_id: phaseId, ...fields } }),
+  // A user story (spec 076). fields: { phase_id, title, code?, story_text?, criteria?, steps:
+  // [{ step, days, assignee_id?, role_id?, role_name? }] (a step at 0 days makes no task; on
+  // update it sends its task to the Trash), waits_for?: [story ids] } -> { story }
+  createStory: (fields) => call("/api/plan/story/create", { payload: fields }),
+  updateStory: (id, fields) => call("/api/plan/story/update", { payload: { id, ...fields } }),
+  // The project's step list (["Design", "Build", "Test"]); rename { from, to } renames the step on
+  // every step task of the project. -> { settings: { project_id, steps } }
+  setSteps: (projectId, steps, rename = null) => call("/api/plan/settings",
+    { payload: { project_id: projectId, steps, ...(rename ? { rename } : {}) } }),
+  // One step task's days and Who (spec 061 fields: { plan_days, assignee_id, role_id, role_name };
+  // role_name makes or reuses a role by that name; null clears). -> { task }
   updateTask: (id, fields) => call("/api/plan/task/update", { payload: { id, ...fields } }),
-  // Its length cleared: off the chart, the task stays.
-  unplanTask: (id) => call("/api/plan/task/unplan", { payload: { id } }),
   // -> { role }
   createRole: (projectId, name) => call("/api/plan/role/create", { payload: { project_id: projectId, name } }),
   renameRole: (id, name) => call("/api/plan/role/update", { payload: { id, name } }),

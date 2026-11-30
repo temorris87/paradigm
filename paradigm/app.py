@@ -40,6 +40,7 @@ from paradigm.db.meetings_repo import MeetingRepository
 from paradigm.db.notes_repo import NoteRepository
 from paradigm.db.people_repo import PeopleRepository
 from paradigm.db.plan_repo import PlanRepository
+from paradigm.db.plan_stories_repo import PlanStoryRepository, follow_phase
 from paradigm.db.plan_tasks_repo import (PlanTaskRepository, reschedule_all, reschedule_for_notes, reschedule_for_task,
                                          reschedule_project)
 from paradigm.db.plan_templates_repo import PlanTemplateRepository
@@ -156,7 +157,8 @@ def install_apis(server: ParadigmServer, config: Config, presence: Presence) -> 
     try:
         db = open_database(config)
         server.on_close.append(db.close)
-        notes = NoteRepository(db, capture=store_captures, replan=reschedule_for_notes)
+        notes = NoteRepository(db, capture=store_captures, replan=reschedule_for_notes,
+                               phase_moved=follow_phase)
         images = ImageRepository(db)
         trash = TrashRepository(db, keep_days=config.trash_days, emails_dir=config.emails_dir,
                                 replan=reschedule_for_notes)
@@ -201,7 +203,7 @@ def install_apis(server: ParadigmServer, config: Config, presence: Presence) -> 
     CaptureApi(CaptureRepository(db, tasks, notes)).register(server.router)
     EmailsApi(EmailRepository(db, config.emails_dir)).register(server.router)
     PlansApi(PlanRepository(db, replan=reschedule_project), PlanTemplateRepository(db, tasks), notes,
-             PlanTaskRepository(db)).register(server.router)
+             PlanTaskRepository(db), PlanStoryRepository(db, emails_dir=config.emails_dir)).register(server.router)
     TemplatesApi(TemplateRepository(db), notes, templates_area).register(server.router)
     files = FileRepository(db)
     FilesApi(files).register(server.router)

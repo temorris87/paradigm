@@ -4,12 +4,17 @@
 // the page decides the rest.
 //
 //   const chart = new GanttView(element, { label, onOpen(row, mark?), onDrop(row, mark, { start, end }),
-//                                          onAction(action, row), onActive(row), onPick(row, mark?) });
+//                                          onAction(action, row), onActive(row), onPick(row, mark?),
+//                                          onMenu(row, labelNode) });
+//     onMenu: a right-click (or the context-menu key) on a row's label chooses the row; the page
+//       may open that row's menu under the label
 //     row.note: a second line under its label, in its tone (row.noteTone: done | late | warn)
 //     row.done: a phase marked done, its bar in the done colour
 //     row.kind "task" (spec 061): a scheduled task, indented under its phase; row.role { text,
 //       filled } its role's chip (dashed when not filled), row.unfilled its bar dashed and pale;
-//       row.follows the key of the row it comes after: a thin elbow line from that bar's end
+//       row.follows the keys of the rows it comes after (one key or a list; spec 076: a step's
+//       previous step, a story's waited-for stories' last steps): a thin elbow line from each
+//       bar's end
 //   chart.draw({ rows, mode: "dates" | "offsets", today, tools: [button nodes], empty })
 //   chart.focus()
 //   chart.scrollToToday()   sideways, so today sits a quarter of the way in (the plan's start
@@ -38,9 +43,9 @@ const LABEL_CHARS_PX = 6.5;
 
 export class GanttView {
   constructor(root, { label = "Plan", onOpen = () => {}, onDrop = () => {}, onAction = () => {}, onActive = () => {},
-    onPick = () => {} } = {}) {
+    onPick = () => {}, onMenu = null } = {}) {
     this.root = root;
-    this.handlers = { onOpen, onDrop, onAction, onActive, onPick };
+    this.handlers = { onOpen, onDrop, onAction, onActive, onPick, onMenu };
     this.rows = [];
     this.active = 0;
     root.classList.add("gantt");
@@ -201,6 +206,13 @@ export class GanttView {
     } else if (note) label.append(note);
     label.title = [row.label, row.detail, row.badge].filter(Boolean).join("\n");
     label.addEventListener("click", () => this.choose(index));
+    if (this.handlers.onMenu) {
+      label.addEventListener("contextmenu", (event) => {
+        // Only a row the page has a menu for keeps the browser's own menu away.
+        this.choose(index);
+        if (this.handlers.onMenu(row, label)) event.preventDefault();
+      });
+    }
     const track = element("div", `gantt__track gantt__track--${row.kind}`);
     if (row.baseline && (row.baseline.start !== row.start || row.baseline.end !== row.end)) {
       const ghost = element("div", "gantt__ghost");
@@ -249,14 +261,14 @@ export class GanttView {
 
   /** After lines: drawn once the rows are laid out, over the tracks (under the sticky labels). */
   drawLinks() {
-    const links = [...this.bars.values()].filter(({ row }) => row.follows && this.bars.has(row.follows));
+    const links = [...this.bars.values()].flatMap((to) => [to.row.follows ?? []].flat()
+      .filter((key) => this.bars.has(key)).map((key) => ({ to, from: this.bars.get(key) })));
     if (!links.length) return;
     const layer = element("div", "gantt__links");
     layer.setAttribute("aria-hidden", "true");
     layer.style.setProperty("left", `${LABEL_PX}px`);
     const middle = ({ track, bar }) => track.offsetTop + bar.offsetTop + bar.offsetHeight / 2;
-    for (const to of links) {
-      const from = this.bars.get(to.row.follows);
+    for (const { to, from } of links) {
       const fromBox = barBox(this.axis, from.row, this.dayPx);
       const toBox = barBox(this.axis, to.row, this.dayPx);
       const below = to.track.offsetTop > from.track.offsetTop;

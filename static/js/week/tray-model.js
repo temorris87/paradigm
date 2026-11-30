@@ -26,7 +26,7 @@
 import { hubScope } from "../people/people-model.js";
 import { milestonesOf } from "../plan/plan-model.js";
 import { groupLabel, tabCounts } from "../tasks/task-groups.js";
-import { estimateText, taskEntries } from "../tasks/tasks-model.js";
+import { estimateText, isMine, taskEntries } from "../tasks/tasks-model.js";
 import { dayText } from "../ui/dates.js";
 import { minutes } from "../calendar/week-model.js";
 import { dayCapacity, isWorkingDay } from "./capacity.js";
@@ -58,7 +58,8 @@ export function trayGroups({ tree, tasks, sessions = [] }, today, monday, { hubI
   const scope = hubId === null || hubId === OTHER_NOTES ? null : hubScope(tree, hubId);
   const inScope = (entry) => hubId === OTHER_NOTES ? !entry.hub : scope === null || (entry.hub && scope.includes(entry.hub.id));
   const words = String(text).toLowerCase().split(/\s+/).filter(Boolean);
-  const live = taskEntries(tree, tasks).filter((entry) => !entry.archived && !entry.task.done && entry.depth === 0
+  // A plan step given to someone else or a role (spec 076) is never in my tray.
+  const live = taskEntries(tree, tasks).filter((entry) => !entry.archived && !entry.task.done && entry.depth === 0 && isMine(entry.task)
     && entry.hub?.status !== "on_hold" && inScope(entry)
     && words.every((word) => `${entry.task.title} ${entry.note.title} ${entry.hub?.title ?? ""}`.toLowerCase().includes(word)));
   const mine = live.filter((entry) => entry.task.delegate_id === null);

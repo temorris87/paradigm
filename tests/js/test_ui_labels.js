@@ -106,3 +106,8 @@ test("ui labels: the landing pages' column headers are Title Case", async () => 
   assertTrue(columns.includes("Next Due") && columns.includes("Archived On"), "the columns were found");
   checkAll("landing-page.js", columns);
 });
+
+test("ui labels: the Gantt's story dialogs and head buttons are Title Case (spec 076)", () => {
+  checkAll("plan page and story dialogs", ["Add Story", "Plan Settings", "Edit Story", "Waits For", "Story Text", "Acceptance Criteria",
+    "Add Step", "Steps"]);
+});

@@ -136,6 +136,69 @@
   display: none;
 }
 
+/* A label over a group of fields (Add Story's "Steps"). */
+.dialog__heading {
+  margin-bottom: calc(-1 * var(--sp-2));
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+/* Fields side by side after the row's own label (a story's step: name · days · Who). */
+.dialog__row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.dialog__row-label {
+  flex: 0 0 7rem;
+  overflow: hidden;
+  color: var(--text-strong);
+  font-size: var(--fs-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dialog__row > .dialog__field {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.dialog__row > .dialog__field:has(input[type="number"]) {
+  flex: 0 0 5rem;
+}
+
+/* A checkbox per choice (Waits For), scrolling when there are many. */
+.dialog__checks {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-0);
+  max-height: 9rem;
+  overflow-y: auto;
+  padding: var(--sp-1) var(--sp-2);
+  border: 1px solid var(--border-control);
+  border-radius: 3px;
+  background: var(--surface-input);
+}
+
+.dialog__check {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  color: var(--text-strong);
+  font-size: var(--fs-md);
+}
+
+.dialog__check-box:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 1px;
+}
+
+.dialog__checks-empty {
+  margin: 0;
+  color: var(--text-dim);
+}
+
 .dialog__input {
   width: 100%;
   padding: var(--sp-1) var(--sp-2);

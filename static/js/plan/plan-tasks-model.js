@@ -1,11 +1,10 @@
 // Scheduled tasks on a project's Gantt (spec 061): a task under a phase with a length in working
-// days, done by you, a person or a role of the project ("Dev 1"), maybe after another task. The
-// server works their dates out; this says what the chart, the strip and the dialogs show. Pure.
+// days, done by you, a person or a role of the project ("Dev 1"). Each is a story's step (spec
+// 076; the stories, their rows and waits: plan-stories-model.js). The server works their dates
+// out; this says what the chart, the strip and the dialogs show. Pure.
 //
 //   MAX_PLAN_DAYS                        260
-//   taskFacts(plan, task)                "8 d · Ben Ortiz · after API contract" ("8 d" with a role:
-//                                        its chip says who)
-//   taskRows(plan, phaseId, today)       the chart's rows for a phase's scheduled tasks
+//   taskFacts(plan, task)                "8 d · Ben Ortiz" ("8 d" with a role: its chip says who)
 //   roleText(role)                       "Dev 1 · not filled · Fill…" or "QA → Grace Liu"
 //   fillText(role)                       "Its 2 tasks move to the person you pick."
 //   whoChoices(tree, people, project, plan)   [{ kind: "you" | "person" | "role", id, text, listed }]:
@@ -21,9 +20,6 @@
 //   whoUpdate(task, who)                 Edit Task's Who fields: {} when Who is still the task's own
 //                                        (a trashed person's id would be refused), else whoFields
 //   whoLine(who)                         the dialog's line under the fields: 'New role "Dev 3"'
-//   afterChoices(plan, projectId, selfId)  [[value, text]]: none first, then the project's tasks
-//   wouldLoop(plan, taskId, afterId)     whether taskId after afterId would make a loop (afterId's
-//                                        chain of After leads back to taskId)
 //   planDays(text)                       a whole number 1–260, or throws the dialog's error
 //   templateTaskFacts(task, tasks)       a template task's "3 d · Dev 1 · after Fix" ("" unscheduled)
 //   templateSchedule({ days, who, after })   a template task dialog's values as the API's
@@ -33,33 +29,16 @@
 //   templateRoleNames(template)          the role names its tasks use, for the Who box
 //   templateAfterChoices(template, selfId)  [[value, text]]: none, then its scheduled top-level tasks
 import { allPeople, peopleOn } from "../people/people-model.js";
-import { dayText } from "../ui/dates.js";
-import { dayNumber } from "./plan-model.js";
 
 export const MAX_PLAN_DAYS = 260;
+// A template task's After: none (template stories come later; spec 076).
 export const NO_AFTER = "Nothing: starts with the phase";
 // The server's words for a refused loop (paradigm/notes/schedule.py), said before it is asked.
 export const LOOP_MESSAGE = "That would make a loop";
 
 export function taskFacts(plan, task) {
   const who = task.role_id ? "" : task.assignee_id ? task.assignee_title || "Someone" : "You";
-  const after = task.after_id ? plan.task(task.after_id) : null;
-  return [`${task.plan_days} d`, who, after ? `after ${after.title}` : ""].filter(Boolean).join(" · ");
-}
-
-export function taskRows(plan, phaseId, today = null) {
-  return plan.tasksIn(phaseId).map((task) => {
-    const unfilled = Boolean(task.role_id) && !task.role_filled;
-    return {
-      key: `task:${task.id}`, id: task.id, kind: "task", phaseId, label: task.title, draggable: false,
-      start: dayNumber(task.start), end: dayNumber(task.end), done: Boolean(task.done), unfilled,
-      note: taskFacts(plan, task), noteTone: "dim",
-      role: task.role_id ? { text: task.role_name, filled: Boolean(task.role_filled) } : null,
-      follows: task.after_id ? `task:${task.after_id}` : null,
-      detail: `${dayText(task.start, { today })} → ${dayText(task.end, { today })}`,
-      marks: [],
-    };
-  });
+  return [`${task.plan_days} d`, who].filter(Boolean).join(" · ");
 }
 
 export function roleText(role) {
@@ -139,16 +118,7 @@ export function whoLine(who) {
   return who.kind === "new" ? `New role "${who.text}"` : "";
 }
 
-export function afterChoices(plan, projectId, selfId = null) {
-  return [["", NO_AFTER], ...plan.tasksOf(projectId).filter((task) => task.id !== selfId)
-    .map((task) => [String(task.id), task.title])];
-}
-
 // Checked before saving, so a loop is refused in the dialog without a 409 the browser would log.
-export function wouldLoop(plan, taskId, afterId) {
-  return leadsBack((id) => plan.task(id)?.after_id ?? null, taskId, afterId);
-}
-
 export function templateWouldLoop(template, taskId, afterId) {
   const tasks = new Map(template.items.flatMap((item) => item.tasks ?? []).map((task) => [task.id, task]));
   return leadsBack((id) => tasks.get(id)?.after_task_id ?? null, taskId, afterId);

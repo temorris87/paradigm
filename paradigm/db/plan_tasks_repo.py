@@ -1,12 +1,14 @@
 """Scheduled tasks on a project's Gantt and the project's roles (036_gantt_schedule.sql). The
 only code that knows plan_roles and the tasks' plan_* and assignee_id columns.
 
-A top-level task directly in a phase is scheduled once it has a length (plan_days). It is done
-by you (no one set), a person (assignee_id, never a delegation) or a role of the project
-(plan_role_id: "Dev 1", filled with a person later). It may follow one other scheduled task
-of the same project (plan_after_id). Its start and end are never typed: reschedule_project
-works them out (paradigm/notes/schedule.py) after every change that can move them, inside the
-same transaction, and moves each phase with open scheduled tasks to cover them."""
+A scheduled task is a step of a story (037_gantt_stories.sql, plan_stories_repo.py makes and
+drops them): a top-level task directly in a phase with a length (plan_days). It is done by you
+(no one set), a person (assignee_id, never a delegation) or a role of the project
+(plan_role_id: "Dev 1", filled with a person later). It follows its story's previous step, and
+a story's first step follows every story it waits for (plan_steps.py; plan_after_id is no
+longer read). Its start and end are never typed: reschedule_project works them out
+(paradigm/notes/schedule.py) after every change that can move them, inside the same
+transaction, and moves each phase with open scheduled tasks to cover them."""
 import sqlite3
 from datetime import date, timedelta
 from typing import Callable, Dict, List, Mapping, Optional, Sequence
@@ -15,21 +17,24 @@ from paradigm.db.connection import Database
 from paradigm.db.notes_repo import NoteError, NotFound, live_note_row, utc_now
 from paradigm.db.people_repo import NotAPerson, person_row
 from paradigm.db.plan_repo import NotInAProject, write_dates
-from paradigm.db.tasks_repo import insert_task
+from paradigm.db.plan_steps import step_afters
 from paradigm.db.time_repo import holiday_dates, whole_days_off
 from paradigm.notes.schedule import (LOOP_MESSAGE, WORKED_OUT_REASON, BadSchedule, Piece, clean_plan_days,
-                                     clean_role_name, schedule, would_loop)
-from paradigm.notes.tasks import BadTask, clean_task_title
+                                     clean_role_name, schedule)
+from paradigm.notes.tasks import BadTask
 
 Clock = Callable[[], str]
 
 __all__ = ["PlanTaskRepository", "AfterLoop", "RoleTaken", "BadSchedule", "BadTask", "NotFound", "NotAPerson",
            "NotInAProject", "reschedule_project", "reschedule_all", "reschedule_for_task", "reschedule_for_notes",
-           "ensure_role",
+           "ensure_role", "set_who", "phase_project", "task_dict",
            "set_plan_fields", "PLAN_TASK_FIELDS"]
 
-# The fields create and update take besides the phase and the id.
-PLAN_TASK_FIELDS = ("title", "plan_days", "assignee_id", "role_id", "role_name", "after_id")
+# The fields update takes besides the id: one step's length and Who.
+PLAN_TASK_FIELDS = ("plan_days", "assignee_id", "role_id", "role_name")
+# What update refuses: a step's title is its story's, and what it follows comes from the story.
+_NOT_A_STEP_FIELD = {"title": "A step's title is its story's: edit the story",
+                     "after_id": "A step follows its story's previous step: set what the story waits for"}
 
 # A scheduled task on the chart: live, top level, in a live phase.
 _SCHEDULED = ("FROM tasks JOIN phases ON phases.note_id = tasks.note_id "
@@ -51,8 +56,8 @@ _ROLE_COLUMNS = ("SELECT plan_roles.*, person.title AS person_title, "
 
 
 class AfterLoop(NoteError):
-    def __init__(self) -> None:
-        super().__init__(LOOP_MESSAGE)
+    def __init__(self, message: str = LOOP_MESSAGE) -> None:
+        super().__init__(message)
 
 
 class RoleTaken(NoteError):
@@ -69,7 +74,7 @@ class PlanTaskRepository:
         with self._db.reading() as conn:
             rows = conn.execute(_TASK_COLUMNS + "AND phase.parent_id IN (SELECT id FROM notes WHERE deleted_at IS NULL) "
                                 "ORDER BY tasks.plan_start, tasks.title COLLATE NOCASE, tasks.id").fetchall()
-        return [_task(row) for row in rows]
+        return [task_dict(row) for row in rows]
 
     def roles(self) -> List[Dict]:
         """Every live project's roles, in the order they were made."""
@@ -79,51 +84,23 @@ class PlanTaskRepository:
                                 "plan_roles.position, plan_roles.id").fetchall()
         return [_role(row) for row in rows]
 
-    def create(self, phase_id: int, values: Mapping[str, object]) -> Dict:
-        """A new scheduled task in a phase: values has title and plan_days, and may have
-        assignee_id, role_id, role_name, after_id."""
-        title, days = clean_task_title(values.get("title")), clean_plan_days(values.get("plan_days"))
-        now = self._clock()
-        with self._db.transaction() as conn:
-            project_id = _phase_project(conn, phase_id)
-            task_id = insert_task(conn, phase_id, title, None, "", "", now)
-            conn.execute("UPDATE tasks SET plan_days = ? WHERE id = ?", (days, task_id))
-            _set_who_and_after(conn, task_id, project_id, values)
-            reschedule_project(conn, project_id, now)
-            return _task(_task_row(conn, task_id))
-
     def update(self, task_id: int, values: Mapping[str, object]) -> Dict:
-        """Changes any of title, plan_days, assignee_id, role_id, role_name, after_id (None
-        clears a person, a role or an After). A task directly in a phase that has no length
-        yet is put on the chart by giving it one."""
+        """Changes one step's plan_days (1 or more: a step goes at 0 through its story),
+        assignee_id, role_id, role_name (None clears a person or a role)."""
+        for key, why in _NOT_A_STEP_FIELD.items():
+            if key in values:
+                raise BadSchedule(why)
         now = self._clock()
         with self._db.transaction() as conn:
             row = _any_task_row(conn, task_id)
-            project_id = _phase_project(conn, row["note_id"], refuse=BadSchedule)
-            if row["parent_id"] is not None:
-                raise BadSchedule("Only a task directly in a phase goes on the Gantt, not a subtask")
-            if row["plan_days"] is None and "plan_days" not in values:
-                raise BadSchedule("Give it a length in working days first")
-            if "title" in values:
-                conn.execute("UPDATE tasks SET title = ? WHERE id = ?", (clean_task_title(values["title"]), task_id))
+            project_id = phase_project(conn, row["note_id"], refuse=BadSchedule)
+            if row["story_id"] is None or row["plan_days"] is None or row["parent_id"] is not None:
+                raise BadSchedule("Only a story's step is on the Gantt: add it as a story")
             if "plan_days" in values:
                 conn.execute("UPDATE tasks SET plan_days = ? WHERE id = ?", (clean_plan_days(values["plan_days"]), task_id))
-            _set_who_and_after(conn, task_id, project_id, values)
+            set_who(conn, task_id, project_id, values)
             reschedule_project(conn, project_id, now)
-            return _task(_task_row(conn, task_id))
-
-    def unplan(self, task_id: int) -> None:
-        """Takes a task off the chart (the task stays, its due day too); the tasks that
-        followed it start with their phase."""
-        now = self._clock()
-        with self._db.transaction() as conn:
-            row = _any_task_row(conn, task_id)
-            conn.execute("UPDATE tasks SET plan_days = NULL, plan_after_id = NULL, plan_start = '', plan_end = '' "
-                         "WHERE id = ?", (task_id,))
-            conn.execute("UPDATE tasks SET plan_after_id = NULL WHERE plan_after_id = ?", (task_id,))
-            project = _project_of_phase(conn, row["note_id"])
-            if project is not None:
-                reschedule_project(conn, project, now)
+            return task_dict(_task_row(conn, task_id))
 
     # ---- roles ----
 
@@ -183,7 +160,8 @@ def reschedule_project(conn: sqlite3.Connection, project_id: int, now: str) -> N
     rows = conn.execute("SELECT tasks.* " + _SCHEDULED + "AND phase.parent_id = ?", (project_id,)).fetchall()
     if not rows:
         return
-    pieces = [Piece(row["id"], row["note_id"], row["plan_days"], row["plan_after_id"],
+    afters = step_afters(conn, project_id)
+    pieces = [Piece(row["id"], row["note_id"], row["plan_days"], afters.get(row["id"], ()),
                     row["assignee_id"] is None and row["plan_role_id"] is None, bool(row["done"]),
                     row["plan_start"], row["plan_end"]) for row in rows]
     starts = {note_id: date.fromisoformat(row["start"]) for note_id, row in phases.items()}
@@ -241,16 +219,15 @@ def ensure_role(conn: sqlite3.Connection, project_id: int, name: str) -> int:
     return found if found is not None else _insert_role(conn, project_id, name)
 
 
-def set_plan_fields(conn: sqlite3.Connection, task_id: int, plan_days: int, role_id: Optional[int],
-                    after_id: Optional[int]) -> None:
-    """A task a plan template made: its length, role and After (all checked by the template).
-    A role that is filled already gives the task to its person, as Fill Role does."""
+def set_plan_fields(conn: sqlite3.Connection, task_id: int, plan_days: int, role_id: Optional[int]) -> None:
+    """A step task a plan template made: its length and role (checked by the template). A
+    role that is filled already gives the task to its person, as Fill Role does."""
     person = None if role_id is None else conn.execute("SELECT person_id FROM plan_roles WHERE id = ?",
                                                        (role_id,)).fetchone()[0]
     if person is not None:
         role_id = None
-    conn.execute("UPDATE tasks SET plan_days = ?, plan_role_id = ?, assignee_id = ?, plan_after_id = ? WHERE id = ?",
-                 (plan_days, role_id, person, after_id, task_id))
+    conn.execute("UPDATE tasks SET plan_days = ?, plan_role_id = ?, assignee_id = ? WHERE id = ?",
+                 (plan_days, role_id, person, task_id))
 
 
 def _holidays(conn: sqlite3.Connection, pieces: List[Piece], starts: Mapping[int, date], days_off: int):
@@ -261,14 +238,18 @@ def _holidays(conn: sqlite3.Connection, pieces: List[Piece], starts: Mapping[int
     return set(holiday_dates(conn, min(days) - timedelta(days=7), max(starts.values()) + timedelta(days=span)))
 
 
-def _set_who_and_after(conn: sqlite3.Connection, task_id: int, project_id: int, values: Mapping[str, object]) -> None:
-    """Who does the task (a person or a role, never both) and what it follows, from those
-    of assignee_id, role_id, role_name and after_id that values has."""
+def set_who(conn: sqlite3.Connection, task_id: int, project_id: int, values: Mapping[str, object]) -> None:
+    """Who does the task (a person or a role, never both, none: You), from those of
+    assignee_id, role_id and role_name that values has. role_name makes or reuses a role."""
     person, role_id, role_name = values.get("assignee_id"), values.get("role_id"), values.get("role_name")
     if person is not None and (role_id is not None or role_name is not None):
         raise BadSchedule("A task is done by a person or a role, not both")
     if person is not None:
-        person_row(conn, person)
+        # The person it already has stays even if trashed since, so a form that sends Who
+        # unchanged (Edit Story sends every step's Who) is not refused.
+        current = conn.execute("SELECT assignee_id FROM tasks WHERE id = ?", (task_id,)).fetchone()
+        if current is None or current["assignee_id"] != person:
+            person_row(conn, person)
         conn.execute("UPDATE tasks SET assignee_id = ?, plan_role_id = NULL WHERE id = ?", (person, task_id))
     elif role_name is not None:
         made = ensure_role(conn, project_id, clean_role_name(role_name))
@@ -282,22 +263,9 @@ def _set_who_and_after(conn: sqlite3.Connection, task_id: int, project_id: int, 
             conn.execute("UPDATE tasks SET assignee_id = NULL WHERE id = ?", (task_id,))
         if "role_id" in values or "role_name" in values:
             conn.execute("UPDATE tasks SET plan_role_id = NULL WHERE id = ?", (task_id,))
-    if "after_id" in values:
-        _set_after(conn, task_id, project_id, values["after_id"])
 
 
-def _set_after(conn: sqlite3.Connection, task_id: int, project_id: int, after_id: object) -> None:
-    if after_id is not None:
-        after_of = {row["id"]: row["plan_after_id"] for row in conn.execute(
-            "SELECT tasks.id, tasks.plan_after_id " + _SCHEDULED + "AND phase.parent_id = ?", (project_id,))}
-        if after_id not in after_of:
-            raise BadSchedule("After must be another scheduled task of the same project")
-        if would_loop(after_of, task_id, after_id):
-            raise AfterLoop()
-    conn.execute("UPDATE tasks SET plan_after_id = ? WHERE id = ?", (after_id, task_id))
-
-
-def _phase_project(conn: sqlite3.Connection, phase_id: int, refuse=NotFound) -> int:
+def phase_project(conn: sqlite3.Connection, phase_id: int, refuse=NotFound) -> int:
     """The project a live phase is in (refuse when the note is not a phase; NotInAProject
     when its project is archived)."""
     note = live_note_row(conn, phase_id)
@@ -307,12 +275,6 @@ def _phase_project(conn: sqlite3.Connection, phase_id: int, refuse=NotFound) -> 
     if project["archived_at"] is not None:
         raise NotInAProject('"{}" is archived (restore it first)'.format(project["title"]))
     return project["id"]
-
-
-def _project_of_phase(conn: sqlite3.Connection, note_id: int) -> Optional[int]:
-    row = conn.execute("SELECT notes.parent_id FROM phases JOIN notes ON notes.id = phases.note_id "
-                       "WHERE phases.note_id = ? AND notes.deleted_at IS NULL", (note_id,)).fetchone()
-    return None if row is None else row[0]
 
 
 def _project_row(conn: sqlite3.Connection, project_id: int) -> sqlite3.Row:
@@ -357,12 +319,13 @@ def _insert_role(conn: sqlite3.Connection, project_id: int, name: str) -> int:
                         (project_id, name, position)).lastrowid
 
 
-def _task(row: sqlite3.Row) -> Dict:
+def task_dict(row: sqlite3.Row) -> Dict:
+    """A scheduled task as GET /api/plan gives it, from a _TASK_COLUMNS row."""
     return {"id": row["id"], "phase_id": row["note_id"], "project_id": row["project_id"], "title": row["title"],
             "plan_days": row["plan_days"], "assignee_id": row["assignee_id"], "assignee_title": row["assignee_title"],
             "role_id": row["plan_role_id"], "role_name": row["role_name"],
-            "role_filled": row["role_person_id"] is not None, "after_id": row["plan_after_id"],
-            "start": row["plan_start"], "end": row["plan_end"], "done": bool(row["done"])}
+            "role_filled": row["role_person_id"] is not None, "story_id": row["story_id"], "step": row["step"],
+            "step_pos": row["step_pos"], "start": row["plan_start"], "end": row["plan_end"], "done": bool(row["done"])}
 
 
 def _role(row: sqlite3.Row) -> Dict:

@@ -7,7 +7,7 @@ closes its whole subtree; deleting one deletes its subtree. A deleted task keeps
 (removed_at), so its id is never handed to another task and its blocks of time stay time worked."""
 import sqlite3
 from pathlib import Path
-from typing import Callable, Dict, List, Optional
+from typing import Callable, Dict, List, Optional, Tuple
 
 from paradigm.db.connection import Database
 from paradigm.db.emails_repo import drop_emails, remove_saved
@@ -24,7 +24,7 @@ Clock = Callable[[], str]
 # caller's transaction: (conn, task id, now). The task may be removed already.
 Replan = Callable[[sqlite3.Connection, int, str], None]
 
-__all__ = ["TaskRepository", "insert_task", "close_task", "live_task", "MAX_TASK_DEPTH", "NotFound", "BadWhen", "BadTask", "NotAPerson",
+__all__ = ["TaskRepository", "insert_task", "close_task", "live_task", "remove_task_tree", "MAX_TASK_DEPTH", "NotFound", "BadWhen", "BadTask", "NotAPerson",
            "NoTasksHere"]
 
 # A task plus 4 levels of subtasks: deeper, the indent stops being readable in the 1/3 window.
@@ -153,21 +153,7 @@ class TaskRepository:
         file links."""
         with self._db.transaction() as conn:
             _task_row(conn, task_id)
-            ids = [each[0] for each in conn.execute(_SUBTREE + "SELECT id FROM down ORDER BY depth, id", (task_id,))]
-            now = self._clock()
-            for each in ids:
-                conn.execute("UPDATE tasks SET removed_at = ? WHERE id = ?", (now, each))
-                # As a real delete's cascade did: a captured line deleted as a task may be captured again.
-                if not conn.execute("SELECT 1 FROM task_sessions WHERE task_id = ? LIMIT 1", (each,)).fetchone():
-                    conn.execute("DELETE FROM task_sources WHERE task_id = ?", (each,))
-            # Its emails go for good, as a real delete's cascade would take them, and its file
-            # links (the files stay in OneDrive).
-            with_emails = drop_emails(conn, ids)
-            drop_task_files(conn, ids)
-            # Its follow-up logs go too, as the cascade of a real delete would take them.
-            conn.executemany("DELETE FROM follow_up_logs WHERE task_id = ?", [(each,) for each in ids])
-            # On the Gantt, the tasks that followed it start with their phase now.
-            conn.executemany("UPDATE tasks SET plan_after_id = NULL WHERE plan_after_id = ?", [(each,) for each in ids])
+            ids, with_emails = remove_task_tree(conn, task_id, self._clock())
             self._replan_for(conn, task_id)
         remove_saved(self._emails_dir, with_emails)
         return ids
@@ -231,6 +217,25 @@ def insert_task(conn: sqlite3.Connection, note_id: int, title: str, parent_id: O
     ).lastrowid
 
 
+def remove_task_tree(conn: sqlite3.Connection, task_id: int, now: str) -> Tuple[List[int], List[int]]:
+    """Inside a caller's transaction: a live task and its subtree marked removed (see
+    TaskRepository.remove). Returns (every id gone, the task first; the ids whose saved emails
+    emails_repo.remove_saved takes once the transaction is done)."""
+    ids = [each[0] for each in conn.execute(_SUBTREE + "SELECT id FROM down ORDER BY depth, id", (task_id,))]
+    for each in ids:
+        conn.execute("UPDATE tasks SET removed_at = ? WHERE id = ?", (now, each))
+        # As a real delete's cascade did: a captured line deleted as a task may be captured again.
+        if not conn.execute("SELECT 1 FROM task_sessions WHERE task_id = ? LIMIT 1", (each,)).fetchone():
+            conn.execute("DELETE FROM task_sources WHERE task_id = ?", (each,))
+    # Its emails go for good, as a real delete's cascade would take them, and its file
+    # links (the files stay in OneDrive).
+    with_emails = drop_emails(conn, ids)
+    drop_task_files(conn, ids)
+    # Its follow-up logs go too, as the cascade of a real delete would take them.
+    conn.executemany("DELETE FROM follow_up_logs WHERE task_id = ?", [(each,) for each in ids])
+    return ids, with_emails
+
+
 def close_task(conn: sqlite3.Connection, task_id: int, today: str) -> None:
     """Inside a caller's transaction: a live task done, and every open task under it at any
     depth, each on today (the ones done already keep their day)."""
@@ -260,7 +265,11 @@ def _task(row: sqlite3.Row) -> Dict:
             "position": row["position"],
             "snoozed_until": row["snoozed_until"], "estimate_min": row["estimate_min"],
             "for_person_id": row["for_person_id"], "source_id": row["source_id"], "quote": row["quote"] or "",
-            "follow_up_count": row["follow_up_count"]}
+            "follow_up_count": row["follow_up_count"],
+            # A story's step (037_gantt_stories.sql); mine: not planned for a person or a role,
+            # so my own lists show it.
+            "story_id": row["story_id"], "step": row["step"],
+            "mine": row["assignee_id"] is None and row["plan_role_id"] is None}
 
 
 def _session(row: sqlite3.Row) -> Dict:

@@ -206,7 +206,7 @@ How the app behaves. Kept up to date by each feature that changes it.
   once moved later 3 times; History lists the moves. The main window's Plan page (`&plan`,
   `gp`) draws a project's plan as a Gantt chart (weeks, today, the baseline as a dashed outline): drag a bar, either
   end, or a diamond; Enter opens it in the note window, a click on a phase's bar or a diamond its Date History
-  (feature 062), a click on a scheduled task's bar its task page (061), a click on a label only chooses the row; its keys are in
+  (feature 062), a click on a step's bar its task page (061, 076), a click on a label only chooses the row; its keys are in
   `static/js/gantt/gantt-keys.js` (`e` Edit dates…, `t` Date History (it was `h`, 2026-11-28), Space a milestone done,
   `p` / `m` new). An area's chart has a bar per project; a click on one opens the project. The note window lists the same as
   the project's Plan section; a phase's page has Tasks, Milestones, Files, Notes. A phase can be
@@ -216,31 +216,81 @@ How the app behaves. Kept up to date by each feature that changes it.
   phase can be given a length in working days (`plan_days`, 1–260), separate from its hour
   estimate; only tasks with a length are on the Gantt. Who does it: nobody set is you, or a
   person (`assignee_id`, never a delegation), or a role of the project ("Dev 1", "QA";
-  `plan_roles`), not filled until it has a person. After: one other scheduled task of the
-  project it follows; a loop is refused, "That would make a loop". Dates are worked out
-  (`paradigm/notes/schedule.py`): no After starts on the phase's start (or the next working
-  day), so those run side by side; an After starts the working day after that task ends; then
-  it runs `plan_days` working days. Working days skip weekends and the timesheet's holidays,
+  `plan_roles`), not filled until it has a person. Since feature 076 every scheduled task is a
+  step of a user story (Gantt stories, below), and the one After became the story's waits.
+  Dates are worked out (`paradigm/notes/schedule.py`): a task with nothing before it starts on
+  the phase's start (or the next working day), so those run side by side; one that follows
+  starts the working day after the latest of what it follows ends; then it runs `plan_days`
+  working days. Working days skip weekends and the timesheet's holidays,
   and for your own tasks your whole days off (part days count; other people's time off isn't
   used). Each bar is one solid block through the days it skips. `due` follows the end. A phase
   with a scheduled, open task stretches or shrinks to its tasks' span, logged "Worked out from
   its tasks" in `schedule_changes` (baseline kept) once the scope is finalized, so these moves
-  count in "moved n×" and "keeps slipping"; done tasks keep their dates, still count as an After, but are left out of
-  the span. It is all worked out again after each plan-task change, a scheduled task's remove,
+  count in "moved n×" and "keeps slipping"; done tasks keep their dates, still count for what follows them, but are left out of
+  the span. It is all worked out again after each story or plan-task change, a step task's remove,
   done or move, a closed follow-up, a phase's dates, trashing, restoring, unmaking or purging
   a phase, a template apply, and any time-off, holiday or "observed" setting change (archived
   projects are left alone). On
-  `&plan`: each phase is followed by its tasks, indented ("8 d · Ben Ortiz", "8 d · You", "·
-  after API contract"; a role chip, dashed when not filled); the bar is task-coloured, with a
-  dashed border while its role isn't filled; an elbow line joins an After. A Roles strip
-  ("Dev 1 · not filled · Fill…", dashed, or "QA → Grace Liu"; click to Fill), and Add Task and
-  Roles (add, rename, remove, fill) in the head. Add Task (`a`): Task, Length in working days,
-  Who (You, the project's people, then its roles; anyone can still be typed, and a name that
-  matches nothing offers New role), After (Nothing: starts with the phase, or a scheduled
-  task); `e` on a task row edits it (with Remove), Enter opens its page, `t` its history. Fill
-  Role moves the role's live tasks to the person and keeps the role filled. Trashing a phase
-  takes its tasks off the chart, and its tasks' followers start with their own phase at once;
-  roles stay with the project.
+  `&plan`: each phase is followed by its stories' steps, a row each, indented ("8 d · Ben
+  Ortiz", "8 d · You"; a role chip, dashed when not filled); the bar is task-coloured, with a
+  dashed border while its role isn't filled; an elbow line joins a step to what it follows. A
+  Roles strip ("Dev 1 · not filled · Fill…", dashed, or "QA → Grace Liu"; click to Fill), and
+  Add Story, Roles (add, rename, remove, fill) and Plan Settings in the head (Add Task until
+  feature 076). Who choices: You, the project's people, then its roles; anyone can still be
+  typed, and a name that matches nothing offers New role. `e` on a step row is Edit Task: that
+  step's Length in working days and Who (with Remove: the task goes, its story stays); Enter
+  opens its page, `t` its history. Fill Role moves the role's live tasks to the person and
+  keeps the role filled. Trashing a phase takes its stories and steps off the chart, and the
+  stories waiting for them start with their own phase at once; roles stay with the project.
+- Gantt stories (feature 076; Tyson, 2026-11-29: the foundation only; Figma `82:2682`, Edit
+  Story `85:2849`, Plan Settings `85:2919`): a user story is what is planned on the Gantt. It
+  belongs to a project and sits in one of its phases, with an ID (`US1`, unique in the project
+  whatever the case, editable; a new one gets `US<n+1>`, n the highest `US<number>` of the
+  project, stories in trashed phases counted), a title, story text ("As a … I want … so that
+  …") and acceptance criteria (plain text, Markdown allowed, empty allowed), and a place in the
+  project's priority order (a new story goes last). Its steps come from the project's step list
+  (Build → Test unless Plan Settings change it): each step with days > 0 is an ordinary task in
+  the story's phase, titled as the story, with its step, days and Who; a step at 0 days makes no
+  task. A story's steps follow each other in step-list order, and its first step starts after
+  the last step of every story it waits for (zero or more of the project's other stories; a
+  loop is refused, "That would make a loop: US1 waits for US2, which waits for US1"). Steps
+  still run side by side across stories. A story is done when all its steps are done. Rows
+  read "US1 Request form · Build"; a story with no step tasks keeps one row, "US1 Request
+  form · no steps", so it isn't lost. Elbows go from a step to the story's next step and from
+  a waited-for story's last step to the waiting story's first.
+  - Add Story (the head button, `a`) in the chosen row's phase, else the first; with no phase
+    yet: "add a phase first". The form: ID (prefilled; left as it is, the server picks the
+    next free ID), Title, Phase, Steps (a row per project step: `<step> · [days] · [Who]`, the
+    first step 1 day, the rest 0), Waits For (a checkbox per other story, "US3 Title"), Story
+    Text, Acceptance Criteria; Add Story saves it and the chart re-plans.
+  - Edit Story: `E` on a step row (or a story's "no steps" row), or "Edit Story…" on a step
+    row's menu (a right-click on its label, or the context-menu key; other rows keep the
+    browser's menu); not on archived projects. The same form, no Delete yet. Saving keeps a
+    step's task (its id, notes, subtasks, done) while it has days, sends a step now at 0 days
+    to the Trash and makes a new step's task; a new phase moves every step task. Waits on a
+    story in a trashed phase have no box and are kept; changing Waits For while one exists is
+    refused in the form ("This story also waits for a story in a trashed phase: restore that
+    phase to change Waits For").
+  - Plan Settings (head button): the project's step list (default Build, Test; up to 12, names
+    up to 40 characters, no blanks or twins whatever the case), a row each with ↑ ↓, Rename…
+    and Remove, and an Add Step box; each change saves at once. Renaming a step renames it on
+    every step task of the project. Removing a step a story has days on (stories in trashed
+    phases too) is refused: "Used by US1, US4 — move their days to 0 first." The last step
+    can't be removed.
+  - My lists show only my steps (Tyson, 2026-11-29): Today, the Week tray and the open-task
+    lists leave out tasks given to a person or a role (`mine` false in `/api/tasks`); they
+    still show on the Gantt, the task page and the phase's and project's Tasks cards. A step's
+    task page has a "US1 · Build" chip in its head.
+  - A story follows its phase: trashed with it (hidden), restored with it, deleted with its
+    waits and step tasks when the phase is purged. A phase moved to another project takes its
+    stories there, last in that project's priority; an ID the new project already has becomes
+    its next US number; waits across the two projects are dropped (waits inside the phase
+    stay); a step the new project's list lacks is added to its end; each step task's role
+    becomes the new project's role of that name (made if needed); both projects re-plan.
+  - Migration 037 made every old scheduled task a one-step story on the project's first step
+    (Build; Tyson, 2026-11-29), numbered US1… by start day, and its After a wait. A plan
+    template's apply makes one-step stories from its scheduled tasks; saving a plan as a
+    template saves each step task as a template task.
 - Scope Finalized (feature 061; Tyson, 2026-11-29): a project's plan is still being shaped until
   its Scope Finalized switch is on (`notes.scope_final_day`, '' = not yet; new projects start
   off, projects that had a plan before migration 036 start on). Until then a date move of its

@@ -11,6 +11,12 @@
 //                                           length, its dates worked out) or a role, or null
 //   plan.tasksOf(projectId) / plan.tasksIn(phaseId)   its scheduled tasks, by start then title
 //   plan.rolesOf(projectId)                 its roles ("Dev 1", "QA"), as the server lists them
+//   plan.story(id) / plan.storiesOf(projectId)   a user story (spec 076: code "US1", title, its
+//                                           steps, waits_for) or null / the project's, in their
+//                                           priority order (position)
+//   plan.storyOf(taskId)                    the story a step task belongs to, or null
+//   plan.tasksOfStory(storyId)              its step tasks, in step order (step_pos)
+//   plan.stepsOf(projectId)                 the project's step list (DEFAULT_STEPS when not set)
 //   plan.scopeOf(projectId)                 the day its scope was finalized ('' = still planning
 //                                           or not listed)
 //   plan.scopeFinal(projectId)              whether it is finalized: a day, or not listed at all
@@ -40,12 +46,15 @@
 import { dayText } from "../ui/dates.js";
 
 export const KEEPS_SLIPPING = 3;
+// A project's steps until its Plan Settings change them (the server's default too).
+export const DEFAULT_STEPS = Object.freeze(["Build", "Test"]);
 
-const NO_PLAN = { phases: [], milestones: [], changes: [], applied: [], tasks: [], roles: [], scope: {} };
+const NO_PLAN = { phases: [], milestones: [], changes: [], applied: [], tasks: [], roles: [], scope: {}, stories: [], settings: {} };
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 export class Plan {
-  constructor({ phases = [], milestones = [], changes = [], applied = [], tasks = [], roles = [], scope = {} } = NO_PLAN) {
+  constructor({ phases = [], milestones = [], changes = [], applied = [], tasks = [], roles = [], scope = {}, stories = [],
+    settings = {} } = NO_PLAN) {
     this.phases = new Map(phases.map((row) => [row.id, row]));
     this.milestones = new Map(milestones.map((row) => [row.id, row]));
     this.changes = new Map();
@@ -58,6 +67,32 @@ export class Plan {
     this.roles = new Map(roles.map((row) => [row.id, row]));
     // Keyed by the project's id as a string (JSON object keys).
     this.scope = new Map(Object.entries(scope ?? {}).map(([id, day]) => [Number(id), day ?? ""]));
+    this.stories = new Map((stories ?? []).map((row) => [row.id, row]));
+    this.steps = new Map(Object.entries(settings ?? {}).map(([id, steps]) => [Number(id), steps]));
+  }
+
+  story(id) {
+    return this.stories.get(id) ?? null;
+  }
+
+  storiesOf(projectId) {
+    return [...this.stories.values()].filter((story) => story.project_id === projectId)
+      .sort((a, b) => a.position - b.position || a.id - b.id);
+  }
+
+  storyOf(taskId) {
+    const task = this.task(taskId);
+    return task?.story_id ? this.story(task.story_id) : null;
+  }
+
+  tasksOfStory(storyId) {
+    return [...this.scheduled.values()].filter((task) => task.story_id === storyId)
+      .sort((a, b) => (a.step_pos ?? 0) - (b.step_pos ?? 0) || a.id - b.id);
+  }
+
+  stepsOf(projectId) {
+    const steps = this.steps.get(projectId);
+    return steps?.length ? [...steps] : [...DEFAULT_STEPS];
   }
 
   scopeOf(projectId) {
