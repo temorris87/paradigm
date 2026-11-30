@@ -138,6 +138,17 @@ test("tabbed cards: the opening tab: remembered; a stale key counts as none; Que
   assertEqual(chosenTab(folds, 2, { key: "openTasks" }), "late", "the task tabs as before");
 });
 
+test("tabbed cards: an archived project keeps its own open questions in its Questions tab, muted, with no Answer", () => {
+  const live = section("projectQuestions").rows(ctx(), NOTES[1]);
+  assertEqual(live.map((row) => row.id).join(), "40");
+  assertEqual(live[0].muted, false);
+  const notes = NOTES.map((note) => (note.id === 2 ? { ...note, archived_at: T } : note));
+  const archived = section("projectQuestions").rows(ctx({ tree: new NoteTree(notes) }), notes[1]);
+  assertEqual(archived.map((row) => row.id).join(), "40", "listed as its decisions are");
+  assertEqual(archived[0].muted, true);
+  assertEqual(archived[0].actions.length, 0);
+});
+
 test("tabbed cards: a project's Meetings: Next, Last, the earlier ones; an area's name the project; a phase's its own", () => {
   const c = ctx();
   const rows = section("nextMeetings").rows(c, c.tree.get(2));

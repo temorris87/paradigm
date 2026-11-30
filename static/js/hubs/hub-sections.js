@@ -1107,15 +1107,18 @@ function groupedRowText(ctx, task, key, today) {
   return { ...row, date: "" };
 }
 
-/** A project's open questions: a "?" chip, the title, "asked 22 Nov · 4 d". */
+/** A project's open questions: a "?" chip, the title, "asked 22 Nov · 4 d". On an archived
+ * owner its own open questions stay listed (muted), as its decisions do (liveEntries). */
 function openQuestionRows(ctx, owner) {
   const today = localDay(ctx.today ?? new Date());
-  return recordsOn(ctx.tree, ctx.records, owner, "question").filter((entry) => isOpen(entry.record) && !entry.archived)
+  const open = recordsOn(ctx.tree, ctx.records, owner, "question").filter((entry) => isOpen(entry.record));
+  return liveEntries(ctx, owner, open)
     .map((entry) => ({
+      muted: entry.archived,
       id: entry.note.id, title: entry.note.title, depth: 0, detail: "", open: true,
       chip: { text: "?", tone: "question", lead: true },
       date: entry.record.day ? `asked ${shortDay(entry.record.day, today)} · ${Math.max(0, daysBetween(entry.record.day, today))} d` : "",
-      actions: [ANSWER],
+      actions: entry.archived ? [] : [ANSWER],
     }));
 }
 
