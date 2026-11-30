@@ -111,3 +111,9 @@ test("ui labels: the Gantt's story dialogs and head buttons are Title Case (spec
   checkAll("plan page and story dialogs", ["Add Story", "Plan Settings", "Edit Story", "Waits For", "Story Text", "Acceptance Criteria",
     "Add Step", "Steps"]);
 });
+
+test("ui labels: Paste Stories' buttons, titles and headings are Title Case (spec 082)", () => {
+  checkAll("paste dialogs", ["Paste Stories", "Copy AI Prompt…", "Copy Prompt", "Preview…", "Apply", "Add 8 Stories", "Add 1 Story",
+    "Paste Stories into Acme", "AI Prompt for Acme", "Paste into Acme · Preview", "New", "Changed",
+    "Not in the Paste (kept)", "Not in the Paste (removed)"]);
+});

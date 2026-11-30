@@ -308,3 +308,11 @@ test("view keys: the Gantt's a is Add Story and E Edit Story; a plan template li
   const actions = (view) => viewTable(view).table.map((each) => each.action);
   assertTrue(actions("plan").includes("editStory") && !actions("template").includes("editStory"));
 });
+
+test("view keys: the Gantt's P is Paste Stories; a plan template leaves it out (spec 082)", () => {
+  const entry = GANTT_KEYS.find((each) => each.action === "pasteStories");
+  assertEqual(entry.keys.join(), "P");
+  assertTrue(/^Paste Stories/.test(entry.help), "its help names Paste Stories");
+  const actions = (view) => viewTable(view).table.map((each) => each.action);
+  assertTrue(actions("plan").includes("pasteStories") && !actions("template").includes("pasteStories"));
+});

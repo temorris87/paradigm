@@ -35,7 +35,7 @@ paradigm/                Python package
                          stories, step lists; /api/phase/create|make|unmake|done,
                          /api/milestone/create|done, /api/plan/dates|scope,
                          /api/plan/scope-creep (spec 072: the moves since the scope was
-                         finalized), /api/plan/story/create|update|remove, /api/plan/settings,
+                         finalized), /api/plan/story/create|update|remove|paste, /api/plan/settings,
                          /api/plan/task/update; /api/plan_template/...: create, items, tasks,
                          apply, save; blocks, notes from text templates); templates.py (/api/template/area,
                          /api/template/create: note templates, in the templates area);
@@ -142,7 +142,10 @@ paradigm/                Python package
                          their steps as tasks, waits with loops refused, a project's step
                          list; purge_stories for the Trash; follow_phase, injected into
                          notes_repo as phase_moved, takes a moved phase's stories, steps and
-                         roles to its new project), plan_steps.py (reading a
+                         roles to its new project), story_paste_repo.py (a pasted list of
+                         stories: Who resolved, matched by ID, kept ones merged into the
+                         paste's priority or removed, one reschedule; a dry run rolls back),
+                         plan_steps.py (reading a
                          project's step list and what each step task follows),
                          special_hubs_repo.py (the templates area: ensure() at start-up finds
                          or makes it and gathers every template; area_in for new ones; it
@@ -209,7 +212,8 @@ paradigm/                Python package
                          phase's dates, a move's reason), days.py (working days),
                          schedule.py (the Gantt's dates from lengths and Afters, phase
                          spans, story wait loops), stories.py (a story's ID, texts, the step
-                         list), scope_creep.py (the Scope Creep report: moves since a
+                         list), story_paste.py (the paste's grammar: blocks, keys,
+                         steps, waits, problems), scope_creep.py (the Scope Creep report: moves since a
                          project's scope was finalized, slips in working days),
                          sessions.py (a block's day, start, end)
 ```

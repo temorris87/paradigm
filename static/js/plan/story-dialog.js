@@ -12,7 +12,7 @@ import { chosenCode, codeTaken, loopText, nextCode, stepDays, stepFields, stepRo
   waitsUpdate } from "./plan-stories-model.js";
 import { resolveWho, whoChoices, whoLine, whoOf, whoSuggestions, withAssignee } from "./plan-tasks-model.js";
 
-const NO_PHASE = "E: add a phase first: a task on the chart belongs to one";
+export const NO_PHASE = "E: add a phase first: a task on the chart belongs to one";
 
 export async function storyDialog(app, project, { phaseId = null, story = null } = {}) {
   const phases = phasesOf(app.tree, app.plan, project.id);

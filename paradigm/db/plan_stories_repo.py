@@ -28,7 +28,8 @@ Clock = Callable[[], str]
 
 __all__ = ["PlanStoryRepository", "CodeTaken", "StepInUse", "AfterLoop", "BadSchedule", "BadTask", "NotFound",
            "NotInAProject", "insert_story", "add_step_task", "add_wait", "purge_stories", "follow_phase",
-           "STORY_FIELDS"]
+           "STORY_FIELDS", "LIVE_STORIES", "remove_stories", "write_steps", "set_waits", "free_code", "story_row",
+           "story_phase", "check_project"]
 
 # What story/create and story/update take besides the id.
 STORY_FIELDS = ("phase_id", "title", "code", "story_text", "criteria", "steps", "waits_for")
@@ -68,6 +69,15 @@ class PlanStoryRepository:
             waits = _all_waits(conn)
             steps = _all_steps(conn)
         return [_story(row, waits.get(row["id"], []), steps.get(row["id"], [])) for row in rows]
+
+    def next_codes(self) -> Dict[str, str]:
+        """{project id: the ID a new story would get} for every project with a story, trashed
+        phases' stories counted: their IDs are taken, as they come back with the phase."""
+        codes: Dict[int, List[str]] = {}
+        with self._db.reading() as conn:
+            for project_id, code in conn.execute("SELECT project_id, code FROM plan_stories ORDER BY project_id"):
+                codes.setdefault(project_id, []).append(code)
+        return {str(project_id): next_code(each) for project_id, each in codes.items()}
 
     def settings(self) -> Dict[str, List[str]]:
         """{project id: its step list} for every live project."""
@@ -140,11 +150,7 @@ class PlanStoryRepository:
         now = self._clock()
         with self._db.transaction() as conn:
             row = _story_row(conn, story_id)
-            dropped: List[int] = []
-            for (task_id,) in conn.execute("SELECT id FROM tasks WHERE story_id = ? AND removed_at IS NULL",
-                                           (story_id,)).fetchall():
-                dropped += remove_task_tree(conn, task_id, now)[1]
-            _delete_stories(conn, [story_id])
+            dropped = remove_stories(conn, [story_id], now)
             reschedule_project(conn, row["project_id"], now)
         remove_saved(self._emails_dir, dropped)
 
@@ -279,6 +285,19 @@ def _bring_roles(conn: sqlite3.Connection, phase_id: int, project_id: int) -> No
             "SELECT tasks.id, plan_roles.name FROM tasks JOIN plan_roles ON plan_roles.id = tasks.plan_role_id "
             "WHERE tasks.note_id = ? AND plan_roles.project_id != ?", (phase_id, project_id)).fetchall():
         conn.execute("UPDATE tasks SET plan_role_id = ? WHERE id = ?", (ensure_role(conn, project_id, name), task_id))
+
+
+def remove_stories(conn: sqlite3.Connection, story_ids: Sequence[int], now: str) -> List[int]:
+    """Remove Story's path: each story's step tasks removed as task remove does, then the
+    story with its waits both ways. Returns the ids whose saved emails go once the transaction
+    is done. The caller reschedules."""
+    dropped: List[int] = []
+    for story_id in story_ids:
+        for (task_id,) in conn.execute("SELECT id FROM tasks WHERE story_id = ? AND removed_at IS NULL",
+                                       (story_id,)).fetchall():
+            dropped += remove_task_tree(conn, task_id, now)[1]
+    _delete_stories(conn, story_ids)
+    return dropped
 
 
 def _delete_stories(conn: sqlite3.Connection, story_ids: Iterable[int]) -> None:
@@ -480,3 +499,13 @@ def _story(row: sqlite3.Row, waits: List[int], steps: List[Dict]) -> Dict:
             "position": row["position"], "waits_for": waits, "steps": steps,
             "start": min(starts, default=""), "end": max(ends, default=""),
             "done": bool(steps) and all(each["done"] for each in steps)}
+
+
+# For the paste (story_paste_repo.py), which writes what Add, Edit and Remove Story write.
+LIVE_STORIES = _LIVE_STORIES
+write_steps = _write_steps
+set_waits = _set_waits
+free_code = _free_code
+story_row = _story_row
+story_phase = _story_phase
+check_project = _check_project

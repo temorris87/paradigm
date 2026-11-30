@@ -368,7 +368,10 @@ static/
                          roles' words, Who choices, a template task's schedule; pure),
                          plan-stories-model.js (user stories, spec 076: a row per step and their
                          elbows, codes, the loop check, the step list's checks; pure),
-                         story-dialog.js (Add Story / Edit Story), plan-settings-dialog.js (Plan
+                         story-dialog.js (Add Story / Edit Story), paste-dialog.js (Paste
+                         Stories, P: the pasted list's dry run on typing, the AI Prompt, the
+                         Preview and Apply; spec 082), paste-model.js (its words, all read from
+                         the server's answer, and the AI prompt; pure), plan-settings-dialog.js (Plan
                          Settings: the project's step list), plan-task-commands.js (Edit Task:
                          one step's days and Who; Roles, Fill Role),
                          plan-page.js (&plan: the full Gantt over a dashboard, the page's full

@@ -300,8 +300,8 @@ test("plan page: Add Story, Roles and Plan Settings in the head, the roles strip
     const app = { ...fakeApp([]), currentId: 2, open: async () => {} };
     const page = new PlanPage(section, { app: () => app, onLeave() {} });
     page.show({ tree: app.tree, plan: app.plan, today: new Date(2026, 10, 23) });
-    assertEqual([...section.querySelectorAll(".gantt__tool")].map((node) => node.textContent).slice(0, 5),
-      ["Add Phase", "Add Milestone", "Add Story", "Roles", "Plan Settings"]);
+    assertEqual([...section.querySelectorAll(".gantt__tool")].map((node) => node.textContent).slice(0, 6),
+      ["Add Phase", "Add Milestone", "Paste Stories", "Add Story", "Roles", "Plan Settings"]);
     const strip = section.querySelector(".plan-page__roles");
     assertTrue(!strip.hidden, "the strip shows when the project has roles");
     assertEqual([...strip.querySelectorAll(".plan-page__role")].map((node) => node.textContent),

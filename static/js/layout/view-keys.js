@@ -56,8 +56,9 @@ const VIEW_TABLES = {
   meetings: { name: "Meetings", table: pageKeysFor("meetings") },
   // The Trash has no New button, and Enter there restores the note before it opens it.
   trash: { name: "Trash", table: pageKeysFor("trash"), without: ["add"], words: { open: "restore" } },
-  // A template has no date history, scope or stories yet (spec 076), so its list leaves out t, c and E.
-  template: { name: "Plan Template", table: GANTT_KEYS.filter((key) => !["history", "scopeCreep", "editStory"].includes(key.action)) },
+  // A template has no date history, scope or stories yet (spec 076), so its list leaves out t, c, E
+  // and P (Paste Stories, spec 082).
+  template: { name: "Plan Template", table: GANTT_KEYS.filter((key) => !["history", "scopeCreep", "editStory", "pasteStories"].includes(key.action)) },
   folder: { name: "Folder", table: FOLDER_KEYS },
   task: { name: "Task", table: TASK_PAGE_KEYS },
   plan: { name: "Plan", table: GANTT_KEYS },

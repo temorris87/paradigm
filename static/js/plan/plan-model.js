@@ -14,6 +14,9 @@
 //   plan.story(id) / plan.storiesOf(projectId)   a user story (spec 076: code "US1", title, its
 //                                           steps, waits_for) or null / the project's, in their
 //                                           priority order (position)
+//   plan.nextCodeOf(projectId)             the ID a new story would get ("US8"), stories in
+//                                           trashed phases counted (GET /api/plan next_codes);
+//                                           null when the server didn't say
 //   plan.storyOf(taskId)                    the story a step task belongs to, or null
 //   plan.tasksOfStory(storyId)              its step tasks, in step order (step_pos)
 //   plan.stepsOf(projectId)                 the project's step list (DEFAULT_STEPS when not set)
@@ -56,12 +59,12 @@ export const KEEPS_SLIPPING = 3;
 export const DEFAULT_STEPS = Object.freeze(["Build", "Test"]);
 
 const NO_PLAN = { phases: [], milestones: [], changes: [], applied: [], tasks: [], roles: [], scope: {}, stories: [], settings: {},
-  holidays: [] };
+  holidays: [], next_codes: {} };
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 export class Plan {
   constructor({ phases = [], milestones = [], changes = [], applied = [], tasks = [], roles = [], scope = {}, stories = [],
-    settings = {}, holidays = [] } = NO_PLAN) {
+    settings = {}, holidays = [], next_codes: nextCodes = {} } = NO_PLAN) {
     this.phases = new Map(phases.map((row) => [row.id, row]));
     this.milestones = new Map(milestones.map((row) => [row.id, row]));
     this.changes = new Map();
@@ -77,6 +80,7 @@ export class Plan {
     this.stories = new Map((stories ?? []).map((row) => [row.id, row]));
     this.steps = new Map(Object.entries(settings ?? {}).map(([id, steps]) => [Number(id), steps]));
     this.holidays = new Set(holidays ?? []);
+    this.nextCodes = new Map(Object.entries(nextCodes ?? {}).map(([id, code]) => [Number(id), code]));
   }
 
   workingDaysBetween(a, b) {
@@ -90,6 +94,10 @@ export class Plan {
   storiesOf(projectId) {
     return [...this.stories.values()].filter((story) => story.project_id === projectId)
       .sort((a, b) => a.position - b.position || a.id - b.id);
+  }
+
+  nextCodeOf(projectId) {
+    return this.nextCodes.get(projectId) ?? null;
   }
 
   storyOf(taskId) {
