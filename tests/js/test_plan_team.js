@@ -176,7 +176,8 @@ test("plan page: an archived project's Team chips are disabled; nobody on it hid
     assertTrue([...section.querySelectorAll(".plan-page__member")].every((node) => node.disabled), "disabled");
   });
   withPage({ ...fakeApp([], { planned: plan({ team: {} }) }), currentId: 2, open: async () => {} }, (section) => {
-    assertEqual([section.querySelector(".plan-page__team").hidden, section.querySelector(".plan-page__line").hidden], [true, true]);
+    // The head line also holds 081's forecast, so it is the booked work's part that goes.
+    assertEqual([section.querySelector(".plan-page__team").hidden, section.querySelector(".plan-page__work").hidden], [true, true]);
   });
 });
 

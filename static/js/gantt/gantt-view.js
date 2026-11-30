@@ -1,6 +1,6 @@
 // A Gantt chart: a label column and a track per row, bars for phases (and projects), diamonds
 // for milestones, the baseline as a dashed outline behind a bar or diamond that moved, today as
-// one line over every row. It draws what it is given and reports what the pointer and keys did;
+// one line over every row, and any other days the page marks (lines) the same way. It draws what it is given and reports what the pointer and keys did;
 // the page decides the rest.
 //
 //   const chart = new GanttView(element, { label, onOpen(row, mark?), onDrop(row, mark, { start, end }),
@@ -17,7 +17,10 @@
 //       bar's end
 //     row.queued { start, end } (spec 080): the days a step waited for its worker, free of other
 //       work: a hollow outlined span in front of its bar, a thin line joining it to the bar
-//   chart.draw({ rows, mode: "dates" | "offsets", today, tools: [button nodes], empty })
+//     mark.missed (spec 081): a milestone the work ends after, its diamond filled red
+//   chart.draw({ rows, mode: "dates" | "offsets", today, tools: [button nodes], empty, lines })
+//     lines: [{ at, label }] (day numbers): each a line over every row like today's, labelled at
+//       the top (the Plan page's "Work ends"); one outside the chart's days is left out
 //   chart.focus()
 //   chart.scrollToToday()   sideways, so today sits a quarter of the way in (the plan's start
 //                           when today is before it): the page calls it when it opens
@@ -92,7 +95,7 @@ export class GanttView {
   }
 
   draw(state) {
-    const { rows, mode = "dates", today = null, tools = [], empty = "Nothing planned yet" } = state;
+    const { rows, mode = "dates", today = null, tools = [], empty = "Nothing planned yet", lines = [] } = state;
     this.last = state;
     // A redraw (after a save, or the window taking the focus back) replaces the tool buttons:
     // one that had the focus keeps it, by its text, rather than the focus jumping to the grid.
@@ -120,7 +123,9 @@ export class GanttView {
     // Today first: one line over the whole track column, under every bar and diamond.
     const todayNodes = this.axis.today !== null ? [this.todayLine()] : [];
     this.list.classList.toggle("gantt__grid--today", todayNodes.length > 0);
-    this.list.replaceChildren(...todayNodes, ...head, ...rows.flatMap((row, index) => this.rowNodes(row, index)));
+    const lineNodes = lines.filter((line) => line.at >= this.axis.first && line.at < this.axis.first + this.axis.days)
+      .map((line) => this.dayLine(line));
+    this.list.replaceChildren(...todayNodes, ...lineNodes, ...head, ...rows.flatMap((row, index) => this.rowNodes(row, index)));
     this.drawLinks();
     const again = rows.findIndex((row) => row.key === activeKey);
     this.active = Math.max(0, Math.min(again >= 0 ? again : this.active, rows.length - 1));
@@ -139,6 +144,9 @@ export class GanttView {
   /** Today scrolled under the sticky label column is hidden, line and label: the labels would
    * cover it only where their own boxes are, leaving bits of it in the head and between rows. */
   hideTodayUnderLabels() {
+    for (const line of this.list.querySelectorAll(".gantt__line")) {
+      line.classList.toggle("gantt__line--under-labels", markLeft(this.axis, Number(line.dataset.at), this.dayPx) - 1 < this.scroll.scrollLeft);
+    }
     const line = this.list.querySelector(".gantt__today");
     if (!line || this.axis?.today == null) return;
     const left = markLeft(this.axis, this.axis.today, this.dayPx);
@@ -162,6 +170,16 @@ export class GanttView {
     line.setAttribute("aria-hidden", "true");
     line.style.setProperty("left", `${LABEL_PX + markLeft(this.axis, this.axis.today, this.dayPx)}px`);
     line.append(element("span", "gantt__today-label", "Today"));
+    return line;
+  }
+
+  /** A page's line (its "Work ends"): placed as today's is, its label at the top beside it. */
+  dayLine({ at, label = "" }) {
+    const line = element("div", "gantt__line");
+    line.setAttribute("aria-hidden", "true");
+    line.dataset.at = String(at);
+    line.style.setProperty("left", `${LABEL_PX + markLeft(this.axis, at, this.dayPx)}px`);
+    if (label) line.append(element("span", "gantt__line-label", label));
     return line;
   }
 
@@ -242,7 +260,7 @@ export class GanttView {
       track.append(ghost);
     }
     for (const mark of row.marks) {
-      const node = element("div", `gantt__mark${mark.done ? " gantt__mark--done" : ""}${mark.late ? " gantt__mark--late" : ""}`);
+      const node = element("div", `gantt__mark${mark.done ? " gantt__mark--done" : ""}${mark.late ? " gantt__mark--late" : ""}${mark.missed ? " gantt__mark--missed" : ""}`);
       node.style.setProperty("left", `${markLeft(this.axis, mark.at, this.dayPx)}px`);
       node.title = [mark.label, mark.detail].filter(Boolean).join("\n");
       node.setAttribute("aria-hidden", "true");

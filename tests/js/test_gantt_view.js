@@ -397,3 +397,97 @@ test("BUG-2 date history: a move's shift counts working days", () => {
     holidays: ["2026-11-26"] });
   assertEqual(dateHistory(tree(), moved, 2, TODAY).rows[0].what, "End +2 d → Mon 30 Nov", "Thu 26 a holiday, Sat and Sun skipped");
 });
+
+// ---- spec 081: the forecast ----------------------------------------------------------------
+test("gantt: a page's line is drawn over every row with its label; a missed diamond is filled red", async () => {
+  await withChart(1200, (chart, root) => {
+    const marked = rows();
+    marked[3].marks[0].missed = true;
+    chart.draw({ rows: marked, today: TODAY, lines: [{ at: dayNumber("2026-12-16"), label: "Work ends" }, { at: dayNumber("2027-06-01"), label: "Off" }] });
+    const lines = root.querySelectorAll(".gantt__line");
+    assertEqual(lines.length, 1, "a line outside the chart's days is left out");
+    assertEqual(lines[0].parentElement, chart.list);
+    assertEqual(lines[0].querySelector(".gantt__line-label").textContent, "Work ends");
+    const line = lines[0].getBoundingClientRect();
+    const grid = chart.list.getBoundingClientRect();
+    assertEqual(Math.round(line.top), Math.round(grid.top));
+    assertEqual(Math.round(line.bottom), Math.round(grid.bottom));
+    const mark = root.querySelector(".gantt__mark");
+    assertTrue(mark.classList.contains("gantt__mark--missed"));
+    assertEqual(getComputedStyle(mark).backgroundColor, getComputedStyle(mark).borderTopColor, "filled in its border's red");
+    chart.draw({ rows: rows(), today: TODAY });
+    assertEqual(root.querySelectorAll(".gantt__line, .gantt__mark--missed").length, 0, "no lines given, none drawn");
+  });
+});
+
+test("gantt: a page's line scrolled under the label column is hidden", async () => {
+  await withChart(500, (chart, root) => {
+    const long = [{ key: "a", label: "A", kind: "phase", start: dayNumber("2026-11-02"), end: dayNumber("2027-03-01"), marks: [] }];
+    chart.draw({ rows: long, today: TODAY, lines: [{ at: dayNumber("2026-11-10"), label: "Work ends" }] });
+    const line = root.querySelector(".gantt__line");
+    assertTrue(!line.classList.contains("gantt__line--under-labels"));
+    chart.scroll.scrollLeft = 2000;
+    chart.hideTodayUnderLabels();
+    assertTrue(line.classList.contains("gantt__line--under-labels"));
+  });
+});
+
+// The Plan page's head line on its own sample: Build's open step ends Thu 24 Dec, Go-live Fri 11 Dec.
+function withForecastPage({ due = "", tasks, milestoneDone = "" }, body) {
+  const notes = new NoteTree([
+    { id: 1, parent_id: null, title: "Self-service returns", kind: "project", status: "active", due, updated_at: T },
+    { id: 2, parent_id: 1, title: "Build", kind: "phase", updated_at: T },
+    { id: 3, parent_id: 2, title: "Go-live", kind: "milestone", updated_at: T },
+  ]);
+  const forecastPlan = new Plan({
+    phases: [{ id: 2, start: "2026-11-30", end: "2026-12-11", baseline_start: "2026-11-30", baseline_end: "2026-12-11" }],
+    milestones: [{ id: 3, day: "2026-12-11", baseline_day: "2026-12-11", done_day: milestoneDone }],
+    tasks: tasks ?? [{ id: 9, project_id: 1, phase_id: 2, title: "Build US1", start: "2026-12-14", end: "2026-12-24", done: false }],
+    holidays: ["2026-12-25"],
+  });
+  const app = { currentId: 1, tree: notes, plan: forecastPlan, guard: (promise) => promise, open: () => {} };
+  const section = document.createElement("section");
+  document.body.append(section);
+  try {
+    const page = new PlanPage(section, { app: () => app, onLeave: () => {} });
+    page.show({ tree: notes, plan: forecastPlan, today: new Date(2026, 10, 29) });
+    const line = section.querySelector(".plan-page__forecast");
+    return body({ section, line, chip: line.querySelector(".chip"), text: line.querySelector(".plan-page__forecast-text") });
+  } finally {
+    section.remove();
+  }
+}
+
+test("plan page: the forecast line, late, with a work-ends line on the chart", () => {
+  withForecastPage({}, ({ section, line, chip, text }) => {
+    assertTrue(!line.hidden);
+    // In the head line under the title row, before 080's booked work.
+    assertEqual(line.parentElement.previousElementSibling, section.querySelector(".plan-page__head"), "under the title row");
+    assertEqual(line.nextElementSibling, section.querySelector(".plan-page__work"), "before the booked work");
+    assertEqual(chip.textContent, "9 working days late");
+    assertTrue(chip.classList.contains("chip--danger"));
+    assertEqual(text.textContent, "Work ends Thu 24 Dec · Go-live Fri 11 Dec");
+    assertEqual(section.querySelector(".gantt__line-label")?.textContent, "Work ends");
+    assertTrue(section.querySelector(".gantt__mark").classList.contains("gantt__mark--missed"));
+  });
+});
+
+test("plan page: the forecast line, spare against the Due, and with no target", () => {
+  withForecastPage({ due: "2026-12-29" }, ({ chip, text }) => {
+    assertEqual(chip.textContent, "2 d spare");
+    assertTrue(chip.classList.contains("chip--caution"));
+    assertEqual(text.textContent, "Work ends Thu 24 Dec · Due Tue 29 Dec");
+  });
+  withForecastPage({ milestoneDone: "2026-12-11" }, ({ chip, text }) => {
+    assertEqual(chip, null, "no target: no chip");
+    assertEqual(text.textContent, "Work ends Thu 24 Dec");
+  });
+});
+
+test("plan page: with every step done the forecast line and the work-ends line are gone", () => {
+  const done = [{ id: 9, project_id: 1, phase_id: 2, title: "Build US1", start: "2026-12-14", end: "2026-12-24", done: true }];
+  withForecastPage({ tasks: done }, ({ section, line }) => {
+    assertTrue(line.hidden);
+    assertEqual(section.querySelectorAll(".gantt__line").length, 0);
+  });
+});

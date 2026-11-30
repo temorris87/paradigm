@@ -380,6 +380,31 @@ How the app behaves. Kept up to date by each feature that changes it.
   project's Gantt first". `GET /api/plan/scope-creep?project_id=N` (400 bad id, 404 not a live
   project). Finalizing stores the local day and the UTC moment, and a move counts from that
   moment, so moves before a same-day re-finalize are left out.
+- Gantt forecast (feature 081; Tyson, 2026-11-29; Figma `82:2682`, `83:2764`): browser only,
+  read from `/api/plan`. **Work ends** is the latest end among the project's open step tasks (a
+  done step never counts); with no open step there is no forecast and nothing below shows. **The
+  target** (Tyson, 2026-11-29) is the project's Due when set, else its last milestone not ticked
+  done (the project's own or its phases'; ties: the last), else none. Late and spare are
+  counted in the Gantt's working days (weekends and the timesheet's holidays skipped).
+  - `&plan`'s head has a line under the title row, before the Roles strip: a chip "9 working
+    days late" (danger; "1 working day late"), or "3 d spare" ("0 d spare" on the day; caution at
+    3 or less, success above), then "Work ends Thu 24 Dec · Go-live Fri 11 Dec" in strong text
+    (a Due target: "Due Tue 29 Dec"). No target (Tyson, 2026-11-29): only "Work ends Thu 24 Dec",
+    no chip. It always compares the whole plan's work end, shows on archived projects too, and
+    is drawn again with the chart (a story save, a step done, a Due change). An area's chart has
+    no forecast line.
+  - The chart has a dark "Work ends" line (`--text-strong`) over every row at that day, labelled
+    at the top, hidden under the sticky labels as today's is.
+  - A milestone stays a fixed target. One not done that the work before it ends after (a phase's
+    milestone against its phase's open steps, a project's own and the Due against the whole
+    plan's) is a filled red diamond (`gantt__mark--missed`; the red outline for past or
+    keeps-slipping ones stays), its tooltip ending "work ends 9 working days later"; the Due's
+    reads "due Fri 18 Dec · work ends 4 working days later". The red diamond shows on an area's
+    chart too. The Milestones row's second line names the earliest mark that misses: "Pilot · Mon
+    14 Dec · work ends 8 working days later", " · +1 more" when others do; none missing, no
+    second line. A phase row's second line is unchanged.
+  - The project dashboard's DUE with no Due set shows the forecast, "~ Thu 24 Dec (forecast)"
+    (hubs.md, facts row). Project cards, Home and an area's Projects keep the plain Due.
 - Status log (Tyson, 2026-11-22): a project or area keeps dated entries with a health (on
   track, at risk, blocked; shown as "Off Track" everywhere since 2026-11-27, Figma's word,
   still stored as `blocked`) and a few words (`status_logs`), never in its text. Log Status… (the

@@ -7,7 +7,9 @@
 //   isOverdue(project, today)
 //   projectFactsText(ctx, project) "due ... · 2 open questions · next Mon 2026-11-30 10:00"
 // A project's page (its head and facts row):
-//   dueFact(project, today)        "Fri 11 Dec · in 15 days", "Fri 11 Dec · today", "… · 3 days late", or ""
+//   dueFact(project, today, forecastEnd = "")   "Fri 11 Dec · in 15 days", "Fri 11 Dec · today",
+//                                  "… · 3 days late"; with no Due, the work's forecast end (spec
+//                                  081: forecast-model.js workEnd) as "~ Thu 24 Dec (forecast)"; or ""
 //   milestoneFact(tree, plan, project, today)   "Pilot go-live · Mon 7 Dec" (" · n days late" when past), or ""
 //   HEAD_HEALTH                    health key -> { label, tone } of the head's chip (Figma's words)
 //   headStatus(logs, project, today)   { label, tone, text, age } of the newest status log, or null
@@ -59,9 +61,9 @@ function dayString(today) {
   return typeof today === "string" ? today : localDay(today);
 }
 
-export function dueFact(project, today = new Date()) {
-  if (!project.due) return "";
+export function dueFact(project, today = new Date(), forecastEnd = "") {
   const day = dayString(today);
+  if (!project.due) return forecastEnd ? `~ ${dayText(forecastEnd, { today: day })} (forecast)` : "";
   const days = daysBetween(day, project.due);
   const away = days === 0 ? "today" : days > 0 ? `in ${days} day${days === 1 ? "" : "s"}` : `${-days} day${days === -1 ? "" : "s"} late`;
   return `${dayText(project.due, { today: day })} · ${away}`;

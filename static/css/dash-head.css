@@ -273,7 +273,7 @@
 }
 
 /* Under the plan's title (spec 080): the booked work, "Ben 16 d, Dev 2 13 d of work, one step at
-   a time", in a line a chip can stand before. */
+   a time", in a line the forecast (spec 081) stands before. */
 .plan-page__line {
   display: flex;
   flex-wrap: wrap;
@@ -289,6 +289,25 @@
   margin: 0;
   color: var(--text-dim);
   font-size: var(--fs-sm);
+}
+
+/* The forecast's chip, then "Work ends … · …" (spec 081). */
+.plan-page__forecast {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  margin: 0;
+  font-size: var(--fs-sm);
+}
+
+.plan-page__forecast[hidden] {
+  display: none;
+}
+
+.plan-page__forecast-text {
+  color: var(--text-strong);
+  font-weight: 600;
 }
 
 /* Over the full plan's chart (spec 080): "Team", then a chip per worker; a role not filled is

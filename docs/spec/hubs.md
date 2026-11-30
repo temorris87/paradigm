@@ -199,7 +199,9 @@ How the app behaves. Kept up to date by each feature that changes it.
     and the tooltips name them; the note menu, which on a project in the main window also has Area… and Put on Hold /
     Make It Active, since the card is gone). A dialog or menu opened from the head or the facts
     row gives the focus back to the page's list on Esc or Cancel, not to the button.
-  - Facts row (small caps labels over values; empty "—"): DUE "Fri 11 Dec · in 15 days", NEXT
+  - Facts row (small caps labels over values; empty "—"): DUE "Fri 11 Dec · in 15 days" (with
+    no Due set and open steps on the Gantt, the forecast: "~ Thu 24 Dec (forecast)", feature 081,
+    tasks.md Gantt forecast; still the Change the due date button), NEXT
     MILESTONE "Pilot go-live · Mon 7 Dec" (a milestone past its day and not ticked done stays
     next, with "· 2 days late", as Due says it), AREA, TIME CODE. No PEOPLE there (Tyson,
     2026-11-28): a project's people are in the People section of the right column, and its
@@ -487,6 +489,9 @@ How the app behaves. Kept up to date by each feature that changes it.
     last row, unbroken by the gaps between rows, behind bars and diamonds, with a small
     "Today" label over the axis. Scrolled under the label column, it is hidden. Template pages
     have no today line.
+  - A project's chart also has a "Work ends" line drawn the same way, in `--text-strong`, at
+    the day its open steps' work ends, and a milestone the work ends after is a filled red
+    diamond (feature 081; tasks.md, Gantt forecast).
   - Width: the track fills the box when that gives 12 px a day or more; a longer plan stays
     at 12 px a day and scrolls sideways, the label column held at the left. On opening, the
     chart scrolls so today sits a quarter of the way in (the plan's start when today is

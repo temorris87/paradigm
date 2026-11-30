@@ -12,6 +12,9 @@
 // step that waited for its worker shows the span it waited. A project's head has the
 // Scope Finalized switch: until it is on, date moves aren't logged. While it is on, the Scope
 // Creep button beside it (c, :scope) opens the moves since then (spec 072: scope-creep-dialog.js).
+// Under a project's head, when its work ends against its target (spec 081: forecast-model.js):
+// "9 working days late · Work ends Thu 24 Dec · Go-live Fri 11 Dec", and a "Work ends" line on
+// the chart; hidden with no open step.
 //
 //   const page = new PlanPage(section, { app: () => notesApp, onLeave() });
 //   page.show(ctx)      the open note's plan (app.currentId)
@@ -27,6 +30,8 @@ import { dateHistory, openHistoryDialog } from "./history-dialog.js";
 import { SCOPE_REFUSAL, openScopeCreepDialog } from "./scope-creep-dialog.js";
 import { scopeCreepView } from "./scope-creep-model.js";
 import { areaRows, projectChartRows } from "./plan-rows.js";
+import { forecastChip, forecastOf, forecastText } from "./forecast-model.js";
+import { dayNumber } from "./plan-model.js";
 import { planSettingsDialog } from "./plan-settings-dialog.js";
 import { taskDialog } from "./plan-task-commands.js";
 import { storyDialog } from "./story-dialog.js";
@@ -60,10 +65,13 @@ export class PlanPage {
     this.creep.hidden = true;
     this.creep.addEventListener("click", () => this.app().guard(this.scopeCreep()));
     this.head.append(back, this.title, this.scope.label, this.creep);
-    // Under the title: the booked work. In a line of its own, so a chip can stand before it.
+    // Under the title: the forecast against the target (drawForecast), then the booked work. In a
+    // line of their own, the forecast's chip first.
     this.line = element("div", "plan-page__line");
+    this.forecast = element("p", "plan-page__forecast");
+    this.forecast.hidden = true;
     this.work = element("p", "plan-page__work");
-    this.line.append(this.work);
+    this.line.append(this.forecast, this.work);
     this.line.hidden = true;
     // Over the chart: the project's Team, a chip each; a click opens its dialog.
     this.team = element("div", "plan-page__team");
@@ -99,6 +107,7 @@ export class PlanPage {
     this.title.textContent = this.note ? `${this.note.title} · Plan` : "No plan here";
     this.scope.label.hidden = this.note?.kind !== "project";
     this.creep.hidden = true;
+    this.forecast.hidden = true;
     if (!this.note) {
       this.hideTeam();
       this.chart.draw({ rows: [], today: localDay(ctx.today ?? new Date()), empty: "Plans belong to projects and areas" });
@@ -140,13 +149,30 @@ export class PlanPage {
     const applied = ctx.plan.appliedTo(note.id);
     if (applied) tools.push(element("span", "gantt__note", `from “${applied.title}”`));
     const rows = projectChartRows(ctx.tree, ctx.plan, note, today, { archived });
-    this.chart.draw({ rows, today, tools, empty: "No phases yet: Add Phase, or Apply Plan Template…" });
+    const forecast = this.drawForecast(ctx, note, today);
+    const lines = forecast ? [{ at: dayNumber(forecast.end), label: "Work ends" }] : [];
+    this.chart.draw({ rows, today, tools, lines, empty: "No phases yet: Add Phase, or Apply Plan Template…" });
     this.drawTeam(app, note, today, archived);
     this.drawScope(ctx, note, today, archived);
     const scheduled = ctx.plan.tasksOf(note.id).length > 0;
     const unfilled = ctx.plan.rolesOf(note.id).some((role) => !role.person_id);
     const queued = rows.some((row) => row.queued);
     this.legend.replaceChildren(...legendItems(note, { scheduled, unfilled, queued }));
+  }
+
+  /** The forecast line: a chip (late or spare) when there is a target, then "Work ends … · …";
+   * hidden with no open step. The forecast, or null. */
+  drawForecast(ctx, note, today) {
+    const forecast = forecastOf(ctx.tree, ctx.plan, note);
+    this.forecast.hidden = !forecast;
+    if (!forecast) {
+      this.forecast.replaceChildren();
+      return null;
+    }
+    const badge = forecastChip(forecast);
+    this.forecast.replaceChildren(...(badge ? [chip(badge.text, badge.tone)] : []),
+      element("strong", "plan-page__forecast-text", forecastText(forecast, today)));
+    return forecast;
   }
 
   hideTeam() {
@@ -160,7 +186,9 @@ export class PlanPage {
     const team = this.ctx.plan.teamOf(note.id);
     const work = workLine(team);
     this.work.textContent = work;
-    this.line.hidden = !work;
+    this.work.hidden = !work;
+    // The line stays while either part has something to say.
+    this.line.hidden = !work && this.forecast.hidden;
     // Drawn again on every redraw: a chip that had the focus keeps it (found by its key).
     const kept = focusedKey(this.team);
     this.team.hidden = !team.length;
