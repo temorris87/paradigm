@@ -11,6 +11,13 @@ export const timeApi = {
   addHoliday: (name, rule) => call("/api/time/holiday/add", { payload: { name, rule } }),
   updateHoliday: (id, name, rule) => call("/api/time/holiday/update", { payload: { id, name, rule } }),
   removeHoliday: (id) => call("/api/time/holiday/remove", { payload: { id } }),
-  addTimeOff: (kind, first, last, hours, note) => call("/api/time/off/add", { payload: { kind, first, last, hours, note } }),
+  // times: { start, end } ("HH:MM") for a timed one (one day; the server works out its hours)
+  addTimeOff: (kind, first, last, hours, note, times = null) => call("/api/time/off/add",
+    { payload: { kind, first, last, hours, note, ...(times ? { start: times.start, end: times.end } : {}) } }),
+  // An entry changed in place (its id kept) -> { off: {...} }; 404 when it's gone.
+  updateTimeOff: (id, kind, first, last, hours, note, times = null) => call("/api/time/off/update",
+    { payload: { id, kind, first, last, hours, note, ...(times ? { start: times.start, end: times.end } : {}) } }),
+  // A timed one to another day or time -> { off: { id, kind, first, last, hours, note, start, end } }
+  moveTimeOff: (id, day, start, end) => call("/api/time/off/move", { payload: { id, day, start, end } }),
   removeTimeOff: (id) => call("/api/time/off/remove", { payload: { id } }),
 };

@@ -46,7 +46,8 @@ paradigm/                Python package
                          remove; stale_days from Config);
                          calendar.py (the Outlook import: /api/calendar/status|upload|
                          pending|file|ignore); timesheet.py (/api/time/week, /api/time/
-                         settings, holiday/add|update|remove, off/add|remove);
+                         settings, holiday/add|update|remove, off/add|update|move|remove:
+                         Sick and Time Off as time blocks too);
                          oncall.py (/api/oncall, /api/oncall/paste|set|clear: the on-call rota);
                          emails.py (/api/task/emails, /api/task/email/upload|reply|open|
                          remove: Outlook .msg files on tasks; the upload's own 30 MB cap);
@@ -98,7 +99,8 @@ paradigm/                Python package
                          assignee_id/plan_role_id/plan_after_id/plan_start/plan_end and
                          plan_item_tasks.plan_days/role_name/after_task_id: Gantt scheduling,
                          notes.scope_final_day: until a project's scope is finalized its date
-                         moves carry the baseline and aren't logged)
+                         moves carry the baseline and aren't logged, 037 time_off.start_min/
+                         end_min: Sick and Time Off as a time block on one day)
                          connection.py (one locked connection, transactions, VACUUM at start
                          when worth it), migrate.py
                          (migrations/NNN_name.sql, PRAGMA user_version), notes_repo.py,

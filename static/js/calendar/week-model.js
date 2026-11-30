@@ -4,10 +4,13 @@
 //   weekDays(monday)                     the seven days, Monday to Sunday
 //   shownDays(days, blocks, weekend, today?)  the days drawn: Monday to Friday, today, and Saturday and
 //                                        Sunday only when something is on them (or weekend)
-//   calendarBlocks({ tree, meetings, tasks, sessions, pending }, days)
-//                                        [block]: { key, kind: "meeting" | "task" | "pending",
-//                                        id, day, start, end (minutes), timed, title, sub,
-//                                        muted, cancelled, done, noteId, at? }
+//   calendarBlocks({ tree, meetings, tasks, sessions, pending, off? }, days)
+//                                        [block]: { key, kind: "meeting" | "task" | "pending" |
+//                                        "off", id, day, start, end (minutes), timed, title, sub,
+//                                        muted, cancelled, done, noteId, at? }; off: the time
+//                                        blocks off (week/capacity.js timeOffBlocks), each an
+//                                        "off" block (offKind, note, detail: its time line)
+//   offDetail(start, end, note?)         "15:00–17:00 · 2 h · doctor": an off block's time line
 //   layoutDay(blocks)                    the day's timed blocks with col and cols: blocks
 //                                        that overlap share the width side by side
 //   minutes("09:30") / clock(570)        "HH:MM" <-> minutes after midnight
@@ -51,7 +54,9 @@ export function shownDays(days, blocks, weekend = false, today = null) {
   return days.filter((day, index) => index < 5 || weekend || busy.has(day) || day === today);
 }
 
-export function calendarBlocks({ tree, meetings, tasks, sessions = [], pending = [] }, days) {
+const OFF_TITLES = { time_off: "Time Off", sick: "Sick" };
+
+export function calendarBlocks({ tree, meetings, tasks, sessions = [], pending = [], off = {} }, days) {
   const inWeek = new Set(days);
   const blocks = [];
   for (const note of tree.inOrder()) {
@@ -91,7 +96,24 @@ export function calendarBlocks({ tree, meetings, tasks, sessions = [], pending =
       title: event.title, sub: "to file", cancelled: false, muted: true, done: false,
     });
   }
+  for (const day of days) {
+    for (const entry of off?.[day] ?? []) {
+      if (OFF_TITLES[entry.kind] === undefined || entry.start === null || entry.start === undefined
+        || entry.end === null || entry.end === undefined) continue;
+      blocks.push({
+        key: `off:${entry.id ?? `${day}-${entry.start}`}`, kind: "off", offKind: entry.kind, id: entry.id ?? null, noteId: null, day,
+        timed: true, start: entry.start, end: entry.end, title: OFF_TITLES[entry.kind], sub: "", note: entry.note ?? "",
+        detail: offDetail(entry.start, entry.end, entry.note), cancelled: false, muted: false, done: false,
+      });
+    }
+  }
   return blocks;
+}
+
+export function offDetail(start, end, note = "") {
+  const length = end - start;
+  const hours = length < 60 ? `${length} min` : `${Number((length / 60).toFixed(2))} h`;
+  return [`${clock(start)}–${clock(end)}`, hours, note].filter(Boolean).join(" · ");
 }
 
 export function layoutDay(blocks) {

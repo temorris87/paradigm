@@ -71,6 +71,9 @@ tests/js/                index.html runner, harness.js, fakes.js, editor-helpers
                          New… dialog's Time Off and Sick (hours to the day's end, the
                          all-day row a whole day, Meeting as before, Esc), the tray's Days
                          Off drops and refusals, Undo u, a day-off chip's Edit… and Remove;
+                         test_week_time_blocks.js: Sick and Time Off as time blocks (073):
+                         timed pto rows, their busy range (free hours, gaps, s), the block
+                         and its line, no chip, and the page's drop, move, Edit…, Remove, Undo;
                          test_page_history.js: H and L over a fake tab history, a step
                          per page, the ends' messages, quick H H H, reloads, Escape's
                          runs of pages, a footnote link's step (also on a page H

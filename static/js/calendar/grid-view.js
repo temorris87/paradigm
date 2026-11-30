@@ -12,9 +12,9 @@
 //     calendar takes it); focus anywhere else is left alone
 //     part: "body" | "end" (the bottom edge); capacity: { day: { workMin, meetingMin, focusMin,
 //     freeMin } }; chips: { day: [{ key, kind, label, noteId }] } (week/tray-model.js dueChips);
-//     off: { day: { label, title, whole, kind?, id? } }: a day off's chip first in its all-day
-//     row (time off or sick, with an id: a button, onOffChip); a whole one shades its head and
-//     column, and its head says Off
+//     off: { day: { label, title, whole, kind?, id?, timed? } }: a day off's chip first in its
+//     all-day row (time off or sick, with an id: a button, onOffChip); a whole one shades its
+//     head and column, and its head says Off; a timed one has no chip (it is an "off" block)
 //   onAllDayClick: a click on an all-day cell, not on a chip or block in it
 //   grid.slotAt(clientX, clientY)  -> { day, minute } over the timed grid, or null
 //   grid.dayAt(clientX, clientY)   -> the day whose head or all-day cell is there, or null
@@ -96,7 +96,7 @@ export class GridView {
     }));
     this.allDay.replaceChildren(element("div", "cal-corner cal-corner--label", "due"), ...days.map((day) => {
       const cell = element("div", `cal-allday__cell${off[day]?.whole ? " cal-allday__cell--off" : ""}`);
-      if (off[day]) cell.append(this.offNode(day, off[day]));
+      if (off[day] && !off[day].timed) cell.append(this.offNode(day, off[day]));
       cell.addEventListener("click", (event) => {
         if (!event.target.closest(".cal-chip, .cal-block")) this.handlers.onAllDayClick?.(day);
       });
@@ -164,13 +164,14 @@ export class GridView {
   }
 
   blockNode(block, selected, timed) {
-    const classes = ["cal-block", `cal-block--${block.kind}`, block.cancelled && "cal-block--cancelled",
+    const classes = ["cal-block", `cal-block--${block.kind}`, block.offKind && `cal-block--${block.offKind}`, block.cancelled && "cal-block--cancelled",
       block.done && "cal-block--done", block.muted && "cal-block--muted", block.key === selected && "cal-block--selected"];
     const node = element("div", classes.filter(Boolean).join(" "));
     node.tabIndex = -1;
     node.setAttribute("role", "button");
     node.dataset.key = block.key;
-    const time = timed ? `${clock(block.start)}–${clock(block.end)}` : "";
+    // An off block's line carries its length and note too (week-model.js offDetail).
+    const time = timed ? block.detail ?? `${clock(block.start)}–${clock(block.end)}` : "";
     node.title = [block.title, time, block.sub].filter(Boolean).join("\n");
     node.append(element("span", "cal-block__title", `${block.kind === "task" ? (block.done ? "☑ " : "☐ ") : ""}${block.title}`));
     if (timed) node.append(element("span", "cal-block__time", time));

@@ -405,6 +405,22 @@ body.is-dragging * {
   background: color-mix(in srgb, var(--kind-task-solid) 30%, var(--surface-page));
 }
 
+/* A day off with times (spec 073; Figma 96:3411): its kind's tint, a dashed border all round,
+   so it reads as time away and not as a meeting. The tones match the tray's chips (week.css:
+   Time Off warning, Sick caution), so a block looks like the chip it was dragged from. */
+.cal-block--off {
+  border: 1px dashed var(--state-warning-solid);
+  border-left-width: 3px;
+  color: var(--state-warning-fg);
+  background: var(--state-warning-bg);
+}
+
+.cal-block--off.cal-block--sick {
+  border-color: var(--state-caution-solid);
+  color: var(--state-caution-fg);
+  background: var(--state-caution-bg);
+}
+
 .cal-block--pending {
   border: 1px dashed var(--border-strong);
   border-left-width: 3px;
