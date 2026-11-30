@@ -12,6 +12,8 @@ tests/python/            unittest; helpers.py runs a real server on a free port
                          focus at 3:1, TEXT_SOLIDS equal to the fills --text-on-solid is on,
                          the --code-* tokens at 4.5:1 on --surface-sunken in nord-light
                          and nord-dark;
+                         test_plan_stories_api.py: stories, steps, waits, Plan Settings,
+                         a phase moved to another project; test_stories.py: codes, step lists;
                          msg_fixture.py: writes sample Outlook .msg compound files, made-up
                          senders and subjects only, never a real email)
 tests/js/                index.html runner, harness.js, fakes.js, editor-helpers.js,
@@ -94,7 +96,9 @@ tests/js/                index.html runner, harness.js, fakes.js, editor-helpers
                          test_gantt_view.js: one today line over every row, fitDayPx at
                          12 and a short plan filling the width, the first-planned outline
                          and its legend swatch, the Date History modal's rows, a bar's
-                         click opening it and a label's only choosing
+                         click opening it and a label's only choosing;
+                         test_plan_stories.js: stories' step rows and elbows, codes, the
+                         loop check, Waits For kept with a hidden wait, the step list's checks
                          markdown-sample.html: dev-only page rendering every Markdown construct
 ```
 

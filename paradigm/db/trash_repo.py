@@ -16,6 +16,7 @@ from paradigm.db.files_repo import drop_task_files
 from paradigm.db.folders_repo import purge_folders, restore_folder_chain
 from paradigm.db.notes_repo import (Clock, NoteError, NotFound, StaysInAHub, TitleTaken,
                                     check_title_free, utc_now)
+from paradigm.db.plan_stories_repo import purge_stories
 
 __all__ = ["TrashRepository", "NotFound", "StaysInAHub"]
 
@@ -135,6 +136,8 @@ class TrashRepository:
             if self._replan is not None:
                 self._replan(conn, [each for (each,) in ids] + assigned, self._clock())
             conn.executemany("DELETE FROM tasks WHERE note_id = ?", ids)
+            # Stories go with their phase or project, and their waits both ways.
+            purge_stories(conn, [each for (each,) in ids])
             conn.executemany("UPDATE tasks SET delegate_id = NULL, follow_up = '' WHERE delegate_id = ?", ids)
             # Live and deleted tasks elsewhere may still name the note: as the person they're for,
             # or as the note a task was captured from (the task stays, without its source).

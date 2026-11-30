@@ -19,6 +19,11 @@
 //       { key: "kind", label: "", ariaLabel: "Kind", type: "choice", tabEach: true,
 //         options: [...] },             // no label shown; Tab stops on each choice, not only the one on
 //       { key: "note", label: "Note", shown: (values) => values.kind !== "meeting" },
+//       { key: "waits", label: "Waits For", type: "checks", value: ["3"], options: [["3", "US3 Search"]],
+//         empty: "No other stories yet" },  // a checkbox each; its value the list of those ticked
+//       { key: "days:0", label: "", ariaLabel: "Build Days", type: "number", row: "step:0",
+//         rowLabel: "Build", heading: "Steps" },  // fields sharing a row sit side by side after the
+//                                               // row's label; heading: a label over the field (or row)
 //     ],                                // add: lines a click puts in the text box; shown: the
 //                                       // field shows only while true (a hidden one isn't
 //                                       // required), worked out again as the fields change
@@ -69,7 +74,23 @@ export function formDialog({ title, text = "", lines = [], fields = [], submit =
     }
     const inputs = new Map(fields.map((field) => [field.key, fieldInput(field)]));
     const boxes = new Map(fields.map((field) => [field.key, labelled(field, inputs.get(field.key))]));
-    for (const field of fields) form.append(boxes.get(field.key));
+    const rows = new Map();
+    for (const field of fields) {
+      const box = boxes.get(field.key);
+      if (!field.row) {
+        if (field.heading) form.append(element("span", "dialog__label dialog__heading", field.heading));
+        form.append(box);
+        continue;
+      }
+      if (!rows.has(field.row)) {
+        if (field.heading) form.append(element("span", "dialog__label dialog__heading", field.heading));
+        const row = element("div", "dialog__row");
+        if (field.rowLabel) row.append(element("span", "dialog__row-label", field.rowLabel));
+        rows.set(field.row, row);
+        form.append(row);
+      }
+      rows.get(field.row).append(box);
+    }
     const hidden = (field) => boxes.get(field.key).hidden;
     const liveLine = live ? element("p", "dialog__live") : null;
     if (liveLine) form.append(liveLine);
@@ -148,7 +169,7 @@ export function formDialog({ title, text = "", lines = [], fields = [], submit =
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
       if (blocked || ok.disabled) return;
-      const missing = fields.find((field) => field.type !== "select" && !field.optional && !hidden(field)
+      const missing = fields.find((field) => field.type !== "select" && field.type !== "checks" && !field.optional && !hidden(field)
         && !String(inputs.get(field.key).value).trim());
       if (missing) {
         show(error, `${missing.label} is needed`);
@@ -195,7 +216,14 @@ export function confirmDialog({ title, text, lines = [], confirm = "OK", danger 
 }
 
 function fieldInput(field) {
+  const input = plainInput(field);
+  if (field.ariaLabel && field.type !== "choice" && field.type !== "checks") input.setAttribute("aria-label", field.ariaLabel);
+  return input;
+}
+
+function plainInput(field) {
   if (field.type === "choice") return choiceInput(field);
+  if (field.type === "checks") return checksInput(field);
   if (field.type === "textarea") {
     const area = element("textarea", "dialog__input dialog__input--area");
     area.rows = field.rows ?? 4;
@@ -273,8 +301,30 @@ function choiceInput(field) {
   return group;
 }
 
+/** A checkbox per option, standing in for an input: value (the ticked options' values), focus. */
+function checksInput(field) {
+  const group = element("div", "dialog__checks");
+  group.setAttribute("role", "group");
+  if (field.ariaLabel ?? field.label) group.setAttribute("aria-label", field.ariaLabel ?? field.label);
+  const ticked = new Set((field.value ?? []).map(String));
+  const boxes = (field.options ?? []).map(([option, text]) => {
+    const row = element("label", "dialog__check");
+    const box = element("input", "dialog__check-box");
+    box.type = "checkbox";
+    box.value = option;
+    box.checked = ticked.has(String(option));
+    row.append(box, element("span", "dialog__check-text", text));
+    group.append(row);
+    return box;
+  });
+  if (!boxes.length && field.empty) group.append(element("p", "dialog__checks-empty", field.empty));
+  Object.defineProperty(group, "value", { get: () => boxes.filter((box) => box.checked).map((box) => box.value) });
+  group.focus = () => boxes[0]?.focus();
+  return group;
+}
+
 function labelled(field, input) {
-  const label = element(field.type === "choice" ? "div" : "label", "dialog__field");
+  const label = element(field.type === "choice" || field.type === "checks" ? "div" : "label", "dialog__field");
   if (field.label) label.append(element("span", "dialog__label", field.label));
   label.append(input);
   if (input.list$) label.append(input.list$);

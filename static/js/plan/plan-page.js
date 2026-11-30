@@ -4,8 +4,9 @@
 // strip) opens it; Escape goes back. The chart spans the page; a phase's or milestone's date
 // history opens in a modal (t, or a click on its bar or diamond: history-dialog.js). On an
 // area's chart a click on a project's bar or diamond opens that project, as Enter does. Under
-// each phase, its scheduled tasks (spec 061): a's Add Task, e's Edit Task on a task row, Enter
-// its page; the Roles strip over the chart. A project's head has the Scope Finalized switch:
+// each phase, its stories' steps (spec 076), a row each: a's Add Story, E's Edit Story and e's
+// Edit Task (that step's days and Who) on a step row, Enter its task page; Plan Settings (the
+// project's step list) in the head; the Roles strip over the chart. A project's head has the Scope Finalized switch:
 // until it is on, date moves aren't logged.
 //
 //   const page = new PlanPage(section, { app: () => notesApp, onLeave() });
@@ -19,11 +20,14 @@ import { applyTemplateDialog, dropDates, editDatesDialog, newMilestoneDialog, ne
   saveTemplateDialog, setMilestoneDone, setScopeFinal } from "./plan-commands.js";
 import { dateHistory, openHistoryDialog } from "./history-dialog.js";
 import { areaRows, projectChartRows } from "./plan-rows.js";
+import { planSettingsDialog } from "./plan-settings-dialog.js";
 import { fillRoleDialog, rolesDialog, taskDialog } from "./plan-task-commands.js";
+import { storyDialog } from "./story-dialog.js";
 import { roleText } from "./plan-tasks-model.js";
 import { chip } from "../ui/chip.js";
 import { dayText } from "../ui/dates.js";
 import { focusFirstKey, focusedKey } from "../ui/dom.js";
+import { openMenu } from "../ui/menu.js";
 
 export class PlanPage {
   constructor(section, { app, onLeave }) {
@@ -59,6 +63,7 @@ export class PlanPage {
       onDrop: (row, mark, span) => this.drop(row, mark, span),
       onAction: (action, row) => this.action(action, row),
       onPick: (row, mark) => this.pick(row, mark),
+      onMenu: (row, label) => this.rowMenu(row, label),
     });
     section.addEventListener("keydown", (event) => {
       if (event.key === "Escape" && !event.target.closest("dialog")) {
@@ -104,8 +109,9 @@ export class PlanPage {
     const tools = archived ? [] : [
       tool("Add Phase", "A stretch of the work, with its tasks and notes (p)", () => newPhaseDialog(app, note)),
       tool("Add Milestone", "A dated point to reach (m)", () => newMilestoneDialog(app, note)),
-      tool("Add Task", "A task with a length and who does it: its dates are worked out (a)", () => this.addTask(app, note)),
+      tool("Add Story", "A user story with its steps' days and who does them: its dates are worked out (a)", () => this.addStory(app, note)),
       tool("Roles", "Placeholders such as Dev 1, filled with people later", () => rolesDialog(app, note)),
+      tool("Plan Settings", "The steps every story goes through, in order", () => planSettingsDialog(app, note)),
       tool("Apply Plan Template…", "Make phases, milestones and tasks from a plan template", () => applyTemplateDialog(app, note)),
       tool("Save as Plan Template…", "Keep this plan in the Templates area, to start other projects from", () => saveTemplateDialog(app, note)),
     ].map((button) => {
@@ -168,11 +174,28 @@ export class PlanPage {
     }));
   }
 
-  /** Add Task in the chosen row's phase (a phase row, or a task row's phase), else the first. */
-  addTask(app, note) {
+  /** Add Story in the chosen row's phase (a phase row, or a step's or story's phase), else the first. */
+  addStory(app, note) {
     const row = this.chart.activeRow;
-    const phaseId = row?.kind === "phase" ? row.id : row?.kind === "task" ? row.phaseId : null;
-    return taskDialog(app, note, { phaseId });
+    const phaseId = row?.kind === "phase" ? row.id : row?.phaseId ?? null;
+    return storyDialog(app, note, { phaseId });
+  }
+
+  /** Edit Story for a step row (or a story's row with no steps). */
+  editStory(app, note, row) {
+    const story = row?.storyId ? app.plan.story(row.storyId) : null;
+    return story && !note.archived_at ? app.guard(storyDialog(app, note, { story })) : undefined;
+  }
+
+  /** A step row's menu (a right-click on its label): Edit Story, as E does. True when it opened. */
+  rowMenu(row, label) {
+    const app = this.app();
+    const note = this.note;
+    const story = row?.storyId ? app.plan.story(row.storyId) : null;
+    if (!story || note?.kind !== "project" || note.archived_at) return false;
+    openMenu(label, [{ label: "Edit Story…", run: () => this.editStory(app, note, row) }],
+      { label: story.code, fallbackFocus: () => this.focus() });
+    return true;
   }
 
   /** The phase or milestone a row (or one of its diamonds) has a date history for, or null. */
@@ -200,7 +223,7 @@ export class PlanPage {
     const app = this.app();
     if (mark?.key.startsWith("due:")) return undefined;
     if (mark) return app.guard(app.open(mark.id));
-    if (row.kind === "milestone") return undefined;
+    if (row.kind === "milestone" || row.kind === "story") return undefined;
     if (row.kind === "task") return app.guard(app.showTask(row.id));
     return app.guard(app.open(row.id));
   }
@@ -222,11 +245,13 @@ export class PlanPage {
       if (action === "edit") return note.archived_at ? undefined : app.guard(taskDialog(app, note, { task: app.plan.task(row.id) }));
       if (action === "done") return undefined;
     }
+    if (row?.kind === "story" && ["history", "edit", "done"].includes(action)) return action === "edit" ? this.editStory(app, note, row) : undefined;
     switch (action) {
-      case "addTask": return note.archived_at ? undefined : app.guard(this.addTask(app, note));
+      case "addStory": return note.archived_at ? undefined : app.guard(this.addStory(app, note));
+      case "editStory": return this.editStory(app, note, row);
       case "newPhase": return app.guard(newPhaseDialog(app, note));
       case "newMilestone": return app.guard(newMilestoneDialog(app, row?.kind === "phase" ? app.tree.get(row.id)
-        : row?.kind === "task" ? app.tree.get(row.phaseId) ?? note : note));
+        : row?.phaseId ? app.tree.get(row.phaseId) ?? note : note));
       case "edit": return planned !== null ? app.guard(editDatesDialog(app, planned)) : undefined;
       case "history": return planned !== null ? app.guard(this.showHistory(planned)) : undefined;
       case "done": {

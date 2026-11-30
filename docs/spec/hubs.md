@@ -227,7 +227,9 @@ How the app behaves. Kept up to date by each feature that changes it.
     length in working days, a role name ('' = You) and an After (another task of the
     template); its line reads "· 3 d · Dev 1 · after X" and its dialog's Who offers You or a
     role name, not people. Apply makes each role by name in the project (reusing one of the
-    same name), maps the Afters and works the dates out (tasks.md, Gantt scheduling); Save as
+    same name), maps the Afters and works the dates out (tasks.md, Gantt scheduling); since
+    feature 076 each applied task is a one-step story and its After a wait (tasks.md, Gantt
+    stories); Save as
     Plan Template writes a role's name back, and a person's task as You. A role that is already
     filled in the project gives the task to its person, as Fill Role does (Tyson, 2026-11-29);
     an unfilled one keeps it on the role. Before the project's scope is finalized, the applied
@@ -406,7 +408,7 @@ How the app behaves. Kept up to date by each feature that changes it.
     finalized, only "Scope not finalized: date moves aren't logged yet." (tasks.md, Scope
     Finalized), with no first-planned line, and Edit Dates says the same. Esc or Close shuts
     it, the row still chosen. A click on a label only chooses the row; Enter still opens its
-    note. A click on a scheduled task's bar opens the task's page (feature 061). On an area's
+    note. A click on a story step's bar opens the task's page (features 061, 076). On an area's
     chart a click on a project's bar opens that project. A template has no history: its clicks only choose, and its `?` list leaves
     out `t`.
   - Where it was first planned: a dashed orange outline (`--state-warning-fg`, 2 px) around

@@ -374,8 +374,14 @@
 /* A scheduled task (spec 061): indented under its phase, its bar in the task colour, drawn
    through the weekends and days off inside it as one solid block. A role not filled: pale,
    with a dashed edge; its chip dashed too. */
-.gantt__label--task {
+.gantt__label--task,
+.gantt__label--story {
   padding-left: var(--sp-5);
+}
+
+/* A story with no step tasks left (spec 076): its one row, no bar, dim so it reads as empty. */
+.gantt__label--story {
+  color: var(--text-dim);
 }
 
 .gantt__bar--task {

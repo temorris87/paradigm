@@ -12,6 +12,7 @@ from paradigm.db.migrate import migrate
 from paradigm.db.notes_repo import NotFound, NoteRepository, NoNotesUnder, StaysInAHub
 from paradigm.db.people_repo import PeopleRepository
 from paradigm.db.plan_repo import HasMilestones, NotInAProject, PlanRepository, scope_is_final
+from paradigm.db.plan_stories_repo import PlanStoryRepository
 from paradigm.db.plan_tasks_repo import PlanTaskRepository, reschedule_for_notes
 from paradigm.db.plan_templates_repo import BadPlan, PlanTemplateRepository
 from paradigm.db.records_repo import RecordRepository
@@ -53,6 +54,13 @@ class Repos(unittest.TestCase):
         note = self.notes.create(None, title)
         self.notes.set_kind(note["id"], kind)
         return note["id"]
+
+    def story(self, phase, title, days, waits_for=(), **who):
+        """A one-step story (Build) in a phase: (the story, its step task's id)."""
+        made = PlanStoryRepository(self.db, clock=self.clock).create(
+            {"phase_id": phase, "title": title, "steps": [dict(who, step="Build", days=days)],
+             "waits_for": list(waits_for)})
+        return made, made["steps"][0]["task_id"]
 
 
 class WorkingDaysTest(unittest.TestCase):
@@ -385,18 +393,38 @@ class PurgeTest(Repos):
         person, _ = PeopleRepository(self.db, clock=self.clock).create("Ben Ortiz")
         role = plan_tasks.create_role(kept, "QA")
         plan_tasks.fill_role(role["id"], person)
-        mine = plan_tasks.create(kept_phase, {"title": "API", "plan_days": 2, "assignee_id": person})
-        lead = plan_tasks.create(gone_phase, {"title": "Spec", "plan_days": 2, "role_name": "Dev 1"})
-        plan_tasks.create(gone_phase, {"title": "Form", "plan_days": 2, "after_id": lead["id"]})
+        _, mine = self.story(kept_phase, "API", 2, assignee_id=person)
+        lead, _ = self.story(gone_phase, "Spec", 2, role_name="Dev 1")
+        self.story(gone_phase, "Form", 2, waits_for=[lead["id"]])
         self.notes.delete(gone, recursive=True)
         self.notes.delete(person, recursive=True)
         self.clock.now = "2026-12-01T12:00:00.000Z"
         self.assertGreater(TrashRepository(self.db, clock=self.clock, keep_days=7).purge(), 0)
         self.assertEqual([(each["name"], each["person_id"]) for each in plan_tasks.roles()], [("QA", None)])
-        task = next(each for each in plan_tasks.tasks() if each["id"] == mine["id"])
+        task = next(each for each in plan_tasks.tasks() if each["id"] == mine)
         self.assertEqual(task["assignee_id"], None)
         with self.db.reading() as conn:
             self.assertEqual(conn.execute("SELECT count(*) FROM plan_roles WHERE project_id = ?", (gone,)).fetchone()[0], 0)
+            # The gone project's stories went with it, their waits too; the kept one's stayed.
+            self.assertEqual(conn.execute("SELECT count(*) FROM plan_stories").fetchone()[0], 1)
+            self.assertEqual(conn.execute("SELECT count(*) FROM plan_story_waits").fetchone()[0], 0)
+
+    def test_purging_a_phase_takes_its_stories_and_the_waits_on_them(self) -> None:
+        project = self.hub("Northwind", "project")
+        gone_phase = self.plan.create_phase(project, "Design", "2026-11-23", "2026-12-04")
+        kept_phase = self.plan.create_phase(project, "Build", "2026-11-23", "2026-12-04")
+        lead, _ = self.story(gone_phase, "Spec", 2)
+        kept, _ = self.story(kept_phase, "Form", 2, waits_for=[lead["id"]])
+        stories = PlanStoryRepository(self.db, clock=self.clock)
+        stories.set_settings(project, ["Build", "Test"])
+        self.notes.delete(gone_phase, recursive=True)
+        self.assertEqual([each["code"] for each in stories.stories()], ["US2"])
+        self.clock.now = "2026-12-01T12:00:00.000Z"
+        TrashRepository(self.db, clock=self.clock, keep_days=7, replan=reschedule_for_notes).purge()
+        self.assertEqual([(each["id"], each["waits_for"]) for each in stories.stories()], [(kept["id"], [])])
+        with self.db.reading() as conn:
+            self.assertEqual(conn.execute("SELECT count(*) FROM plan_stories").fetchone()[0], 1)
+            self.assertEqual(conn.execute("SELECT count(*) FROM plan_settings").fetchone()[0], 1)
 
     def test_purging_a_person_reworks_their_tasks_round_your_days_off(self) -> None:
         plan_tasks = PlanTaskRepository(self.db, clock=self.clock)
@@ -404,12 +432,12 @@ class PurgeTest(Repos):
         phase = self.plan.create_phase(project, "Build", "2026-12-07", "2026-12-11")
         person, _ = PeopleRepository(self.db, clock=self.clock).create("Ben Ortiz")
         TimeRepository(self.db, clock=self.clock).add_time_off("time_off", "2026-12-08", "2026-12-08")
-        theirs = plan_tasks.create(phase, {"title": "API", "plan_days": 3, "assignee_id": person})
-        self.assertEqual((theirs["start"], theirs["end"]), ("2026-12-07", "2026-12-09"))
+        story, theirs = self.story(phase, "API", 3, assignee_id=person)
+        self.assertEqual((story["start"], story["end"]), ("2026-12-07", "2026-12-09"))
         self.notes.delete(person, recursive=True)
         self.clock.now = "2026-12-01T12:00:00.000Z"
         TrashRepository(self.db, clock=self.clock, keep_days=7, replan=reschedule_for_notes).purge()
-        task = next(each for each in plan_tasks.tasks() if each["id"] == theirs["id"])
+        task = next(each for each in plan_tasks.tasks() if each["id"] == theirs)
         # Now yours, so it skips your day off.
         self.assertEqual((task["assignee_id"], task["start"], task["end"]), (None, "2026-12-07", "2026-12-10"))
 

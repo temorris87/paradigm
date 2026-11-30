@@ -130,16 +130,19 @@ _WITH_PERSON = ("SELECT notes.*, people.note_id IS NOT NULL AS is_person, "
 
 class NoteRepository:
     def __init__(self, db: Database, clock: Clock = utc_now, capture: Optional[Callable] = None,
-                 replan: Optional[Callable] = None):
+                 replan: Optional[Callable] = None, phase_moved: Optional[Callable] = None):
         """capture: what a save does with its "@Name ?" topic lines, inside its transaction
         (capture_repo.store_captures; injected, since that code knows topics and people). It
         refuses T:/Q:/D: captures, which rolls the whole save back. replan: (conn, note ids,
         now) after notes are trashed, since a trashed phase takes its tasks off the Gantt
-        (plan_tasks_repo.reschedule_for_notes)."""
+        (plan_tasks_repo.reschedule_for_notes). phase_moved: (conn, phase id, old project id,
+        now) after a phase moves to another project, so its Gantt stories go with it
+        (plan_stories_repo.follow_phase)."""
         self._db = db
         self._clock = clock
         self._capture = capture
         self._replan = replan
+        self._phase_moved = phase_moved
 
     def tree(self) -> List[Dict]:
         """Every live note without its body: enough to draw the tree and resolve links."""
@@ -245,6 +248,8 @@ class NoteRepository:
                 _drop_area_links(conn, note_id)
             else:
                 self._change(conn, note_id, "parent_id = ?", (parent_id,))
+            if row["is_phase"] and row["parent_id"] != parent_id and self._phase_moved is not None:
+                self._phase_moved(conn, note_id, row["parent_id"], self._clock())
         return self.get(note_id)
 
     def set_kind(self, note_id: int, kind: object) -> Dict:

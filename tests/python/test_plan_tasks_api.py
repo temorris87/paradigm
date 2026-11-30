@@ -1,5 +1,5 @@
-"""Gantt scheduling over HTTP (061-gantt-schedule): tasks with a length, Who, After, roles, and
-the dates worked out again whenever something moves them. Sample data only."""
+"""Gantt scheduling over HTTP (061-gantt-schedule, 076-gantt-stories): story steps with a length,
+Who, waits, roles, and the dates worked out again whenever something moves them. Sample data only."""
 import unittest
 
 from helpers import RunningServer
@@ -34,10 +34,17 @@ class PlanTasksApiTest(unittest.TestCase):
     def person(self, name):
         return self.post("/api/person/create", {"name": name})["note"]["id"]
 
-    def add(self, title, days, **fields):
-        payload = {"phase_id": self.build, "title": title, "plan_days": days}
-        payload.update(fields)
-        return self.post("/api/plan/task/create", payload)["task"]
+    def add(self, title, days, after=None, **who):
+        """A one-step story (Build); after: a step task whose story it waits for. Returns its step."""
+        step = dict(who, step="Build", days=days)
+        payload = {"phase_id": self.build, "title": title, "steps": [step]}
+        if after is not None:
+            payload["waits_for"] = [after["story_id"]]
+        story = self.post("/api/plan/story/create", payload)["story"]
+        return self.task(story["steps"][0]["task_id"])
+
+    def story_of(self, task):
+        return next(each for each in self.plan()["stories"] if each["id"] == task["story_id"])
 
     def plan(self):
         return self.running.get_json("/api/plan")[1]
@@ -55,9 +62,9 @@ class PlanTasksApiTest(unittest.TestCase):
     def the_four(self):
         api = self.add("API contract", 3, assignee_id=self.ben)
         form = self.add("Request form UI", 8, role_name="Dev 1")
-        sign_in = self.add("Sign-in page", 4, after_id=api["id"])
+        sign_in = self.add("Sign-in page", 4, after=api)
         self.post("/api/time/off/add", {"kind": "time_off", "first": "2026-12-04"})
-        load = self.add("Load test", 5, after_id=form["id"])
+        load = self.add("Load test", 5, after=form)
         return api, form, sign_in, load
 
     def finalize(self):
@@ -72,7 +79,7 @@ class PlanTasksApiTest(unittest.TestCase):
         self.assertEqual((form["role_name"], form["role_filled"], form["assignee_id"]), ("Dev 1", False, None))
         self.assertEqual(self.span(sign_in["id"]), ("2026-11-26", "2026-12-01"))
         self.assertEqual(self.span(load["id"]), ("2026-12-03", "2026-12-10"))    # skips your Fri 4 Dec
-        self.assertEqual(load["after_id"], form["id"])
+        self.assertEqual(self.story_of(load)["waits_for"], [form["story_id"]])
         # Build stretches to its tasks; the baseline stays, the move is logged.
         phase = self.phase()
         self.assertEqual((phase["start"], phase["end"], phase["baseline_start"], phase["baseline_end"]),
@@ -86,11 +93,11 @@ class PlanTasksApiTest(unittest.TestCase):
         self.assertEqual([(each["name"], each["person_id"], each["tasks"]) for each in roles], [("Dev 1", None, 1)])
 
     def test_a_loop_is_refused(self) -> None:
-        _, _, sign_in, load = self.the_four()
-        self.post("/api/plan/task/update", {"id": sign_in["id"], "after_id": load["id"]})
-        got = self.post("/api/plan/task/update", {"id": load["id"], "after_id": sign_in["id"]}, 409)
-        self.assertEqual(got["error"], "That would make a loop")
-        self.post("/api/plan/task/update", {"id": load["id"], "after_id": load["id"]}, 409)
+        api, _, sign_in, load = self.the_four()
+        self.post("/api/plan/story/update", {"id": sign_in["story_id"], "waits_for": [api["story_id"], load["story_id"]]})
+        got = self.post("/api/plan/story/update", {"id": load["story_id"], "waits_for": [sign_in["story_id"]]}, 409)
+        self.assertEqual(got["error"], "That would make a loop: US4 waits for US3, which waits for US4")
+        self.post("/api/plan/story/update", {"id": load["story_id"], "waits_for": [load["story_id"]]}, 409)
 
     def test_filling_a_role_moves_its_tasks_to_the_person(self) -> None:
         _, form, _, _ = self.the_four()
@@ -107,8 +114,9 @@ class PlanTasksApiTest(unittest.TestCase):
     def test_removing_a_task_frees_its_followers(self) -> None:
         api, _, sign_in, _ = self.the_four()
         self.post("/api/task/remove", {"id": api["id"]})
-        task = self.task(sign_in["id"])
-        self.assertEqual((task["after_id"], task["start"]), (None, "2026-11-23"))
+        self.assertEqual(self.task(sign_in["id"])["start"], "2026-11-23")
+        # The story stays, with no steps.
+        self.assertEqual(self.story_of(api)["steps"], [])
 
     def test_a_part_day_off_moves_nothing_and_holidays_move_everyone(self) -> None:
         _, _, sign_in, _ = self.the_four()
@@ -129,7 +137,7 @@ class PlanTasksApiTest(unittest.TestCase):
 
     def test_done_tasks_keep_their_dates(self) -> None:
         api = self.add("API contract", 3)
-        sign_in = self.add("Sign-in page", 2, after_id=api["id"])
+        sign_in = self.add("Sign-in page", 2, after=api)
         self.post("/api/task/done", {"id": api["id"], "done": True})
         self.post("/api/plan/task/update", {"id": api["id"], "plan_days": 10})
         self.assertEqual(self.span(api["id"]), ("2026-11-23", "2026-11-25"))
@@ -171,39 +179,33 @@ class PlanTasksApiTest(unittest.TestCase):
         self.post("/api/plan/role/remove", {"id": role["id"]}, 404)
 
     def test_bad_fields(self) -> None:
-        self.post("/api/plan/task/create", {"phase_id": 999, "title": "X", "plan_days": 2}, 404)
-        self.post("/api/plan/task/create", {"phase_id": self.project, "title": "X", "plan_days": 2}, 404)
+        task = self.add("API contract", 3)
+        self.post("/api/plan/task/update", {"id": 999, "plan_days": 2}, 404)
         for days in (0, 261, "3", None, 1.5):
-            self.post("/api/plan/task/create", {"phase_id": self.build, "title": "X", "plan_days": days}, 400)
-        self.post("/api/plan/task/create", {"phase_id": self.build, "title": " ", "plan_days": 2}, 400)
-        self.post("/api/plan/task/create", {"phase_id": self.build, "title": "X", "plan_days": 2, "after_id": 999}, 400)
-        self.post("/api/plan/task/create", {"phase_id": self.build, "title": "X", "plan_days": 2,
-                                            "assignee_id": self.project}, 400)
+            self.post("/api/plan/task/update", {"id": task["id"], "plan_days": days}, 400)
+        # A step's title and what it follows are its story's.
+        self.post("/api/plan/task/update", {"id": task["id"], "title": "API"}, 400)
+        self.post("/api/plan/task/update", {"id": task["id"], "after_id": None}, 400)
+        self.post("/api/plan/task/update", {"id": task["id"], "assignee_id": self.project}, 400)
         other = self.hub("Acme rollout", "project")
         role = self.post("/api/plan/role/create", {"project_id": other, "name": "Dev 1"})["role"]
-        self.post("/api/plan/task/create", {"phase_id": self.build, "title": "X", "plan_days": 2,
-                                            "role_id": role["id"]}, 400)
-        self.post("/api/plan/task/update", {"id": 999, "plan_days": 2}, 404)
-        # Only a top-level task directly in a phase is scheduled.
+        self.post("/api/plan/task/update", {"id": task["id"], "role_id": role["id"]}, 400)
+        # Only a story's step is on the Gantt.
         plain = self.post("/api/task/create", {"note_id": self.project, "title": "Kick-off"})
         self.post("/api/plan/task/update", {"id": plain["id"], "plan_days": 2}, 400)
         top = self.post("/api/task/create", {"note_id": self.build, "title": "Docs"})
         sub = self.post("/api/task/create", {"note_id": self.build, "title": "Index", "parent_id": top["id"]})
         self.post("/api/plan/task/update", {"id": sub["id"], "plan_days": 2}, 400)
-        self.post("/api/plan/task/update", {"id": top["id"], "title": "Docs 2"}, 400)    # no length yet
-        made = self.post("/api/plan/task/update", {"id": top["id"], "plan_days": 2})["task"]
-        self.assertEqual((made["start"], made["end"]), ("2026-11-23", "2026-11-24"))
+        self.post("/api/plan/task/update", {"id": top["id"], "plan_days": 2}, 400)
 
-    def test_unplan_takes_a_task_off_the_chart_and_tasks_without_a_length_never_show(self) -> None:
+    def test_the_old_routes_are_gone_and_tasks_without_a_length_never_show(self) -> None:
         api = self.add("API contract", 3)
-        sign_in = self.add("Sign-in page", 2, after_id=api["id"])
         self.post("/api/task/create", {"note_id": self.build, "title": "Not scheduled"})
-        self.assertEqual(self.post("/api/plan/task/unplan", {"id": api["id"]}), {"ok": True})
-        self.assertEqual([each["id"] for each in self.plan()["tasks"]], [sign_in["id"]])
-        self.assertEqual(self.task(sign_in["id"])["after_id"], None)
+        self.post("/api/plan/task/create", {"phase_id": self.build, "title": "X", "plan_days": 2}, 404)
+        self.post("/api/plan/task/unplan", {"id": api["id"]}, 404)
+        self.assertEqual([each["id"] for each in self.plan()["tasks"]], [api["id"]])
         _, tasks = self.running.get_json("/api/tasks")
-        self.assertEqual(len(tasks["tasks"]), 3)
-        self.post("/api/plan/task/unplan", {"id": 999}, 404)
+        self.assertEqual(len(tasks["tasks"]), 2)
 
     def test_trashing_the_phase_takes_its_tasks_off_the_chart_until_restored(self) -> None:
         api = self.add("API contract", 3)
@@ -258,8 +260,12 @@ class TemplateScheduleApiTest(unittest.TestCase):
         tasks = {each["title"]: each for each in plan["tasks"]}
         self.assertEqual((tasks["Fix"]["start"], tasks["Fix"]["end"], tasks["Fix"]["role_id"]),
                          ("2026-11-23", "2026-11-24", own["id"]))
-        self.assertEqual((tasks["Verify it"]["start"], tasks["Verify it"]["after_id"]),
-                         ("2026-11-25", tasks["Fix"]["id"]))
+        self.assertEqual(tasks["Verify it"]["start"], "2026-11-25")
+        # One-step stories: the project's first step; the follower waits for the leader's story.
+        stories = {each["title"]: each for each in plan["stories"]}
+        self.assertEqual([(each["code"], each["title"]) for each in plan["stories"]], [("US1", "Fix"), ("US2", "Verify it")])
+        self.assertEqual(stories["Verify it"]["waits_for"], [stories["Fix"]["id"]])
+        self.assertEqual((tasks["Fix"]["step"], tasks["Fix"]["story_id"]), ("Build", stories["Fix"]["id"]))
         self.assertEqual([each["name"] for each in plan["roles"]], ["Dev 1"])
         # The phase follows its tasks.
         self.assertEqual((plan["phases"][0]["start"], plan["phases"][0]["end"]), ("2026-11-23", "2026-11-25"))

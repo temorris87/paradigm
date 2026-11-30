@@ -185,6 +185,53 @@ class MigrateTest(unittest.TestCase):
         self.assertEqual(days[3], "")                       # no plan
         self.assertEqual(days[4], days[1])                  # trashed, so a restore logs its moves
 
+    def test_scheduled_tasks_become_one_step_stories_and_afters_waits(self) -> None:
+        folder = Path(self.tmp.name) / "upto36"
+        folder.mkdir()
+        for number, path in migrations()[:36]:
+            (folder / path.name).write_text(path.read_text(encoding="utf-8"), encoding="utf-8")
+        self.assertEqual(migrate(self.db, folder), 36)
+        with self.db.transaction() as conn:
+            for note_id, parent, title, kind, deleted in [(1, None, "Northwind", "project", None),
+                                                          (2, 1, "Build", None, None),
+                                                          (3, 1, "Old phase", None, "x"),
+                                                          (4, None, "Acme", "project", None),
+                                                          (5, 4, "Design", None, None),
+                                                          (6, 1, "Plain note", None, None)]:
+                conn.execute("INSERT INTO notes (id, parent_id, title, kind, created_at, updated_at, deleted_at) "
+                             "VALUES (?, ?, ?, ?, 'x', 'x', ?)", (note_id, parent, title, kind, deleted))
+            for phase in (2, 3, 5):
+                conn.execute("INSERT INTO phases (note_id, start, end, baseline_start, baseline_end) "
+                             "VALUES (?, '2026-11-23', '2026-12-04', '2026-11-23', '2026-12-04')", (phase,))
+            # (id, note, parent, title, plan_days, after, start, removed)
+            for row in [(10, 2, None, "API", 3, None, "2026-11-23", None),
+                        (11, 2, None, "Sign-in", 2, 10, "2026-11-26", None),
+                        (12, 2, None, "Form", 4, None, "2026-11-23", None),
+                        (13, 3, None, "Trashed phase task", 1, None, "2026-11-23", None),
+                        (14, 5, None, "Acme task", 1, None, "2026-11-24", None),
+                        (15, 2, 10, "A subtask", 1, None, "", None),
+                        (16, 2, None, "Not scheduled", None, None, "", None),
+                        (17, 2, None, "Removed", 2, None, "2026-11-23", "x"),
+                        (18, 6, None, "Not in a phase", 2, None, "2026-11-23", None)]:
+                conn.execute("INSERT INTO tasks (id, note_id, parent_id, title, plan_days, plan_after_id, plan_start, "
+                             "removed_at, position, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, 'x')", row)
+        migrate(self.db)
+        with self.db.reading() as conn:
+            stories = [tuple(row) for row in conn.execute(
+                "SELECT id, project_id, phase_id, code, title, position FROM plan_stories ORDER BY id")]
+            tasks = {row[0]: tuple(row[1:]) for row in conn.execute("SELECT id, story_id, step, step_pos FROM tasks")}
+            waits = [tuple(row) for row in conn.execute("SELECT story_id, waits_for_id FROM plan_story_waits")]
+            settings = conn.execute("SELECT count(*) FROM plan_settings").fetchone()[0]
+        self.assertEqual(stories, [(10, 1, 2, "US1", "API", 1), (11, 1, 2, "US4", "Sign-in", 4),
+                                   (12, 1, 2, "US2", "Form", 2), (13, 1, 3, "US3", "Trashed phase task", 3),
+                                   (14, 4, 5, "US1", "Acme task", 1)])
+        self.assertEqual(tasks[10], (10, "Build", 0))
+        self.assertEqual(tasks[11], (11, "Build", 0))
+        for unchanged in (15, 16, 17, 18):
+            self.assertEqual(tasks[unchanged], (None, "", 0))
+        self.assertEqual(waits, [(11, 10)])
+        self.assertEqual(settings, 0)
+
     def test_foreign_keys_are_on(self) -> None:
         with self.db.reading() as conn:
             self.assertEqual(conn.execute("PRAGMA foreign_keys").fetchone()[0], 1)

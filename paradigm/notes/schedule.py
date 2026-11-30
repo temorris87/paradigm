@@ -1,7 +1,8 @@
 """Working out a project's Gantt dates from each task's length (036_gantt_schedule.sql). Pure.
 
-A task with no After starts on its phase's start (or the next working day); one with an After
-starts on the first working day after that task ends. It then runs plan_days working days.
+A task with no Afters starts on its phase's start (or the next working day); one with Afters
+starts on the first working day after the latest of them ends (037_gantt_stories.sql: a story's
+step follows its previous step, and its first step every story it waits for). It then runs plan_days working days.
 Working days skip weekends and holidays, and, for your own tasks, your whole days off. A done
 task keeps the dates it had. A phase with open scheduled tasks runs from their earliest start
 to their latest end, and since its start is where tasks with no After begin, that is worked
@@ -13,7 +14,7 @@ from typing import Collection, Dict, List, Mapping, Optional, Set, Tuple
 
 from paradigm.notes.days import add_working_days, first_working_day
 
-__all__ = ["Piece", "Schedule", "BadSchedule", "schedule", "work_out", "phase_spans", "would_loop",
+__all__ = ["Piece", "Schedule", "BadSchedule", "schedule", "work_out", "phase_spans", "would_loop", "loop_path",
            "clean_plan_days", "clean_role_name", "MAX_PLAN_DAYS", "LOOP_MESSAGE", "WORKED_OUT_REASON"]
 
 MAX_PLAN_DAYS = 260
@@ -37,7 +38,7 @@ class Piece:
     id: int
     phase_id: int
     days: int
-    after_id: Optional[int] = None
+    after_ids: Tuple[int, ...] = ()
     mine: bool = True
     done: bool = False
     start: str = ""
@@ -81,9 +82,10 @@ def work_out(pieces: List[Piece], phase_starts: Mapping[int, date], holidays: Co
             return found[piece.id]
         visiting.add(piece.id)
         off = mine_off if piece.mine else holidays
-        before = by_id.get(piece.after_id) if piece.after_id is not None else None
-        if before is not None and before.id not in visiting:
-            start = first_working_day(dates_of(before)[1] + timedelta(days=1), off)
+        befores = [by_id[each] for each in piece.after_ids if each in by_id and each not in visiting]
+        if befores:
+            latest = max(dates_of(before)[1] for before in befores)
+            start = first_working_day(latest + timedelta(days=1), off)
         else:
             start = first_working_day(phase_starts[piece.phase_id], off)
         visiting.discard(piece.id)
@@ -110,22 +112,49 @@ def phase_spans(pieces: List[Piece], dates: Mapping[int, Span]) -> Dict[int, Spa
     return spans
 
 
-def would_loop(after_of: Mapping[int, Optional[int]], task_id: int, after_id: Optional[int]) -> bool:
-    """Whether task_id following after_id closes a loop: after_id is task_id, or follows it at
-    any depth. after_of: each task's current After."""
-    seen: Set[int] = set()
-    current = after_id
-    while current is not None and current not in seen:
-        if current == task_id:
-            return True
-        seen.add(current)
-        current = after_of.get(current)
-    return False
+def would_loop(waits: Mapping[int, Collection[int]], story_id: int, waits_for: Collection[int]) -> bool:
+    """Whether story_id waiting for waits_for closes a loop. waits: each story's current waits."""
+    return loop_path(waits, story_id, waits_for) is not None
 
 
-def clean_plan_days(raw: object) -> int:
-    if not isinstance(raw, int) or isinstance(raw, bool) or not 1 <= raw <= MAX_PLAN_DAYS:
-        raise BadSchedule("A length is a whole number of working days from 1 to {}".format(MAX_PLAN_DAYS))
+def loop_path(waits: Mapping[int, Collection[int]], story_id: int,
+              waits_for: Collection[int]) -> Optional[List[int]]:
+    """The stories of the loop story_id waiting for waits_for would close, story_id first and
+    last ([1, 2, 1]: 1 waits for 2, which waits for 1), or None when it closes none."""
+    came_from: Dict[int, int] = {}
+    todo = []
+    for each in sorted(waits_for):
+        if each not in came_from:
+            came_from[each] = story_id
+            todo.append(each)
+    while todo:
+        current = todo.pop(0)
+        if current == story_id:
+            return _walk_back(came_from, story_id)
+        for nxt in sorted(waits.get(current, ())):
+            if nxt not in came_from:
+                came_from[nxt] = current
+                todo.append(nxt)
+    return None
+
+
+def _walk_back(came_from: Mapping[int, int], story_id: int) -> List[int]:
+    """The path from story_id round to itself, read back from the search's came_from."""
+    back = [story_id]
+    current = came_from[story_id]
+    while current != story_id:
+        back.append(current)
+        current = came_from[current]
+    back.append(story_id)
+    return list(reversed(back))
+
+
+def clean_plan_days(raw: object, allow_zero: bool = False) -> int:
+    """A length in working days. A story's step may have 0 (allow_zero): it then makes no task,
+    so a stored task always has 1 or more."""
+    least = 0 if allow_zero else 1
+    if not isinstance(raw, int) or isinstance(raw, bool) or not least <= raw <= MAX_PLAN_DAYS:
+        raise BadSchedule("A length is a whole number of working days from {} to {}".format(least, MAX_PLAN_DAYS))
     return raw
 
 

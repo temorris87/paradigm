@@ -35,10 +35,13 @@ class ScopeApiBase(unittest.TestCase):
         return self.post("/api/phase/create", {"project_id": project, "title": title, "start": start,
                                                "end": end})["note"]["id"]
 
-    def add(self, title, days, phase=None, **fields):
-        payload = {"phase_id": phase or self.build, "title": title, "plan_days": days}
-        payload.update(fields)
-        return self.post("/api/plan/task/create", payload)["task"]
+    def add(self, title, days, phase=None, after=None, **who):
+        """A one-step story (Build); after: a step task whose story it waits for. Returns its step."""
+        payload = {"phase_id": phase or self.build, "title": title, "steps": [dict(who, step="Build", days=days)]}
+        if after is not None:
+            payload["waits_for"] = [after["story_id"]]
+        story = self.post("/api/plan/story/create", payload)["story"]
+        return next(each for each in self.plan()["tasks"] if each["id"] == story["steps"][0]["task_id"])
 
     def plan(self):
         return self.running.get_json("/api/plan")[1]
@@ -153,7 +156,7 @@ class ReplanHooksTest(ScopeApiBase):
         later = self.phase_in(self.project, "Later", "2026-11-30", "2026-12-11")
         api = self.add("API contract", 8)
         self.add("Docs", 1, phase=later)                    # holds Later's start on 30 Nov
-        sign_in = self.add("Sign-in page", 2, phase=later, after_id=api["id"])
+        sign_in = self.add("Sign-in page", 2, phase=later, after=api)
         self.assertEqual(self.span(sign_in["id"]), ("2026-12-03", "2026-12-04"))
         self.post("/api/note/delete", {"id": self.build, "recursive": True})
         self.assertEqual(self.span(sign_in["id"]), ("2026-11-30", "2026-12-01"))
@@ -164,7 +167,7 @@ class ReplanHooksTest(ScopeApiBase):
         later = self.phase_in(self.project, "Later", "2026-11-30", "2026-12-11")
         api = self.add("API contract", 8)
         self.add("Docs", 1, phase=later)                    # holds Later's start on 30 Nov
-        sign_in = self.add("Sign-in page", 2, phase=later, after_id=api["id"])
+        sign_in = self.add("Sign-in page", 2, phase=later, after=api)
         self.post("/api/phase/unmake", {"id": self.build})
         self.assertEqual(self.span(sign_in["id"]), ("2026-11-30", "2026-12-01"))
 
@@ -186,7 +189,7 @@ class ReplanHooksTest(ScopeApiBase):
     def test_a_follow_up_closing_a_task_works_the_plan_out(self) -> None:
         ben = self.post("/api/person/create", {"name": "Ben Ortiz"})["note"]["id"]
         api = self.add("API contract", 3)
-        self.add("Sign-in page", 2, after_id=api["id"])
+        self.add("Sign-in page", 2, after=api)
         self.post("/api/task/delegate", {"id": api["id"], "person_id": ben, "follow_up": "2026-11-25"})
         self.assertEqual(self.phase()["start"], "2026-11-23")
         self.post("/api/task/followed_up", {"id": api["id"], "outcome": "closed", "today": "2026-11-25"})

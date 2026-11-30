@@ -10,7 +10,10 @@ place, and fills the notes from their text templates. Saving one goes the other 
 project's phases, milestones and their tasks become a template in the templates area.
 
 A phase's task may bring a length, a role by name and the task it follows (036_gantt_schedule.sql):
-applied, it goes on the project's Gantt and the dates are worked out (plan_tasks_repo.py)."""
+applied, it becomes a one-step story on the project's Gantt (its first step; the story waits for
+the story of the task it followed, 037_gantt_stories.sql) and the dates are worked out
+(plan_tasks_repo.py). Saved, each step task is a template task again, following what it follows
+on the chart."""
 import sqlite3
 from datetime import date, datetime, timedelta
 from typing import Callable, Dict, List, Optional, Set, Tuple
@@ -19,6 +22,8 @@ from paradigm.db.connection import Database
 from paradigm.db.notes_repo import NoteError, NotFound, live_note_row, utc_now
 from paradigm.db.plan_blocks import TemplateLoop, block_end, expand, length, used_as_block, would_loop
 from paradigm.db.plan_repo import NotInAProject, insert_milestone, insert_phase
+from paradigm.db.plan_steps import project_steps, step_afters
+from paradigm.db.plan_stories_repo import add_step_task, add_wait, insert_story
 from paradigm.db.plan_tasks_repo import AfterLoop, ensure_role, reschedule_project, set_plan_fields
 from paradigm.db.special_hubs_repo import area_in
 from paradigm.db.tasks_repo import TaskRepository, close_task
@@ -288,7 +293,7 @@ class PlanTemplateRepository:
                 if body is not None:
                     counts["tasks"] += self._fill_note(conn, note_id, body, day(item["start"]), item["made_title"])
                     filled.append(note_id)
-            _schedule_made_tasks(conn, project_id, items, made_tasks)
+            _schedule_made_tasks(conn, project_id, items, made_tasks, made_notes)
             reschedule_project(conn, project_id, now)
             conn.execute("INSERT INTO project_plans (project_id, template_id, title, applied_at) VALUES (?, ?, ?, ?) "
                          "ON CONFLICT (project_id) DO UPDATE SET template_id = excluded.template_id, "
@@ -356,7 +361,7 @@ class PlanTemplateRepository:
             copied: Dict[int, int] = {}
             for note_id, item_id in item_of.items():
                 copied.update(_copy_tasks(conn, note_id, item_id))
-            _copy_afters(conn, copied)
+            _copy_afters(conn, copied, step_afters(conn, project_id))
             return _template(conn, _template_row(conn, template_id))
 
 
@@ -385,20 +390,25 @@ def _copy_tasks(conn: sqlite3.Connection, note_id: int, item_id: int) -> Dict[in
     return made
 
 
-def _copy_afters(conn: sqlite3.Connection, copied: Dict[int, int]) -> None:
-    """Each saved scheduled task's After, as the template task its After was saved as."""
+def _copy_afters(conn: sqlite3.Connection, copied: Dict[int, int], afters: Dict[int, Tuple[int, ...]]) -> None:
+    """Each saved step task's After, as the template task it was saved as: its story's previous
+    step, or the last step of the first story its story waits for (a template task follows one)."""
     for task_id, template_task_id in copied.items():
-        after = conn.execute("SELECT plan_after_id FROM tasks WHERE id = ? AND plan_days IS NOT NULL",
-                             (task_id,)).fetchone()
-        if after is not None and after[0] in copied:
+        after = next((each for each in afters.get(task_id, ()) if each in copied), None)
+        if after is not None:
             conn.execute("UPDATE plan_item_tasks SET after_task_id = ? WHERE id = ? AND plan_days IS NOT NULL",
-                         (copied[after[0]], template_task_id))
+                         (copied[after], template_task_id))
 
 
 def _schedule_made_tasks(conn: sqlite3.Connection, project_id: int, items: List[Dict],
-                         made_tasks: Dict[tuple, int]) -> None:
-    """The tasks just made from a phase's template tasks with a length: on the project's Gantt,
-    each role made in the project by name (or its own of that name reused)."""
+                         made_tasks: Dict[tuple, int], made_notes: Dict[tuple, int]) -> None:
+    """The tasks just made from a phase's template tasks with a length: each the one step (the
+    project's first) of a new story on the Gantt, each role made in the project by name (or its
+    own of that name reused). A task that followed another makes its story wait for that one's."""
+    first_step = project_steps(conn, project_id)[0]
+    # {(block path, template task id): story made}: an After is in the same template copy.
+    story_of: Dict[tuple, int] = {}
+    followed: List[Tuple[tuple, tuple]] = []
     for item in items:
         if item["kind"] != "phase":
             continue
@@ -407,8 +417,16 @@ def _schedule_made_tasks(conn: sqlite3.Connection, project_id: int, items: List[
             if task["plan_days"] is None or task["parent_id"] is not None:
                 continue
             role_id = ensure_role(conn, project_id, task["role_name"]) if task["role_name"] else None
-            after = made_tasks.get((path, task["after_task_id"])) if task["after_task_id"] is not None else None
-            set_plan_fields(conn, made_tasks[(path, task["id"])], task["plan_days"], role_id, after)
+            task_id = made_tasks[(path, task["id"])]
+            set_plan_fields(conn, task_id, task["plan_days"], role_id)
+            story_id = insert_story(conn, project_id, made_notes[item["key"]], task["title"])
+            add_step_task(conn, story_id, task_id, first_step, 0)
+            story_of[(path, task["id"])] = story_id
+            if task["after_task_id"] is not None:
+                followed.append(((path, task["id"]), (path, task["after_task_id"])))
+    for follower, leader in followed:
+        if leader in story_of:
+            add_wait(conn, story_of[follower], story_of[leader])
 
 
 def _clean_task_plan(conn: sqlite3.Connection, item: sqlite3.Row, parent_id: Optional[int], task_id: Optional[int],
@@ -426,13 +444,14 @@ def _clean_task_plan(conn: sqlite3.Connection, item: sqlite3.Row, parent_id: Opt
     if after_task_id is not None:
         if not isinstance(after_task_id, int) or isinstance(after_task_id, bool):
             raise BadSchedule("after_task_id must be a whole number or null")
-        after_of = {row[0]: row[1] for row in conn.execute(
+        # Each template task follows at most one: the waits graph of one-wait stories.
+        after_of = {row[0]: () if row[1] is None else (row[1],) for row in conn.execute(
             "SELECT plan_item_tasks.id, plan_item_tasks.after_task_id FROM plan_item_tasks "
             "JOIN plan_items ON plan_items.id = plan_item_tasks.item_id "
             "WHERE plan_items.template_id = ? AND plan_item_tasks.plan_days IS NOT NULL", (item["template_id"],))}
         if after_task_id not in after_of and after_task_id != task_id:
             raise BadSchedule("After must be another task of the same template with a length")
-        if task_id is not None and after_loops(after_of, task_id, after_task_id):
+        if task_id is not None and after_loops(after_of, task_id, (after_task_id,)):
             raise AfterLoop()
     return plan_days, role_name, after_task_id
 

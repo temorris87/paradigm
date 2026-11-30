@@ -27,6 +27,9 @@
 //   openCount(tree, tasks, owner)         how many tasksOn are open
 //   waitingOn(tree, tasks, personId?)     open delegated tasks (to one person, or anyone),
 //                                         soonest follow-up first
+//   isMine(task)                          false for a plan step (or scheduled task) given to a
+//                                         person or a role (/api/tasks "mine", spec 076): my
+//                                         lists (Today, the Week tray, openTasks) leave it out
 //   openTasks(tree, tasks, { hubId, text })   the calendar's list: open tasks of mine in live
 //                                         hubs (hubId: only that hub, an area with its projects),
 //                                         each followed by its open subtasks; text: words in the
@@ -160,10 +163,14 @@ export function waitingOn(tree, tasks, personId = null) {
     .sort((a, b) => follow(a).localeCompare(follow(b)));
 }
 
+export function isMine(task) {
+  return task.mine !== false;
+}
+
 export function openTasks(tree, tasks, { hubId = null, text = "" } = {}) {
   const scope = hubId === null ? null : hubScope(tree, hubId);
   const words = String(text).toLowerCase().split(/\s+/).filter(Boolean);
-  const mine = (task) => !task.done && task.delegate_id === null;
+  const mine = (task) => !task.done && task.delegate_id === null && isMine(task);
   const entries = taskEntries(tree, tasks).filter((entry) => !entry.archived
     && (scope === null || (entry.hub && scope.includes(entry.hub.id))));
   return entries.filter((entry) => {

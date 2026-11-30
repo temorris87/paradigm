@@ -31,10 +31,12 @@ paradigm/                Python package
                          tasks.py (/api/tasks, /api/task/create|update|delegate|done|move|
                          remove: tasks as records, subtasks 4 levels deep; /api/sessions,
                          /api/session/add|move|remove: blocks of time);
-                         plans.py (/api/plan: phases, milestones, their date changes;
-                         /api/phase/create|make|unmake|done, /api/milestone/create|done,
-                         /api/plan/dates; /api/plan_template/...: create, items, tasks,
-                         apply, save; blocks, notes from text templates); templates.py (/api/template/area,
+                         plans.py (/api/plan: phases, milestones, their date changes,
+                         stories, step lists; /api/phase/create|make|unmake|done,
+                         /api/milestone/create|done, /api/plan/dates, /api/plan/story/
+                         create|update|remove, /api/plan/settings, /api/plan/task/update;
+                         /api/plan_template/...: create, items, tasks, apply, save; blocks,
+                         notes from text templates); templates.py (/api/template/area,
                          /api/template/create: note templates, in the templates area);
                          files.py (/api/files, /api/folders/browse, /api/folder/link|unlink|
                          scan, /api/file/attach|detach|open|pick|attach_path: OneDrive files);
@@ -98,7 +100,9 @@ paradigm/                Python package
                          assignee_id/plan_role_id/plan_after_id/plan_start/plan_end and
                          plan_item_tasks.plan_days/role_name/after_task_id: Gantt scheduling,
                          notes.scope_final_day: until a project's scope is finalized its date
-                         moves carry the baseline and aren't logged)
+                         moves carry the baseline and aren't logged, 037 plan_stories +
+                         plan_story_waits + plan_settings + tasks.story_id/step/step_pos: Gantt
+                         stories, old scheduled tasks made one-step stories, Afters made waits)
                          connection.py (one locked connection, transactions, VACUUM at start
                          when worth it), migrate.py
                          (migrations/NNN_name.sql, PRAGMA user_version), notes_repo.py,
@@ -126,10 +130,15 @@ paradigm/                Python package
                          working days, weekends and the timesheet's holidays skipped, blocks
                          expanded, notes filled from text templates; save from a project),
                          plan_blocks.py (reading through blocks: length, loop check, expand),
-                         plan_tasks_repo.py (Gantt tasks with a length, Who and After, a
+                         plan_tasks_repo.py (Gantt step tasks: a length and Who, a
                          project's roles; reschedule_project/all/for_task work the dates out
                          in the caller's transaction, injected as replan into the task, plan
-                         and time repositories by app.py),
+                         and time repositories by app.py), plan_stories_repo.py (stories,
+                         their steps as tasks, waits with loops refused, a project's step
+                         list; purge_stories for the Trash; follow_phase, injected into
+                         notes_repo as phase_moved, takes a moved phase's stories, steps and
+                         roles to its new project), plan_steps.py (reading a
+                         project's step list and what each step task follows),
                          special_hubs_repo.py (the templates area: ensure() at start-up finds
                          or makes it and gathers every template; area_in for new ones; it
                          is not trashed, archived or refiled while it holds templates),
@@ -194,7 +203,8 @@ paradigm/                Python package
                          (a logged follow-up's outcome, note and next day), plans.py (a
                          phase's dates, a move's reason), days.py (working days),
                          schedule.py (the Gantt's dates from lengths and Afters, phase
-                         spans, After loops),
+                         spans, story wait loops), stories.py (a story's ID, texts, the step
+                         list),
                          sessions.py (a block's day, start, end)
 ```
 

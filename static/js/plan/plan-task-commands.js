@@ -1,9 +1,10 @@
-// The scheduled tasks' dialogs on a project's Gantt (spec 061; Figma 77:2675, 77:2701): Add Task
-// (and Edit Task, with Remove), Roles (add, rename, remove, fill) and Fill Role. The server works
-// the dates out after each save; the chart is drawn again from /api/plan. Each takes the NotesApp
+// The scheduled tasks' dialogs on a project's Gantt (spec 061; Figma 77:2675, 77:2701): Edit Task
+// (one story step's days and Who, with Remove; a story and its steps are made in Add Story:
+// story-dialog.js), Roles (add, rename, remove, fill) and Fill Role. The server works the dates
+// out after each save; the chart is drawn again from /api/plan. Each takes the NotesApp
 // (static/js/notes/app.js); errors are thrown for the app (or the dialog) to show.
 //
-//   taskDialog(app, project, { phaseId, task })   Add Task to {phase} / Edit Task
+//   taskDialog(app, project, { task })            Edit Task: "US1 Request form · Build"
 //   rolesDialog(app, project)                     the project's roles, each with Fill… Rename… Remove
 //   fillRoleDialog(app, roleId)                   Fill Dev 1: its tasks move to the person picked
 import { formDialog, confirmDialog } from "../ui/dialog.js";
@@ -11,8 +12,8 @@ import { element, focusFirstKey, focusedKey, openModal, restoreFocus } from "../
 import { uiAction } from "../ui/ui-keys.js";
 import { allPeople, matchPerson } from "../people/people-model.js";
 import { removeTaskDialog } from "../tasks/task-commands.js";
-import { phasesOf } from "./plan-model.js";
-import { LOOP_MESSAGE, afterChoices, fillText, planDays, resolveWho, roleText, whoChoices, whoFields, whoLine, whoOf, whoSuggestions, whoUpdate, withAssignee, wouldLoop } from "./plan-tasks-model.js";
+import { stepLabel } from "./plan-stories-model.js";
+import { fillText, planDays, resolveWho, roleText, whoChoices, whoLine, whoOf, whoSuggestions, whoUpdate, withAssignee } from "./plan-tasks-model.js";
 
 async function changed(app) {
   app.changes.send({ type: "changed", what: ["plan", "tasks"] });
@@ -21,35 +22,24 @@ async function changed(app) {
 
 const REMOVE = "remove";
 
-export async function taskDialog(app, project, { phaseId = null, task = null } = {}) {
-  const phases = phasesOf(app.tree, app.plan, project.id);
-  if (!phases.length) throw new Error("E: add a phase first: a task on the chart belongs to one");
-  const inPhase = task?.phase_id ?? phaseId;
-  const phase = phases.find(({ note }) => note.id === inPhase)?.note ?? phases[0].note;
+export async function taskDialog(app, project, { task }) {
   const choices = withAssignee(whoChoices(app.tree, app.people, project, app.plan), task);
+  const label = stepLabel(app.plan.story(task.story_id), task);
   const result = await formDialog({
-    title: task ? "Edit Task" : `Add Task to ${phase.title}`,
+    title: "Edit Task",
+    text: label,
     fields: [
-      { key: "title", label: "Task", value: task?.title ?? "", placeholder: "Request form UI, API contract…" },
-      { key: "days", label: "Length in Working Days", type: "number", value: task ? String(task.plan_days) : "",
-        placeholder: "1–260" },
-      { key: "who", label: "Who", value: task ? whoOf(task) : "You", optional: true,
+      { key: "days", label: "Length in Working Days", type: "number", value: String(task.plan_days), placeholder: "1–260" },
+      { key: "who", label: "Who", value: whoOf(task), optional: true,
         placeholder: "You, a person, or a role such as Dev 1", suggestions: whoSuggestions(choices) },
-      { key: "after", label: "After", type: "select", value: task?.after_id ? String(task.after_id) : "",
-        options: afterChoices(app.plan, project.id, task?.id ?? null) },
     ],
-    submit: task ? "Save" : "Add Task",
+    submit: "Save",
     live: ({ who }) => ({ text: whoLine(resolveWho(who, choices)), plain: true }),
-    ...(task ? { extra: { text: "Remove", title: "Delete the task, the usual way", run: () => REMOVE } } : {}),
-    run: async ({ title, days, who, after }) => {
-      const picked = resolveWho(who, choices);
-      const fields = { title: title.trim(), plan_days: planDays(days),
-        ...(task ? whoUpdate(task, picked) : whoFields(picked)), after_id: after ? Number(after) : null };
-      if (task && wouldLoop(app.plan, task.id, fields.after_id)) throw new Error(LOOP_MESSAGE);
-      if (task) await app.planApi.updateTask(task.id, fields);
-      else await app.planApi.createTask(phase.id, fields);
+    extra: { text: "Remove", title: "Delete the task, the usual way: its story stays", run: () => REMOVE },
+    run: async ({ days, who }) => {
+      await app.planApi.updateTask(task.id, { plan_days: planDays(days), ...whoUpdate(task, resolveWho(who, choices)) });
       await changed(app);
-      app.say(task ? `"${fields.title}" saved` : `"${fields.title}" added to ${phase.title}`);
+      app.say(`"${label}" saved`);
     },
     fallbackFocus: () => app.focusNote(),
   });

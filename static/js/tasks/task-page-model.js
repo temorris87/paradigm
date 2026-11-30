@@ -6,7 +6,8 @@
 //   dueChip(task, today)              { text, tone }: "2 d late · was due Tue 24 Nov" (danger),
 //                                     "Due Fri" (caution, this week), "Due Fri 4 Dec" (neutral);
 //                                     null with no due day or once done
-//   headChips(ctx, task, now)         [{ text, tone }]: due, "2 h estimate", one "placed" per block
+//   headChips(ctx, task, now)         [{ text, tone }]: its story step ("US1 · Build", spec 076), due,
+//                                     "2 h estimate", one "placed" per block
 //   taskFacts(ctx, task, now)         [{ key, label, text, noteId? }]: Project, For, Delegated
 //                                     to, Next block
 //   nextSession(sessions, taskId, now)  the task's next block not over yet, or null
@@ -89,13 +90,19 @@ function length(session) {
   return Math.max(0, (minutes(session.end) ?? 0) - (minutes(session.start) ?? 0));
 }
 
+/** A story's step (spec 076): "US1 · Build", its story's ID and the step. */
+export function stepChip(ctx, task) {
+  const story = task.story_id ? ctx.plan?.story?.(task.story_id) : null;
+  return story ? { text: [story.code, task.step].filter(Boolean).join(" · "), tone: "task" } : null;
+}
+
 export function headChips(ctx, task, now) {
   const due = dueChip(task, now);
   const placed = sessionsOf(ctx.sessions, task.id).map((session) => ({
     text: `${hoursText(length(session))} placed ${shortDay(session.day, now)}${isOver(session, now) ? " · done" : ""}`,
     tone: "success",
   }));
-  return [due, task.estimate_min ? { text: `${estimateText(task.estimate_min)} estimate`, tone: "neutral" } : null, ...placed]
+  return [stepChip(ctx, task), due, task.estimate_min ? { text: `${estimateText(task.estimate_min)} estimate`, tone: "neutral" } : null, ...placed]
     .filter(Boolean);
 }
 
