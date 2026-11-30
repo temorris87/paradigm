@@ -1,5 +1,7 @@
 // The head of a dashboard (the main window). A project (Figma's): its name; under it the
 // health chip, the last status log's text and its age ("No status yet · S to log" with none);
+// then " · Outcome: <its text's first line>" (spec 075; on a line of its own under the name
+// when there is no status; "Outcome: none yet" while empty; a click edits it, as e does);
 // the buttons Log Status, Open in Note Window ↗, History and ··· (the note menu); then
 // the facts row: Due, Next Milestone, Area, Time Code ("—" when empty; each opens what
 // changes it). Its people are in the People section of the right column, not here. An area: its name, its health from the status log (a badge, "No update for
@@ -10,14 +12,15 @@
 // (ctx.templatesAreaId; Figma 66:1952): its name, "Area · every text and plan template lives
 // here", + Text Template and + Plan Template. The card under it (hub-line.js) holds the rest.
 // A phase (Figma 65:1903): its name, state chip, "dates · Tasks done/total done" and its
-// slip; Mark Phase Done (Reopen Phase), Open in Note Window ↗, ‹ previous and next ›;
+// slip, then " · Outcome: …" as a project's; Mark Phase Done (Reopen Phase), Open in Note Window ↗, ‹ previous and next ›;
 // then its facts: Project (a link), Start, End ("(was …)" when it moved), Next Milestone.
 // A project's, an area's and a person's head end in Archive (Restore once archived; spec 070,
 // archive-control.js), just before ··· on a project's; the Templates area's has none.
 //
 //   const head = new DashHead(headerElement, { onLog(note), onDigest(note), onEdit(note), onOneOnOne(person),
 //     onHistory(project), onMenu(button), onPhaseDone(phase), onNeighbour(phase, step), onOpen(id),
-//     onNewText(), onNewPlan(), onArchive(note, restore), controls: () => hub-line-controls });
+//     onNewText(), onNewPlan(), onArchive(note, restore), onOutcome(note) (a click on the Outcome line;
+//     onEdit by default), controls: () => hub-line-controls });
 //   head.show(ctx, note, body)     note: a project, an area, a phase or a person, else the head hides
 import { localDay } from "../meetings/meeting-days.js";
 import { StatusLogs, healthOf } from "../status/status-model.js";
@@ -32,7 +35,7 @@ import { toneOf } from "../ui/chip-tones.js";
 import { NO_CONTROLS } from "./hub-line-controls.js";
 import { archiveControl } from "./archive-control.js";
 import { areaOf } from "./hub-areas.js";
-import { HEAD_HEALTH, dueFact, headStatus, milestoneFact, outcomeLine } from "./project-facts.js";
+import { HEAD_HEALTH, dueFact, headStatus, milestoneFact, outcomeLine, outcomeText } from "./project-facts.js";
 import { neighbourPhases, phaseChip, phaseDates, phaseMilestone, phaseSlip, phaseTaskEntries, phaseTasks } from "../plan/phase-state.js";
 
 export { outcomeLine };
@@ -40,9 +43,10 @@ export { outcomeLine };
 export class DashHead {
   constructor(root, { onLog, onDigest, onEdit, onOneOnOne = () => {}, onHistory = () => {}, onMenu = () => {},
     onPhaseDone = () => {}, onNeighbour = () => {}, onOpen = () => {}, onNewText = () => {}, onNewPlan = () => {},
-    onArchive = () => {}, controls = () => NO_CONTROLS }) {
+    onArchive = () => {}, onOutcome = onEdit, controls = () => NO_CONTROLS }) {
     this.root = root;
-    this.handlers = { onLog, onDigest, onEdit, onOneOnOne, onHistory, onMenu, onPhaseDone, onNeighbour, onOpen, onNewText, onNewPlan, onArchive };
+    this.handlers = { onLog, onDigest, onEdit, onOneOnOne, onHistory, onMenu, onPhaseDone, onNeighbour, onOpen, onNewText, onNewPlan, onArchive,
+      onOutcome };
     this.controls = controls;
     this.note = null;
   }
@@ -53,7 +57,7 @@ export class DashHead {
       return;
     }
     if (note?.kind === "phase" && ctx.plan?.phase(note.id)) {
-      this.showPhase(ctx, note);
+      this.showPhase(ctx, note, body);
       return;
     }
     const shown = Boolean(note) && (note.kind === "project" || note.kind === "area") && ctx.tree.parentId(note.id) === null;
@@ -62,7 +66,7 @@ export class DashHead {
     this.note = shown ? note : null;
     if (!shown) return;
     if (note.kind === "project") {
-      this.showProject(ctx, note);
+      this.showProject(ctx, note, body);
       return;
     }
     if (note.id === ctx.templatesAreaId) {
@@ -158,21 +162,27 @@ DashHead.prototype.showPerson = function showPerson(ctx, person) {
   this.root.replaceChildren(main, actions);
 };
 
-DashHead.prototype.showProject = function showProject(ctx, project) {
+DashHead.prototype.showProject = function showProject(ctx, project, body) {
   const today = localDay(ctx.today ?? new Date());
   const main = element("div", "dash-head__main");
   main.append(element("h1", "dash-head__title", project.title));
   const meta = element("div", "dash-head__meta dash-head__status");
   const status = headStatus(ctx.statusLogs ?? new StatusLogs(), project, today);
   const held = project.status === "on_hold" ? HEAD_HEALTH.on_hold : null;
+  const outcome = this.outcome(project, body);
   if (status) {
     meta.append(chip((held ?? status).label, (held ?? status).tone, { dot: true }),
-      element("span", "dash-head__status-text", status.text), element("span", "dash-head__age", `· ${status.age}`));
+      element("span", "dash-head__status-text", status.text), element("span", "dash-head__age", `· ${status.age}`),
+      ...outcome);
+    main.append(meta);
   } else {
     if (held) meta.append(chip(held.label, held.tone, { dot: true }));
     meta.append(element("span", "dash-head__stale dash-head__stale--never", "No status yet · S to log"));
+    // With no status the Outcome has a line of its own under the name (Figma 88:3320).
+    const own = element("div", "dash-head__meta dash-head__outcome-row");
+    own.append(outcome[1]);
+    main.append(own, meta);
   }
-  main.append(meta);
   const actions = element("div", "dash-head__actions");
   const log = button("Log Status", "Say where it stands: health and a few words (S)", () => this.handlers.onLog(project));
   log.classList.add("dash-head__button--primary");
@@ -186,7 +196,7 @@ DashHead.prototype.showProject = function showProject(ctx, project) {
   this.root.replaceChildren(main, actions, this.facts(ctx, project, today));
 };
 
-DashHead.prototype.showPhase = function showPhase(ctx, note) {
+DashHead.prototype.showPhase = function showPhase(ctx, note, body) {
   this.root.hidden = false;
   this.root.classList.add("dash-head--project");
   this.note = note;
@@ -201,7 +211,8 @@ DashHead.prototype.showPhase = function showPhase(ctx, note) {
   const slip = phaseSlip(ctx.plan, note.id);
   meta.append(chip(state.text, state.tone, { dot: true }),
     element("span", "dash-head__status-text", `${phaseDates(phase, today)} · Tasks ${tasks.done}/${tasks.total} done`),
-    element("span", `dash-head__slip${slip.later ? " dash-head__slip--later" : ""}`, `· ${slip.text}`));
+    element("span", `dash-head__slip${slip.later ? " dash-head__slip--later" : ""}`, `· ${slip.text}`),
+    ...this.outcome(note, body));
   main.append(meta);
   const actions = element("div", "dash-head__actions");
   const done = button(phase.done_day ? "Reopen Phase" : "Mark Phase Done",
@@ -213,6 +224,20 @@ DashHead.prototype.showPhase = function showPhase(ctx, note) {
   if (previous) actions.append(button(`‹ ${previous.title}`, "The phase before this one ([)", () => this.handlers.onNeighbour(note, -1)));
   if (next) actions.append(button(`${next.title} ›`, "The phase after this one (])", () => this.handlers.onNeighbour(note, 1)));
   this.root.replaceChildren(main, actions, this.phaseFacts(ctx, note, phase, project, today));
+};
+
+/** [" · ", "Outcome: <the text's first line>"]: one quiet line, cut with an ellipsis, the whole
+ * line in its tooltip; a click edits it as e does (the note window writes the text). */
+DashHead.prototype.outcome = function outcome(note, body) {
+  const text = outcomeText(body);
+  const node = element("button", `dash-head__outcome dash-head__outcome--line${text ? "" : " dash-head__outcome--empty"}`);
+  node.type = "button";
+  node.title = text || "What done looks like: a click (or e) writes it in the note window";
+  node.append(element("span", "dash-head__outcome-label", "Outcome:"), ` ${text || "none yet"}`);
+  node.addEventListener("click", () => this.handlers.onOutcome(note));
+  const dot = element("span", "dash-head__sep", "·");
+  dot.setAttribute("aria-hidden", "true");
+  return [dot, node];
 };
 
 /** Archive, or Restore on an archived note: none where it can't be (archive-control.js). */

@@ -166,11 +166,12 @@ static/
                          and From), hub-line-controls.js (the card's buttons: ▾ ✎ + ×, they
                          only report), dash-head.js (the dashboard head: an area's name,
                          health badge, Outcome, Log Status; a project's name, health chip,
-                         last status and its age, Log Status, Open in Note Window ↗,
+                         last status and its age, " · Outcome: <first line>" (its own line
+                         with no status), Log Status, Open in Note Window ↗,
                          History, ··· (no key caps: their keys are in the tooltips), then its facts row: Due, Next Milestone, Area,
                          Time Code (its people: the People section); a person's: avatar,
                          Role · Org, email, NEXT 1:1, Before that; a phase's: state chip,
-                         dates, tasks, slip, Mark Phase Done, Open in Note Window ↗,
+                         dates, tasks, slip, its Outcome line, Mark Phase Done, Open in Note Window ↗,
                          ‹ previous / next ›, then Project, Start, End (was …), Next
                          Milestone; Archive / Restore on a project's, an area's and a
                          person's), archive-control.js (which notes have Archive / Restore,

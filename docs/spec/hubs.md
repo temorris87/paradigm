@@ -108,8 +108,12 @@ How the app behaves. Kept up to date by each feature that changes it.
   wins): a project's dashboard in the main window shows now and next, this week on.
   - Head: the name (`--fs-xl`), under it the health chip ("On Track" success, "At Risk"
     caution, "Off Track" danger), the last status log's text and "· 7 d ago" (none: "No status
-    yet · S to log"); on the right Log Status, Open in Note Window ↗, History and
-    ··· (no key caps in them since feature 071, Tyson, 2026-11-29: `S` and `g h` still work,
+    yet · S to log"), then " · **Outcome:** <the text's whole first line>" (Tyson, 2026-11-29;
+    feature 075; Figma `88:3320`): quiet, one line, cut with an ellipsis (it gives way before
+    the status text), the whole line in its tooltip; a click or `e` edits it in the note window;
+    "Outcome: none yet" muted while empty; with no status it has its own line under the name.
+    The rest of the text is not on the dashboard. On the right Log Status, Open in Note
+    Window ↗, History and ··· (no key caps in them since feature 071, Tyson, 2026-11-29: `S` and `g h` still work,
     and the tooltips name them; the note menu, which on a project in the main window also has Area… and Put on Hold /
     Make It Active, since the card is gone). A dialog or menu opened from the head or the facts
     row gives the focus back to the page's list on Esc or Cancel, not to the button.
@@ -137,8 +141,8 @@ How the app behaves. Kept up to date by each feature that changes it.
     tasks only, under the task groups' subheadings and tabs (tasks.md), with no late chip, no estimate
     and no "placed" (Tyson, 2026-11-28; feature 057): the detail is "1/2 subtasks", an archived
     note's task says "archived"), Open
-    Questions ("asked 22 Nov · 4 d"). Right: Outcome (the text's first line, the rest under it;
-    `e` or Edit edits it in the note window; the text box is not drawn), Meetings (two rows:
+    Questions ("asked 22 Nov · 4 d"). Right (no Outcome card since feature 075: it is a line in
+    the head; the text box is not drawn): Meetings (two rows:
     Next, the next still to come, and Last, the last that has ended; each a day chip, the title
     and "n attending"), Decisions (the latest 3, each a day chip and its title; same-day ones
     the later note first, the order History uses, Tyson, 2026-11-27), People (role ·
@@ -152,22 +156,24 @@ How the app behaves. Kept up to date by each feature that changes it.
     Answered Questions"; each adds one, and Answered Questions (always there) opens History on
     its tab.
   - Keys (HUB_KEYS): `n` a new task (project only), `S` Log Status (`L` until 2026-11-28, when
-    `L` became forward a page: navigation.md; Tyson, 2026-11-28), `e` on Outcome edits it,
+    `L` became forward a page: navigation.md; Tyson, 2026-11-28), `e` edits the Outcome (on a
+    task it edits the task; feature 075),
     `g h` History (project only), `g p` Gantt, `t` a phase or milestone's date history
     ("timeline"; it was `h`, 2026-11-28; feature 039). Hint bar: `j k` move, `h l` columns, `Space` done, `n` new
     task, `d` delegate, `S` log status, `e` edit outcome, `g p` Gantt, `f` follow, `?` all keys.
 - Phase dashboard (Tyson, 2026-11-28: project-like; Figma `65:1903`): a phase opens in the main
   window as a dashboard, as a project does (`isDashboard`, `DASHBOARD_LAYOUT.phase`).
   - Crumb Projects › {project} › {phase}. Head: the name, its state chip, "dates · Tasks
-    done/total done", the slip; Mark Phase Done (Reopen Phase when done), Open in Note
+    done/total done", the slip, then " · Outcome: <first line>" as a project's (Tyson,
+    2026-11-29; feature 075); Mark Phase Done (Reopen Phase when done), Open in Note
     Window ↗, ‹ {previous} and {next} › (the project's phases before and after; the first phase
     has no ‹, the last no ›). No key caps in them since feature 071: `c`, `[` and `]` still work. Facts:
     PROJECT (a link), START, END ("(was …)" when it moved), NEXT MILESTONE.
   - Left: Tasks (the tasks on the phase note and its milestones, under the task groups'
     subheadings and tabs as every task list (tasks.md; features 057, 065); + Task / `n` adds one on the
     phase), Milestones (◆, the day, "was …" when moved; Space
-    reached, `t` date history, + Milestone). Right: Outcome (the first lines of the phase note's
-    text, Edit ↗ / `e` in the note window), then Meetings, Decisions, Open Questions and Files
+    reached, `t` date history, + Milestone). Right (no Outcome card since feature 075; `e` edits
+    it): Meetings, Decisions, Open Questions and Files
     under the phase note, whose + buttons make them under the phase (meetings, decisions and
     questions in one request with `phase_id`); empty ones share the "Nothing yet:" line.
   - Esc and the crumb go back to the project. Hint bar: move, done, new task, delegate, phase

@@ -102,8 +102,8 @@
   grid-column: 1 / -1;
 }
 
-/* A project's page (Figma): Outcome, Tasks... each in a card; the empty ones on one line
-   under both columns. */
+/* A project's page (Figma): Tasks, Meetings... each in a card (its Outcome is a line in the
+   head, dash-head.css); the empty ones on one line under both columns. */
 [data-page="project"] .hub__lane > .hub__section,
 [data-page="phase"] .hub__lane > .hub__section {
   padding: var(--sp-2) var(--sp-3) var(--sp-3);

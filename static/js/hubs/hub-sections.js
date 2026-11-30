@@ -48,7 +48,7 @@
 //                              shown in place with their subtasks, today, captures: { source,
 //                              list }: the open note's captures (notes/capture-actions.js),
 //                              body: { id, text }: the open owner's own text (a person's
-//                              Notes card, a project's Outcome), linkTexts: the texts of
+//                              Notes card), linkTexts: the texts of
 //                              the notes linking to a person (notes/link-texts.js) }
 //                              task: a task's id (Tasks, Waiting on, I owe): Enter opens its
 //                              page; expanded (Tasks' top rows): whether it is open in place
@@ -83,7 +83,8 @@
 // open questions, the next and the last meeting, the latest 3 decisions; the rest is on its
 // History page (static/js/history/). Its row fields besides the above: chip: { text, tone,
 // lead? } a status chip after the title (lead: before it); lead: a small label first ("Next");
-// avatar: initials before the title; outcome: the Outcome's row (e edits it)
+// avatar: initials before the title. Its Outcome is a line in its head (dash-head.js, spec 075;
+// e edits it)
 //   section.reveal             shown only once its lane's reveal row is opened
 //   section.caption(owner)     a quiet line under its rows (a person's Backlinks), or none
 //   section.live               nothing is added while its owner is archived (no add button, no tools)
@@ -91,7 +92,8 @@
 //                              a click runs that command (a project's Phases: Apply Plan Template…, Gantt)
 // A project's Phases: one row with cards (plan/phase-state.js phaseCards), drawn by
 // hubs/phase-cards.js. A phase's dashboard (DASHBOARD_LAYOUT.phase): its Tasks and Milestones,
-// then its Outcome and the meetings, decisions, open questions and files under the phase note.
+// then the meetings, decisions, open questions and files under the phase note (its Outcome is a
+// line in its head, as a project's).
 import { archivedProjectsIn, projectsIn } from "./hub-areas.js";
 import { allMeetings, attendeesOf, attendeesText, meetingsOn, meetingsWith, shortTitle } from "../meetings/meetings-model.js";
 import { localDay, splitMeetings, whenText } from "../meetings/meeting-days.js";
@@ -107,7 +109,7 @@ import { dueText as groupDueText, followText, groupTasks, wasDueText } from "../
 import { Files, fileDir, filesOn, folderSummary, foldersOf } from "../files/files-model.js";
 import { Plan, daysBetween, milestonesOf, nextMilestone, phasesOf, shortDay, slipOf, slipText } from "../plan/plan-model.js";
 import { phaseCards, phaseTaskEntries, phasesSummary } from "../plan/phase-state.js";
-import { initials, outcomeLine, projectFactsText, statusText } from "./project-facts.js";
+import { initials, projectFactsText, statusText } from "./project-facts.js";
 import { dayText, daysAgo } from "../ui/dates.js";
 import { StatusLogs, digest, firstSentence, healthLabel, healthOf } from "../status/status-model.js";
 import { portfolioBars } from "../plan/plan-rows.js";
@@ -156,7 +158,7 @@ export const DASHBOARD_LAYOUT = {
     // Its phases first, a card each, across both lanes (Figma 64:1117).
     wide: ["phases"],
     act: ["openTasks", "projectQuestions"],
-    know: ["outcome", "nextMeetings", "latestDecisions", "projectPeople", "notes", "files", "projectAnswered"],
+    know: ["nextMeetings", "latestDecisions", "projectPeople", "notes", "files", "projectAnswered"],
     emptyLine: "foot",
   },
   area: {
@@ -174,7 +176,7 @@ export const DASHBOARD_LAYOUT = {
   // A phase, like a project (Figma 65:1903): what to do in it, then what is known.
   phase: {
     act: ["phaseTasks", "phaseMilestones"],
-    know: ["phaseOutcome", "phaseMeetings", "phaseDecisions", "phaseQuestions", "phaseFiles"],
+    know: ["phaseMeetings", "phaseDecisions", "phaseQuestions", "phaseFiles"],
     emptyLine: "foot",
   },
   // A person as 1:1 prep: three cards in a row, then their Backlinks (wide) and, beside
@@ -328,16 +330,6 @@ export const HUB_SECTIONS = [
     detail: (rows) => counted(rows.filter((row) => !row.done).length, "to come"),
     empty: () => "No milestones in this phase yet",
     add: { label: "Milestone" },
-  },
-  {
-    key: "phaseOutcome",
-    label: "Outcome",
-    base: "outcome",
-    // The first lines of the phase note's own text; the note window writes it (Edit ↗, e).
-    rows: (ctx, phase) => outcomeRows(ctx, phase),
-    detail: () => "",
-    empty: () => "No outcome yet: what this phase has to deliver",
-    add: { label: "Edit ↗", plain: true },
   },
   {
     key: "phaseMeetings",
@@ -598,15 +590,6 @@ export const HUB_SECTIONS = [
     add: null,
     limit: LIMIT,
     folded: true,
-  },
-  {
-    key: "outcome",
-    label: "Outcome",
-    // A project's text: its first line, the rest under it (the note window edits it: e).
-    rows: (ctx, hub) => outcomeRows(ctx, hub),
-    detail: () => "",
-    empty: () => "No outcome yet: what done looks like",
-    add: { label: "Edit", plain: true },
   },
   {
     key: "openTasks",
@@ -1022,17 +1005,6 @@ function taskRows(ctx, owner, entry, { delegate = true } = {}) {
 /** A person's own text, when it is the open note's (their Notes card). */
 function personNotes(ctx, person) {
   return ctx.body?.id === person.id ? ctx.body.text : "";
-}
-
-/** A project's Outcome: its text's first line, the rest under it; one row, or none while empty. */
-function outcomeRows(ctx, hub) {
-  const body = ctx.body?.id === hub.id ? ctx.body.text : "";
-  const first = outcomeLine(body);
-  if (!first) return [];
-  const lines = body.split("\n");
-  const at = lines.findIndex((line) => line.trim() && !line.trim().startsWith("```"));
-  const rest = lines.slice(at + 1).join("\n").trim();
-  return [{ id: hub.id, title: first, depth: 0, detail: "", snippet: rest, outcome: true, actions: [{ key: "edit", label: "Edit" }] }];
 }
 
 /** An open task on a project's page: its subtask count; opened (z), where it is too; in an

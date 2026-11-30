@@ -514,6 +514,62 @@
   white-space: nowrap;
 }
 
+/* A project's and a phase's status line stays one line: the Outcome on it gives way first,
+   then the status text, each cut with an ellipsis (spec 075). With no status, the Outcome's
+   own line under the name (.dash-head__outcome-row). Flex shrinks items in proportion to
+   their width, so shrink weights alone would cut both at once: the Outcome instead starts
+   from nothing and only grows into the room the status text leaves (.dash-head__outcome--line). */
+.dash-head__status,
+.dash-head__outcome-row {
+  flex-wrap: nowrap;
+  min-width: 0;
+}
+
+.dash-head__status > .chip {
+  flex: none;
+}
+
+.dash-head__sep {
+  flex: none;
+  color: var(--text-faint);
+}
+
+/* "Outcome: <first line>": quiet, a button (a click edits it, as e does). A zero basis that
+   grows up to its own text: it takes only the room left, never more than it needs, and keeps
+   "Outcome: …" (min-width) while the status text is cut. */
+.dash-head__outcome--line {
+  flex: 1 1 0;
+  min-width: 6em;
+  max-width: max-content;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--text-dim);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.dash-head__outcome--line:hover {
+  color: var(--link);
+}
+
+.dash-head__outcome--line:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 1px;
+}
+
+.dash-head__outcome-label {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.dash-head__outcome--empty,
+.dash-head__outcome--empty .dash-head__outcome-label {
+  color: var(--text-faint);
+  font-weight: normal;
+}
+
 /* The facts row: small caps labels over their values. */
 .dash-facts {
   display: flex;

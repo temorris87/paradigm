@@ -428,9 +428,9 @@ export class HubPanel {
       case "remove": return this.rowAction(option, ["remove"]);
       case "second": return this.rowAction(option, ["role", "answer"]);
       case "toggle": return this.rowAction(option, ["done"]);
-      // e on the Outcome (its heading, its row, its place on the empty line) edits its text.
-      case "edit": return (option?.section.base ?? option?.section.key) === "outcome" ? this.handlers.onCommand?.("editOutcome")
-        : this.rowAction(option, ["edit"]);
+      // e edits the row (a task); anywhere else on a project's or a phase's page, its Outcome
+      // (a line in the head, spec 075).
+      case "edit": return this.editRowOrOutcome(option);
       case "delegate": return this.rowAction(option, ["delegate", "takeBack"]);
       case "history": return this.rowAction(option, ["history"]);
       case "logStatus":
@@ -467,6 +467,11 @@ export class HubPanel {
     if (!option || option.type === "empty") return undefined;
     if (option.type === "row" && option.row.expanded !== undefined) return this.handlers.onExpand?.(option.section, option.row);
     return this.handlers.onToggle(option.section);
+  }
+
+  editRowOrOutcome(option) {
+    if (option?.row?.actions?.some((each) => each.key === "edit")) return this.rowAction(option, ["edit"]);
+    return this.page === "project" || this.page === "phase" ? this.handlers.onCommand?.("editOutcome") : undefined;
   }
 
   rowAction(option, keys) {
