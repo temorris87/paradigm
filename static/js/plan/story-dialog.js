@@ -8,22 +8,28 @@
 // thrown for the app (or the dialog) to show.
 //
 //   storyDialog(app, project, { phaseId, story })   Add Story (in phaseId, else the first phase)
-//                                                   / Edit Story (story given)
+//                                                   / Edit Story (story given). With no phase yet,
+//                                                   New Phase first, then Add Story in it (null
+//                                                   when New Phase is cancelled)
 import { KEEP_OPEN, confirmDialog, formDialog } from "../ui/dialog.js";
 import { localDay } from "../meetings/meeting-days.js";
+import { newPhaseDialog } from "./plan-commands.js";
 import { phasesOf } from "./plan-model.js";
 import { chosenCode, codeTaken, deleteStoryText, loopText, nextCode, priorityText, stepDates, stepDays, stepFields, stepRows,
   storyLabel, storyLoop, waitChoices, waitsUpdate } from "./plan-stories-model.js";
-import { resolveWho, whoChoices, whoLine, whoOf, whoSuggestions, withAssignee } from "./plan-tasks-model.js";
+import { resolveWho, whoChoices, whoHint, whoOf, whoSuggestions, withAssignee } from "./plan-tasks-model.js";
 import { capacityHint } from "./plan-team-model.js";
 
-const NO_PHASE = "E: add a phase first: a task on the chart belongs to one";
+const FIRST_PHASE = "A story belongs to a phase: add the first one, and Add Story opens in it.";
 const STEPS_HINT = "Steps come from the project's step list (Plan Settings). 0 d skips a step for this story.";
 const DELETED = "deleted";
 
 export async function storyDialog(app, project, { phaseId = null, story = null } = {}) {
   const phases = phasesOf(app.tree, app.plan, project.id);
-  if (!phases.length) throw new Error(NO_PHASE);
+  if (!phases.length) {
+    const note = await newPhaseDialog(app, project, { text: FIRST_PHASE });
+    return note ? storyDialog(app, project, { phaseId: note.id }) : null;
+  }
   const inPhase = story?.phase_id ?? phaseId;
   const phase = phases.find(({ note }) => note.id === inPhase)?.note ?? phases[0].note;
   const steps = stepRows(app.plan, project, story);
@@ -85,11 +91,12 @@ export async function storyDialog(app, project, { phaseId = null, story = null }
   return result;
 }
 
-/** The line under the fields: the new roles Who would make, then each step whose Who is under
- * 100% on the project and what that does to its days ("Build: Ben Ortiz at 50%, 4 d take 8"). */
+/** The line under the fields: what each Who box's text begins or the new role it would make
+ * (whoHint, spec 084), then each step whose Who is under 100% on the project and what that does
+ * to its days ("Build: Ben Ortiz at 50%, 4 d take 8"). */
 function liveText(plan, project, steps, choices, values) {
   const who = steps.map((_, index) => resolveWho(values[`who:${index}`], choices));
-  const roles = [...new Set(who.map(whoLine))];
+  const roles = [...new Set(steps.map((_, index) => whoHint(values[`who:${index}`], choices)))];
   const hints = steps.map(({ step }, index) => capacityHint(plan, project.id, who[index], daysOrZero(values[`days:${index}`]), step));
   return [...roles, ...hints].filter(Boolean).join(" · ");
 }

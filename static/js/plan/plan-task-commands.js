@@ -9,7 +9,7 @@
 import { formDialog } from "../ui/dialog.js";
 import { removeTaskDialog } from "../tasks/task-commands.js";
 import { stepLabel } from "./plan-stories-model.js";
-import { planDays, resolveWho, whoChoices, whoLine, whoOf, whoSuggestions, whoUpdate, withAssignee } from "./plan-tasks-model.js";
+import { planDays, resolveWho, whoChoices, whoHint, whoOf, whoSuggestions, whoUpdate, withAssignee } from "./plan-tasks-model.js";
 
 async function changed(app) {
   app.changes.send({ type: "changed", what: ["plan", "tasks"] });
@@ -30,7 +30,7 @@ export async function taskDialog(app, project, { task }) {
         placeholder: "You, a person, or a role such as Dev 1", suggestions: whoSuggestions(choices) },
     ],
     submit: "Save",
-    live: ({ who }) => ({ text: whoLine(resolveWho(who, choices)), plain: true }),
+    live: ({ who }) => ({ text: whoHint(who, choices), plain: true }),
     extra: { text: "Remove", title: "Delete the task, the usual way: its story stays", run: () => REMOVE },
     run: async ({ days, who }) => {
       await app.planApi.updateTask(task.id, { plan_days: planDays(days), ...whoUpdate(task, resolveWho(who, choices)) });

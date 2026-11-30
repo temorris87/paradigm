@@ -14,7 +14,7 @@ import { PlanPage } from "../../static/js/plan/plan-page.js";
 import { taskDialog } from "../../static/js/plan/plan-task-commands.js";
 import { storyRows } from "../../static/js/plan/plan-stories-model.js";
 import { NO_AFTER, fillText, planDays, resolveWho, roleText, taskFacts, templateAfterChoices,
-  templateRoleNames, templateSchedule, templateTaskFacts, templateWouldLoop, whoChoices, whoFields, whoLine, whoOf, whoSuggestions, whoUpdate,
+  templateRoleNames, templateSchedule, templateTaskFacts, templateWouldLoop, whoChoices, whoFields, whoHint, whoLine, whoOf, whoSuggestions, whoUpdate,
   withAssignee } from "../../static/js/plan/plan-tasks-model.js";
 import { assertEqual as same, assertTrue, test } from "./harness.js";
 
@@ -90,6 +90,23 @@ test("plan tasks: Who lists You, the project's people and its roles; anyone type
   assertEqual(whoFields({ kind: "role", id: 1 }), { assignee_id: null, role_id: 1, role_name: null });
   assertEqual(whoFields({ kind: "you" }), { assignee_id: null, role_id: null, role_name: null });
   assertEqual(PLAN.tasks.map(whoOf), ["You", "Ben Ortiz", "Dev 1"]);
+});
+
+test("plan tasks: Who's live line says the names being typed, New role only when none begins with it", () => {
+  const choice = (kind, id, text, listed = true) => ({ kind, id, text, listed });
+  const choices = [choice("you", null, "You"), choice("person", 20, "Ben Ortiz"), choice("role", 1, "Dev 1"), choice("role", 2, "Dev 2"),
+    choice("role", 3, "Dev 3"), choice("role", 4, "Dev 4"), choice("role", 5, "Dev 5"), choice("role", 6, "Ada Moss"),
+    choice("person", 22, "Ada Moss", false), choice("person", 23, "Devi Rao", false)];
+  assertEqual([whoHint("", choices), whoHint("  ", choices), whoHint("you", choices), whoHint("Ben Ortiz", choices), whoHint(" dev 2 ", choices)],
+    ["", "", "", "", ""], "empty, You and exact names: no line");
+  assertEqual([whoHint("Be", choices), whoHint("  bEN o ", choices), whoHint("Y", choices)], ["Ben Ortiz?", "Ben Ortiz?", "You?"]);
+  assertEqual(whoHint("Dev", choices), "Matches: Dev 1, Dev 2, Dev 3 +3 more", "at most 3, in the choices' order");
+  assertEqual(whoHint(" DEV  ", choices), "Matches: Dev 1, Dev 2, Dev 3 +3 more", "case and spaces ignored; Devi Rao too");
+  assertEqual(whoHint("Dev ", choices.slice(0, 9)), "Matches: Dev 1, Dev 2, Dev 3 +2 more");
+  assertEqual(whoHint("Ada", choices), "Ada Moss?", "a person and a role of one name listed once");
+  assertEqual(whoHint("Ort", choices), 'New role "Ort"', "a later word isn't matched");
+  assertEqual(whoHint(" Bex ", choices), 'New role "Bex"');
+  assertEqual(whoHint("Dev", choices.slice(0, 4)), "Matches: Dev 1, Dev 2");
 });
 
 test("plan tasks: Edit Task's Who keeps a person who isn't among the choices (trashed), never a new role", () => {

@@ -231,13 +231,47 @@ test("story dialog: Add Story's fields, its steps from the project's list, and w
   }
 });
 
-test("story dialog: no phase says so; a taken ID and a loop are refused before saving", async () => {
+test("story dialog: no phase opens New Phase first; Cancel makes nothing, Add Phase then opens Add Story in it", async () => {
+  const saved = [];
+  const app = fakeApp(saved, plan({ phases: [] }));
+  let focused = 0;
+  app.focusNote = () => { focused += 1; };
+  app.planApi.createPhase = async (...args) => {
+    saved.push(["createPhase", ...args]);
+    return { note: { id: 3, title: args[1] } };
+  };
+  // The new phase is in the plan once the tree is read again.
+  app.refreshTree = async () => { app.plan = plan(); };
+  try {
+    const cancelling = storyDialog(app, app.tree.get(2));
+    await Promise.resolve();
+    const first = openDialog();
+    assertEqual([first.querySelector(".dialog__title").textContent, first.querySelector(".dialog__text").textContent],
+      ['New Phase in "Portal"', "A story belongs to a phase: add the first one, and Add Story opens in it."]);
+    first.querySelector(".dialog__button:not(.dialog__button--ok)").click();
+    assertEqual([await cancelling, saved, focused > 0], [null, [], true]);
+    const adding = storyDialog(app, app.tree.get(2));
+    await Promise.resolve();
+    const phase = openDialog();
+    phase.querySelector("input").value = "Build";
+    phase.querySelector("form").requestSubmit();
+    for (let i = 0; i < 10 && openDialog()?.querySelector(".dialog__title").textContent !== "Add Story to Build"; i += 1) await tick();
+    const add = openDialog();
+    assertEqual([add.querySelector(".dialog__title").textContent, add.querySelector("select").value], ["Add Story to Build", "3"]);
+    assertEqual(saved.map(([name, ...args]) => [name, ...args.slice(0, 2)]), [["createPhase", 2, "Build"]]);
+    add.querySelectorAll("input")[1].value = "Sign-in";
+    add.querySelector("form").requestSubmit();
+    await adding;
+    assertEqual(saved.map(([name, fields]) => [name, name === "createStory" ? fields.phase_id : null]), [["createPhase", null], ["createStory", 3]]);
+  } finally {
+    document.querySelectorAll("dialog").forEach((node) => node.remove());
+  }
+});
+
+test("story dialog: a taken ID and a loop are refused before saving", async () => {
   const saved = [];
   const app = fakeApp(saved);
   try {
-    let message = "";
-    await storyDialog({ ...app, plan: plan({ phases: [] }) }, app.tree.get(2)).catch((error) => { message = error.message; });
-    assertEqual(message, "E: add a phase first: a task on the chart belongs to one");
     const editing = storyDialog(app, app.tree.get(2), { story: app.plan.story(1) });
     await Promise.resolve();
     const edit = openDialog();

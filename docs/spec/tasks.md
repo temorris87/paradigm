@@ -200,7 +200,12 @@ How the app behaves. Kept up to date by each feature that changes it.
   project, with notes under them) with a start and an end day; its
   milestones are notes (kind "milestone", under the project or a phase)
   with a day and reached or not. Not every note is on the plan: "Make It a Phase…" on a
-  plain note's menu (and "Make It a Plain Note"). The first dates are the baseline; every
+  plain note's menu (and "Make It a Plain Note"). New Phase starts on the first working day
+  after the latest end among the project's phases (with none, the first working day on or after
+  today: the Monday on a weekend), and Make It a Phase on the first working day on or after
+  today; both are 10 working days long, so they end on a Friday unless a holiday is in them
+  (weekends and the timesheet's holidays skipped; feature 084; Tyson, 2026-11-29; it was 14
+  calendar days from today or the last phase's end). The first dates are the baseline; every
   move is kept in `schedule_changes` with when and why ("Why it moved" in Edit dates…; a
   drag that ends later asks). The slip shows as "+9 d, moved 3×", red ("keeps slipping")
   once moved later 3 times; History lists the moves. The main window's Plan page (`&plan`,
@@ -238,7 +243,13 @@ How the app behaves. Kept up to date by each feature that changes it.
   dashed border while its role isn't filled; an elbow line joins a step to what it follows. A
   Team strip over the chart (the Roles strip and the head's Roles button until feature 080;
   below), and Add Story and Plan Settings in the head (Add Task until feature 076). Who choices: You, the project's people, then its roles; anyone can still be
-  typed, and a name that matches nothing offers New role. `e` on a step row is Edit Task: that
+  typed, and a name that matches nothing offers New role. The line under a Who box (Add Story,
+  Edit Story, Edit Task) says nothing for empty, You or an exact name; while what's typed is the
+  start of known names (the whole name's start, case and outer spaces ignored: "Ort" isn't Ben
+  Ortiz) it names them, "Ben Ortiz?" or "Matches: Dev 1, Dev 2, Dev 3 +2 more" (at most 3, in
+  the choices' order), never New role; only when nothing starts with it, 'New role "Bex"'
+  (feature 084; Tyson, 2026-11-29). Save is unchanged: "Ben" saved still makes a role "Ben".
+  `e` on a step row is Edit Task: that
   step's Length in working days and Who (with Remove: the task goes, its story stays); Enter
   opens its page, `t` its history. Filling a role (Team role's Fill With) moves the role's live
   tasks to the person and keeps the role filled. Trashing a phase takes its stories and steps off the chart, and the
@@ -259,8 +270,11 @@ How the app behaves. Kept up to date by each feature that changes it.
   read "US1 Request form · Build"; a story with no step tasks keeps one row, "US1 Request
   form · no steps", so it isn't lost. Elbows go from a step to the story's next step and from
   a waited-for story's last step to the waiting story's first.
-  - Add Story (the head button, `a`) in the chosen row's phase, else the first; with no phase
-    yet: "add a phase first". The form is Edit Story's (below) without Delete Story and the
+  - Add Story (the head button, `a`) in the chosen row's phase, else the first. With no phase
+    yet it opens New Phase instead, with "A story belongs to a phase: add the first one, and Add
+    Story opens in it."; once the phase is added, Add Story opens in it at once; Cancel (or Esc)
+    there makes nothing and gives the focus back to the chart (feature 084; Tyson, 2026-11-29;
+    it was the error "add a phase first"). The form is Edit Story's (below) without Delete Story and the
     priority line: ID prefilled (left as it is, the server picks the next free ID), the first
     step 1 day, the rest 0, no step dates; Add Story saves it and the chart re-plans.
   - Edit Story (feature 083; Tyson, 2026-11-29; Figma `85:2849`): a click on a story's name
