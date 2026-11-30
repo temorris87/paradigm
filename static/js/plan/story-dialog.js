@@ -5,18 +5,24 @@
 // errors are thrown for the app (or the dialog) to show.
 //
 //   storyDialog(app, project, { phaseId, story })   Add Story (in phaseId, else the first phase)
-//                                                   / Edit Story (story given)
+//                                                   / Edit Story (story given). With no phase yet,
+//                                                   New Phase first, then Add Story in it (null
+//                                                   when New Phase is cancelled)
 import { formDialog } from "../ui/dialog.js";
+import { newPhaseDialog } from "./plan-commands.js";
 import { phasesOf } from "./plan-model.js";
 import { chosenCode, codeTaken, loopText, nextCode, stepDays, stepFields, stepRows, storyLoop, waitChoices,
   waitsUpdate } from "./plan-stories-model.js";
-import { resolveWho, whoChoices, whoLine, whoOf, whoSuggestions, withAssignee } from "./plan-tasks-model.js";
+import { resolveWho, whoChoices, whoHint, whoOf, whoSuggestions, withAssignee } from "./plan-tasks-model.js";
 
-const NO_PHASE = "E: add a phase first: a task on the chart belongs to one";
+const FIRST_PHASE = "A story belongs to a phase: add the first one, and Add Story opens in it.";
 
 export async function storyDialog(app, project, { phaseId = null, story = null } = {}) {
   const phases = phasesOf(app.tree, app.plan, project.id);
-  if (!phases.length) throw new Error(NO_PHASE);
+  if (!phases.length) {
+    const note = await newPhaseDialog(app, project, { text: FIRST_PHASE });
+    return note ? storyDialog(app, project, { phaseId: note.id }) : null;
+  }
   const inPhase = story?.phase_id ?? phaseId;
   const phase = phases.find(({ note }) => note.id === inPhase)?.note ?? phases[0].note;
   const steps = stepRows(app.plan, project, story);
@@ -48,7 +54,7 @@ export async function storyDialog(app, project, { phaseId = null, story = null }
       { key: "criteria", label: "Acceptance Criteria", type: "textarea", rows: 3, value: story?.criteria ?? "", optional: true },
     ],
     submit: story ? "Save" : "Add Story",
-    live: (values) => ({ plain: true, text: [...new Set(steps.map((_, index) => whoLine(resolveWho(values[`who:${index}`], choices))))]
+    live: (values) => ({ plain: true, text: [...new Set(steps.map((_, index) => whoHint(values[`who:${index}`], choices)))]
       .filter(Boolean).join(" · ") }),
     run: async (values) => {
       let fields = storyFields(values, steps, choices, story ? null : suggested);

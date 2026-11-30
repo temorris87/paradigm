@@ -20,6 +20,9 @@
 //   whoUpdate(task, who)                 Edit Task's Who fields: {} when Who is still the task's own
 //                                        (a trashed person's id would be refused), else whoFields
 //   whoLine(who)                         the dialog's line under the fields: 'New role "Dev 3"'
+//   whoHint(text, choices)               the live line under a Who box: "" (empty, You or an exact
+//                                        name), "Ben Ortiz?" / "Matches: Dev 1, Dev 2 +1 more" while
+//                                        the text begins known names, else 'New role "Bex"'
 //   planDays(text)                       a whole number 1–260, or throws the dialog's error
 //   templateTaskFacts(task, tasks)       a template task's "3 d · Dev 1 · after Fix" ("" unscheduled)
 //   templateSchedule({ days, who, after })   a template task dialog's values as the API's
@@ -116,6 +119,21 @@ export function whoUpdate(task, who) {
 
 export function whoLine(who) {
   return who.kind === "new" ? `New role "${who.text}"` : "";
+}
+
+const HINT_NAMES = 3;
+
+/** The line under a Who box while it is typed: a name being typed shows what it begins, not
+ * New role (Save still resolves the text as typed, so the line warns first). */
+export function whoHint(text, choices) {
+  const who = resolveWho(text, choices);
+  if (who.kind !== "new") return "";
+  const key = who.text.toLowerCase();
+  const names = [...new Set(choices.map((each) => each.text).filter((name) => name && name.toLowerCase().startsWith(key)))];
+  if (!names.length) return whoLine(who);
+  if (names.length === 1) return `${names[0]}?`;
+  const more = names.length - HINT_NAMES;
+  return `Matches: ${names.slice(0, HINT_NAMES).join(", ")}${more > 0 ? ` +${more} more` : ""}`;
 }
 
 // Checked before saving, so a loop is refused in the dialog without a 409 the browser would log.

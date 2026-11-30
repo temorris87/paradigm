@@ -45,6 +45,9 @@
 //   projectSpan(tree, plan, projectId)      { start, end } over its phases and milestones, or null
 //   nextMilestone(tree, plan, projectId, today)   the first milestone not done, or null
 //   daysBetween(a, b) / addDays(day, n) / shortDay(day)   day strings 'YYYY-MM-DD'
+//   firstWorkingDay(day, holidays)          the day itself when it is a working day, else the next
+//                                           one (weekends and the holidays Set skipped)
+//   addWorkingDays(day, n, holidays)        the day n working days after a working day
 //   workingDaysBetween(a, b, holidays)      how many working days after a's working day b is
 //                                           (weekends and holidays skipped; negative when b is
 //                                           earlier): paradigm/notes/days.py's count, the one the
@@ -175,7 +178,7 @@ function isWorkingDay(number, holidays) {
   return weekday !== 0 && weekday !== 6 && !holidays.has(dayString(number));
 }
 
-function firstWorkingDay(number, holidays) {
+function firstWorkingNumber(number, holidays) {
   let day = number;
   while (!isWorkingDay(day, holidays)) day += 1;
   return day;
@@ -185,9 +188,9 @@ export function workingDaysBetween(a, b, holidays = new Set()) {
   const first = dayNumber(a);
   const last = dayNumber(b);
   if (last < first) return -workingDaysBetween(b, a, holidays);
-  const target = firstWorkingDay(last, holidays);
+  const target = firstWorkingNumber(last, holidays);
   let count = 0;
-  for (let day = firstWorkingDay(first, holidays) + 1; day <= target; day += 1) {
+  for (let day = firstWorkingNumber(first, holidays) + 1; day <= target; day += 1) {
     if (isWorkingDay(day, holidays)) count += 1;
   }
   return count;
@@ -195,6 +198,16 @@ export function workingDaysBetween(a, b, holidays = new Set()) {
 
 export function addDays(day, n) {
   return dayString(dayNumber(day) + n);
+}
+
+export function firstWorkingDay(day, holidays = new Set()) {
+  return dayString(firstWorkingNumber(dayNumber(day), holidays));
+}
+
+export function addWorkingDays(day, n, holidays = new Set()) {
+  let number = dayNumber(day);
+  for (let left = n; left > 0; left -= 1) number = firstWorkingNumber(number + 1, holidays);
+  return dayString(number);
 }
 
 /** "3 Nov" (and the year when it isn't this year's). */

@@ -6,8 +6,9 @@ import { Files, fileDir, filesOn, folderSummary, foldersFor, foldersOf, unlinkTe
 import { HUB_SECTIONS, sectionsFor } from "../../static/js/hubs/hub-sections.js";
 import { noteMenuItems } from "../../static/js/notes/note-menu.js";
 import { NoteTree } from "../../static/js/notes/tree-model.js";
-import { Plan, addDays, changeText, dayNumber, dayString, milestonesOf, nextMilestone, phasesOf, projectSpan,
+import { Plan, addDays, addWorkingDays, changeText, firstWorkingDay, dayNumber, dayString, milestonesOf, nextMilestone, phasesOf, projectSpan,
   savedText, shortDay, slipOf, slipText } from "../../static/js/plan/plan-model.js";
+import { PHASE_WORKING_DAYS, makePhaseDialog, newPhaseDialog } from "../../static/js/plan/plan-commands.js";
 import { areaRows, projectChartRows, projectRows, templateRows } from "../../static/js/plan/plan-rows.js";
 import { Records, recordsOn } from "../../static/js/records/records-model.js";
 import { fillTemplate } from "../../static/js/templates/template-text.js";
@@ -343,4 +344,50 @@ test("BUG-2 plan: Edit dates' live text counts working days", async () => {
   assertEqual(moveImpact(tree(), moved, 3, { start: "2026-11-02", end: "2026-12-01" }), "+3 d · 1st move later");
   assertEqual(moveImpact(tree(), moved, 3, { start: "2026-11-02", end: "2026-12-01" }, "2026-12-21"),
     "+3 d · 1st move later · 1 d slack left before due", "Fri 18 Dec to Mon 21 Dec");
+});
+
+test("plan: the first working day on or after a day, and working days after one", () => {
+  const holidays = new Set(["2026-12-07"]);
+  assertEqual([firstWorkingDay("2026-12-05"), firstWorkingDay("2026-12-06"), firstWorkingDay("2026-12-02"),
+    firstWorkingDay("2026-12-05", holidays), firstWorkingDay("2026-12-07", holidays)],
+    ["2026-12-07", "2026-12-07", "2026-12-02", "2026-12-08", "2026-12-08"], "Sat, Sun, Wed, Sat before a holiday Monday, the holiday");
+  assertEqual([addWorkingDays("2026-12-04", 1), addWorkingDays("2026-12-07", 9), addWorkingDays("2026-12-04", 1, holidays),
+    addWorkingDays("2026-12-08", 9, holidays), addWorkingDays("2026-12-03", 0), addWorkingDays("2026-12-03", 3, new Set(["2026-12-04"]))],
+    ["2026-12-07", "2026-12-18", "2026-12-08", "2026-12-21", "2026-12-03", "2026-12-09"]);
+});
+
+// The New Phase and Make It a Phase dialogs' first dates, on a stand-in app.
+async function phaseDates(open, { phases = [], holidays = [], today }) {
+  const app = { tree: tree(), plan: new Plan({ ...PLAN, phases, holidays }), today: () => today, focusNote() {} };
+  const project = app.tree.get(2);
+  const closing = open(app, project);
+  await Promise.resolve();
+  const dialog = [...document.querySelectorAll("dialog")].at(-1);
+  const dates = [...dialog.querySelectorAll("input[type=date]")].map((node) => node.value);
+  dialog.querySelector(".dialog__button:not(.dialog__button--ok):not(.dialog__button--extra)").click();
+  const result = await closing;
+  document.querySelectorAll("dialog").forEach((node) => node.remove());
+  return { dates, result };
+}
+
+test("plan: New Phase starts on the working day after the latest phase end, 10 working days long", async () => {
+  assertEqual(PHASE_WORKING_DAYS, 10);
+  const phase = (id, start, end) => ({ id, start, end, baseline_start: start, baseline_end: end });
+  const wed = new Date(2026, 11, 2);
+  // Design ends latest though Build starts later: its end counts.
+  const fridayEnd = [phase(3, "2026-11-02", "2026-12-04"), phase(4, "2026-11-23", "2026-11-27")];
+  assertEqual((await phaseDates(newPhaseDialog, { phases: fridayEnd, today: wed })).dates, ["2026-12-07", "2026-12-18"]);
+  assertEqual((await phaseDates(newPhaseDialog, { phases: fridayEnd, holidays: ["2026-12-07"], today: wed })).dates, ["2026-12-08", "2026-12-21"]);
+  assertEqual((await phaseDates(newPhaseDialog, { today: new Date(2026, 10, 29) })).dates, ["2026-11-30", "2026-12-11"], "no phase, a Sunday");
+  assertEqual((await phaseDates(newPhaseDialog, { today: wed })).dates, ["2026-12-02", "2026-12-15"], "no phase, a Wednesday");
+  const past = [phase(3, "2026-10-01", "2026-10-09")];
+  assertEqual((await phaseDates(newPhaseDialog, { phases: past, today: wed })).dates, ["2026-10-12", "2026-10-23"], "a past end isn't moved to today");
+  assertEqual((await phaseDates(newPhaseDialog, { today: wed })).result, null, "Cancel: null");
+});
+
+test("plan: Make It a Phase starts on the first working day on or after today, 10 working days long", async () => {
+  const make = (app) => makePhaseDialog(app, app.tree.get(8));
+  assertEqual((await phaseDates(make, { today: new Date(2026, 10, 29) })).dates, ["2026-11-30", "2026-12-11"], "a Sunday");
+  assertEqual((await phaseDates(make, { today: new Date(2026, 11, 2) })).dates, ["2026-12-02", "2026-12-15"], "a Wednesday");
+  assertEqual((await phaseDates(make, { today: new Date(2026, 11, 5), holidays: ["2026-12-07"] })).dates, ["2026-12-08", "2026-12-21"]);
 });

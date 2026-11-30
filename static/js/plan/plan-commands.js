@@ -4,7 +4,11 @@
 // one. Each takes the NotesApp (static/js/notes/app.js); errors are thrown for the app (or the
 // dialog) to show.
 //
-//   newPhaseDialog(app, project) / newMilestoneDialog(app, owner)
+//   newPhaseDialog(app, project, { text })  -> the new phase's note (null on Cancel); text in
+//                                           place of its usual words. Starts the first working day
+//                                           after the latest phase end (none: on or after today),
+//                                           Ends PHASE_WORKING_DAYS working days long
+//   newMilestoneDialog(app, owner)
 //   editDatesDialog(app, noteId)            a phase's start and end, a milestone's day, and why
 //   dropDates(app, noteId, values)          a drag on the chart: { start, end } or { day }
 //   historyDialog(app, noteId)
@@ -13,7 +17,8 @@
 //   setMilestoneDone(app, noteId, done)
 //   togglePhaseDone(app, noteId)            Mark phase done (today) / Reopen phase: c, :phase done
 //   openNeighbourPhase(app, noteId, step)   the phase before (-1) or after (1) in its project: [ ]
-//   makePhaseDialog(app, note) / unmakePhase(app, note)
+//   makePhaseDialog(app, note) / unmakePhase(app, note)   (Starts the first working day on or
+//                                           after today, PHASE_WORKING_DAYS long)
 //   applyTemplateDialog(app, project) / saveTemplateDialog(app, project)   (into the Templates area)
 //   applyToProjectDialog(app, template, { returnFocus, fallbackFocus })
 //   newPlanTemplateDialog(app)              made in the Templates area, its page opened
@@ -21,12 +26,13 @@
 import { localDay } from "../meetings/meeting-days.js";
 import { confirmDialog, formDialog } from "../ui/dialog.js";
 import { dayText } from "../ui/dates.js";
-import { addDays, changeText, moveImpact, movesLogged, phasesOf, savedText, slipOf, slipText } from "./plan-model.js";
+import { addDays, addWorkingDays, changeText, firstWorkingDay, moveImpact, movesLogged, phasesOf, savedText, slipOf, slipText } from "./plan-model.js";
 import { neighbourPhases } from "./phase-state.js";
 import { topNoteOf } from "../notes/hub-groups.js";
 import { appliedText, blockChoices, templateCounts } from "../templates/templates-model.js";
 
-const PHASE_DAYS = 14;
+// A new phase's length: two working weeks, so it ends on a Friday unless a holiday is in it.
+export const PHASE_WORKING_DAYS = 10;
 
 async function changed(app) {
   app.changes.send({ type: "changed", what: ["plan", "tasks"] });
@@ -37,22 +43,38 @@ function today(app) {
   return localDay(app.today());
 }
 
-export function newPhaseDialog(app, project) {
-  const last = phasesOf(app.tree, app.plan, project.id).at(-1)?.phase;
-  const start = last ? addDays(last.end, 1) : today(app);
+function holidays(app) {
+  return app.plan?.holidays ?? new Set();
+}
+
+/** A new phase's first dates: from the first working day on or after `from`, 10 working days. */
+function phaseDates(app, from) {
+  const start = firstWorkingDay(from, holidays(app));
+  return { start, end: addWorkingDays(start, PHASE_WORKING_DAYS - 1, holidays(app)) };
+}
+
+/** The latest end among the project's phases (an earlier phase may end after a later one). */
+function latestEnd(app, project) {
+  return phasesOf(app.tree, app.plan, project.id).map(({ phase }) => phase.end).filter(Boolean).sort().at(-1) ?? null;
+}
+
+export function newPhaseDialog(app, project, { text = null } = {}) {
+  const last = latestEnd(app, project);
+  const { start, end } = phaseDates(app, last ? addDays(last, 1) : today(app));
   return formDialog({
     title: `New Phase in "${project.title}"`,
-    text: "A stretch of the work, with its own tasks and notes. Its first dates are its baseline: later moves are recorded.",
+    text: text ?? "A stretch of the work, with its own tasks and notes. Its first dates are its baseline: later moves are recorded.",
     fields: [
       { key: "title", label: "Phase", placeholder: "Design, Procurement, Install…" },
       { key: "start", label: "Starts", type: "date", value: start },
-      { key: "end", label: "Ends", type: "date", value: addDays(start, PHASE_DAYS - 1) },
+      { key: "end", label: "Ends", type: "date", value: end },
     ],
     submit: "Add Phase",
     run: async ({ title, start: from, end }) => {
       const { note } = await app.planApi.createPhase(project.id, title.trim(), from, end);
       await changed(app);
       app.say(`Phase "${note.title}" added to "${project.title}"`);
+      return note;
     },
     fallbackFocus: () => app.focusNote(),
   });
@@ -217,12 +239,13 @@ export async function openNeighbourPhase(app, noteId, step) {
 }
 
 export function makePhaseDialog(app, note) {
+  const { start, end } = phaseDates(app, today(app));
   return formDialog({
     title: `Make "${note.title}" a Phase`,
     text: "It goes on the project's Gantt chart, with its own Tasks. Its first dates are its baseline.",
     fields: [
-      { key: "start", label: "Starts", type: "date", value: today(app) },
-      { key: "end", label: "Ends", type: "date", value: addDays(today(app), PHASE_DAYS - 1) },
+      { key: "start", label: "Starts", type: "date", value: start },
+      { key: "end", label: "Ends", type: "date", value: end },
     ],
     submit: "Make It a Phase",
     run: async ({ start, end }) => {
