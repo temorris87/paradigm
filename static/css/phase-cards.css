@@ -46,6 +46,13 @@
   padding: var(--sp-1);
   overflow-x: auto;
   overflow-y: hidden;
+  /* Classic scrollbars (Windows, Linux) would add their height and break the one-line strip;
+     the pills still scroll with h / l (the chosen pill is brought into view) and the wheel. */
+  scrollbar-width: none;
+}
+
+.phase-cards::-webkit-scrollbar {
+  display: none;
 }
 
 .phase-cards--empty {
