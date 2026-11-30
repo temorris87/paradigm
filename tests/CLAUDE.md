@@ -107,7 +107,9 @@ tests/js/                index.html runner, harness.js, fakes.js, editor-helpers
                          person's cards (Notes and Together two cards), a phase's, j k
                          scrolling the card never the page, a redraw keeping scrolls and
                          another note opening at the top, stacked at 1000 px, no
-                         scrollbars with 2 tasks;
+                         scrollbars with 2 tasks, Today's parts as cards (Up Next to the
+                         column's foot, the Inbox at the side column's foot, Projects
+                         filling above it);
                          test_tabbed_cards.js: a dashboard's tabbed cards (078): the
                          layout's card entries, icons, tones and counts, the opening tab
                          (remembered, stale key, Questions while open, else Decisions),

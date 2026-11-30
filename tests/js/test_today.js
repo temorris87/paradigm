@@ -10,6 +10,7 @@ import { TODAY_KEYS } from "../../static/js/today/today-keys.js";
 import { hintsOf } from "../../static/js/ui/key-hints.js";
 import { dayTimeline, nowBlock, projectRows, upNext } from "../../static/js/today/today-model.js";
 import { TodayPage } from "../../static/js/today/today-page.js";
+import { todayActions } from "../../static/js/today/today-actions.js";
 import { dayCapacity, firstFreeSlot, hoursText, workingSpans } from "../../static/js/week/capacity.js";
 import { countingReveals } from "./reveals.js";
 import { assertEqual, assertTrue, test } from "./harness.js";
@@ -374,6 +375,44 @@ test("today: Up Next's tabs: counts, a group alone, < > wrap round, the tab reme
     stored["paradigm.today.upNextTab"] = "all";
     page.show(ctx());
     assertEqual(chosen(), "late", "a stored All from before: the first tab with items");
+  } finally {
+    section.remove();
+  }
+});
+
+test("today: Plan the Week ↗ in Up Next's heading opens the Week (as g w); mouse only", () => {
+  const section = document.createElement("section");
+  document.body.append(section);
+  try {
+    const calls = [];
+    const page = new TodayPage(section, { onOpen: (id) => calls.push(`open ${id}`), onLeave: () => {}, today: () => NOW,
+      actions: { planWeek: () => calls.push("week") }, storage: memoryStorage() });
+    page.show(ctx());
+    const button = section.querySelector(".today-next__heading .today-next__plan");
+    assertEqual(button.textContent, "Plan the Week ↗");
+    assertEqual(button.tabIndex, -1, "the page stays one focus stop");
+    button.click();
+    assertEqual(calls.join(), "week", "opens the Week, no row opened");
+    let opened = 0;
+    todayActions({ guard: (work) => work, calendarCommand: () => { opened += 1; } }).planWeek();
+    assertEqual(opened, 1, "the action is the Week's opener");
+  } finally {
+    section.remove();
+  }
+});
+
+test("today: the side column runs Projects, On call, the Inbox, and } follows it", () => {
+  const section = document.createElement("section");
+  document.body.append(section);
+  try {
+    const page = new TodayPage(section, { onOpen: () => {}, onLeave: () => {}, today: () => NOW, actions: {}, storage: memoryStorage() });
+    const onCall = { of: () => [{ role: "Primary", name: "Tom Reyes" }] };
+    const loose = { id: 50, parent_id: null, title: "Loose note", kind: null, updated_at: T };
+    page.show(ctx({ onCall, tree: new NoteTree([...NOTES, loose]) }));
+    const side = section.querySelector(".today__col--side");
+    assertEqual([...side.children].map((node) => node.className).join(), "today-projects,today-oncall,today-inbox");
+    const parts = [...new Set(page.options.map((option) => option.part))];
+    assertEqual(parts.join(), "next,day,projects,oncall,inbox");
   } finally {
     section.remove();
   }

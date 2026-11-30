@@ -8,15 +8,17 @@
 //      tasks/task-tabs.js; < > or a click) show one group alone: Late Tasks, Follow Up, Due This
 //      Week, Later, No Due Date, then Questions (the open questions; spec 074). The chosen tab
 //      is kept in storage (UP_NEXT_TAB_STORE); with none, it opens on the first with items.
-//   3. Who is on call this week (the rota, oncall/), Projects with their latest status, the
-//      Inbox.
+//      Plan the Week ↗ at the right of its heading opens the Week (as g w; mouse only).
+//   3. Projects with their latest status, who is on call this week (the rota, oncall/), the
+//      Inbox. Every part is a card (today.css, spec 079): Up next and the day run to their
+//      column's foot, Projects takes the side column's free height, the Inbox sits at its foot.
 // While today's calendar isn't imported (calendar/import-state.js showsPanel, today the only
 // day), the Week's Import panel (calendar/import-panel.js) greys the day under the Now card:
 // its rows take no clicks and drop out of the listbox. i or Import a file… picks .ics files, a
 // drop anywhere on the page imports them (actions.importCalendar), and Not today (Esc) hides it for
 // the rest of today, in the flag the Week's Plan without it sets (calendar/import-upload.js).
 // It draws what today-model.js works out and reports what was asked (actions); the app runs
-// it. The whole page is one focus stop: a listbox over Up next, the day, On call, Projects and
+// it. The whole page is one focus stop: a listbox over Up next, the day, Projects, On call and
 // the Inbox, in that order (} and { jump between them), starting on Up next; h l (and ← →)
 // cross to the column beside, to its row nearest in height (ui/column-target.js).
 //
@@ -24,7 +26,7 @@
 //                                         onCursor() });
 //     actions: { done(taskId, done), schedule(taskId), delegate(taskId), snooze(taskId),
 //                answer(questionId), extend(sessionId), log(), fileAll(), onCall(),
-//                importCalendar(files), toFile(), followedUp(taskId), closeFollowUp(taskId),
+//                importCalendar(files), toFile(), planWeek(), followedUp(taskId), closeFollowUp(taskId),
 //                followUpAgain(taskId) }
 //     A row still to file (an import's new series) opens the Week, where To file files it.
 //     storage: where Not today and Up next's tab are kept (localStorage by default)
@@ -119,8 +121,9 @@ export class TodayPage {
     // A panel coming up with the focus nowhere takes it; on the list, the list routes its Esc.
     const takes = !this.panel.shown && !this.section.hidden && (!document.activeElement || document.activeElement === document.body);
     this.options = [];
-    // Options are numbered in key order (Up next first), whatever the column they sit in.
-    const order = ["next", "day", "oncall", "projects", "inbox"];
+    // Options are numbered in key order (Up next first), whatever the column they sit in; the
+    // side column's follow it top to bottom.
+    const order = ["next", "day", "projects", "oncall", "inbox"];
     const parts = Object.fromEntries(order.map((part) => [part, []]));
     const register = (part, key, item) => {
       parts[part].push({ key, part, item });
@@ -135,7 +138,8 @@ export class TodayPage {
     const nextColumn = element("div", "today__col today__col--next");
     nextColumn.append(this.upNextPart(next, register));
     const sideColumn = element("div", "today__col today__col--side");
-    sideColumn.append(this.onCallPart(ctx, now, register), this.projectsPart(projects, register), this.inboxPart(inbox, register));
+    // Projects takes the free height; On call and the Inbox keep theirs, the Inbox at the foot.
+    sideColumn.append(this.projectsPart(projects, register), this.onCallPart(ctx, now, register), this.inboxPart(inbox, register));
     this.list.replaceChildren(nowColumn, nextColumn, sideColumn);
     restoreRowScrolls(this.list, ROWS_BOXES, rowsKey, scrolled);
     this.options = order.flatMap((part) => parts[part]);
@@ -285,7 +289,7 @@ export class TodayPage {
     heading.id = "today-heading-next";
     part.setAttribute("aria-labelledby", heading.id);
     const ranked = allItems.filter((item) => item.group !== "follow");
-    heading.append(element("span", "today__detail", `ranked across every project · ${ranked.length}`));
+    heading.append(element("span", "today__detail", `ranked across every project · ${ranked.length}`), this.planWeekButton());
     part.append(heading, taskTabs({ chosen, counts, tabs: UP_NEXT_TABS, label: "Up next: task groups", onChoose: (key) => this.chooseTab(key) }));
     const rows = element("div", "today-next__rows");
     if (!items.length) {
@@ -294,6 +298,20 @@ export class TodayPage {
     rows.append(...items.map((item) => this.upNextRow(item, register)));
     part.append(rows);
     return part;
+  }
+
+  /** Plan the Week ↗: the Week page, as g w. Mouse only, like the Now card's buttons (the page
+   *  is one focus stop). */
+  planWeekButton() {
+    const button = element("button", "today-next__plan", "Plan the Week ↗");
+    button.type = "button";
+    button.tabIndex = -1;
+    button.title = "Open the Week (g w)";
+    button.addEventListener("click", (event) => {
+      event.stopPropagation();
+      this.actions.planWeek?.();
+    });
+    return button;
   }
 
   upNextRow(item, register) {

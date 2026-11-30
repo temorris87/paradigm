@@ -3,7 +3,7 @@
 // show in the status line.
 //
 //   const actions = todayActions(app);    { done, schedule, delegate, snooze, answer, extend, fileAll, log, onCall,
-//                                           importCalendar, toFile, followedUp, closeFollowUp,
+//                                           importCalendar, toFile, planWeek, followedUp, closeFollowUp,
 //                                           followUpAgain }
 import { hasError, uploadText } from "../calendar/import-state.js";
 import { ONLY_CALENDAR_FILES, uploadCalendarFiles } from "../calendar/import-upload.js";
@@ -27,6 +27,8 @@ export function todayActions(app) {
     onCall: () => app.onCallCommand(),
     // An event still to file: the Week, whose To file tab files it.
     toFile: () => app.calendarCommand(),
+    // Up next's Plan the Week ↗: the Week page, as g w.
+    planWeek: () => app.calendarCommand(),
     importCalendar: (files) => run(() => importCalendar(app, files)),
     // A follow-up row: Space logs it (the dialog), c closes it, r asks only the next day.
     followedUp: (taskId) => run(() => followUpDialog(app, taskId)),

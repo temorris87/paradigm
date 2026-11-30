@@ -1,8 +1,9 @@
 /* The Today page (static/js/today/today-page.js), drawn in place of the dashboard while
    .app__note carries data-view="home" (list-page.css hides the dashboard). Three columns:
    Now and the day (greyed under the Import panel while today isn't imported), Up next,
-   Projects and the Inbox; one column under 1100 px (Now, Up next,
-   the day, Projects, Inbox). The whole grid is one listbox. */
+   Projects, On call and the Inbox; one column under 1100 px (Now, Up next,
+   the day, Projects, Inbox). Every part is a card (spec 079, Figma 92:3498). The whole grid
+   is one listbox. */
 .today {
   display: flex;
   flex: 1;
@@ -76,6 +77,19 @@
 
 .today__grid:focus [aria-selected="true"] {
   box-shadow: inset 0 0 0 1px var(--focus-ring);
+}
+
+/* ---- The parts' cards (spec 079): the dashboards' card look, on the raised surface ----
+   The Now card draws its own (below). */
+.today-daycell > .today-day,
+.today-next,
+.today-projects,
+.today-oncall,
+.today-inbox {
+  padding: var(--sp-2) var(--sp-3) var(--sp-3);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
 }
 
 /* ---- Now ---- */
@@ -272,6 +286,24 @@
   color: var(--text-strong);
   font-size: var(--fs-lg);
   font-weight: 600;
+}
+
+/* Plan the Week ↗, at the heading's right: a quiet link button. */
+.today-next__plan {
+  margin-left: auto;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--link-secondary);
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 400;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.today-next__plan:hover {
+  color: var(--link);
 }
 
 .today-next__rows {
@@ -532,8 +564,10 @@
 
 /* ---- The page fits the window (spec 077, Figma 92:3498) ----
    From 1100 px wide the page never scrolls down: each column fills the main scroller's
-   height. The day's rows scroll under the Now card and the day's heading, Up next's under its
-   heading and tabs, Projects' under its heading above the Inbox (kept to --today-cap). */
+   height. The day's card runs under the Now card to the column's foot and Up next's from top
+   to foot, their rows scrolling under the heading (and tabs); Projects' card takes the side
+   column's free height, On call and the Inbox (kept to --today-cap) under it at their own,
+   the Inbox at the foot (spec 079). */
 .today {
   --today-cap: 14rem;
 }
@@ -603,11 +637,12 @@
   }
 
   .today__col > .today-projects {
-    flex: 0 1 auto;
+    flex: 1 1 0;
     min-height: 0;
   }
 
-  .today__col > .today-inbox {
+  .today__col > .today-inbox,
+  .today__col > .today-oncall {
     max-height: var(--today-cap);
   }
 
@@ -617,11 +652,17 @@
     flex: 0 1 auto;
     overflow-y: auto;
   }
+
+  /* On call has no rows box of its own: the card scrolls past its cap. */
+  .today__col > .today-oncall {
+    overflow-y: auto;
+  }
 }
 
 /* One column: Now, Up next, the day, Projects, Inbox. */
 @media (max-width: 1099.98px) {
-  /* Stacked, the page scrolls; each part's rows are capped and scroll inside. */
+  /* Stacked, the page scrolls; each part is a card of its own height, its rows capped and
+     scrolling inside. On call keeps oncall.css's order 4, after Projects. */
   .today__rows,
   .today-next__rows {
     max-height: 20rem;

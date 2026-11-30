@@ -46,7 +46,15 @@ How the app behaves. Kept up to date by each feature that changes it.
   fits the window and never scrolls down (feature 077, Figma `92:3498`; hubs.md "Dashboards
   fit the window"): each column fills the height, and the day, Up Next's rows (under its
   heading and tabs), Projects and the Inbox scroll inside; `j`/`k` scroll the part, never the
-  page.
+  page. Every part is a card in the dashboards' card look (feature 079, Figma `92:3498`; default,
+  approved by Tyson, 2026-11-29): the day's card runs under the Now card to the column's foot,
+  Up Next's card from the column's top to its foot whatever its rows, and in the side column
+  Projects' card takes the height left over, On Call This Week (when shown) under it and the
+  Inbox at the foot at their own height (capped, scrolling inside past it); `}` `{` follow that
+  order (Up Next, the day, Projects, On Call, the Inbox). **Plan the Week ↗** at the right of
+  Up Next's heading opens the Week, as `g w` does (mouse only, no key). Under 1100 px the parts
+  stack (Now, Up Next, the day, Projects with On Call under it, the Inbox), each a card of its
+  own height, rows capped at 20rem; the page scrolls.
 - Today's Import panel (Figma Today 15:105, Tyson, 2026-11-27; feature 030): while nothing was
   imported today and Not Today (or the Week's Plan Without It) wasn't chosen today, the Week's
   Import panel sits centred over the day column, which greys out and takes no clicks; the Now
