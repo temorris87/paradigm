@@ -21,11 +21,16 @@
 //   toAnswerText(emails)              "2 to answer" ("" when none)
 //   fileDetail(file, hubId)           "OneDrive · Specs", "… · from Ben Ortiz" (another hub's)
 //   sourceOf(ctx, task)               { noteId, title, day, when, chip, tone, quote } or null
+//   sourceAt(source, texts)           { field: "body", line }: where From opens the source note
+//                                     (texts: its { body }), the line the task was captured
+//                                     from, found by its quote; null (the top) when the quote is
+//                                     gone, empty or the text not loaded
 //   historyRows(events, today)        [{ key, day, text, noteId }] as the server sent them; a
 //                                     logged follow-up ends "· next Tue 1 Dec" or "· closed"
 //   SIDE_CARDS                        the side column's cards, top to bottom
 import { localDay } from "../meetings/meeting-days.js";
 import { DEFAULT_LENGTH, clock, minutes } from "../calendar/week-model.js";
+import { quoteLine } from "../notes/capture-model.js";
 import { hubOf, isArchived } from "../notes/hub-groups.js";
 import { Meetings, shortTitle } from "../meetings/meetings-model.js";
 import { planningSettings } from "../today/today-model.js";
@@ -182,6 +187,12 @@ export function sourceOf(ctx, task) {
     tone: meeting ? "meeting" : "neutral",
     quote: task.quote ?? "",
   };
+}
+
+export function sourceAt(source, texts) {
+  if (!source?.quote || typeof texts?.body !== "string") return null;
+  const line = quoteLine(source.quote, texts.body.split("\n"));
+  return line === null ? null : { field: "body", line };
 }
 
 export function historyRows(events, today) {

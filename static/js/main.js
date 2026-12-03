@@ -120,9 +120,10 @@ const app = boot({
     const task = new TaskPage($(".task-view"), { app, onLeave: () => app().leaveView(), emailsApi, changes });
     const plan = new PlanPage($(".plan-view"), { app, onLeave: () => app().leaveView() });
     const historyPage = new HistoryPage($(".history-view"), { app, onLeave: () => app().leaveView() });
-    // A note newly opened in the note window, any way, brings the Live page up here.
+    // A note newly opened in the note window, any way, brings the Live page up here (but not a
+    // dashboard's backlink line, which keeps the main window where it is: app.noteWindowOpened).
     const live = new LivePage($(".live-view"), { changes, app, viewer: $("pd-image-viewer"), context: $(".live-context"),
-      onNewNote: () => app().showView("live", "push"), onClosed: () => app().guard(app().leaveLive()), ready: () => app()?.started ?? null });
+      onNewNote: (id) => app().noteWindowOpened(id), onClosed: () => app().guard(app().leaveLive()), ready: () => app()?.started ?? null });
     // Escape goes back to the page Settings was opened from (its own history step).
     const settings = new SettingsPage($(".settings-view"), { app, changes, timeApi, aboutApi,
       onLeave: () => app().history.whenSettled(() => (app().history.state?.view ? app().views.leave() : app().leaveView())) });

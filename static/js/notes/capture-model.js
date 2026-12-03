@@ -27,6 +27,8 @@
 //   readDay(text, today)          "fri", "2026-12-04", "" -> a day or null; undefined: not a day
 //   payloadOf(state)              POST /api/capture's body
 //   capturesByLine(captures, lines)  Map line number -> [capture] on it, in the order made
+//   quoteLine(quote, lines)       the first line a capture with this quote sits on, or null (a
+//                                 task's From opens its source note there)
 //   captureMarks(captures, lines, today)  the editor's line marks [{ line, glyph, label, tone }]:
 //                                 a line's first capture
 //   markText(capture, today)      "Task → Ben · follow up Mon", "Question · in Team"...
@@ -296,6 +298,10 @@ export function capturesByLine(captures, lines) {
     for (const line of linesOf(capture, trimmed)) byLine.set(line, [...(byLine.get(line) ?? []), capture]);
   }
   return byLine;
+}
+
+export function quoteLine(quote, lines) {
+  return linesOf({ quote }, lines.map(quoteOf))[0] ?? null;
 }
 
 export function captureMarks(captures, lines, today) {

@@ -860,7 +860,7 @@ function referencedIn(ctx, person) {
 }
 
 function backlinks(ctx, person) {
-  const { tree, links = new Links(), mentions = [] } = ctx;
+  const { tree, links = new Links(), mentions = [], linkTexts } = ctx;
   const mentioned = mentionsOf(tree, mentions, person.id).map(({ note, field, line, context, archived }) => ({
     id: note.id,
     title: note.title,
@@ -872,14 +872,20 @@ function backlinks(ctx, person) {
     at: { field, line },
   }));
   const seen = new Set(mentioned.map((row) => row.id));
-  const linked = linksInto(tree, links, person).filter(({ note }) => !seen.has(note.id)).map(({ note, archived }) => ({
-    id: note.id,
-    title: note.title,
-    depth: 0,
-    detail: ["links here", hubOf(tree, note.id)?.title ?? "", changedDay(note.updated_at), archived ? "archived" : ""]
-      .filter(Boolean).join(" · "),
-    muted: archived,
-  }));
+  const linked = linksInto(tree, links, person).filter(({ note }) => !seen.has(note.id)).map(({ note, reached, archived }) => {
+    const found = linkLine(linkTexts?.of(note.id), linkTargets(tree, links, note.id, reached));
+    return {
+      id: note.id,
+      title: note.title,
+      depth: 0,
+      detail: ["links here", hubOf(tree, note.id)?.title ?? "", changedDay(note.updated_at), archived ? "archived" : ""]
+        .filter(Boolean).join(" · "),
+      muted: archived,
+      byLink: true,
+      // Enter opens it at the link's line once the note's text is in (ctx.linkTexts), else at the top.
+      ...(found ? { at: { field: found.field, line: found.line } } : {}),
+    };
+  });
   return [...mentioned, ...linked].sort((a, b) => Number(Boolean(a.muted)) - Number(Boolean(b.muted)));
 }
 
@@ -904,13 +910,18 @@ function personBacklinks(ctx, person) {
   // arrived; until then, or when it is not found, the line names what the link reaches.
   for (const { note, reached, archived } of linksInto(tree, links, person)) {
     if (rows.has(note.id)) continue;
-    const ids = new Set(reached.map((each) => each.id));
-    const targets = links.targetsOf(note.id).filter((text) => ids.has(resolveLink(tree, note.id, text).note?.id));
-    const found = linkLine(linkTexts?.of(note.id), targets);
-    add(note, archived, { context: found || `Links to ${reached.map((each) => each.title).join(", ")}` });
+    const found = linkLine(linkTexts?.of(note.id), linkTargets(tree, links, note.id, reached));
+    add(note, archived, found ? { byLink: true, context: found.text, at: { field: found.field, line: found.line } }
+      : { byLink: true, context: `Links to ${reached.map((each) => each.title).join(", ")}` });
   }
   return [...rows.values()].sort((a, b) => Number(a.archived) - Number(b.archived) || b.day.localeCompare(a.day)
     || b.updated.localeCompare(a.updated)).map(({ archived, day, updated, ...row }) => row);
+}
+
+/** The link texts in note id that reach one of the notes reached (as links.js resolves them). */
+function linkTargets(tree, links, id, reached) {
+  const ids = new Set(reached.map((each) => each.id));
+  return links.targetsOf(id).filter((text) => ids.has(resolveLink(tree, id, text).note?.id));
 }
 
 /** The context's lines moved left by the first line's indent, so a nested item reads alone. */

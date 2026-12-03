@@ -68,7 +68,15 @@ How the app behaves. Kept up to date by each feature that changes it.
     (`GET /api/note`, once per change); until it arrives, or if the line can't be found, it
     reads "Links to {name}". Foot: "Every note that links or @mentions {first}, newest first
     · Enter opens", ending "· Archived n in Together" while they are on archived hubs (n > 0;
-    feature 078); none: "No notes link here yet.". Enter opens the row's note.
+    feature 078); none: "No notes link here yet.". Enter opens the row's note in the note
+    window at the line that made the link (Tyson, 2026-12-03, feature 089): an @mention's or a
+    `[[link]]`'s, the first when there are several (the one its context line shows), in the
+    agenda editor for a meeting's agenda, the cursor at the line's start and scrolled into view;
+    a line past the end (the note shortened since) opens at its last line. The note window's
+    own Backlinks section, on a person note, does the same. A source that is a project, area or
+    person also opens in the note window at that line, as Edit ↗ does, and the main window
+    stays on the person's page (no Live page). Until a link's note text has loaded, its row
+    opens at the top; the row keeps its place (and the cursor) as the line arrives.
   - Beside it (narrow), Notes on top (the person's text rendered; Edit ↗ or Enter writes it
     in the note window; none: "No notes. Edit ↗ to add some.") over Together, two cards each
     with its own border and the lanes' gap between them (feature 078, Figma `91:3070`; one card

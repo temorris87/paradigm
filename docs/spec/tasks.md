@@ -56,7 +56,9 @@ How the app behaves. Kept up to date by each feature that changes it.
     subtask's own notes are on its own page. Emails "n to answer", + Attach (below). Files "n",
     + Add file… (below). From a meeting, only for a task with a source in `task_sources`: a
     chip "From a meeting" (or "From a note"), the source's title and day as a link, the quote in
-    `--font-mono` with a left rule. History: the task's life newest first, each row a day and a
+    `--font-mono` with a left rule. The link opens the source note at the line the task was
+    captured from, found by its quote, read again at the key press (Tyson, 2026-12-03, feature
+    089); with no quote, or the quote gone from the note, it opens at the top. History: the task's life newest first, each row a day and a
     line: "Captured in {meeting}" or "Created", "Placed 10:00–12:00 (2 h)" per block, "Done",
     and "Delegated to {name} · follow up {day}", which is undated and listed first (it is how
     the task stands now: the delegation's day is not stored). Derived from what is stored, with
