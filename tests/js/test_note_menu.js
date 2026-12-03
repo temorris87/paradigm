@@ -17,8 +17,10 @@ const tree = () => new NoteTree(NOTES);
 const keys = (id) => noteMenuItems(tree(), id).map((item) => (item === "separator" ? "|" : item.key ?? `[${item.group}]`)).join(" ");
 
 test("note menu: a hub can be renamed, moved, filed, archived, exported and trashed", () => {
-  assertEqual(keys(1), "[Acme] logStatus | rename move newBeside newUnder insertTemplate insertTable insertDiagram dashboard | [File As] file file file file | archive export | trash",
-    "a project's Log status… comes first");
+  assertEqual(keys(1), "rename move newBeside newUnder insertTemplate insertTable insertDiagram dashboard | [File As] file file file file | archive export | trash",
+    "no Log Status… (spec 086)");
+  const main = noteMenuItems(tree(), 1, { window: "main" }).map((item) => (item === "separator" ? "|" : item.key ?? `[${item.group}]`)).join(" ");
+  assertEqual(main.split(" | ")[0], "[Acme] area status", "the main window: the project's group holds Area… and Put on Hold");
   const checked = noteMenuItems(tree(), 1).filter((item) => item.checked).map((item) => item.label);
   assertEqual(checked.join(), "Project");
   assertEqual(noteMenuItems(tree(), 1).find((item) => item.key === "trash").inside, 3);

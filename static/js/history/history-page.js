@@ -7,11 +7,10 @@
 //   const page = new HistoryPage(section, { app: () => notesApp, onLeave() });
 //   page.enter()        it comes into view: on the tab asked (app.historyRequest), from the top,
 //                       unless it is the same ask as last time (Back from a row's page)
-//   page.show(ctx)      ctx.tree, tasks, meetings, records, statusLogs, plan, today
+//   page.show(ctx)      ctx.tree, tasks, meetings, records, today
 //   page.crumbs(ctx)    "Projects › Acme › History"
 //   page.focus()
 import { groupOf } from "../notes/hub-groups.js";
-import { statusHistoryDialog } from "../status/status-commands.js";
 import { chip } from "../ui/chip.js";
 import { dayText } from "../ui/dates.js";
 import { historyAction } from "./history-keys.js";
@@ -245,9 +244,6 @@ export class HistoryPage {
     if (!row) return;
     const app = this.app();
     if (row.open.task !== undefined) return app.guard(app.showTask(row.open.task));
-    if (row.open.status !== undefined) {
-      return app.guard(Promise.resolve().then(() => statusHistoryDialog(app, this.project)));
-    }
     return app.guard(app.open(row.open.note));
   }
 

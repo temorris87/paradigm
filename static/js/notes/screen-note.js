@@ -13,12 +13,9 @@
 export const NO_NOTE = "E: no note on this page";
 export const TASK_PAGE = "E: this page shows a task: x deletes it";
 
-// Plan is the dashboard's own chart: the hub under it is the one on screen.
-const HUB_VIEWS = new Set(["plan"]);
-
 export function screenNote(app) {
   const shown = app.role === "main" ? app.views?.shown ?? null : null;
-  if (!shown || HUB_VIEWS.has(shown)) return { id: app.currentId ?? null, refusal: "" };
+  if (!shown) return { id: app.currentId ?? null, refusal: "" };
   if (shown === "live") {
     const id = liveNoteId(app);
     return id === null ? { id, refusal: NO_NOTE } : { id, refusal: "" };

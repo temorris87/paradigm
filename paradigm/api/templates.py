@@ -1,7 +1,7 @@
 """Endpoints for note templates, which live under the templates area. A template's title and
 text are its note's (/api/note/rename, /api/note/save); the tree lists them with kind "template".
 
-GET  /api/template/area      -> {id, title}: the area holding every text and plan template
+GET  /api/template/area      -> {id, title}: the area holding every text template
                                 (404 while it is gone; only reads)
 POST /api/template/create    {title, body?}   -> {note}, under the templates area
 """

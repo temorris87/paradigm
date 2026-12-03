@@ -10,9 +10,9 @@ import { assertEqual, assertTrue, test } from "./harness.js";
 const NOTES = [{ id: 2, parent_id: null, title: "Acme", kind: "project" }, { id: 7, parent_id: 2, title: "Kickoff" }];
 
 // Every command that acts on "this note" (spec 016), by name; the filing commands are :kind.
-const ON_NOTE = ["trash", "rename", "parent", "phase", "project", "area", "resource", "inbox", "inarea", "archive", "restore",
+const ON_NOTE = ["trash", "rename", "parent", "project", "area", "resource", "inbox", "inarea", "archive", "restore",
   "export", "timecode", "date", "addperson", "dropperson", "org", "job", "email", "phone", "meeting", "attendee",
-  "dropattendee", "decision", "question", "answered", "reopen", "with", "dropwith", "task", "t", "log", "dashboard",
+  "dropattendee", "decision", "question", "answered", "reopen", "with", "dropwith", "task", "t", "dashboard",
   "new", "child"];
 
 function mainApp(shown, { live = null, role = "main", currentId = 2 } = {}) {
@@ -20,10 +20,10 @@ function mainApp(shown, { live = null, role = "main", currentId = 2 } = {}) {
     views: { shown, pages: { live: { state: live === null ? null : { id: live } } } } };
 }
 
-test("screen note: a bare dashboard and Plan are the hub; Live is its note; other pages none", () => {
-  const rows = [[null, 2, ""], ["plan", 2, ""], ["live", 7, ""], ["task", null, TASK_PAGE], ["home", null, NO_NOTE],
+test("screen note: a bare dashboard is the hub; Live is its note; other pages none", () => {
+  const rows = [[null, 2, ""], ["live", 7, ""], ["task", null, TASK_PAGE], ["home", null, NO_NOTE],
     ["week", null, NO_NOTE], ["people", null, NO_NOTE], ["meetings", null, NO_NOTE], ["trash", null, NO_NOTE],
-    ["template", null, NO_NOTE], ["folder", null, NO_NOTE]];
+    ["folder", null, NO_NOTE]];
   for (const [shown, id, refusal] of rows) {
     const app = mainApp(shown, { live: 7 });
     assertEqual(screenNoteId(app), id, `${shown}: id`);

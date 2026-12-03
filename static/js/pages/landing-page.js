@@ -39,7 +39,6 @@ function textCell(className, title, under = "") {
   return [className, node];
 }
 
-const healthCell = (health) => ["landing__health", health.label ? chip(health.label, health.tone) : "—"];
 const dayCell = (className, day, today) => [className, day ? dayText(day, { today }) : "—"];
 
 /** Each page: its heading, columns, rows, cells and New. */
@@ -52,28 +51,24 @@ function pageSpecs(app, today, restore) {
         const counts = projectCounts(tree);
         return [["active", `Active · ${counts.active}`], ["archived", `Archived · ${counts.archived}`]];
       } },
-      rows: (ctx, values) => projectRows(ctx, values, day()),
-      columns: ["Name", "Health", "Next Due", "Open Tasks", "Last Status", "Area"],
+      rows: (ctx, values) => projectRows(ctx, values),
+      columns: ["Name", "Next Due", "Open Tasks", "Area"],
       cells: (row) => [
-        textCell("landing__cell-name", row.title, row.phase),
-        healthCell(row.health),
+        textCell("landing__cell-name", row.title, row.onHold ? "on hold" : ""),
         dayCell("landing__due", row.next, day()),
         ["landing__count", String(row.open)],
-        textCell("landing__status", dash(row.status), row.logged ? `logged ${row.logged}` : ""),
         ["landing__dim", dash(row.area)],
       ],
       add: { label: "New Project", run: () => app().newInGroup(PROJECTS) },
     },
     areas: {
       heading: "Areas",
-      rows: (ctx, values) => areaRows(ctx, values, day()),
-      columns: ["Name", "Health", "Projects", "Open Tasks", "Last Status"],
+      rows: (ctx, values) => areaRows(ctx, values),
+      columns: ["Name", "Projects", "Open Tasks"],
       cells: (row) => [
         textCell("landing__cell-name", row.title),
-        healthCell(row.health),
         ["landing__count", String(row.projects)],
         ["landing__count", String(row.open)],
-        textCell("landing__status", dash(row.status), row.logged ? `logged ${row.logged}` : ""),
       ],
       add: { label: "New Area", run: () => app().newInGroup(AREAS) },
     },

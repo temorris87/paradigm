@@ -26,17 +26,18 @@ test("palette: words find notes, then pages", () => {
 });
 
 test("palette: a colon lists commands with their usage and key, then notes", () => {
-  const list = groups(":log");
-  assertEqual(show(list), "Commands: Log Status… | Notes: Logging conventions");
-  assertEqual(list[0].items[0].hint, ":log[!] S", "S is Log status in the sections' key table");
-  const run = groups(":log! now")[0].items[0];
-  assertEqual([run.command, run.bang, run.arg].join(), "log,true,now");
+  assertEqual(show(groups(":log")), "Notes: Logging conventions", "no Log Status… (spec 086)");
+  const list = groups(":trash");
+  assertEqual(list[0].items[0].hint, ":trash[!]");
+  const run = groups(":trash! now")[0].items[0];
+  assertEqual([run.command, run.bang, run.arg].join(), "trash,true,now");
+  for (const gone of ["log", "plan", "phase"]) assertTrue(!NOTE_COMMANDS.some((command) => command.name === gone), `no :${gone}`);
   assertTrue(NOTE_COMMANDS.every((command) => command.label), "every command has a label");
   assertTrue(!groups(":")[0].items.some((item) => item.command === "template"), "the main window leaves out note-only commands");
   assertTrue(groups(":", { window: "note" })[0].items.some((item) => item.command === "template"));
   assertEqual(PAGES.length, 13);
-  const plan = groups(":plan")[0].items[0];
-  assertEqual([plan.title, plan.hint].join(), "Plan (Gantt Chart),:plan gp", "the Plan command shows its key");
+  const calendar = groups(":calendar")[0].items[0];
+  assertEqual([calendar.title, calendar.hint].join(), "Week,:cal[endar] gw", "a command shows its key");
 });
 
 test("palette: the command a name means is listed first, so Enter runs it", () => {
@@ -62,12 +63,12 @@ test("palette: the recent list, newest first, at most 8", () => {
   assertEqual(recentIds(storage).length, MAX_RECENT);
 });
 
-test("main keys: : and gt gw gp outside text boxes; a page-wide key clears a list's waiting g", () => {
+test("main keys: : and gt gw outside text boxes, no g p (spec 086); a page-wide key clears a list's waiting g", () => {
   const key = (k, target = document.body) => mainAction({ key: k, target, ctrlKey: false, altKey: false, metaKey: false });
   assertEqual(key(":"), "palette");
   assertEqual([key("g"), key("t")].join(), "pending,today");
   assertEqual([key("g"), key("w")].join(), "pending,week");
-  assertEqual([key("g"), key("p")].join(), "pending,plan");
+  assertEqual([key("g"), key("p") ?? "none"].join(), "pending,none", "g p is gone");
   const editor = document.createElement("pd-editor");
   assertEqual(key("g", editor), null, "the editor's own gp (put) is left alone");
   const input = document.createElement("input");

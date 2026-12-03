@@ -7,9 +7,9 @@
   color-scheme: ; /* light or dark: native controls and scrollbars */
 
   /* Surfaces */
-  --surface-page: ; /* the page behind everything: body, the editor, the Gantt's label column */
+  --surface-page: ; /* the page behind everything: body, the editor */
   --surface-raised: ; /* panels and bars on the page: trays, cards, status bars, buttons, the cursor's band */
-  --surface-sunken: ; /* wells set into the text: code, pre, table heads, callouts, the digest */
+  --surface-sunken: ; /* wells set into the text: code, pre, table heads, callouts */
   --surface-hover: ; /* a hovered menu item, tree row, picker row or top-bar link */
   --surface-row-hover: ; /* a hovered row in a page's list (Today, list pages, a task page, sections) */
   --surface-overlay: ; /* what floats over the page: menus, dialogs, the completion list, the status line */
@@ -27,9 +27,9 @@
   --text-heading: ; /* headings: Markdown headings, page and bar headings, week ranges */
   --text-code: ; /* inline code, kind labels, the palette's command hints */
   --text-control: ; /* the text on buttons and in inputs */
-  --text-label: ; /* small labels drawn on charts and lists: milestone names, the status line, timesheet rows */
+  --text-label: ; /* small labels drawn on charts and lists: timesheet rows */
   --text-math: ; /* raw maths in the editor */
-  --text-on-accent: ; /* text on an accent or --state-danger-fill: Gantt bars, calendar blocks, the connection banner */
+  --text-on-accent: ; /* text on an accent or --state-danger-fill: calendar blocks, the connection banner */
   --text-on-solid: ; /* dark text on a light solid fill: badges, the mark, the cursor's character, pills */
 
   /* Borders */
@@ -90,13 +90,8 @@
   --chart-capacity-meeting: ; /* the meetings part of a day's capacity bar */
   --chart-capacity-focus: ; /* the focus part of a day's capacity bar, and its total */
   --chart-capacity-free: ; /* the free part (the bar's track) */
-  --chart-gantt-bar: ; /* Gantt bars, the current phase */
-  --chart-gantt-project: ; /* a project's bar on the Gantt and the Portfolio */
-  --chart-gantt-done: ; /* a done phase */
-  --chart-milestone: ; /* milestone marks and the milestone kind */
-  --chart-now-line: ; /* the calendar's now line, the Gantt's today line */
-  --chart-today-line: ; /* the plan strip's and bars' today line */
-  --chart-track: ; /* empty bar tracks: progress bars, a card's plan bar */
+  --chart-now-line: ; /* the calendar's now line */
+  --chart-track: ; /* empty bar tracks: progress bars */
   --chart-progress: ; /* how far the current meeting has gone */
   --chart-selected: ; /* the selected calendar block and the dragged ghost */
   --chart-step: ; /* a triage step not done yet */

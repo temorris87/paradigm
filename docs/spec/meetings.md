@@ -7,7 +7,9 @@ How the app behaves. Kept up to date by each feature that changes it.
   Meetings in one hub may share a name (`title_shared`); `[[Weekly sync]]` reaches a plain
   note of that name, else the meeting made last (`resolve.js`). A meeting has no notes under it, and it can only move to another hub.
   `:meeting [{date}] [{time}] {title}` on a hub or any note in it makes one (today if no date;
-  dates also `today`, `tomorrow`, `yesterday`). `:date {date} [{time}]` changes the date;
+  dates also `today`, `tomorrow`, `yesterday`). A meeting made this way (or with the meeting
+  dialog) in one window shows in the other at once, its Meetings tab included, with no reload
+  (fixed 2026-12-03, feature 086's browser check). `:date {date} [{time}]` changes the date;
   `:attendee[!] {name}, {name}...` and `:dropattendee`. Its page: the card (date ✎, hub,
   Attendees × and + Add Attendee), Agenda, Notes, then Agreed in This Meeting (below; it took
   the place of the Questions and Decisions made from it, 2026-11-27).
@@ -77,9 +79,9 @@ How the app behaves. Kept up to date by each feature that changes it.
   - INSERT: `D` Diagram… (`:diagram`), `T` Table… (`:table`; not in a table or a fence), `p`
     Template… (`:template`), `m` Meeting… (`:meeting`; the note is in a hub).
   - THIS NOTE: `a` Attendees… (`:attendee`; a meeting), `w` With people… (`:with`; a decision
-    or question), `l` Log Status… (`:log`; the note is itself a live project or area), `s` Sort
+    or question), `s` Sort
     the Table (`:tsort`) and `c` Copy Table (`:tcopy`; the cursor in a table), `e` Export as a
-    Web Page (`:export`).
+    Web Page (`:export`). `l` Log Status… went with the status log (feature 086, 2026-12-03).
   - Lines that don't apply are left out, never greyed. Meeting…, Attendees… and With people…
     open the dialog or picker their card opens; the others run as the command does.
   - Keys (`ui-keys.js` scope `leader`): a line's key runs it at once; `j`/`k` or ↓/↑ move the

@@ -15,13 +15,13 @@
 // the note commands' menu fields, so ":", the palette and \ never disagree. A line that doesn't
 // apply is left out, never greyed.
 import { LEADER, NORMAL_KEYS, VISUAL_KEYS } from "../editor/keys.js";
-import { hubOf, isDecisionOrQuestion, isHub, isMeeting } from "./hub-groups.js";
+import { hubOf, isDecisionOrQuestion, isMeeting } from "./hub-groups.js";
 
 // The groups in order; a command group's lines in the order of its keys.
 export const LEADER_GROUPS = [
   { id: "capture", label: "Capture" },
   { id: "insert", label: "Insert", keys: ["D", "T", "p", "m"] },
-  { id: "note", label: "This Note", keys: ["a", "w", "l", "s", "c", "e"] },
+  { id: "note", label: "This Note", keys: ["a", "w", "s", "c", "e"] },
 ];
 
 // menu.when -> whether the line shows.
@@ -29,8 +29,6 @@ const SHOWN_WHEN = {
   hub: ({ tree, id, hasNote }) => hasNote && Boolean(hubOf(tree, id)),
   meeting: ({ tree, id, hasNote }) => hasNote && isMeeting(tree, id),
   record: ({ tree, id, hasNote }) => hasNote && isDecisionOrQuestion(tree, id),
-  // The note itself, as the note menu's Log status… (a note inside one is no project).
-  status: ({ tree, id, hasNote }) => hasNote && isHub(tree, id) && !tree.get(id).archived_at,
   table: ({ place }) => Boolean(place.inTable),
   notTable: ({ place }) => !place.inTable && !place.inFence,
 };

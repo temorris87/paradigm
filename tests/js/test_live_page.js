@@ -550,11 +550,11 @@ test("trash on the task page, Today and the Week: refused, the hub under the pag
   }
 });
 
-test("trash on Plan and in the note window: the open note, as before", async () => {
+test("trash on a dashboard and in the note window: the open note, as before", async () => {
   const notes = [{ id: 2, parent_id: null, title: "Acme", kind: "project" }, { id: 3, parent_id: null, title: "Northwind", kind: "area" }];
-  const plan = trashApp({ role: "main", notes, currentId: 2, shown: "plan" });
-  await runNoteCommand(plan.app, { name: "trash", bang: true });
-  assertEqual(JSON.stringify(plan.app.removed), "[2,true]", "Plan is the hub's own chart");
+  const dashboard = trashApp({ role: "main", notes, currentId: 2, shown: null });
+  await runNoteCommand(dashboard.app, { name: "trash", bang: true });
+  assertEqual(JSON.stringify(dashboard.app.removed), "[2,true]", "a dashboard's hub is the note on screen");
   // The note window has no pages: whatever views says, its note is the one open.
   const note = trashApp({ role: "note", notes, currentId: 3, shown: "home" });
   await runNoteCommand(note.app, { name: "trash" });

@@ -21,7 +21,7 @@ const NOTES = [
   { id: 5, parent_id: null, title: "Standup", kind: "meeting", updated_at: T },
   { id: 6, parent_id: null, title: "Priya Shah", kind: "person", updated_at: T },
   { id: 7, parent_id: null, title: "Billing", kind: "project", status: "active", updated_at: T },
-  { id: 8, parent_id: 2, title: "Design", kind: "phase", updated_at: T },
+  { id: 8, parent_id: 2, title: "Design", kind: "", updated_at: T },
   { id: 9, parent_id: null, title: "Vendors", kind: "project", status: "active", updated_at: T },
 ];
 const task = (id, noteId, title, more = {}) => ({ id, note_id: noteId, parent_id: null, title, notes: "", due: "", delegate_id: null,

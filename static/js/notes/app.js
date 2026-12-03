@@ -1,7 +1,7 @@
 // The notes app, in either of its two windows (static/js/windows/note-window.js):
 //   role "main"   the main window: Home, People, Meetings, the calendar, the
-//                 timesheet, and the dashboards of hubs and people (their card, text, plan
-//                 chart and sections). It never edits text: any other note it opens goes to
+//                 timesheet, and the dashboards of hubs and people (their card, text and
+//                 sections). It never edits text: any other note it opens goes to
 //                 the note window.
 //   role "note"   the note window: the breadcrumb and the editor on the
 //                 open note, its card and sections. Pages it asks for (Home, a dashboard...)
@@ -37,7 +37,7 @@ import { showBreadcrumb } from "./breadcrumb.js";
 import { registerNoteCommands, runNoteCommand } from "./commands.js";
 import { NO_NOTE, liveBodyOf, screenNoteId } from "./screen-note.js";
 import { headingLine } from "./headings.js";
-import { addLabel, groupOf, hubOf, isArchived, isHub, isPerson, isPhase, topNoteOf } from "./hub-groups.js";
+import { addLabel, groupOf, hubOf, isArchived, isHub, isPerson, topNoteOf } from "./hub-groups.js";
 import { restoredText } from "../hubs/archive-control.js";
 import { captureText, parseTaskText, toPayload, topicLines } from "./capture.js";
 import { NoteCaptures } from "./capture-actions.js";
@@ -75,7 +75,6 @@ import { Tasks } from "../tasks/tasks-model.js";
 import { addDays, localDay } from "../meetings/meeting-days.js";
 import { openNoteWindow, showMainWindow, taskNotesUrl } from "../windows/note-window.js";
 import { TaskNotesMode } from "../tasks/task-notes-session.js";
-import { Plan } from "../plan/plan-model.js";
 import { Files } from "../files/files-model.js";
 import { scanFolders } from "../files/file-commands.js";
 import { newTemplateDialog } from "../templates/template-commands.js";
@@ -83,7 +82,6 @@ import { templatesAreaRefusal } from "../templates/templates-model.js";
 import { TemplateLines } from "../templates/template-lines.js";
 import { Folders } from "../resources/folders-model.js";
 import { addInFolderMenu } from "../resources/folder-commands.js";
-import { StatusLogs } from "../status/status-model.js";
 import { Rota } from "../oncall/oncall-model.js";
 import { drawSaveState, saveStateOf } from "./save-state.js";
 import { returnTo, viewUnderLive } from "../live/live-return.js";
@@ -108,7 +106,7 @@ const UNSAVED = "E37: No write since last change (:w to save, or ! to drop the c
 export class NotesApp {
   constructor({ role = "note", editor, crumbs, hub, agenda = {}, home, people, meetings, trash, goTo, api, trashApi,
                 imagesApi, peopleApi, meetingsApi, recordsApi, linksApi, tasksApi = null, calendarApi = null,
-                planApi = null, planTemplatesApi = null, filesApi = null, templatesApi = null, foldersApi = null, statusApi = null,
+                filesApi = null, templatesApi = null, foldersApi = null,
                 timeApi = null, onCallApi = null, capturesApi = null, capture = {}, extraPages = {}, saveState = null, connection = null, prep = null, contextStrip = null,
                 buttons = {}, status = null, dashboard = null, location = window.location, history = window.history,
                 today = () => new Date(), changes = new Changes() }) {
@@ -119,12 +117,9 @@ export class NotesApp {
     this.events = new EventTarget();
     this.status = status;
     this.dashboard = dashboard;
-    this.planApi = planApi;
-    this.planTemplatesApi = planTemplatesApi;
     this.filesApi = filesApi;
     this.templatesApi = templatesApi;
     this.foldersApi = foldersApi;
-    this.statusApi = statusApi;
     this.timeApi = timeApi;
     this.onCallApi = onCallApi;
     this.onCall = new Rota();
@@ -139,17 +134,13 @@ export class NotesApp {
     this.saveStateNode = saveState;
     this.offline = false;
     this.timeSettings = null;
-    this.statusLogs = new StatusLogs();
     this.folders = new Folders();
     this.folderId = null; // the folder page's (the main window)
-    this.plan = new Plan();
-    this.planTemplates = [];
-    // The area every text and plan template lives in ({ id, title }; GET /api/template/area),
+    // The area every text template lives in ({ id, title }; GET /api/template/area),
     // and its text templates' first lines (its dashboard's).
     this.templatesArea = null;
     this.templateLines = new TemplateLines({ get: (id) => this.api.get(id), onLoaded: () => this.redraw() });
     this.files = new Files();
-    this.templateId = null;
     this.taskId = null; // the task page's (the main window)
     this.taskNoteId = null; // its note, as the URL had it: says "in the trash" after a reload
     this.weekView = "plan"; // the Week page's Plan, Timesheet or On call
@@ -221,7 +212,6 @@ export class NotesApp {
       if (was) this.guard(this.saveAfterReconnect());
     });
     this.labels = hub.labels ?? {};
-    // The main window draws a project's plan as a chart over its sections, not as a list.
     this.dashboard?.attach(this);
     this.hubPage = new HubPage({
       ...hub,
@@ -360,7 +350,7 @@ export class NotesApp {
         await this.refreshTree();
         await this.showTask(message.id);
       } else if (this.views.pages[message.key] || ["calendar", "time", "oncall"].includes(message.key)) {
-        // A page about one hub (its plan) opens that hub's dashboard under it first.
+        // A page about one hub (its History) opens that hub's dashboard under it first.
         if (message.id !== undefined) {
           await this.refreshTree();
           if (this.tree.has(message.id)) await this.open(message.id);
@@ -511,7 +501,6 @@ export class NotesApp {
     const id = asked !== null && plain === null ? asked
       : hub ?? this.tree.children(null).find((note) => this.isDashboard(note.id))?.id ?? this.tree.children(null)[0]?.id;
     if (id === undefined) return;
-    if (params.has("template")) this.templateId = Number(params.get("template"));
     if (params.has("folder")) this.folderId = Number(params.get("folder"));
     if (params.has("history")) this.setHistory(Number(params.get("history")), this.historyRequest?.tab);
     if (params.has("task")) {
@@ -534,18 +523,13 @@ export class NotesApp {
     this.say(`"${this.tree.get(plain).title}" is a note: Enter on it opens the note window`);
   }
 
-  /** Whether the main window shows a note itself (a dashboard): a hub, a person or a project's phase. */
+  /** Whether the main window shows a note itself (a dashboard): a hub or a person. */
   isDashboard(id) {
-    return isHub(this.tree, id) || isPerson(this.tree, id) || isPhase(this.tree, id);
+    return isHub(this.tree, id) || isPerson(this.tree, id);
   }
 
-  /** Escape in the sections: on a phase's dashboard, back to its project; else the text. */
+  /** Escape in the sections: back to the text. */
   leaveSections() {
-    const id = this.currentId;
-    if (this.role === "main" && id !== null && isPhase(this.tree, id) && this.tree.parentId(id) !== null) {
-      this.guard(this.open(this.tree.parentId(id)));
-      return;
-    }
     this.editor.focus();
   }
 
@@ -563,13 +547,13 @@ export class NotesApp {
   async refreshTree() {
     const today = this.today();
     this.captures?.invalidate();
-    const [notes, people, meetings, records, trash, , tasks, sessions, importStatus, plan, planTemplates, files, folders, status, timeSettings, topics, onCall, pending, templatesArea] = await Promise.all([
+    const [notes, people, meetings, records, trash, , tasks, sessions, importStatus, files, folders, timeSettings, topics, onCall, pending, templatesArea] = await Promise.all([
       this.api.list(), this.peopleApi.list(), this.meetingsApi.list(), this.recordsApi.list(),
       this.trashApi.list(), this.linkIndex.refresh(), this.tasksApi?.list() ?? [],
       this.tasksApi?.sessions(localDay(addDays(today, -SESSIONS_BACK_DAYS)), localDay(addDays(today, SESSIONS_AHEAD_DAYS))) ?? [],
       this.calendarApi?.status().catch(() => null) ?? null,
-      this.planApi?.list() ?? undefined, this.planTemplatesApi?.list() ?? [], this.filesApi?.list() ?? undefined,
-      this.foldersApi?.list() ?? [], this.statusApi?.list() ?? null, this.timeApi?.settings().catch(() => null) ?? null,
+      this.filesApi?.list() ?? undefined,
+      this.foldersApi?.list() ?? [], this.timeApi?.settings().catch(() => null) ?? null,
       this.peopleApi.topics?.() ?? [], this.onCallApi?.list().catch(() => []) ?? [],
       // Imported events not yet filed: Today's day shows them (today-model.js dayTimeline).
       this.calendarApi?.pending?.().catch(() => []) ?? [],
@@ -580,10 +564,7 @@ export class NotesApp {
     this.onCall = new Rota(onCall);
     this.topics = topics;
     this.timeSettings = timeSettings;
-    this.statusLogs = new StatusLogs(status?.logs ?? [], status?.stale_days);
     this.folders = new Folders(folders);
-    this.plan = new Plan(plan);
-    this.planTemplates = planTemplates;
     this.files = new Files(files);
     this.tasks = new Tasks(tasks);
     this.sessions = sessions;
@@ -722,19 +703,20 @@ export class NotesApp {
     this.captures?.sync(id);
     this.endedAtDraw = endedCount(this.tree, this.meetings, this.today());
     showBreadcrumb(this.crumbs, this.tree, id, (target) => this.guard(this.open(target)),
-      (button) => openNoteMenu(this, button));
+      // Esc goes back to the note, not the crumb: a key typed next must reach the editor.
+      (button) => openNoteMenu(this, button, { back: () => this.focusNote() }));
     if (this.taskNotes?.active) this.taskNotes.drawCrumbs(this.crumbs);
     if (this.role === "main" && !this.views.shown && isPerson(this.tree, id)) {
       this.linkTexts.want(linksInto(this.tree, this.linkIndex.links, this.tree.get(id)).map((entry) => entry.note));
     }
     const ctx = { tree: this.tree, people: this.people, meetings: this.meetings, records: this.records, linkTexts: this.linkTexts,
       links: this.linkIndex.links, mentions: this.linkIndex.mentions, trash: this.trash, tasks: this.tasks,
-      sessions: this.sessions, importStatus: this.importStatus, pending: this.pending ?? [], plan: this.plan, planTemplates: this.planTemplates,
+      sessions: this.sessions, importStatus: this.importStatus, pending: this.pending ?? [],
       templatesAreaId: this.templatesArea?.id ?? null,
       // Read only for the Templates dashboard: each template's text is a request.
       templateLines: this.role === "main" && id === this.templatesArea?.id ? this.templateLines.load(this.tree) : new Map(),
       body: { id, text: this.session.note?.id === id ? this.session.note.body ?? "" : "" },
-      files: this.files, templateId: this.templateId, folders: this.folders, folderId: this.folderId, taskId: this.taskId, taskNoteId: this.taskNoteId, statusLogs: this.statusLogs,
+      files: this.files, folders: this.folders, folderId: this.folderId, taskId: this.taskId, taskNoteId: this.taskNoteId,
       timeSettings: this.timeSettings, topics: this.topics ?? [], onCall: this.onCall, today: this.today(),
       captures: { source: id, list: this.captures?.of(id) ?? [] } };
     const trashed = this.trash.entries.length;
@@ -1060,27 +1042,6 @@ export class NotesApp {
     this.say(message);
   }
 
-  /** gp, Gantt ↗: the full plan of a project or an area (of the hub a note is in), in the
-   * main window over its dashboard. */
-  async showPlan(id = this.currentId) {
-    const top = id === null || id === undefined ? null : topNoteOf(this.tree, id);
-    if (!top || (top.kind !== "project" && top.kind !== "area")) throw new Error("E: a plan belongs to a project or an area");
-    if (this.role !== "main") {
-      showMainWindow({ type: "view", key: "plan", id: top.id }, this.changes);
-      return;
-    }
-    if (this.currentId !== top.id) await this.open(top.id);
-    this.showView("plan", "push");
-  }
-
-  /** gp in the main window: the plan of the dashboard shown (already there on the plan page;
-   * any other page has no dashboard under it to take a plan from). */
-  async planKey() {
-    if (this.views.shown === "plan") return;
-    if (this.views.shown) throw new Error("E: gp: open a project's or area's dashboard first");
-    await this.showPlan();
-  }
-
   /** A task's page (the main window), over its note's dashboard (the note itself when it is
    * one, else its hub): from the note window, it shows there. The dashboard is a step of its
    * own, so Back (Escape) returns to it, wherever the task was opened from; from a task's page
@@ -1143,17 +1104,6 @@ export class NotesApp {
     await this.open(id);
   }
 
-  /** A plan template's page (the main window). */
-  showTemplate(templateId) {
-    if (this.role !== "main") {
-      showMainWindow({ type: "view", key: "template" }, this.changes);
-      return;
-    }
-    this.templateId = templateId;
-    this.views.show("template", "push", `template=${templateId}`);
-    this.redraw();
-  }
-
   /** A person's name changed: offer to make their @mentions follow. */
   offerMentionRewrite(personId, before, after) {
     return rewriteMentionsOf(this, personId, before, after);
@@ -1213,7 +1163,7 @@ export class NotesApp {
     const top = topNoteOf(this.tree, id);
     if (top.id !== id) throw new Error(`E: only a whole hub is archived: this note is in "${top.title}" (open it, then :archive)`);
     if (top.archived_at) throw new Error(`E: "${top.title}" is already archived (:restore brings it back)`);
-    const refused = templatesAreaRefusal(this.tree, this.planTemplates, this.templatesArea?.id, id);
+    const refused = templatesAreaRefusal(this.tree, this.templatesArea?.id, id);
     if (refused) throw new Error(`E: ${refused}`);
     const { note, inside } = await this.api.archive(id, true);
     this.updateMetaIfOpen(note);
@@ -1265,7 +1215,7 @@ export class NotesApp {
     if (key === "live" && this.views.shown !== "live") {
       this.underLive = viewUnderLive(this.location.search, this.history.state) ?? this.underLive;
     }
-    const flag = key === "folder" ? `folder=${this.folderId}` : key === "template" ? `template=${this.templateId}`
+    const flag = key === "folder" ? `folder=${this.folderId}`
       : key === "history" ? `history=${this.historyRequest?.id ?? this.currentId}`
       : key === "task" ? `task=${this.taskId}` : key === "week" && this.weekView !== "plan" ? `week=${this.weekView}` : key;
     this.views.show(key, history, flag);
@@ -1340,7 +1290,7 @@ export class NotesApp {
     if (!recursive && this.tree.children(id).length > 0) {
       throw new Error("E: The note has notes under it: :trash! deletes them too");
     }
-    const refused = templatesAreaRefusal(this.tree, this.planTemplates, this.templatesArea?.id, id);
+    const refused = templatesAreaRefusal(this.tree, this.templatesArea?.id, id);
     if (refused) throw new Error(`E: ${refused}`);
     const next = this.role === "main" ? this.dashboardAfter(this.tree.parentId(id), id) : this.nextAfterDeleting(id);
     await this.api.remove(id, recursive);

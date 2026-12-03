@@ -264,10 +264,6 @@
   color: var(--link-secondary);
 }
 
-.today-day__row--suggest .today-day__detail {
-  color: var(--text-faint);
-}
-
 /* ---- Up next ---- */
 .today-next {
   display: flex;
@@ -511,21 +507,11 @@
   color: var(--text-faint);
 }
 
-.today-projects__line {
+.today-projects__open {
+  flex: none;
   color: var(--text-dim);
   font-size: var(--fs-sm);
-}
-
-.today-projects__day {
-  color: var(--text-faint);
-}
-
-.today-projects__dot {
-  color: var(--state-danger-fg);
-}
-
-.today-projects__log {
-  color: var(--link-secondary);
+  font-variant-numeric: tabular-nums;
 }
 
 .today__file-all {

@@ -2,14 +2,11 @@
 // tables stay the only source of keys: this only points at them), and the note window's
 // short fixed list, which has no table of its own. Pure.
 //
-//   viewTable(view, weekTab, { logStatus, project, phase, person, followUp })  { name, table, without?, words?,
+//   viewTable(view, weekTab, { project, person, followUp })  { name, table, without?, words?,
 //                              field?, barWithout?, bar? } of a view: view is the PageViews key
 //                              ("home", "week"...), or null for the dashboard; weekTab the Week
-//                              page's "plan" | "timesheet" | "oncall"; logStatus
-//                              whether the dashboard's note is a project or an area (only they
-//                              keep a status log: S is left out elsewhere); project whether it
+//                              page's "plan" | "timesheet" | "oncall"; project whether it
 //                              is a project's (its own bar, and the rows only: "project" keeps);
-//                              phase whether it is a phase's dashboard (its own bar: [ ] c);
 //                              person whether it is a person's page: rows of a table can be
 //                              page-specific (page: / notOn:); followUp whether Today's
 //                              cursor is on a follow-up row (its bar reads followHint:)
@@ -26,7 +23,6 @@
 //                              takes over (read first there): the Week Plan's gt (the tray, not
 //                              Today); none elsewhere
 import { CALENDAR_KEYS } from "../calendar/calendar-keys.js";
-import { GANTT_KEYS } from "../gantt/gantt-keys.js";
 import { HISTORY_KEYS } from "../history/history-keys.js";
 import { HUB_KEYS, keysFor } from "../hubs/hub-keys.js";
 import { ONCALL_KEYS } from "../oncall/oncall-keys.js";
@@ -49,9 +45,6 @@ const WEEK_TABLES = {
 // Today with the cursor on a follow-up: Space is Followed up…, c and r show (Figma 54:953).
 const TODAY_FOLLOW_UP = { name: "Today", table: TODAY_KEYS, field: "followHint" };
 
-// A template's e edits the chosen phase, milestone or task (its name and days): no dates to ask why.
-const TEMPLATE_EDIT_HELP = "edit the chosen phase, milestone or task (its name and days)";
-
 const VIEW_TABLES = {
   home: { name: "Today", table: TODAY_KEYS },
   // n and a both make a new person there; the bar shows n.
@@ -59,13 +52,8 @@ const VIEW_TABLES = {
   meetings: { name: "Meetings", table: pageKeysFor("meetings") },
   // The Trash has no New button, and Enter there restores the note before it opens it.
   trash: { name: "Trash", table: pageKeysFor("trash"), without: ["add"], words: { open: "restore" } },
-  // A template has no date history, so its list leaves out t; its e edits names and days.
-  template: { name: "Plan Template", table: GANTT_KEYS.filter((key) => key.action !== "history")
-    .map((key) => (key.action === "edit" ? { ...key, help: TEMPLATE_EDIT_HELP } : key)) },
   folder: { name: "Folder", table: FOLDER_KEYS },
   task: { name: "Task", table: TASK_PAGE_KEYS },
-  // a is a plan template's + Task: a project's chart has no task rows.
-  plan: { name: "Plan", table: GANTT_KEYS.filter((key) => key.action !== "addTask") },
   live: { name: "Live Note", table: [] },
   history: { name: "History", table: HISTORY_KEYS },
   settings: { name: "Settings", table: SETTINGS_KEYS },
@@ -78,28 +66,17 @@ const VIEW_TABLES = {
   archive: { name: "Archive", table: pageKeysFor("archive"), without: ["add"] },
 };
 
-// A phase's dashboard (spec 059): the sections' keys, [ ] and c; no status log or History of its own.
-const PHASE = {
-  name: "Phase",
-  table: keysFor("phase"),
-  without: ["logStatus", "projectHistory"],
-  bar: { next: "move", toggle: "done", newTask: "new task", delegate: "delegate", phaseDone: "phase done",
-    previousPhase: "prev/next phase", plan: "Gantt" },
-};
-
 // Keys only a project's page has (hub-keys.js only: "project").
 const PROJECT_ONLY = HUB_KEYS.filter((entry) => entry.only === "project").map((entry) => entry.action);
 // A project's page: its bar as Figma draws it (projectHint:).
 const PROJECT_DASHBOARD = { name: "Project", table: keysFor("project"), field: "projectHint" };
 const DASHBOARD = { name: "Dashboard", table: keysFor(null), without: PROJECT_ONLY };
-// A dashboard that isn't a project's or an area's has no status to log.
-const PLAIN_DASHBOARD = { ...DASHBOARD, without: ["logStatus", ...PROJECT_ONLY] };
 // A person's page: its own keys (Tab, a, r, n, o) and its own bar; h l after j k, as on the
 // other dashboards.
 const PERSON = {
   name: "Person",
   table: keysFor("person"),
-  without: ["logStatus", ...PROJECT_ONLY],
+  without: PROJECT_ONLY,
   bar: { next: "move", previousLane: "columns", nextColumn: "next column", toggle: "done", delegate: "delegate", addTopic: "add topic",
     raised: "raised", oneOnOne: "1:1 notes", openRow: "open" },
 };
@@ -112,14 +89,13 @@ const SCOPE_NAMES = { list: "The List", search: "The Search Box" };
 // The window's keys every view's bar ends with.
 const EVERY_BAR = ["follow", "keys"];
 
-export function viewTable(view, weekTab = "plan", { logStatus = false, project = false, phase = false, person = false, followUp = false } = {}) {
+export function viewTable(view, weekTab = "plan", { project = false, person = false, followUp = false } = {}) {
   if (view === "week") return WEEK_TABLES[weekTab] ?? WEEK_TABLES.plan;
   if (view === "home" && followUp) return TODAY_FOLLOW_UP;
   if (VIEW_TABLES[view]) return VIEW_TABLES[view];
   if (project) return PROJECT_DASHBOARD;
-  if (phase) return PHASE;
   if (person) return PERSON;
-  return logStatus ? DASHBOARD : PLAIN_DASHBOARD;
+  return DASHBOARD;
 }
 
 export function viewHints(view, weekTab, options) {
@@ -134,7 +110,7 @@ export function viewKeyGroups(view, weekTab, options) {
   const { name, table, without = [] } = viewTable(view, weekTab, options);
   const kept = table.filter((entry) => !without.includes(entry.action));
   const own = keyGroups(kept).map((group) => ({ ...group, name: group.name ? `${name}: ${SCOPE_NAMES[group.name] ?? group.name}` : name }));
-  // A key the view lists (a project's g h, a dashboard's g p, the Week Plan's g t) isn't listed
+  // A key the view lists (a project's g h, the Week Plan's g t) isn't listed
   // twice: the view's words say what it does there. The main window's key still works
   // (main-keys.js) unless the view shadows it.
   const listed = new Set(kept.flatMap((entry) => entry.keys));

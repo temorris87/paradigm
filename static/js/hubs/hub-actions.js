@@ -14,7 +14,7 @@
 import { localDay } from "../meetings/meeting-days.js";
 import { addAttendees, dropAttendee, makeMeeting, setMeetingWhen } from "../meetings/meetings-commands.js";
 import { newNoteDialog } from "../notes/note-actions.js";
-import { HUB_GROUPS, groupForKind, hubOf, isArchived, isHub, isPhase } from "../notes/hub-groups.js";
+import { HUB_GROUPS, groupForKind, hubOf, isArchived, isHub } from "../notes/hub-groups.js";
 import { linkPerson, peopleNamed, unlinkPerson } from "../people/people-commands.js";
 import { allPeople, filterOptions, personLabel } from "../people/people-model.js";
 import { addPeopleTo, answerQuestion, defaultDay, dropPersonFrom, makeRecord, reopenQuestion,
@@ -25,11 +25,8 @@ import { formDialog } from "../ui/dialog.js";
 import { openMenu } from "../ui/menu.js";
 import { pickFrom } from "../ui/picker.js";
 import { areaOf, projectsIn } from "./hub-areas.js";
-import { copyDigest, logStatusDialog, statusHistoryDialog, statusHubOf } from "../status/status-commands.js";
 import { addTopicDialog, delegateNewDialog, oweNewDialog, raiseTopic, removeTopic, startOneOnOne } from "../people/topic-commands.js";
 import { addTask, delegateDialog, editTaskDialog, newTaskDialog, removeTaskDialog, setTaskDone, takeBack } from "../tasks/task-commands.js";
-import { applyTemplateDialog, editDatesDialog, historyDialog, newMilestoneDialog, newPhaseDialog, newPlanTemplateDialog,
-  openNeighbourPhase, setMilestoneDone, togglePhaseDone } from "../plan/plan-commands.js";
 import { addFileDialog, detachFile, linkFolderDialog, openFile, pickFolderToUnlink, searchFilesDialog,
   unlinkFolderDialog } from "../files/file-commands.js";
 import { foldersOf } from "../files/files-model.js";
@@ -149,18 +146,6 @@ export function hubLineControls(app) {
     }),
 
     dropWith: (note, person) => app.guard(dropPersonFrom(app, note.id, person)),
-
-    dates: (note) => app.guard(editDatesDialog(app, note.id)),
-
-    history: (note) => app.guard(historyDialog(app, note.id)),
-
-    milestoneState: (button, note) => {
-      const done = Boolean(app.plan.milestone(note.id)?.done_day);
-      openMenu(button, [
-        { label: "Reached", checked: done, run: () => app.guard(setMilestoneDone(app, note.id, true)) },
-        { label: "To Come", checked: !done, run: () => app.guard(setMilestoneDone(app, note.id, false)) },
-      ], { label: "Milestone" });
-    },
   };
 }
 
@@ -252,7 +237,6 @@ function countProjects(tree, areaId) {
 export function hubTabActions(app) {
   const back = { fallbackFocus: () => app.focusNote() };
   const add = {
-    where: (hub) => logStatusDialog(app, hub),
     // A project's Outcome is its text: the note window writes it.
     // (A blocked popup throws at once: as a rejection, guard puts it on the status line.)
     outcome: (hub) => Promise.resolve().then(() => app.openInNoteWindow(hub.id)),
@@ -260,7 +244,6 @@ export function hubTabActions(app) {
     waiting: (person) => delegateNewDialog(app, person),
     owe: (person) => oweNewDialog(app, person),
     personNotes: (person) => app.openInNoteWindow(person.id),
-    digest: (area) => copyDigest(app, area),
     notes: (owner) => newNoteDialog(app, owner.id, { heading: `New Note in "${owner.title}"` }),
     people: (hub) => addPersonTo(app, hub),
     projects: (area) => addProject(app, area, back),
@@ -279,12 +262,8 @@ export function hubTabActions(app) {
     decisions: (owner) => newRecordDialog(app, "decision", owner),
     questions: (owner) => newRecordDialog(app, "question", owner),
     tasks: (owner) => newTaskDialog(app, owner),
-    plan: (project) => newPhaseDialog(app, project),
-    phases: (project) => newPhaseDialog(app, project),
-    milestones: (phase) => newMilestoneDialog(app, phase),
     files: (owner) => addFileDialog(app, owner),
-    // The Templates area's two sections: each makes its kind, then opens it.
-    planTemplates: () => newPlanTemplateDialog(app),
+    // The Templates area's text templates: makes one, then opens it.
     textTemplates: () => newTemplateDialog(app),
   };
   const remove = {
@@ -311,16 +290,10 @@ export function hubTabActions(app) {
     add: (tabKey, owner) => app.guard(add[tabKey]?.(owner)),
     // A section heading's "···" button (anchor): its menu; toList() puts the focus back on the list.
     menu: (tabKey, owner, anchor, toList) => menus[tabKey]?.(owner, anchor, toList),
-    // Keys about the page's owner: S, gp, n and gh (a project's), e on the Outcome; on a person,
+    // Keys about the page's owner: n and gh (a project's), e on the Outcome; on a person,
     // a (add topic) and n (Start 1:1 notes); tab: the History tab a section's History ↗ opens on.
     command: (action, owner, tab) => {
-      if (action === "logStatus") return app.guard(logStatusDialog(app, statusHubOf(app, owner?.id)));
-      if (action === "plan") return app.guard(app.showPlan(owner?.id));
-      if (action === "newTask" && (owner?.kind === "project" || owner?.kind === "phase")) return app.guard(newTaskDialog(app, owner));
-      if (action === "applyTemplate" && owner?.kind === "project") return app.guard(applyTemplateDialog(app, owner));
-      if (action === "phaseDone" && owner?.kind === "phase") return app.guard(togglePhaseDone(app, owner.id));
-      if (action === "previousPhase" && owner?.kind === "phase") return app.guard(openNeighbourPhase(app, owner.id, -1));
-      if (action === "nextPhase" && owner?.kind === "phase") return app.guard(openNeighbourPhase(app, owner.id, 1));
+      if (action === "newTask" && owner?.kind === "project") return app.guard(newTaskDialog(app, owner));
       if (action === "editOutcome" && owner) return app.guard(add.outcome(owner));
       if (action === "projectHistory") return app.guard(app.showHistory(owner?.id, tab));
       if (action === "addTopic" && owner?.kind === "person") return app.guard(addTopicDialog(app, owner));
@@ -330,18 +303,14 @@ export function hubTabActions(app) {
     row: (key, tabKey, owner, row) => {
       if (key === "remove") return app.guard(remove[tabKey]?.(owner, row));
       if (key === "answer") return app.guard(answerDialog(app, app.tree.get(row.id)));
-      if (key === "done" && row.milestone !== undefined) return app.guard(setMilestoneDone(app, row.milestone, !row.done));
       if (key === "done" && row.topic !== undefined) return app.guard(raiseTopic(app, row.topic, true));
       if (key === "done") return app.guard(setTaskDone(app, row.task, !row.done));
       if (key === "edit") return app.guard(editTaskDialog(app, row.task));
       if (key === "delegate") return app.guard(delegateDialog(app, row.task));
       if (key === "takeBack") return app.guard(takeBack(app, row.task));
-      if (key === "history") return app.guard(historyDialog(app, row.id));
-      if (key === "statusHistory") return app.guard(statusHistoryDialog(app, owner));
       if (key === "addSubtask") return app.guard(newTaskDialog(app, owner, app.tasks.get(row.addSubtask)));
       if (key === "openFile") return app.guard(openFile(app, row.file));
       if (key === "openFolder") return app.guard(searchFilesDialog(app, owner, { folderId: row.folder }));
-      if (key === "openTemplate") return app.showTemplate(row.template);
       if (key === "openTask") return app.guard(app.showTask(row.task));
       if (key !== "role") return undefined;
       const [hub, person] = owner.kind === "person" ? [app.tree.get(row.id), owner] : [owner, app.tree.get(row.id)];
@@ -363,15 +332,13 @@ function filesMenu(app, owner) {
   ];
 }
 
-/** New meeting: on a hub (or a note in one) it goes in that hub; on a phase, under the phase
- * (made there by the server in one request); elsewhere (a person, the Meetings page) a Hub dropdown asks, and a
- * person attends it. */
+/** New meeting: on a hub (or a note in one) it goes in that hub; elsewhere (a person, the
+ * Meetings page) a Hub dropdown asks, and a person attends it. */
 export function newMeetingDialog(app, owner = null, { title = "" } = {}) {
-  const phase = owner && isPhase(app.tree, owner.id) ? owner : null;
-  const hub = owner && isHub(app.tree, owner.id) ? owner : phase ? hubOf(app.tree, phase.id) : null;
+  const hub = owner && isHub(app.tree, owner.id) ? owner : null;
   const person = owner?.kind === "person" ? owner : null;
   return formDialog({
-    title: phase ? `New Meeting in "${phase.title}"` : hub ? `New Meeting in "${hub.title}"` : person ? `New Meeting with ${person.title}` : "New Meeting",
+    title: hub ? `New Meeting in "${hub.title}"` : person ? `New Meeting with ${person.title}` : "New Meeting",
     fields: [
       ...(hub ? [] : [hubField(app)]),
       { key: "title", label: "Title", value: title },
@@ -380,7 +347,7 @@ export function newMeetingDialog(app, owner = null, { title = "" } = {}) {
     ],
     submit: "Make It",
     run: (values) => makeMeeting(app, hub ?? chosenHub(app, values), values.title.trim(), values.day, values.time,
-      { attendeeIds: person ? [person.id] : [], strict: true, under: phase?.id ?? null }),
+      { attendeeIds: person ? [person.id] : [], strict: true }),
     fallbackFocus: () => app.focusNote(),
   });
 }
@@ -389,8 +356,7 @@ export function newMeetingDialog(app, owner = null, { title = "" } = {}) {
  * dropdown asks; they are on it). */
 export function newRecordDialog(app, kind, owner) {
   const meeting = owner.kind === "meeting" ? owner : null;
-  // A phase's are made from the phase and, in the same request, under it (phase_id).
-  const hub = meeting || isHub(app.tree, owner.id) || isPhase(app.tree, owner.id) ? owner : null;
+  const hub = meeting || isHub(app.tree, owner.id) ? owner : null;
   const person = owner.kind === "person" ? owner : null;
   return formDialog({
     title: `New ${kind === "decision" ? "Decision" : "Question"} ${meeting ? "from" : person ? "with" : "in"} ${person ? person.title : `"${owner.title}"`}`,
@@ -401,7 +367,7 @@ export function newRecordDialog(app, kind, owner) {
     ],
     submit: "Make It",
     run: (values) => makeRecord(app, kind, hub ?? chosenHub(app, values), values.title.trim(), values.day,
-      { peopleIds: person ? [person.id] : [], strict: true, under: isPhase(app.tree, owner.id) ? owner.id : null }),
+      { peopleIds: person ? [person.id] : [], strict: true }),
     fallbackFocus: () => app.focusNote(),
   });
 }

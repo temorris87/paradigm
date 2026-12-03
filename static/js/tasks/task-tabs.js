@@ -4,8 +4,8 @@
 // and no badge, and can still be chosen. The tooltip and accessible name say the group and its
 // count. Drawn the same on a page's Tasks (hubs/hub-panel.js), Today's Up next and the Week
 // tray; each caller keeps the chosen tab. A dashboard's tabbed card (spec 078) draws its tabs
-// with it too: any list of tabs { key, label, icon, tone? }, and a count of null (Status,
-// Portfolio) draws the icon alone, never faint.
+// with it too: any list of tabs { key, label, icon, tone? }, and a count of null draws the
+// icon alone, never faint.
 //
 //   taskTabs({ chosen, counts, label, tabs, onChoose(key) })   a role="tablist" <div class="task-tabs">;
 //                                   counts: task-groups.js tabCounts, or { key: n | null }; label:
@@ -35,7 +35,7 @@ export function taskTabs({ chosen, counts, label = "Task groups", tabs = TASK_TA
   row.setAttribute("role", "tablist");
   row.setAttribute("aria-label", label);
   for (const tab of tabs) {
-    // null: a tab with no count (Status, Portfolio): its icon alone, never faint.
+    // null: a tab with no count: its icon alone, never faint.
     const count = counts[tab.key] === null ? null : counts[tab.key] ?? 0;
     const node = element("button", `task-tabs__tab task-tabs__tab--${tab.key}${count === 0 ? " task-tabs__tab--empty" : ""}`);
     Object.assign(node, { type: "button", tabIndex: -1, title: tabName(tab, count) });

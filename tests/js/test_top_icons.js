@@ -10,7 +10,7 @@ const T = "2026-11-20T09:00:00.000Z";
 const NOTES = [
   { id: 1, parent_id: null, title: "Platform", kind: "area", updated_at: T },
   { id: 2, parent_id: null, title: "Northwind rollout", kind: "project", area_id: 1, status: "active", updated_at: T },
-  { id: 3, parent_id: 2, title: "Pilot", kind: "phase", updated_at: T },
+  { id: 3, parent_id: 2, title: "Pilot", kind: "", updated_at: T },
   { id: 4, parent_id: null, title: "Old site", kind: "project", archived_at: "2026-11-02 10:00:00", updated_at: T },
   { id: 5, parent_id: null, title: "Style guide", kind: "resource", updated_at: T },
   { id: 6, parent_id: null, title: "Stray idea", updated_at: T },
@@ -78,7 +78,7 @@ test("top icons: the page shown lights its icon; a dashboard its group's", () =>
   }
   assertEqual(lit("folder"), "resources", "a folder's page is in Resources");
   assertEqual(lit(null, 2), "projects", "a project's dashboard lights Projects");
-  assertEqual(lit(null, 3), "projects", "its phase too");
+  assertEqual(lit(null, 3), "projects", "a note in it too");
   assertEqual(lit(null, 1), "areas", "an area lights Areas");
   assertEqual(lit(null, 4), "archive", "an archived hub lights Archive");
   assertEqual(lit(null, 8), "people", "a person lights People");
@@ -88,9 +88,8 @@ test("top icons: the page shown lights its icon; a dashboard its group's", () =>
   assertEqual(lit("live", 2), null);
   assertEqual(lit(null, null), null);
   assertEqual(lit(null, 99), null, "a note gone");
-  // The Templates area (spec 060) and a plan template's page light Templates, not Areas.
+  // The Templates area (spec 060) lights Templates, not Areas.
   assertEqual(litIcon({ view: null, tree: tree(), noteId: 1, templatesAreaId: 1 }), "templates", "the Templates area");
-  assertEqual(litIcon({ view: "template", tree: tree(), noteId: 1, templatesAreaId: 1 }), "templates", "a plan template");
 });
 
 test("top icons: Today's badge is the overdue count, the Inbox's its notes; none at 0", () => {
@@ -167,13 +166,13 @@ test("note window: no navigator; its bar is the breadcrumb, the save state, the 
 test("page widths: every page breakpoint is --page-stack (1100 px), and no page caps itself at 60rem", async () => {
   const tokens = await (await fetch("../../static/css/tokens.css")).text();
   assertTrue(/--page-max:\s*90rem/.test(tokens) && /--page-stack:\s*1100px/.test(tokens), "the tokens");
-  for (const file of ["dashboard", "person-cards", "today", "week", "task-page", "plan-template", "dash-head"]) {
+  for (const file of ["dashboard", "person-cards", "today", "week", "task-page", "dash-head"]) {
     const css = await (await fetch(`../../static/css/${file}.css`)).text();
     const widths = [...css.matchAll(/@media \(max-width: ([\d.]+)px\)/g)].map((match) => match[1]);
     assertTrue(widths.length > 0, `${file}: has a breakpoint`);
     for (const width of widths) assertEqual(width, "1099.98", file);
   }
-  for (const file of ["base", "folder-page", "settings", "landing", "today", "task-page", "plan-template"]) {
+  for (const file of ["base", "folder-page", "settings", "landing", "today", "task-page"]) {
     const css = await (await fetch(`../../static/css/${file}.css`)).text();
     assertTrue(!css.includes("max-width: 60rem"), `${file}: no 60rem cap`);
   }

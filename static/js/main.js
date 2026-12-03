@@ -1,5 +1,5 @@
-// The main window (/): dashboards, Home, People, Meetings, the calendar, the timesheet, plan
-// templates, folders, a task's page, a project's History, the Live note, Settings and the
+// The main window (/): dashboards, Home, People, Meetings, the calendar, the timesheet,
+// folders, a task's page, a project's History, the Live note, Settings and the
 // landing pages (Inbox, Projects, Areas, Resources, Archive), wide; the top bar's Templates
 // opens the Templates area's dashboard (spec 060). A note opens in the note window (windows/note-window.js),
 // and the Live page here shows it as it is typed there (live/live-page.js). No sidebar (spec 054):
@@ -12,8 +12,6 @@ import { CalendarPage } from "./calendar/calendar-page.js";
 import { Changes } from "./connection/changes.js";
 import { Dashboard } from "./hubs/dashboard.js";
 import { setNotePath } from "./notes/app.js";
-import { PlanPage } from "./plan/plan-page.js";
-import { TemplatePage } from "./plan/template-page.js";
 import { FolderPage } from "./resources/folder-page.js";
 import { TaskPage } from "./tasks/task-page.js";
 import { HistoryPage } from "./history/history-page.js";
@@ -23,12 +21,10 @@ import { TimePage } from "./timesheet/time-page.js";
 import { WeekPage } from "./week/week-page.js";
 import { OnCallPage } from "./oncall/oncall-page.js";
 import { onCallApi } from "./oncall/api.js";
-import { planApi } from "./plan/api.js";
 import { drawKeyHints } from "./ui/key-hints.js";
 import { followKeyHints } from "./ui/key-hints-pref.js";
 import { openKeysDialog } from "./ui/keys-dialog.js";
 import { shadowedMainActions, viewHints, viewKeyGroups, viewTable } from "./layout/view-keys.js";
-import { statusHubOf } from "./status/status-commands.js";
 import { MAIN_WINDOW, forgetPlaced } from "./windows/note-window.js";
 import { SettingsPage } from "./settings/settings-page.js";
 import { aboutApi } from "./settings/about-api.js";
@@ -59,13 +55,10 @@ let weekPage = null;
 let appNow = () => null;
 const weekTab = () => weekPage?.view ?? "plan";
 const hintBar = $(".key-hints");
-// S on a dashboard logs status only when the note belongs to a project or an area; a
-// project's page has a bar of its own, and a person's dashboard its own keys (Tab, a, r, n, o).
+// A project's page has a bar of its own, and a person's dashboard its own keys (Tab, a, r, n, o).
 const hintOptions = (app) => {
   const note = app?.tree?.get(app.currentId);
-  return { logStatus: Boolean(app?.tree && statusHubOf(app)),
-    project: note?.kind === "project" && app.tree.parentId(note.id) === null,
-    phase: note?.kind === "phase",
+  return { project: note?.kind === "project" && app.tree.parentId(note.id) === null,
     person: note?.kind === "person",
     // Today's bar follows its cursor: a follow-up row has keys of its own.
     followUp: app?.views?.shown === "home" && app.views.pages.home?.activeItem?.()?.kind === "followup" };
@@ -93,7 +86,7 @@ const app = boot({
       bar: $(".cal-bar"),
       side: $(".cal-side"),
       week: $(".cal-week"),
-      api: { notes: notesApi, meetings: meetingsApi, tasks: tasksApi, calendar: calendarApi, plan: planApi, time: timeApi },
+      api: { notes: notesApi, meetings: meetingsApi, tasks: tasksApi, calendar: calendarApi, time: timeApi },
       changes,
       openNote: (id) => app().guard(app().open(id)),
       openTask: (id) => app().guard(app().showTask(id)),
@@ -115,10 +108,8 @@ const app = boot({
     const onCall = new OnCallPage({ root: $(".week-oncall"), api: onCallApi, app, changes,
       onMove: (days) => week.moveWeek(days) });
     week.hold(calendar, time, onCall);
-    const template = new TemplatePage($(".plan-template-view"), { app, onLeave: () => app().leaveView() });
     const folder = new FolderPage($(".folder-view"), { app, onLeave: () => app().leaveView() });
     const task = new TaskPage($(".task-view"), { app, onLeave: () => app().leaveView(), emailsApi, changes });
-    const plan = new PlanPage($(".plan-view"), { app, onLeave: () => app().leaveView() });
     const historyPage = new HistoryPage($(".history-view"), { app, onLeave: () => app().leaveView() });
     // A note newly opened in the note window, any way, brings the Live page up here.
     const live = new LivePage($(".live-view"), { changes, app, viewer: $("pd-image-viewer"), context: $(".live-context"),
@@ -137,11 +128,9 @@ const app = boot({
       trash: { section: $(".trash"), button: null },
       extraPages: {
         week: { section: weekRoot, show: (ctx) => week.redraw(ctx), enter: () => week.show(app().weekView), focus: () => week.focus() },
-        template: { section: $(".plan-template-view"), show: (ctx) => template.show(ctx), focus: () => template.focus() },
         folder: { section: $(".folder-view"), show: (ctx) => folder.show(ctx), focus: () => folder.focus() },
         // attach: :attach's file picker (tasks/task-emails.js).
         task: { section: $(".task-view"), show: (ctx) => task.show(ctx), focus: () => task.focus(), attach: () => task.attach() },
-        plan: { section: $(".plan-view"), show: (ctx) => plan.show(ctx), enter: () => plan.enter(), focus: () => plan.focus() },
         history: { section: $(".history-view"), show: (ctx) => historyPage.show(ctx), enter: () => historyPage.enter(),
           focus: () => historyPage.focus(), crumbs: (ctx) => historyPage.crumbs(ctx) },
         // state: what the Live page shows, which note commands read (notes/screen-note.js).
@@ -170,7 +159,7 @@ drawHints();
 
 // The top bar's icons (layout/top-icons.js): each opens its page; the page shown (or its
 // dashboard's group) lit, Templates on the
-// Templates area and a plan template (spec 060), Today's and the Inbox's counts, on every redraw.
+// Templates area (spec 060), Today's and the Inbox's counts, on every redraw.
 const topBar = $(".topbar--main");
 topBar.addEventListener("click", (event) => {
   const icon = event.target.closest?.("[data-icon]");
@@ -206,7 +195,7 @@ function showKeys() {
 // draws its labels again for the page now shown.
 const follow = installFollowMode(window, { redraws: app.events });
 
-// Keys of the whole main window (layout/main-keys.js): the palette, Today, the Week, the plan,
+// Keys of the whole main window (layout/main-keys.js): the palette, Today, the Week,
 // a project's History, the Live note, Settings, follow mode, H and L (back and forward a page),
 // the ? list.
 // The Week Plan's own gt (the tray) is read first while that tab is shown and the focus is on
@@ -223,7 +212,6 @@ installMainKeys(window, {
   palette: () => app.guard(openPalette(app, ":")),
   today: () => app.showView("home", "push"),
   week: () => app.calendarCommand(),
-  plan: () => app.guard(app.planKey()),
   history: () => app.guard(app.historyKey()),
   live: () => app.showView("live", "push"),
   settings: () => app.showView("settings", "push"),

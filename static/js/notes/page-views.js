@@ -1,15 +1,15 @@
 // The pages the main window draws in place of a dashboard (Home, People, Meetings, Trash, the
-// calendar, the timesheet, a plan template, a folder, a task, the Live note, Settings, the
+// calendar, the timesheet, a folder, a task, the Live note, Settings, the
 // landing pages: Inbox, Projects, Areas, Resources, Archive): which
 // one shows, if any, and its URL flag and history step. The dashboard stays open under them:
-// /?note=N&people, /?note=N&template=4, /?note=N&task=12.
+// /?note=N&people, /?note=N&folder=4, /?note=N&task=12.
 //
 //   const views = new PageViews({ main, pages: { home, people, meetings }, history, noteUrl() });
 //   views.shown                    "home" | "people" | "meetings" | "trash" | null
 //   views.fromUrl(searchParams)    the view a URL asks for, or null
 //   views.show(key, history, flag?) history: "push" (a command or button), "replace" (the
 //                                  page was loaded with the flag) or "none" (Back/Forward);
-//                                  flag: the URL's flag when it carries a value ("template=4");
+//                                  flag: the URL's flag when it carries a value ("folder=4");
 //                                  the same page with another value (a subtask's page) takes
 //                                  the URL's place, so Back still reaches the dashboard under
 //                                  the first one
@@ -34,10 +34,8 @@ export const PAGE_VIEWS = [
   { key: "meetings", label: "Meetings" },
   { key: "trash", label: "Trash" },
   { key: "week", label: "Week" },
-  { key: "template", label: "Plan Template" },
   { key: "folder", label: "Folder" },
   { key: "task", label: "Task" },
-  { key: "plan", label: "Plan" },
   { key: "live", label: "Live Note" },
   { key: "history", label: "History" },
   { key: "settings", label: "Settings" },

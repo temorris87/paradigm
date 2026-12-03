@@ -4,7 +4,6 @@ import { CALENDAR_KEYS } from "../../static/js/calendar/calendar-keys.js";
 import { NORMAL_KEYS, VISUAL_KEYS } from "../../static/js/editor/keys.js";
 import { CAPTURE_SHEET_KEYS } from "../../static/js/notes/capture-sheet-keys.js";
 import { FOLDER_BROWSER_KEYS } from "../../static/js/files/folder-browser-keys.js";
-import { GANTT_KEYS } from "../../static/js/gantt/gantt-keys.js";
 import { HISTORY_KEYS } from "../../static/js/history/history-keys.js";
 import { HUB_KEYS } from "../../static/js/hubs/hub-keys.js";
 import { MAIN_KEYS, installMainKeys, mainAction } from "../../static/js/layout/main-keys.js";
@@ -22,9 +21,9 @@ import { capKeys, drawKeyHints, hintsOf, keyGroups, keyName } from "../../static
 import { openKeysDialog } from "../../static/js/ui/keys-dialog.js";
 import { assertEqual, assertTrue, test } from "./harness.js";
 
-const TABLES = { MAIN_KEYS, TODAY_KEYS, HUB_KEYS, HISTORY_KEYS, CALENDAR_KEYS, TIME_KEYS, ONCALL_KEYS, PAGE_KEYS, TASK_PAGE_KEYS, GANTT_KEYS,
+const TABLES = { MAIN_KEYS, TODAY_KEYS, HUB_KEYS, HISTORY_KEYS, CALENDAR_KEYS, TIME_KEYS, ONCALL_KEYS, PAGE_KEYS, TASK_PAGE_KEYS,
   FOLDER_KEYS, UI_KEYS, TRIAGE_KEYS, FOLDER_BROWSER_KEYS, CAPTURE_SHEET_KEYS, SETTINGS_KEYS };
-const VIEWS = [null, "home", "people", "meetings", "trash", "template", "folder", "task", "plan", "live", "history", "settings",
+const VIEWS = [null, "home", "people", "meetings", "trash", "folder", "task", "live", "history", "settings",
   "inbox", "projects", "areas", "resources", "archive"];
 const WEEK_TABS = ["plan", "timesheet", "oncall"];
 const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
@@ -54,23 +53,22 @@ test("key hints: a project's bar (projectHint:) names keys HUB_KEYS binds; 1-5 r
     for (const key of capKeys(entry)) assertTrue(bound.has(key), `${entry.action}: ${key}`);
   }
   assertEqual(capKeys({ keys: ["1"], label: "1-5" }).join(), "1,2,3,4,5");
-  assertEqual(hintsOf(HUB_KEYS, { field: "projectHint" }).length, 8);
+  assertEqual(hintsOf(HUB_KEYS, { field: "projectHint" }).length, 6);
 });
 
 test("view keys: n and g h are a project's only: another dashboard's bar and ? list leave them out", () => {
   const helps = (options) => viewKeyGroups(null, "plan", options).flatMap((group) => group.rows.map((row) => row.keys.join()));
-  assertTrue(!helps({ logStatus: true }).includes("n"), "an area: no n");
-  assertTrue(!helps({}).includes("n"), "a person: no n");
-  assertTrue(helps({ logStatus: true, project: true }).includes("n"));
-  assertTrue(helps({ logStatus: true, project: true }).includes("g h"));
+  assertTrue(!helps({}).includes("n"), "an area: no n");
+  assertTrue(helps({ project: true }).includes("n"));
+  assertTrue(helps({ project: true }).includes("g h"));
   assertEqual(viewTable("history").name, "History");
 });
 
 test("view keys: a project's ? list names each key once; g h is HUB_KEYS' and still works", () => {
-  const keys = viewKeyGroups(null, "plan", { logStatus: true, project: true }).flatMap((group) => group.rows.flatMap((row) => row.keys));
+  const keys = viewKeyGroups(null, "plan", { project: true }).flatMap((group) => group.rows.flatMap((row) => row.keys));
   const twice = keys.filter((key, i) => keys.indexOf(key) !== i);
   assertEqual(twice.join(), "", "no key twice");
-  const gh = viewKeyGroups(null, "plan", { logStatus: true, project: true })
+  const gh = viewKeyGroups(null, "plan", { project: true })
     .flatMap((group) => group.rows.map((row) => ({ group: group.name, ...row }))).filter((row) => row.keys.join() === "g h");
   assertEqual(gh.length, 1);
   assertEqual(gh[0].help, HUB_KEYS.find((entry) => entry.action === "projectHistory").help, "the HUB_KEYS entry");
@@ -100,12 +98,10 @@ test("view keys: every main-window view's bar ends with f follow and ? all keys;
   for (const view of VIEWS) assertTrue(caps(view).endsWith("f,?"), String(view));
   for (const tab of WEEK_TABS) assertTrue(caps("week", tab).endsWith("f,?"), tab);
   assertEqual(viewHints("live").map(({ cap, words }) => `${cap} ${words}`).join(), "g t Today,g w Week,: command,H L back / forward,f follow,? all keys");
-  const projectCaps = viewHints(null, "plan", { logStatus: true }).map(({ cap }) => cap).join();
-  assertEqual(projectCaps, "j k,h l,Enter,z,a,Space,S,e,f,?", "an area's dashboard: the sections' keys");
-  assertEqual(viewHints(null, "plan", { logStatus: true, project: true }).map(({ cap, words }) => `${cap} ${words}`).join(),
-    "j k move,h l columns,Space done,n new task,d delegate,S log status,e edit outcome,g p Gantt,f follow,? all keys", "a project's page: Figma's bar");
+  assertEqual(caps(null), "j k,h l,Enter,z,a,Space,e,f,?", "an area's dashboard: the sections' keys, no S (spec 086)");
+  assertEqual(viewHints(null, "plan", { project: true }).map(({ cap, words }) => `${cap} ${words}`).join(),
+    "j k move,h l columns,Space done,n new task,d delegate,e edit outcome,f follow,? all keys", "a project's page: no S or g p (spec 086)");
   assertEqual(caps("history"), "j k,Enter,1-5,/,Esc,f,?", "History's bar");
-  assertEqual(caps(null), "j k,h l,Enter,z,a,Space,e,f,?", "a person's dashboard: no status to log");
   assertEqual(viewHints("settings").map(({ cap, words }) => `${cap} ${words}`).join(), "Esc back,f follow,? all keys", "Settings: Esc back, f follow, ? all keys");
   assertEqual(caps("trash"), "j k,Enter,/,f,?", "the Trash has no New");
   assertEqual(viewHints("task").map(({ cap, words }) => `${cap} ${words}`).join(),
@@ -172,8 +168,10 @@ test("view keys: the ? list leaves out what the bar leaves out", () => {
   assertTrue(helps("people").includes("a"));
   assertTrue(helps("settings").includes("g ,"), "Settings: the window's keys in its ? list");
   assertTrue(!helps("week", "timesheet").includes("c"), "the Timesheet: no c, its copy is gone");
-  assertTrue(!helps(null).includes("S"), "a person's dashboard: no Log Status");
-  assertTrue(helps(null, "plan", { logStatus: true }).includes("S"));
+  for (const options of [{}, { project: true }, { person: true }]) {
+    const listed = helps(null, "plan", options);
+    for (const key of ["S", "g p", "t", "c", "[", "]"]) assertTrue(!listed.includes(key), `no ${key} (spec 086): ${JSON.stringify(options)}`);
+  }
 });
 
 test("main keys: f's help names follow mode's own keys from their table", () => {
@@ -293,20 +291,13 @@ test("key hints: < > choose the previous or next task tab on a page's sections, 
   assertTrue(listed.includes("<") && listed.includes(">"), "Today's ? list names them");
 });
 
-test("view keys: a plan template's ? list leaves out t, since a template has no date history (spec 062)", () => {
-  const actions = (view) => viewTable(view).table.map((entry) => entry.action);
-  assertTrue(actions("plan").includes("history"), "the plan page lists t");
-  assertTrue(!actions("template").includes("history"), "the template page does not");
-});
-
-test("view keys: the Gantt has no story, scope or paste keys; a is a plan template's + Task only (spec 085)", () => {
-  const keys = GANTT_KEYS.flatMap((each) => each.keys);
-  for (const key of ["E", "J", "K", "c", "P"]) assertTrue(!keys.includes(key), `${key} is gone`);
-  assertTrue(!GANTT_KEYS.some((each) => /\bstor(y|ies)\b/i.test(`${each.help} ${each.hint ?? ""}`)), "no story words");
-  assertEqual(GANTT_KEYS.find((each) => each.action === "edit").help, "Edit dates…");
-  const actions = (view) => viewTable(view).table.map((each) => each.action);
-  assertTrue(!actions("plan").includes("addTask") && actions("template").includes("addTask"), "a is listed on a template only");
-  assertTrue(!hintsOf(viewTable("plan").table).some(({ words }) => /story/.test(words)), "the hint bar has no a story");
-  const templateEdit = viewTable("template").table.find((each) => each.action === "edit");
-  assertEqual(templateEdit.help, "edit the chosen phase, milestone or task (its name and days)");
+test("view keys: no plan or plan template page, and no g p anywhere (spec 086)", () => {
+  assertEqual(viewTable("plan").name, "Dashboard", "no Plan view: the dashboard's table");
+  assertEqual(viewTable("template").name, "Dashboard", "no Plan Template view");
+  assertTrue(!MAIN_KEYS.some((entry) => entry.keys.includes("gp")), "the window has no g p");
+  for (const [name, table] of Object.entries(TABLES)) {
+    for (const entry of table) {
+      assertTrue(!["logStatus", "plan", "phaseDone", "previousPhase", "nextPhase"].includes(entry.action), `${name}: ${entry.action}`);
+    }
+  }
 });

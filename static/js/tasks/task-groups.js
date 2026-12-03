@@ -31,7 +31,7 @@
 //                                   with tasks, in the tabs' order; all empty: Late Tasks
 //   openingTab(stored, counts, tabs?)   stored when it is a tab, else defaultTab
 //   stepTab(key, step, tabs?)       the tab step (1, -1) away, wrapping round (tabs: TASK_TABS)
-import { addDays, daysBetween, shortDay } from "../plan/plan-model.js";
+import { addDays, daysBetween, shortDay } from "../ui/days.js";
 import { dayText } from "../ui/dates.js";
 
 export const TASK_GROUPS = Object.freeze([

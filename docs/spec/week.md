@@ -13,8 +13,8 @@ How the app behaves. Kept up to date by each feature that changes it.
   only when something is on them, or with Show Weekend); each day's head has its free hours
   (under the date when the column is narrow, never into the next day's head: 2026-11-28)
   and a capacity bar (meetings, then focus blocks, as parts of the working day, lunch out);
-  the "due" strip holds tasks due that day ("not placed" when no block comes before it),
-  milestones and untimed meetings. Meetings (an end time, else 30 min; cancelled struck
+  the "due" strip holds tasks due that day ("not placed" when no block comes before it)
+  and untimed meetings (its ◆ milestone chips went with the plan: feature 086, 2026-12-03). Meetings (an end time, else 30 min; cancelled struck
   through) and task blocks. The tray ("To Plan · N", counting every row) holds every open,
   top-level task of mine in a live hub that isn't on hold, and on notes outside any hub, each
   once, in the first group that takes it (Tyson, 2026-11-26; it replaced Next actions):
@@ -117,8 +117,7 @@ How the app behaves. Kept up to date by each feature that changes it.
     several-day entry); all three answer with the settings plus the entry as `off`. The
     settings' `time_off` rows and the week's `pto` rows carry `start` and `end` (`""` untimed),
     and `pto` may list several entries a day (the untimed one, then the blocks by start).
-    Stored in `time_off.start_min`/`end_min` (migration 038); a block is never a whole day off,
-    so the Gantt's days are unchanged.
+    Stored in `time_off.start_min`/`end_min` (migration 038); a block is never a whole day off.
 - Time Off and Sick Time from the Week (feature 063, Tyson, 2026-11-28; Figma Week `74:2225`,
   dialog `74:2687`): two of the calendar's ways log them too, clicking an empty slot and
   dragging from the tray; the Settings card "Time Off and Sick Time" stays as the full list

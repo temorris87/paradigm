@@ -1,5 +1,5 @@
 """Subtasks at any depth up to MAX_TASK_DEPTH: creating, closing a subtree, deleting one,
-moving among nested siblings, the Trash, and plan templates staying one level."""
+moving among nested siblings, and the Trash."""
 import tempfile
 import unittest
 from pathlib import Path
@@ -8,8 +8,6 @@ from paradigm.db.connection import Database
 from paradigm.db.migrate import migrate
 from paradigm.db.notes_repo import NoteRepository
 from paradigm.db.people_repo import PeopleRepository
-from paradigm.db.plan_repo import PlanRepository
-from paradigm.db.plan_templates_repo import PlanTemplateRepository
 from paradigm.db.tasks_repo import MAX_TASK_DEPTH, NoTasksHere, NotFound, TaskRepository
 from paradigm.db.trash_repo import TrashRepository
 from helpers import RunningServer
@@ -192,20 +190,6 @@ class TaskNestingTest(unittest.TestCase):
         with self.db.reading() as conn:
             self.assertEqual(conn.execute("SELECT count(*) FROM tasks").fetchone()[0], 0)
             self.assertEqual(conn.execute("SELECT count(*) FROM task_sessions").fetchone()[0], 0)
-
-    def test_a_saved_plan_template_keeps_one_level(self) -> None:
-        area = self.notes.create(None, "Facilities")
-        self.notes.set_kind(area["id"], "area")
-        self.notes.set_area(self.note_id, area["id"])
-        plan = PlanRepository(self.db, clock=self.clock, today=lambda: self.today)
-        phase_id = plan.create_phase(self.note_id, "Pack", "2026-11-23", "2026-11-27")
-        top = self.tasks.create(phase_id, "Boxes")
-        sub = self.tasks.create(phase_id, "Buy tape", top["id"])
-        self.tasks.create(phase_id, "Pick a colour", sub["id"])
-        templates = PlanTemplateRepository(self.db, self.tasks, clock=self.clock)
-        saved = templates.save_from(self.note_id, "Office move")
-        titles = [task["title"] for item in saved["items"] for task in item["tasks"]]
-        self.assertEqual(titles, ["Boxes", "Buy tape"])
 
 
 class TaskNestingApiTest(unittest.TestCase):

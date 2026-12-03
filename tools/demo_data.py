@@ -118,31 +118,6 @@ def link_people(api, hubs, people):
             api.post("/api/person/link", {"hub_id": hubs[hub], "person_id": people[name]})
 
 
-def make_plans(api, hubs, week):
-    design = api.post("/api/phase/create", {"project_id": hubs["portal"], "title": "Design",
-                                            "start": week.day(-14), "end": week.day(-1)})["note"]
-    api.post("/api/phase/create", {"project_id": hubs["portal"], "title": "Build",
-                                   "start": week.day(0), "end": week.day(13)})
-    api.post("/api/phase/create", {"project_id": hubs["portal"], "title": "Pilot",
-                                   "start": week.day(14), "end": week.day(18)})
-    done = api.post("/api/milestone/create", {"owner_id": design["id"], "title": "Designs signed off",
-                                              "day": week.day(-2)})["note"]
-    api.post("/api/milestone/done", {"id": done["id"], "done": True})
-    api.post("/api/milestone/create", {"owner_id": hubs["portal"], "title": "Pilot go-live", "day": week.day(14)})
-    api.post("/api/phase/create", {"project_id": hubs["rollout"], "title": "Site 1",
-                                   "start": week.day(3), "end": week.day(16)})
-    api.post("/api/milestone/create", {"owner_id": hubs["rollout"], "title": "Site 1 live", "day": week.day(16)})
-
-
-def make_status(api, hubs, week):
-    for hub, day, health, text in [
-            ("portal", -4, "on_track", "Build started on time; API contract agreed."),
-            ("migration", -1, "at_risk", "Two reports still read the old warehouse."),
-            ("rollout", -9, "blocked", "Waiting on Northwind's network change window.")]:
-        api.post("/api/status_log/create", {"note_id": hubs[hub], "day": week.day(day), "health": health,
-                                            "text": text})
-
-
 def task(api, note_id, title, due="", estimate=None):
     made = api.post("/api/task/create", {"note_id": note_id, "title": title, "due": due})
     if estimate:
@@ -233,8 +208,6 @@ def fill(api, today):
     people = make_people(api)
     hubs = make_hubs(api, week)
     link_people(api, hubs, people)
-    make_plans(api, hubs, week)
-    make_status(api, hubs, week)
     tasks = make_tasks(api, hubs, people, week)
     make_meetings(api, hubs, people, week)
     make_records(api, hubs, week)

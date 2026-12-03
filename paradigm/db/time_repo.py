@@ -382,8 +382,8 @@ def _clean_note(note: object) -> str:
 
 
 def holiday_dates(conn: sqlite3.Connection, first: date, last: date) -> Dict[date, str]:
-    """{day: name} of the holidays between first and last, as the timesheet counts them (the
-    plan templates skip them too). Seeds the US list the first time, as Settings does."""
+    """{day: name} of the holidays between first and last, as the timesheet counts them.
+    Seeds the US list the first time, as Settings does."""
     _seed(conn)
     observed = conn.execute("SELECT value FROM time_settings WHERE key = 'observed'").fetchone()
     days, _ = holiday_days([(row["name"], row["rule"]) for row in conn.execute("SELECT name, rule FROM holidays")],
@@ -393,7 +393,7 @@ def holiday_dates(conn: sqlite3.Connection, first: date, last: date) -> Dict[dat
 
 def whole_days_off(conn: sqlite3.Connection) -> Set[date]:
     """Every day of your own time off, of either kind, taken as a whole day (minutes 0, no
-    times). Part days and time blocks still count as working days on the Gantt."""
+    times). Part days and time blocks are not whole days off."""
     days: Set[date] = set()
     for row in conn.execute("SELECT first, last FROM time_off WHERE minutes = 0 AND start_min IS NULL"):
         day, last = date.fromisoformat(row["first"]), date.fromisoformat(row["last"])

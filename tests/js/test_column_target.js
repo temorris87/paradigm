@@ -174,28 +174,8 @@ test("column target: a project's shared Nothing yet line under both lanes is not
   });
 });
 
-test("column target: a phase's page draws Tasks and Milestones side by side; h l (← →) cross them, nothing else", () => {
-  const sections = [card("tasks", "Draft", "Review", "Ship"), card("milestones", "◆ Sign-off"), card("files", "spec.pdf"), card("notes", "Kickoff")];
-  // hub.css: [data-page="phase"] .hub__lane--page, two columns.
-  const phaseGrid = (root) => Object.assign(root.querySelector(".hub__lane--page").style,
-    { display: "grid", gridTemplateColumns: "250px 250px", alignItems: "start" });
-  withPanel(sections, phaseGrid, ({ panel, title, at }) => {
-    panel.moveTo(at("Review"));
-    panel.perform("nextLane");
-    assertEqual(title(), "◆ Sign-off", "l from a task: the milestone beside it");
-    panel.perform("nextLane");
-    assertEqual(title(), "◆ Sign-off", "no wrap past Milestones");
-    panel.perform("previousLane");
-    assertEqual(title(), "Draft", "h back to Tasks, the row nearest in height");
-    panel.perform("previousLane");
-    assertEqual(title(), "Draft", "no wrap past Tasks");
-    panel.moveTo(at("spec.pdf"));
-    panel.perform("nextLane");
-    assertEqual(title(), "Kickoff", "the row under them: Files and Notes side by side too");
-    panel.moveTo(at("Ship"));
-    panel.perform("nextLane");
-    assertEqual(title(), "◆ Sign-off", "never down to Notes");
-  });
+test("column target: a note's sections stack in the note window: h and l do nothing", () => {
+  const sections = [card("tasks", "Draft", "Review", "Ship"), card("files", "spec.pdf"), card("notes", "Kickoff")];
   // A meeting's (or any note's) sections stack: h and l do nothing.
   withPanel(sections, () => {}, ({ panel, title, at }) => {
     panel.moveTo(at("Ship"));
@@ -205,17 +185,17 @@ test("column target: a phase's page draws Tasks and Milestones side by side; h l
 });
 
 test("column target: in the note window's panel, h l and ← → are the keys that cross the columns", () => {
-  const sections = [card("tasks", "Draft"), card("milestones", "◆ Sign-off")];
+  const sections = [card("tasks", "Draft"), card("files", "spec.pdf")];
   withPanel(sections, (root) => Object.assign(root.querySelector(".hub__lane--page").style,
     { display: "grid", gridTemplateColumns: "250px 250px", alignItems: "start" }), ({ panel, title, at }) => {
     const key = (k) => panel.list.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true, cancelable: true }));
     panel.moveTo(at("Draft"));
     key("l");
-    assertEqual(title(), "◆ Sign-off");
+    assertEqual(title(), "spec.pdf");
     key("h");
     assertEqual(title(), "Draft");
     key("ArrowRight");
-    assertEqual(title(), "◆ Sign-off", "→ as l");
+    assertEqual(title(), "spec.pdf", "→ as l");
     key("ArrowLeft");
     assertEqual(title(), "Draft", "← as h");
   });

@@ -1,5 +1,4 @@
-"""Hubs with a job (035_templates_area.sql): the one area that holds every text template and
-every plan template. The only code that records the area in the special_hubs table
+"""Hubs with a job (035_templates_area.sql): the one area that holds every text template. The only code that records the area in the special_hubs table
 (trash_repo.py drops its row when the area is purged for good).
 
 ensure() runs once at start-up, after the migrations: it finds or makes the area and gathers
@@ -28,12 +27,11 @@ class TemplatesArea:
         self._clock = clock
 
     def ensure(self) -> int:
-        """The templates area, made or found, with every plan template on it and every
-        top-level text template moved under it. Idempotent; one transaction."""
+        """The templates area, made or found, with every top-level text template moved under
+        it. Idempotent; one transaction."""
         now = self._clock()
         with self._db.transaction() as conn:
             area_id = area_in(conn, now)
-            conn.execute("UPDATE plan_templates SET area_id = ? WHERE area_id IS NOT ?", (area_id, area_id))
             _gather_text_templates(conn, area_id, now)
             return area_id
 

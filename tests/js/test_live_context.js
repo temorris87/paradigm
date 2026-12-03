@@ -8,7 +8,6 @@ import { ContextColumn, FOOT_TEXT } from "../../static/js/live/context-column.js
 import { Meetings } from "../../static/js/meetings/meetings-model.js";
 import { PageViews } from "../../static/js/notes/page-views.js";
 import { NoteTree } from "../../static/js/notes/tree-model.js";
-import { StatusLogs } from "../../static/js/status/status-model.js";
 import { renderMarkdown } from "../../static/js/markdown/index.js";
 import { assertEqual, assertTrue, test } from "./harness.js";
 
@@ -72,16 +71,16 @@ test("live context: the kind's word, a note with none a Note", () => {
   assertEqual(kindLabel(undefined), "Note");
 });
 
-test("live context: the hub with its health word; no hub, none", () => {
+test("live context: the hub, with no health word (spec 086); no hub, none", () => {
   const tree = new NoteTree([
     { id: 1, parent_id: null, title: "Customer portal v2", kind: "project" },
     { id: 2, parent_id: 1, title: "Kickoff", kind: "meeting" },
     { id: 3, parent_id: null, title: "Loose", kind: "" },
   ]);
-  const logs = new StatusLogs([{ id: 1, note_id: 1, day: TODAY, health: "on_track", text: "fine" }]);
-  assertEqual(json(hubLine(tree, logs, 2, TODAY)), json({ id: 1, title: "Customer portal v2", key: "on_track", word: "on track" }));
-  assertEqual(hubLine(tree, new StatusLogs(), 2, TODAY).word, "no status yet");
-  assertEqual(hubLine(tree, logs, 3, TODAY), null);
+  assertEqual(json(hubLine(tree, 2)), json({ id: 1, title: "Customer portal v2" }));
+  assertEqual(hubLine(tree, 3), null);
+  // The hub itself open: its title is already the line above, so no hub line.
+  assertEqual(hubLine(tree, 1), null);
 });
 
 test("live context: a meeting's day and time, then who is in it", () => {
@@ -99,13 +98,13 @@ test("live context: the whole model for a meeting and for a plain note", () => {
   ]);
   const meetings = new Meetings([{ id: 2, day: "2026-12-02", time: "13:00", end_time: "14:00", attendees: [5] }]);
   const state = { id: 2, title: "Kickoff", kind: "meeting", fields: [{ name: "body", label: "Notes", text: "## A" }] };
-  const context = liveContext(state, { tree, meetings, statusLogs: new StatusLogs(), today: TODAY });
+  const context = liveContext(state, { tree, meetings });
   assertEqual(context.kind, "Meeting");
   assertEqual(context.hub.title, "Acme");
   assertEqual(context.facts.at(-1).text, "Ann Example");
   assertEqual(context.toc.length, 3);
   const plain = liveContext({ id: 6, title: "Plain", kind: "", fields: [{ name: "body", label: "Notes", text: "words" }] },
-    { tree, meetings, today: TODAY });
+    { tree, meetings });
   assertEqual(json([plain.kind, plain.title, plain.hub.title, plain.facts.length, plain.toc.length]), json(["Note", "Plain", "Acme", 0, 0]));
 });
 
@@ -133,7 +132,7 @@ function withLive(body) {
     { id: 2, parent_id: 1, title: "Kickoff", kind: "meeting" },
   ]);
   const app = { tree, meetings: new Meetings([{ id: 2, day: "2026-12-02", time: "13:00", end_time: "14:00", attendees: [] }]),
-    statusLogs: new StatusLogs(), today: () => TODAY, markdownOptions: () => ({}), guard: () => {} };
+    today: () => TODAY, markdownOptions: () => ({}), guard: () => {} };
   const page = new LivePage(section, { app: () => app, context: aside });
   try {
     body({ page, section, aside });

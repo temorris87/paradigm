@@ -1,16 +1,16 @@
 // The page around the open note's text: the card under the breadcrumb (hub-line.js), the
 // label over each text box (fields.js), and the sections under the text (hub-sections.js).
-// A hub, a person, a meeting, a phase or a milestone gets the card and its sections (a person
+// A hub, a person or a meeting gets the card and its sections (a person
 // in the main window: the sections only, its dashboard head taking the card's place); a
 // decision or question the card; any other note its Tasks and Files. It knows the tree, the
-// people, the meetings, the records, the plan and the section table, and tells the page which
+// people, the meetings, the records and the section table, and tells the page which
 // note to open; it never opens notes itself.
 //
 //   const hub = new HubPage({ page: mainElement, line, section, labels, onOpen(id, at?),
 //                             onLeave(), controls, tabActions, renderSnippet(markdown),
 //                             hideSections: [...], dashboard: true, sheet });
 //     dashboard: the main window: a hub's or a person's sections in two lanes (Act, Know:
-//             hub-sections.js DASHBOARD_LAYOUT), the plan drawn as a chart instead; a tabbed
+//             hub-sections.js DASHBOARD_LAYOUT); a tabbed
 //             card (spec 078) drawn as one section, its chosen tab's (tabbed-card.js), every
 //             tab's rows worked out for the counts
 //     labels: { main, agenda, agendaField }: the label elements over the text boxes, and the
@@ -18,12 +18,11 @@
 //     controls: the card's buttons (hub-actions.js hubLineControls)
 //     tabActions: { add(sectionKey, owner), menu(sectionKey, owner, anchorButton, back),
 //             row(key, sectionKey, owner, row), command(action, owner) }
-//             (hub-actions.js); menu: a heading's "···" button (back() refocuses the list); command: "logStatus", "plan",
+//             (hub-actions.js); menu: a heading's "···" button (back() refocuses the list); command:
 //             "newTask", "editOutcome", "projectHistory" (with the History tab to open on),
-//             "applyTemplate" (a project's Phases), on a phase "phaseDone", "previousPhase", "nextPhase",
 //             and on a person "addTopic" and "oneOnOne";
 //             row keys besides the row's buttons: "addSubtask", "openFile", "openFolder",
-//             "openTemplate", "openTask"
+//             "openTask"
 //     at: { field, line } when a row points into the text (a mention)
 //     sheet: the note window's .sheet around the sections (section-sheet.js): they slide up
 //             over the text from a bar of counts; closed whenever another note opens
@@ -38,7 +37,7 @@
 import { Tasks } from "../tasks/tasks-model.js";
 import { filterGroup, groupCounts, openingTab } from "../tasks/task-groups.js";
 import { Meetings } from "../meetings/meetings-model.js";
-import { hubOf, isDecisionOrQuestion, isHub, isMeeting, isMilestone, isPerson, isPhase } from "../notes/hub-groups.js";
+import { hubOf, isDecisionOrQuestion, isHub, isMeeting, isPerson } from "../notes/hub-groups.js";
 import { Links } from "../notes/links.js";
 import { People } from "../people/people-model.js";
 import { Records } from "../records/records-model.js";
@@ -86,7 +85,7 @@ export class HubPage {
       onMenu: (sectionDef, anchor) => this.tabActions.menu?.(sectionDef.base ?? sectionDef.key, this.hub, anchor,
         () => this.panel.focus()),
       onRowAction: (sectionDef, row, key) => this.tabActions.row(key, sectionDef.base ?? sectionDef.key, this.hub, row),
-      // Keys about the page's owner, not a row: S (Log status…), gp (the full plan), n (a new
+      // Keys about the page's owner, not a row: n (a new
       // task on a project, 1:1 notes on a person), a (a topic, on a person), gh (its History),
       // e on the Outcome.
       onCommand: (action) => this.tabActions.command?.(action, this.hub),
@@ -118,7 +117,7 @@ export class HubPage {
     const { tree } = this.ctx;
     // A person in the main window has no card: their dashboard head shows the role, org and
     // email, and the note menu's Edit details… changes them.
-    const carded = [isHub, isPerson, isMeeting, isDecisionOrQuestion, isPhase, isMilestone].some((is) => is(tree, currentId))
+    const carded = [isHub, isPerson, isMeeting, isDecisionOrQuestion].some((is) => is(tree, currentId))
       && !(this.dashboard && isPerson(tree, currentId));
     const note = tree.get(currentId) ?? null;
     if (this.hub?.id !== note?.id) {
@@ -145,8 +144,8 @@ export class HubPage {
       .flatMap((entry) => (entry.card ? entry.tabs : [entry])) : shown(sectionsFor(this.hub));
     this.page.dataset.page = this.hub?.kind ?? "note";
     this.showLabels(note);
-    // A project's and a phase's dashboards have their head's facts row instead of the card (dash-head.js).
-    const headed = this.dashboard && ((note?.kind === "project" && tree.parentId(note.id) === null) || isPhase(tree, note?.id));
+    // A project's dashboard has its head's facts row instead of the card (dash-head.js).
+    const headed = this.dashboard && note?.kind === "project" && tree.parentId(note.id) === null;
     showHubLine(this.line, this.ctx, carded && !headed ? note : null, (id) => this.onOpen(id), this.controls);
     this.section.hidden = !this.hasPanel;
     this.redraw();
@@ -186,9 +185,8 @@ export class HubPage {
       main: this.lanes?.main === section.key,
       empty: tabs ? "Nothing here" : section.empty(hub),
       tabs,
-      // live: nothing is added to an archived owner (a project's Phases).
+      // live: nothing is added to an archived owner.
       add: section.live && hub.archived_at ? null : section.add?.label ?? null,
-      strip: Boolean(section.strip),
       addPlain: Boolean(section.add?.plain),
       tools: section.tools ? section.tools(hub, rows) : null,
       menu: section.menu?.label ?? null,
@@ -225,9 +223,6 @@ export class HubPage {
     if (row.addSubtask !== undefined) return this.tabActions.row("addSubtask", sectionDef.key, this.hub, row);
     if (row.folder !== undefined) return this.tabActions.row("openFolder", sectionDef.key, this.hub, row);
     if (row.file !== undefined) return this.tabActions.row("openFile", sectionDef.key, this.hub, row);
-    if (row.template !== undefined) return this.tabActions.row("openTemplate", sectionDef.key, this.hub, row);
-    if (row.statusEntry !== undefined || row.statusHistory) return this.tabActions.row("statusHistory", sectionDef.key, this.hub, row);
-    if (row.digest) return this.tabActions.add("digest", this.hub);
     if (row.inert) return undefined;
     // A person's Notes: written in the note window, as its Edit ↗ does.
     if (row.doc !== undefined) return this.tabActions.add(sectionDef.key, this.hub);

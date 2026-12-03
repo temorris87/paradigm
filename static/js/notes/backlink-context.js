@@ -16,7 +16,7 @@ const LEADS = [
   /^(?:[-*+]|\d+[.)])\s+/, // a list item
   /^\[[ xX]\]\s+/, // its box
 ];
-const KINDS = { meeting: "Meeting", decision: "Decision", question: "Question", phase: "Phase", milestone: "Milestone",
+const KINDS = { meeting: "Meeting", decision: "Decision", question: "Question",
   project: "Project", area: "Area", resource: "Resource", person: "Person", template: "Template" };
 const ELLIPSIS = "…";
 

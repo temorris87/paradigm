@@ -52,12 +52,7 @@ export class ContextColumn {
     this.kind.textContent = context.kind;
     this.title.textContent = context.title;
     this.hub.hidden = !context.hub;
-    if (context.hub) {
-      const dot = element("span", `live-context__dot health--${context.hub.key}`);
-      dot.setAttribute("aria-hidden", "true");
-      this.hub.replaceChildren(dot, element("span", "live-context__hub-name", context.hub.title),
-        element("span", "live-context__hub-word", ` · ${context.hub.word}`));
-    }
+    if (context.hub) this.hub.replaceChildren(element("span", "live-context__hub-name", context.hub.title));
     this.facts.hidden = !context.facts.length;
     this.facts.replaceChildren(...context.facts.map((fact) => {
       const line = element("p", "live-context__fact");

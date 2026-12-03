@@ -41,8 +41,8 @@ test("\\ menu: a meeting's lines, outside a table: capture, insert, attendees an
 test("\\ menu: lines that don't apply are left out, by kind and place", () => {
   assertEqual(shape(menuFor(2, { place: { inTable: true } })), "CAPTURE t q d | INSERT D p m | THIS NOTE a s c e", "in a table");
   assertEqual(shape(menuFor(2, { place: { inFence: true } })), "CAPTURE t q d | INSERT D p m | THIS NOTE a e", "in a fence");
-  assertEqual(shape(menuFor(3)), "CAPTURE t q d | INSERT D T p m | THIS NOTE l e", "a project logs status");
-  assertEqual(shape(menuFor(1)), "CAPTURE t q d | INSERT D T p m | THIS NOTE l e", "an area too");
+  assertEqual(shape(menuFor(3)), "CAPTURE t q d | INSERT D T p m | THIS NOTE e", "a project: no l, no status log (spec 086)");
+  assertEqual(shape(menuFor(1)), "CAPTURE t q d | INSERT D T p m | THIS NOTE e", "an area neither");
   assertEqual(shape(menuFor(4)), "CAPTURE t q d | INSERT D T p m | THIS NOTE w e", "a decision in a project");
   assertEqual(shape(menuFor(5)), "CAPTURE t q d | INSERT D T p | THIS NOTE e", "no hub: no meeting");
   assertEqual(shape(menuFor(6)), "CAPTURE t q d | INSERT D T p | THIS NOTE e", "a resource is no hub");
@@ -56,7 +56,7 @@ test("\\ menu: lines that don't apply are left out, by kind and place", () => {
 test("\\ menu: one source: each line's key once, in its group's order, none of the menu's own keys", () => {
   const menued = NOTE_COMMANDS.filter((command) => command.menu);
   assertEqual(menued.map((command) => command.name).sort().join(),
-    "attendee,diagram,export,log,meeting,table,tcopy,template,tsort,with");
+    "attendee,diagram,export,meeting,table,tcopy,template,tsort,with");
   for (const group of LEADER_GROUPS.filter((each) => each.keys)) {
     const keys = menued.filter((command) => command.menu.group === group.id).map((command) => command.menu.key).sort();
     assertEqual(keys.join(), [...group.keys].sort().join(), group.id);
@@ -263,20 +263,17 @@ function takeDialog() {
   return title;
 }
 
-test("note window: m a w l in the \\ menu open what their commands and cards open; absent on the wrong kind of note", async () => {
+test("note window: m a w in the \\ menu open what their commands and cards open; absent on the wrong kind of note", async () => {
   const { NoteCaptures } = await import("../../static/js/notes/capture-actions.js");
-  const { runNoteCommand } = await import("../../static/js/notes/commands.js");
   const { hubLineControls, newMeetingDialog } = await import("../../static/js/hubs/hub-actions.js");
   const { hubOf } = await import("../../static/js/notes/hub-groups.js");
-  const { StatusLogs } = await import("../../static/js/status/status-model.js");
-  const { Plan } = await import("../../static/js/plan/plan-model.js");
   const { Records } = await import("../../static/js/records/records-model.js");
   const { Tasks } = await import("../../static/js/tasks/tasks-model.js");
   await withEditor("Intro", async (editor, input) => {
     const said = [];
     const app = {
       editor, tree, currentId: 3, role: "note", today: () => new Date(2026, 10, 27, 9), meetings: { get: () => ({ day: "2026-11-27" }) },
-      statusLogs: new StatusLogs([], 14), plan: new Plan(), records: new Records([]), tasks: new Tasks([]),
+      records: new Records([]), tasks: new Tasks([]),
       guard: (promise) => Promise.resolve(promise).catch((error) => said.push(`fail ${error.message}`)),
       fail: (error) => said.push(`fail ${error.message}`), say: (text) => said.push(text), focusNote: () => editor.focus(),
       changes: { send: () => {} }, refreshTree: async () => {}, redraw: () => {},
@@ -302,13 +299,8 @@ test("note window: m a w l in the \\ menu open what their commands and cards ope
       return takeDialog();
     };
 
-    // l: Log Status…, as :log (the palette's "Log Status…" runs it too).
-    const log = await viaMenu(3, "l");
-    assertTrue(log.shown, "a project has l");
-    assertEqual(log.title, "Log Status · Northwind launch");
-    assertEqual(await viaOther(() => runNoteCommand(app, { name: "log" })), log.title, ":log opens the same dialog");
-    assertEqual((await viaMenu(1, "l")).title, "Log Area Status · Team", "an area's");
-    for (const id of [2, 4, 5, 6]) assertTrue(!(await viaMenu(id, "l")).shown, `no l on note ${id}`);
+    // l: no Log Status… any more (spec 086), on any note.
+    for (const id of [1, 2, 3, 4, 5, 6]) assertTrue(!(await viaMenu(id, "l")).shown, `no l on note ${id}`);
 
     // m: New meeting in the hub, as the hub's + Meeting.
     const meeting = await viaMenu(2, "m");

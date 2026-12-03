@@ -12,7 +12,6 @@ from paradigm.db.meetings_repo import MeetingRepository
 from paradigm.db.migrate import migrate
 from paradigm.db.notes_repo import NoteRepository
 from paradigm.db.people_repo import PeopleRepository
-from paradigm.db.plan_repo import PlanRepository
 
 
 def eastern(moment: datetime) -> datetime:
@@ -133,17 +132,15 @@ class ImportTest(unittest.TestCase):
         self.assertEqual((counts["new"], counts["to_file"]), (1, 0))
         self.assertEqual(sorted(each["day"] for each in self.meetings.list()), ["2026-11-24", "2026-12-01"])
 
-    def test_a_series_in_a_phase_stays_there_and_guesses_its_project(self) -> None:
-        phase = PlanRepository(self.db).create_phase(self.hub, "Build", "2026-11-16", "2026-12-18")
-        first = self.file_one(uid="s", recurring=True)
-        self.notes.move(first, phase)
+    def test_a_series_goes_to_its_hub_until_that_is_archived(self) -> None:
+        self.file_one(uid="s", recurring=True)
         self.run_import(event("s", "Sync", "20261201T100000", "20261201T103000", ["RRULE:FREQ=WEEKLY;COUNT=1"]),
                         first="20261130T050000Z", last="20261207T050000Z")
         places = sorted((each["day"], self.notes.get(each["id"])["parent_id"]) for each in self.meetings.list())
-        self.assertEqual(places, [("2026-11-24", phase), ("2026-12-01", phase)])
+        self.assertEqual(places, [("2026-11-24", self.hub), ("2026-12-01", self.hub)])
         self.run_import(event("o", "Sync", "20261208T100000", "20261208T103000"),
                         first="20261207T050000Z", last="20261214T050000Z")
-        self.assertEqual(self.imports.pending()[0]["hub_guess"], self.hub)     # the hub, not the phase
+        self.assertEqual(self.imports.pending()[0]["hub_guess"], self.hub)
         self.notes.set_archived(self.hub, True)
         counts = self.run_import(event("s", "Sync", "20261215T100000", "20261215T103000", ["RRULE:FREQ=WEEKLY;COUNT=1"]),
                                  first="20261214T050000Z", last="20261221T050000Z")

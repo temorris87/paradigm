@@ -1,6 +1,6 @@
 // The Today page (the start page, &home), in place of a dashboard: three columns.
 //   1. Now: the task block on now (time left, a bar, Done / Open note / +15 min), or the next
-//      one; then the day: meetings, blocks, free gaps, and a Log status reminder.
+//      one; then the day: meetings, blocks and free gaps.
 //   2. Up next: one list ranked across every project (today-model.js upNext), under the
 //      subheadings Follow Up (the follow-ups due today or carried from a day past), Late Tasks,
 //      Due This Week, Later and Open questions, each with its count (spec 057); its keys are in the window's key-hint bar (layout/view-keys.js), which follows
@@ -9,7 +9,7 @@
 //      Week, Later, No Due Date, then Questions (the open questions; spec 074). The chosen tab
 //      is kept in storage (UP_NEXT_TAB_STORE); with none, it opens on the first with items.
 //      Plan the Week ↗ at the right of its heading opens the Week (as g w; mouse only).
-//   3. Projects with their latest status, who is on call this week (the rota, oncall/), the
+//   3. Projects with their open tasks, who is on call this week (the rota, oncall/), the
 //      Inbox. Every part is a card (today.css, spec 079): Up next and the day run to their
 //      column's foot, Projects takes the side column's free height, the Inbox sits at its foot.
 // While today's calendar isn't imported (calendar/import-state.js showsPanel, today the only
@@ -25,7 +25,7 @@
 //   const page = new TodayPage(section, { onOpen(id), onLeave(), today(), actions, storage?,
 //                                         onCursor() });
 //     actions: { done(taskId, done), schedule(taskId), delegate(taskId), snooze(taskId),
-//                answer(questionId), extend(sessionId), log(), fileAll(), onCall(),
+//                answer(questionId), extend(sessionId), fileAll(), onCall(),
 //                importCalendar(files), toFile(), planWeek(), followedUp(taskId), closeFollowUp(taskId),
 //                followUpAgain(taskId) }
 //     A row still to file (an import's new series) opens the Week, where To file files it.
@@ -110,7 +110,7 @@ export class TodayPage {
     const was = this.active;
     const next = upNext(ctx, now);
     const timeline = dayTimeline(ctx, now);
-    const projects = projectRows(ctx, now);
+    const projects = projectRows(ctx);
     const inbox = inboxNotes(ctx.tree);
     const day = localDay(now);
     const covered = showsPanel({ days: [day], today: day, status: ctx.importStatus, planWithout: planWithoutDay(this.storage) });
@@ -365,24 +365,16 @@ export class TodayPage {
     const heading = element("h2", "today__heading", "Projects");
     heading.id = "today-heading-projects";
     part.setAttribute("aria-labelledby", heading.id);
-    heading.append(element("span", "today__detail", "latest status"));
+    heading.append(element("span", "today__detail", "open tasks"));
     const list = element("div", "today__rows today-projects__rows");
     part.append(heading, list);
     if (!projects.length) list.append(element("p", "today__empty", "No live projects"));
     for (const row of projects) {
-      const node = element("div", `today-projects__row${row.health === "on_hold" ? " today-projects__row--hold" : ""}`);
+      const node = element("div", `today-projects__row${row.onHold ? " today-projects__row--hold" : ""}`);
       const top = element("div", "today-projects__top");
-      top.append(element("span", "today-projects__title", row.title));
-      if (row.label !== "—") top.append(chip(row.label.toUpperCase(), toneOf(row.health), { dot: true }));
-      const line = element("div", "today-projects__line");
-      if (row.stale && row.health !== "on_hold") {
-        line.append(element("span", "today-projects__dot", "● "),
-          row.never ? "No status yet · " : `No update for ${row.age} d · `, element("span", "today-projects__log", "log one"));
-      } else if (row.line) {
-        line.append(row.line, element("span", "today-projects__day", ` · ${dayText(row.day, { today: this.today() })}`));
-      }
-      node.append(top, line);
-      list.append(this.option(node, register("projects", `project:${row.id}`, { id: row.id, kind: "project", stale: row.stale }), "projects"));
+      top.append(element("span", "today-projects__title", row.title), element("span", "today-projects__open", String(row.open)));
+      node.append(top);
+      list.append(this.option(node, register("projects", `project:${row.id}`, { id: row.id, kind: "project" }), "projects"));
     }
     return part;
   }
@@ -489,7 +481,6 @@ export class TodayPage {
     const taskId = item.taskId;
     switch (action) {
       case "open":
-        if (item.kind === "suggest") return this.actions.log?.();
         if (item.kind === "oncall") return this.actions.onCall?.();
         if (item.kind === "pending") return this.actions.toFile?.();
         return item.id !== null && item.id !== undefined ? this.onOpen(item.id) : undefined;

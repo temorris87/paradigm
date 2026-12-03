@@ -225,7 +225,7 @@
   color: var(--text-on-accent);
 }
 
-/* A choice: equal buttons, one on (Log status' health). Each in its own colour when on. */
+/* A choice: equal buttons, one on (a day off's kind). Each in its own colour when on. */
 .dialog__choices {
   display: grid;
   grid-auto-flow: column;
@@ -256,9 +256,6 @@
   font-weight: 600;
 }
 
-.dialog__choice--on_track[aria-checked="true"] { --choice: var(--state-success-fg); }
-.dialog__choice--at_risk[aria-checked="true"] { --choice: var(--state-warning-fg); }
-.dialog__choice--blocked[aria-checked="true"] { --choice: var(--state-danger-fg); }
 .dialog__choice--time_off[aria-checked="true"] { --choice: var(--state-warning-fg); }
 .dialog__choice--sick[aria-checked="true"] { --choice: var(--state-caution-fg); }
 

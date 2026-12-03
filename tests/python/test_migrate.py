@@ -6,14 +6,19 @@ from paradigm.db.connection import Database
 from paradigm.db.migrate import SchemaTooNew, migrate, migrations, schema_version
 
 
+def folder_upto(tmp: Path, last: int) -> Path:
+    """A migrations folder holding 001 to last only."""
+    folder = tmp / "upto{}".format(last)
+    folder.mkdir()
+    for number, path in migrations()[:last]:
+        (folder / path.name).write_text(path.read_text(encoding="utf-8"), encoding="utf-8")
+    return folder
+
+
 def upto39_with_stories(db: Database, tmp: Path) -> None:
     """A database at 039: a two-step story, a one-step story and a two-step story on a trashed
     phase; tasks for a person, a filled role, an unfilled role, You, and one delegated already."""
-    folder = tmp / "upto39"
-    folder.mkdir()
-    for number, path in migrations()[:39]:
-        (folder / path.name).write_text(path.read_text(encoding="utf-8"), encoding="utf-8")
-    migrate(db, folder)
+    migrate(db, folder_upto(tmp, 39))
     with db.transaction() as conn:
         for note_id, parent, title, kind, deleted in [(1, None, "Acme returns", "project", None),
                                                       (2, 1, "Build", None, None), (3, 1, "Old phase", None, "x"),
@@ -204,7 +209,7 @@ class MigrateTest(unittest.TestCase):
 
     def test_paring_down_the_plan_keeps_step_tasks_as_ordinary_tasks(self) -> None:
         upto39_with_stories(self.db, Path(self.tmp.name))
-        self.assertEqual(migrate(self.db), migrations()[-1][0])
+        self.assertEqual(migrate(self.db, folder_upto(Path(self.tmp.name), 40)), 40)
         with self.db.reading() as conn:
             tasks = {row["id"]: row for row in conn.execute("SELECT * FROM tasks")}
             tables = {row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type IN ('table', 'index')")}

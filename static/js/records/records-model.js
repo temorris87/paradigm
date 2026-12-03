@@ -1,7 +1,6 @@
 // Decisions and questions read together with the notes tree. A record's title, place and
 // archived state are its note's (in the tree); its day, answer day and people come from
-// /api/records. Its hub is its top-level note (it sits directly under it, or under one of
-// its phases), and it counts only
+// /api/records. Its hub is its top-level note (it sits directly under it), and it counts only
 // while that is a hub. It came from its source note (source_id): a meeting, or a note in the
 // hub where its text was selected (quote). Pure.
 //
@@ -10,7 +9,7 @@
 //                                           source_id, quote, quote_found }
 //   recordsOn(tree, records, owner, kind)   [entry] for a hub (its own: an area never lists
 //                                           its projects', they roll up to the project only),
-//                                           a meeting (the ones from it), a phase or a note
+//                                           a meeting (the ones from it), or a note
 //                                           (the ones under it, or made from text inside it) or a person
 //                                           (the ones they're on); entry: { note, record, hub,
 //                                           meeting, source, archived }

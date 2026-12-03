@@ -7,7 +7,7 @@
 // (openNote); a task's own page opens over its dashboard here (openTask, the block menu).
 //
 //   const page = new CalendarPage({ root, bar, side, week, api: { notes, meetings, tasks, calendar,
-//                                   plan?, time? }, changes, openNote(id), openTask?(id), isShown(),
+//                                   time? }, changes, openNote(id), openTask?(id), isShown(),
 //                                   today, onMove?(days), onDrawn?() });
 //     onMove: the week page moves the week (days: -7, 7, or 0 for this one); without it the
 //             page has its own ‹ Today › in its bar
@@ -49,7 +49,6 @@ import { trackDrag } from "./drag.js";
 import { GridView } from "./grid-view.js";
 import { TaskSidebar } from "./task-sidebar.js";
 import { DAY_MINUTES, DEFAULT_LENGTH, STEP, calendarBlocks, clock, shownDays, snap, weekDays, weekOf } from "./week-model.js";
-import { Plan } from "../plan/plan-model.js";
 import { dayCapacity, dayOff, firstFreeSlot, isWorkingDay, offChip, timeOffBlocks, timeOffDays } from "../week/capacity.js";
 import { dueChips } from "../week/tray-model.js";
 import { dayText } from "../ui/dates.js";
@@ -79,7 +78,7 @@ export class CalendarPage {
     this.monday = weekOf(localDay(today()));
     this.weekend = false;
     this.selected = null;
-    this.data = { tree: new NoteTree(), meetings: new Meetings(), tasks: new Tasks(), sessions: [], pending: [], plan: new Plan() };
+    this.data = { tree: new NoteTree(), meetings: new Meetings(), tasks: new Tasks(), sessions: [], pending: [] };
     this.blocks = [];
     this.status = null;
     // The settings' time_off entries (ids, hours a day, notes) and the last drop's (a day off
@@ -194,14 +193,13 @@ export class CalendarPage {
     const first = days[0] < today ? days[0] : today;
     const ahead = localDay(addDays(dateOf(today), PLACED_AHEAD_DAYS));
     const last = days[6] > ahead ? days[6] : ahead;
-    const [notes, meetings, tasks, sessions, pending, status, plan, time, report] = await Promise.all([
+    const [notes, meetings, tasks, sessions, pending, status, time, report] = await Promise.all([
       this.api.notes.list(), this.api.meetings.list(), this.api.tasks.list(),
       this.api.tasks.sessions(first, last), this.api.calendar.pending(), this.api.calendar.status(),
-      this.api.plan?.list() ?? undefined, this.api.time?.settings().catch(() => null) ?? null,
+      this.api.time?.settings().catch(() => null) ?? null,
       this.api.time?.week(this.monday).catch(() => null) ?? null,
     ]);
-    this.data = { tree: new NoteTree(notes), meetings: new Meetings(meetings), tasks: new Tasks(tasks), sessions, pending,
-      plan: new Plan(plan) };
+    this.data = { tree: new NoteTree(notes), meetings: new Meetings(meetings), tasks: new Tasks(tasks), sessions, pending };
     // The days off replace Today's upcoming holidays here, so a past week shows its own.
     this.settings = { ...(time?.settings ?? {}), off: timeOffDays(time, report?.pto ?? null, days),
       offBlocks: timeOffBlocks(time, report?.pto ?? null, days) };

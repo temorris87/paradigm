@@ -4,7 +4,7 @@ import { ICONS, icon } from "../../static/js/ui/icons.js";
 import { assertEqual, assertTrue, test } from "./harness.js";
 
 test("icons: the named icons, each a whole svg in the top bar's style", () => {
-  assertEqual(Object.keys(ICONS).join(), "late,follow,week,later,undated,question,meeting,decision,people,notes,files,projects,portfolio,status");
+  assertEqual(Object.keys(ICONS).join(), "late,follow,week,later,undated,question,meeting,decision,people,notes,files,projects");
   for (const [name, text] of Object.entries(ICONS)) {
     assertTrue(text.startsWith("<svg") && text.endsWith("</svg>"), name);
     for (const part of ['viewBox="0 0 24 24"', 'fill="none"', 'stroke="currentColor"', 'stroke-width="2"',
@@ -28,11 +28,10 @@ test("icons: icon() gives a sized, hidden svg element; an unknown name gives nul
 });
 
 test("icons: the tabbed cards' icons (spec 078) draw as elements", () => {
-  for (const name of ["meeting", "decision", "people", "notes", "files", "projects", "portfolio", "status"]) {
+  for (const name of ["meeting", "decision", "people", "notes", "files", "projects"]) {
     const node = icon(name);
     assertEqual(node.getAttribute("class"), `icon icon--${name}`, name);
     assertTrue(node.querySelectorAll("path, line, circle, polyline").length > 0, `${name} has shapes`);
   }
-  assertTrue(ICONS.status.includes("<polyline"), "Status: a pulse line");
   assertTrue(ICONS.decision.includes('<line x1="12" y1="3" x2="12" y2="21"/>'), "Decisions: a signpost");
 });

@@ -12,7 +12,6 @@ export const MAIN_KEYS = [
   { keys: ["gt"], action: "today", help: "Today", command: "home", hint: "Today" },
   { keys: ["gw"], action: "week", help: "the Week", command: "calendar", hint: "Week" },
   { keys: [":"], action: "palette", help: "the palette: go to a note or a page, or run a command", hint: "command" },
-  { keys: ["gp"], action: "plan", help: "the full plan (its Gantt chart) of the project or area on the dashboard", command: "plan" },
   { keys: ["gh"], action: "history", help: "the History of the project on the dashboard (done tasks, earlier meetings, decisions, answers)" },
   { keys: ["gn"], action: "live", help: "the Live note: the note window's note as it is typed", command: "live" },
   { keys: ["g,"], action: "settings", help: "Settings: the note window, codes and hours, holidays, time off, linked folders, the data folder",
@@ -40,7 +39,7 @@ export function mainAction(event) {
   return read(event);
 }
 
-/** Puts the keys on the window: handlers { palette(), today(), week(), plan(), history(), live(), settings(),
+/** Puts the keys on the window: handlers { palette(), today(), week(), history(), live(), settings(),
  * follow(), back(), forward(), keys() }.
  * shadowed(event): the actions the scope under the focus takes over (layout/view-keys.js
  * shadowedMainActions): their keys go on to it, as if this table didn't bind them. */

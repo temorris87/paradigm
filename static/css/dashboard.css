@@ -1,6 +1,5 @@
 /* The main window's dashboard of a hub or a person (static/js/hubs/dashboard.js): full-width
-   bands (the card, the plan as a Gantt chart (gantt.css), the hub's text rendered), then its
-   sections in two lanes. */
+   bands (the card, the hub's text rendered), then its sections in two lanes. */
 [data-role="main"] .app__note {
   gap: var(--sp-3);
   padding: var(--sp-4) var(--page-pad) 3rem;
@@ -75,16 +74,21 @@
   }
 }
 
-/* An area's Projects table spans both lanes, over them. */
-[data-role="main"] .hub__lane--wide {
+/* An area's Projects table spans both lanes, over them; so does a lane with nothing beside it
+   (the Templates area's text templates). */
+[data-role="main"] .hub__lane--wide,
+[data-role="main"] .hub__lane--act:has(+ .hub__lane--know:empty) {
   grid-column: 1 / -1;
+}
+
+[data-role="main"] .hub__lane--know:empty {
+  display: none;
 }
 
 /* A project's page (Figma): Tasks, Meetings... each in a card (its Outcome is a line in the
    head, dash-head.css). An area's Tasks and its tabbed cards too (spec 078). */
 [data-page="project"] .hub__lane > .hub__section,
-[data-page="phase"] .hub__lane > .hub__section,
-[data-role="main"] [data-page="area"] .hub__lane > :is(.hub__section--card, .hub__section--tasks) {
+[data-role="main"] [data-page="area"] .hub__lane > :is(.hub__section--card, .hub__section--tasks, .hub__section--projects) {
   padding: var(--sp-2) var(--sp-3) var(--sp-3);
   border: 1px solid var(--border-divider);
   border-radius: var(--radius-md);
@@ -101,18 +105,6 @@
 .hub__heading > .task-tabs {
   flex: 1 1 auto;
   min-width: 0;
-}
-
-/* An area's Status tab: the Weekly Digest's subheading over its text; "Nothing logged yet" a
-   quiet line, neither one a row. */
-.hub__subheading--digest {
-  margin-top: var(--sp-2);
-  border-top: 1px solid var(--border-faint);
-}
-
-.hub__subheading--quiet {
-  font-weight: 400;
-  color: var(--text-faint);
 }
 
 .hub__empties--foot {
@@ -169,7 +161,7 @@
 
 /* A meeting's time is five characters: the dates' 6.5rem column would push it out of the
    narrow column's card. */
-:is(.hub__section--nextMeetings, .hub__section--areaMeetings, .hub__section--phaseMeetings) .hub__date {
+:is(.hub__section--nextMeetings, .hub__section--areaMeetings) .hub__date {
   min-width: 0;
 }
 
@@ -177,21 +169,21 @@
    are the point of the row: they keep their width, and the title gives way instead. Not an
    area's meetings: their detail adds "on {project}", long enough to squeeze the title to a
    letter, so there the base rule holds (the title keeps its width, the detail gives way). */
-:is(.hub__section--nextMeetings, .hub__section--phaseMeetings) .hub__detail,
+.hub__section--nextMeetings .hub__detail,
 .hub__section--projectPeople .hub__detail {
   flex: 0 0 auto;
 }
 
-:is(.hub__section--nextMeetings, .hub__section--phaseMeetings) .hub__title,
+.hub__section--nextMeetings .hub__title,
 .hub__section--projectPeople .hub__title {
   flex: 1 1 0;
   min-width: 0;
 }
 
 /* ---- The dashboard fits the window (spec 077, Figma Fit row) ----
-   A project's, an area's (the Templates area's too), a phase's and a person's dashboard. From
-   1100 px wide the page never scrolls down: the head (dash-head, the card, the area's text, a
-   project's Phases row) keeps its height at the top and the lanes fill the rest of the main
+   A project's, an area's (the Templates area's too) and a person's dashboard. From
+   1100 px wide the page never scrolls down: the head (dash-head, the card, the area's text)
+   keeps its height at the top and the lanes fill the rest of the main
    scroller's height, as the People list does (list-page.css). In a lane the main list card
    (hub__section--main: Tasks, a person's Backlinks) takes the height its other cards leave;
    they keep theirs up to --card-cap. A lane with no main card shares its height equally. In
@@ -202,17 +194,17 @@
   --card-cap: 14rem;
 }
 
-:where([data-role="main"]) .app__note:not([data-view]):is([data-page="project"], [data-page="area"], [data-page="phase"], [data-page="person"]) .hub__lane > .hub__section {
+:where([data-role="main"]) .app__note:not([data-view]):is([data-page="project"], [data-page="area"], [data-page="person"]) .hub__lane > .hub__section {
   display: flex;
   flex-direction: column;
   min-height: 0;
 }
 
-:where([data-role="main"]) .app__note:not([data-view]):is([data-page="project"], [data-page="area"], [data-page="phase"], [data-page="person"]) .hub__section > :not(.hub__rows) {
+:where([data-role="main"]) .app__note:not([data-view]):is([data-page="project"], [data-page="area"], [data-page="person"]) .hub__section > :not(.hub__rows) {
   flex: none;
 }
 
-:where([data-role="main"]) .app__note:not([data-view]):is([data-page="project"], [data-page="area"], [data-page="phase"], [data-page="person"]) .hub__rows {
+:where([data-role="main"]) .app__note:not([data-view]):is([data-page="project"], [data-page="area"], [data-page="person"]) .hub__rows {
   flex: 0 1 auto;
   min-height: 0;
   overflow-y: auto;
@@ -234,24 +226,24 @@
 }
 
 /* An area's Projects table over the lanes: capped like any card, its rows scrolling. */
-:where([data-role="main"]) .app__note:not([data-view]):is([data-page="project"], [data-page="area"], [data-page="phase"], [data-page="person"]) .hub__lane--wide > .hub__section:not(.hub__section--phases) {
+:where([data-role="main"]) .app__note:not([data-view]):is([data-page="project"], [data-page="area"], [data-page="person"]) .hub__lane--wide > .hub__section {
   max-height: var(--card-cap);
 }
 
 @media (min-width: 1100px) {
-  :where([data-role="main"]) .app__note:not([data-view]):is([data-page="project"], [data-page="area"], [data-page="phase"], [data-page="person"]) {
+  :where([data-role="main"]) .app__note:not([data-view]):is([data-page="project"], [data-page="area"], [data-page="person"]) {
     padding-bottom: var(--sp-4);
   }
 
   /* The sections take what the head leaves; a window too short even for a few rows scrolls. */
-  :where([data-role="main"]) .app__note:not([data-view]):is([data-page="project"], [data-page="area"], [data-page="phase"], [data-page="person"]) > .hub {
+  :where([data-role="main"]) .app__note:not([data-view]):is([data-page="project"], [data-page="area"], [data-page="person"]) > .hub {
     display: flex;
     flex: 1 1 0;
     flex-direction: column;
     min-height: 20rem;
   }
 
-  :where([data-role="main"]) .app__note:not([data-view]):is([data-page="project"], [data-page="area"], [data-page="phase"], [data-page="person"]) .hub__list--lanes {
+  :where([data-role="main"]) .app__note:not([data-view]):is([data-page="project"], [data-page="area"], [data-page="person"]) .hub__list--lanes {
     flex: 1 1 auto;
     min-height: 0;
     grid-template-rows: minmax(var(--lanes-min), 1fr);
@@ -265,7 +257,7 @@
      rows each (spec 078: each lane holds one card now), but it always leaves the band 8rem, its
      heading, columns and a few rows: on a short window the band gives way to the lanes only down
      to those rows. */
-  :where([data-role="main"]) .app__note:not([data-view]):is([data-page="project"], [data-page="area"], [data-page="phase"], [data-page="person"]) .hub__list--lanes:has(> .hub__lane--wide) {
+  :where([data-role="main"]) .app__note:not([data-view]):is([data-page="project"], [data-page="area"], [data-page="person"]) .hub__list--lanes:has(> .hub__lane--wide) {
     grid-template-rows: minmax(0, auto) minmax(var(--lanes-min), 1fr);
     --lanes-min: max(12rem, min(16rem, 100% - 8rem));
   }
@@ -276,23 +268,7 @@
     min-height: 27rem;
   }
 
-  /* A project's Phases row is part of the head (spec 077): always its natural height, never
-     clipped or scrolling; the lanes take what it leaves. */
-  :where([data-role="main"]) .app__note:not([data-view]):is([data-page="project"], [data-page="area"], [data-page="phase"], [data-page="person"]) .hub__list--lanes:has(> .hub__lane--wide > .hub__section--phases) {
-    grid-template-rows: auto minmax(var(--lanes-min), 1fr);
-    --lanes-min: 12rem;
-  }
-
-  :where([data-role="main"]) .app__note:not([data-view]):is([data-page="project"], [data-page="area"], [data-page="phase"], [data-page="person"]) .hub__lane--wide:has(> .hub__section--phases) {
-    min-height: auto;
-  }
-
-  :where([data-role="main"]) .app__note:not([data-view]):is([data-page="project"], [data-page="area"], [data-page="phase"], [data-page="person"]) .hub__section--phases > .hub__rows {
-    flex: none;
-    overflow-y: visible;
-  }
-
-  :where([data-role="main"]) .app__note:not([data-view]):is([data-page="project"], [data-page="area"], [data-page="phase"], [data-page="person"]) .hub__lane--wide {
+  :where([data-role="main"]) .app__note:not([data-view]):is([data-page="project"], [data-page="area"], [data-page="person"]) .hub__lane--wide {
     min-height: 0;
   }
 
@@ -302,21 +278,21 @@
     grid-template-rows: 10.5rem minmax(0, 1fr);
   }
 
-  :where([data-role="main"]) .app__note:not([data-view]):is([data-page="project"], [data-page="area"], [data-page="phase"], [data-page="person"]) .hub__lane:not(.hub__lane--wide) {
+  :where([data-role="main"]) .app__note:not([data-view]):is([data-page="project"], [data-page="area"], [data-page="person"]) .hub__lane:not(.hub__lane--wide) {
     min-height: 0;
     /* Only if even the cards' floors don't fit: never the page. */
     overflow-y: auto;
   }
 
-  :where([data-role="main"]) .app__note:not([data-view]):is([data-page="project"], [data-page="area"], [data-page="phase"], [data-page="person"]) .hub__lane:not(.hub__lane--wide) > :not(.hub__section) {
+  :where([data-role="main"]) .app__note:not([data-view]):is([data-page="project"], [data-page="area"], [data-page="person"]) .hub__lane:not(.hub__lane--wide) > :not(.hub__section) {
     flex: none;
   }
 
   /* No main card: the lane's cards share its height, each from its own (so cards that fit
      together never scroll), shrinking together when they don't, down to the floors below. */
-  :where([data-role="main"]) .app__note:not([data-view]):is([data-page="project"], [data-page="area"], [data-page="phase"], [data-page="person"]) .hub__lane:not(.hub__lane--wide) > .hub__section {
+  :where([data-role="main"]) .app__note:not([data-view]):is([data-page="project"], [data-page="area"], [data-page="person"]) .hub__lane:not(.hub__lane--wide) > .hub__section {
     flex: 1 1 auto;
-    /* What a card shows besides its rows: heading (and a project's or phase's card padding
+    /* What a card shows besides its rows: heading (and a project's card padding
        and border), tabs, footer. */
     --card-head: 2.25rem;
     --card-tabs: 0rem;
@@ -329,45 +305,45 @@
      card is ever left with no rows to show: a card of a row or two keeps its own height, a
      longer one its heading, tabs, footer and about two rows. On a short lane the main card's
      half shrinks to leave the others their floors, down to a few rows of its own. When even
-     the floors don't fit (an area at 1536x730, its Portfolio, Tasks and Open Questions in one
-     lane; a project's many questions, or its Know cards, under its Phases row), the lane
+     the floors don't fit (an area at 1536x730, its Projects band over Tasks and its tabbed card;
+     a project's many questions, or its Know cards), the lane
      scrolls inside, never the page, and j brings the cursor's row into view in both
      (rows-scroll.js). */
-  :where([data-role="main"]) .app__note:not([data-view]):is([data-page="project"], [data-page="area"], [data-page="phase"], [data-page="person"]) .hub__lane:has(> .hub__section--main) > .hub__section {
+  :where([data-role="main"]) .app__note:not([data-view]):is([data-page="project"], [data-page="area"], [data-page="person"]) .hub__lane:has(> .hub__section--main) > .hub__section {
     flex: 0 1 auto;
     max-height: var(--card-cap);
   }
 
-  :where([data-role="main"]) .app__note:not([data-view]):is([data-page="project"], [data-page="phase"]) .hub__lane:not(.hub__lane--wide) > .hub__section {
+  :where([data-role="main"]) .app__note:not([data-view]):is([data-page="project"]) .hub__lane:not(.hub__lane--wide) > .hub__section {
     --card-head: 3.625rem;
   }
 
-  :where([data-role="main"]) .app__note:not([data-view]):is([data-page="project"], [data-page="area"], [data-page="phase"], [data-page="person"]) .hub__lane:not(.hub__lane--wide) > .hub__section:is(:has(> .task-tabs), :has(> .hub__heading > .task-tabs)) {
+  :where([data-role="main"]) .app__note:not([data-view]):is([data-page="project"], [data-page="area"], [data-page="person"]) .hub__lane:not(.hub__lane--wide) > .hub__section:is(:has(> .task-tabs), :has(> .hub__heading > .task-tabs)) {
     --card-tabs: 1.5rem;
   }
 
-  :where([data-role="main"]) .app__note:not([data-view]):is([data-page="project"], [data-page="area"], [data-page="phase"], [data-page="person"]) .hub__lane:not(.hub__lane--wide) > .hub__section:has(> .hub__footer) {
+  :where([data-role="main"]) .app__note:not([data-view]):is([data-page="project"], [data-page="area"], [data-page="person"]) .hub__lane:not(.hub__lane--wide) > .hub__section:has(> .hub__footer) {
     --card-foot: 1.5rem;
   }
 
-  /* A card of a row or two keeps its height; a longer one, or one tall block of text (an area's
-     Weekly Digest), gives way down to its floor, so the cards under it still show rows. */
-  :where([data-role="main"]) .app__note:not([data-view]):is([data-page="project"], [data-page="area"], [data-page="phase"], [data-page="person"]) .hub__lane:not(.hub__lane--wide) > .hub__section:not(.hub__section--main):not(:has(> .hub__rows > :nth-child(3))):not(:has(> .hub__rows > .hub__row--pre)) {
+  /* A card of a row or two keeps its height; a longer one gives way down to its floor, so the
+     cards under it still show rows. */
+  :where([data-role="main"]) .app__note:not([data-view]):is([data-page="project"], [data-page="area"], [data-page="person"]) .hub__lane:not(.hub__lane--wide) > .hub__section:not(.hub__section--main):not(:has(> .hub__rows > :nth-child(3))) {
     flex-shrink: 0;
   }
 
-  :where([data-role="main"]) .app__note:not([data-view]):is([data-page="project"], [data-page="area"], [data-page="phase"], [data-page="person"]) .hub__lane:not(.hub__lane--wide) > .hub__section:not(.hub__section--main):is(:has(> .hub__rows > :nth-child(3)), :has(> .hub__rows > .hub__row--pre)) {
+  :where([data-role="main"]) .app__note:not([data-view]):is([data-page="project"], [data-page="area"], [data-page="person"]) .hub__lane:not(.hub__lane--wide) > .hub__section:not(.hub__section--main):has(> .hub__rows > :nth-child(3)) {
     min-height: calc(var(--card-head) + var(--card-tabs) + var(--card-foot) + 3.5rem);
   }
 
-  :where([data-role="main"]) .app__note:not([data-view]):is([data-page="project"], [data-page="area"], [data-page="phase"], [data-page="person"]) .hub__lane:has(> .hub__section--main) > .hub__section--main {
+  :where([data-role="main"]) .app__note:not([data-view]):is([data-page="project"], [data-page="area"], [data-page="person"]) .hub__lane:has(> .hub__section--main) > .hub__section--main {
     flex: 1 1 0;
     min-height: max(10rem, var(--card-head) + var(--card-tabs) + var(--card-foot) + 4rem, min(50%, 100% - 20rem));
     max-height: none;
   }
 
   /* Its rows fill the main card, so its footer sits at the card's foot. */
-  :where([data-role="main"]) .app__note:not([data-view]):is([data-page="project"], [data-page="area"], [data-page="phase"], [data-page="person"]) .hub__section--main > .hub__rows {
+  :where([data-role="main"]) .app__note:not([data-view]):is([data-page="project"], [data-page="area"], [data-page="person"]) .hub__section--main > .hub__rows {
     flex: 1 1 auto;
   }
 
@@ -378,14 +354,14 @@
   }
 
   /* A folded card is its heading alone, wherever it sits. */
-  :where([data-role="main"]) .app__note:not([data-view]):is([data-page="project"], [data-page="area"], [data-page="phase"], [data-page="person"]) .hub__lane:not(.hub__lane--wide) > .hub__section.hub__section--folded {
+  :where([data-role="main"]) .app__note:not([data-view]):is([data-page="project"], [data-page="area"], [data-page="person"]) .hub__lane:not(.hub__lane--wide) > .hub__section.hub__section--folded {
     flex: none;
     min-height: 0;
   }
 }
 
 @media (max-width: 1099.98px) {
-  :where([data-role="main"]) .app__note:not([data-view]):is([data-page="project"], [data-page="area"], [data-page="phase"], [data-page="person"]) .hub__lane > .hub__section:not(.hub__section--phases) {
+  :where([data-role="main"]) .app__note:not([data-view]):is([data-page="project"], [data-page="area"], [data-page="person"]) .hub__lane > .hub__section {
     max-height: 20rem;
   }
 }

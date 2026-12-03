@@ -14,7 +14,7 @@ export function sectionSummary(sections) {
     // Opened tasks add their subtasks and "+ Add Subtask" under them: only the top rows count.
     // A task group's subheading (Late Tasks, ...) is a line, not a row.
     const top = rows.filter((row) => (row.depth ?? 0) === 0 && row.addSubtask === undefined && row.subheading === undefined
-      && !row.statusHistory && !row.digest && row.folder === undefined);
+      && row.folder === undefined);
     const counted = key === "tasks" ? top.filter((row) => row.task !== undefined && !row.done) : top;
     return {
       key,

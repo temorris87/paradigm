@@ -1,4 +1,4 @@
-# Tasks, plans and status
+# Tasks
 
 How the app behaves. Kept up to date by each feature that changes it.
 
@@ -10,7 +10,7 @@ How the app behaves. Kept up to date by each feature that changes it.
   since T: lines went, 2026-11-27); while it is typed a hint over the command line
   says what it will make (`editor.hints`, pd-editor.js).
 - Tasks (Tyson, 2026-11-22: records, not text; this replaced the `- [ ]` tasks): a task
-  belongs to one note (a project, an area, a phase, a milestone, a meeting, any note) and is
+  belongs to one note (a project, an area, a meeting, any note) and is
   made in that page's Tasks section (+ New Task, `a`, or `:task [!]{text}`, ! due today).
   Subtasks nest (2026-11-26): a task plus at most 4 levels under it (deeper: "Subtasks go 4
   levels deep"). A Tasks section lists a task once with "2/5 subtasks", counting every level;
@@ -29,7 +29,7 @@ How the app behaves. Kept up to date by each feature that changes it.
   the week shown or before), and is listed in Waiting on (Home) and
   They Owe Me (the person's page). Roll-up: a project lists its tasks and those of the notes inside it;
   an area lists its own only, and each of its projects in Projects with that project's
-  counts (open tasks, decisions, open questions, next milestone).
+  counts (open tasks, decisions, open questions).
 - Task page (2026-11-26; laid out as in Figma, Tyson, 2026-11-27, where Figma wins over the old
   page; `?note=HUB&task=ID`, `static/js/tasks/task-page.js`): a task's own page in the main
   window, over its note's dashboard (or its hub's); from the note window's sheet Enter shows it
@@ -153,7 +153,7 @@ How the app behaves. Kept up to date by each feature that changes it.
   hidden: **Late Tasks** (open, not delegated, due before today; its subheading in the danger
   text tone), **Follow Up** (delegated, by follow-up day, no day last), **Due This Week**
   (today to this week's Sunday), **Later**, **No Due Date**. Each subheading shows its count.
-  It applies to a project's, an area's, a phase's and a plain note's Tasks (subtasks stay
+  It applies to a project's, an area's and a plain note's Tasks (subtasks stay
   nested under their parent, not grouped; a note's done tasks come last under **Done**), the
   Week's To Plan tray (week.md) and Today's Up Next (navigation.md); not the person page's
   cards or a task page's subtasks. Rows say what their group asks: a late one a quiet "was due
@@ -164,7 +164,7 @@ How the app behaves. Kept up to date by each feature that changes it.
   delegation or a new due date the list regroups and the cursor stays on the same task. `static/js/tasks/task-groups.js`.
 - Task tabs (Tyson, 2026-11-28; feature 065, Figma 73:2149, 73:2550, 74:2225; tabs, not a
   dropdown): a grouped task list has a row of tabs under its heading, **Late Tasks · Follow Up ·
-  Due This Week · Later · No Due Date**, on a project's, a phase's, an area's, a resource's, a
+  Due This Week · Later · No Due Date**, on a project's, an area's, a resource's, a
   meeting's and a plain note's Tasks (both windows), Today's Up Next and the Week tray's To Plan
   (the row wraps onto two lines there; To Plan / To File above it stay). There is no All tab on
   any task list: it overloaded the UI (Tyson, 2026-11-29; feature 074). A group's tab shows
@@ -196,70 +196,31 @@ How the app behaves. Kept up to date by each feature that changes it.
   a key or click; another page starts on its first task again. `tasks.is_next` was dropped
   (migration 029) and `POST /api/task/next` is gone. Planning from everything open is the
   Week tray's job (week.md). Questions and decisions roll up the same way as tasks. `- [ ]` in a note is plain Markdown again (a click still ticks it).
-- Plan (Tyson, 2026-11-22): a project's phases are notes (kind "phase", directly under the
-  project, with notes under them) with a start and an end day; its
-  milestones are notes (kind "milestone", under the project or a phase)
-  with a day and reached or not. Not every note is on the plan: "Make It a Phase…" on a
-  plain note's menu (and "Make It a Plain Note"). New Phase starts on the first working day
-  after the latest end among the project's phases (with none, the first working day on or after
-  today: the Monday on a weekend), and Make It a Phase on the first working day on or after
-  today; both are 10 working days long, so they end on a Friday unless a holiday is in them
-  (weekends and the timesheet's holidays skipped; feature 084; Tyson, 2026-11-29; it was 14
-  calendar days from today or the last phase's end). The first dates are the baseline; every
-  move is kept in `schedule_changes` with when and why ("Why it moved" in Edit dates…; a
-  drag that ends later asks, an earlier one saves at once and is still logged). The slip shows as "+9 d, moved 3×", red ("keeps slipping")
-  once moved later 3 times; History lists the moves. Slips and shifts count working days
-  everywhere, the Gantt's row label, Date History and Edit dates…' live text (its shift and
-  slack) included (approved by Tyson, 2026-11-29): `GET /api/plan` sends the timesheet's
-  `holidays` over the plan's days. A move is dated by the local day it was made on
-  (`changed_at` is a UTC moment); a start and end moved in one edit count as one move.
-  Phases keep the dates they are given: they never follow their tasks, and holidays, time off,
-  done tasks, follow-ups and a phase moved to another project replan nothing (feature 085).
-  The main window's Plan page (`&plan`,
-  `gp`) draws a project's plan as a Gantt chart (weeks, one today line, full width with
-  sideways scroll, the baseline as a dashed outline): one row per phase in date order, its bar
-  from start to end with its milestones as diamonds on it, and a last row with the project's own
-  milestones and the Due diamond; each label keeps its slip and its second line ("done" / "n d
-  of slack left"). Tasks are never drawn on it. Drag a bar to move it, either end to resize it,
-  or a diamond to move it; a drag chooses its row, so `e` or `t` right after one acts on the
-  dragged row. Enter opens the chosen row in the note window, a click on a phase's bar or a
-  diamond its Date History (feature 062), a click on a label only chooses the row; its keys are in
-  `static/js/gantt/gantt-keys.js` (`e` Edit dates…, `t` Date History (it was `h`, 2026-11-28), Space a milestone done,
-  `p` / `m` new phase / milestone). The head has + Phase and + Milestone; the legend names Bar,
-  First Planned, Today and Due. A late or keeps-slipping milestone has a red outline; there are
-  no filled red "missed" diamonds on any chart. An area's chart has a bar per project; a click on one opens the project. The note window lists the same as
-  the project's Plan section; a phase's page has Tasks, Milestones, Files, Notes. A phase can be
-  marked done (`phases.done_day`, migration 034; `POST /api/phase/done`; Tyson, 2026-11-28),
-  and in the main window it has a dashboard of its own (hubs.md, Phase dashboard).
-  - Pared down (feature 085; Tyson, 2026-11-30: "I need this to just be a way to manage myself
-    and my team"; other tools run projects): stories, steps, waits, Who and roles, Paste Stories
-    and its AI prompt, Edit Story, Plan Settings, the Team strip and capacity, the queue, the
-    forecast and its "Work ends" line, Scope Finalized and Scope Creep (features 061, 072, 076,
-    080–083) are gone, and so are task lengths (`plan_days`) and the "US1 · Build" chip. `E`,
-    `J`, `K`, `c` and `P` do nothing on the Gantt and `:scope` is not a command. With no
-    "still planning" period, every date move is logged from the start, as before 061. Migration
-    040 kept every step task as an ordinary task on its phase note: a story with several steps
-    titles each "Request form · Build", "Request form · Test"; the story's text and acceptance
-    criteria head its first step task's notes under "Story:" and "Acceptance criteria:"; open
-    step tasks lose the due date the scheduler wrote (done ones keep everything); a task given to
-    a person, directly or through a filled role, is now delegated to them with no follow-up day
-    (an unfilled role's, or yours, is simply yours). `schedule_changes` rows "Worked out from its
-    tasks" stay as history.
-- Status log (Tyson, 2026-11-22): a project or area keeps dated entries with a health (on
-  track, at risk, blocked; shown as "Off Track" everywhere since 2026-11-27, Figma's word,
-  still stored as `blocked`) and a few words (`status_logs`), never in its text. Log Status… (the
-  head's button, `S` in the sections (`L` until 2026-11-28), `:log`, first on its note menu) has the health as three
-  buttons, On Track / At Risk / Off Track (`1` `2` `3` pick them; no 1 2 3 drawn in them since
-  feature 071), the words, and "since last log" lines to click in (date moves,
-  decisions, answers, done tasks); Ctrl-Enter or Log It logs it (the button read "Log it
-  (Ctrl-Enter)" until feature 071). Escape from it or its history puts the
-  focus back on the page, even when the menu item that opened it is gone. The newest entry is
-  its health: the
-  dashboard head's badge, "Where I Am" first in Act (the newest boxed, two older, History),
-  an area's Projects table (Health, Latest Status, Updated, Next Milestone, Open; the Next
-  action column went with the next action, 2026-11-26). On Hold beats it; none logged reads "—" / "log one"; stale at `Config.stale_days`
-  (14). An area's dashboard: Projects across both lanes, then Portfolio (a bar per project),
-  Tasks; Weekly Digest on the right (Copy: Markdown + HTML). Since feature 078 (Tyson,
-  2026-11-29) Projects and Portfolio are two tabs of one card over the lanes, Tasks is the left
-  lane alone, and "Where I Am" and the Weekly Digest are the right card's Status tab (hubs.md,
-  Tabbed cards).
+- No plan (feature 086, Tyson, 2026-12-03; scope pare-down, 2026-11-30: Paradigm manages Tyson
+  and his team, not projects). The plan of 2026-11-22 (phases and milestones as notes, dates
+  with a baseline and every move logged, the Gantt on the Plan page, phase dashboards, plan
+  templates) and feature 085's pared-down version of it are gone: `gp`, `:plan`, `:phase`, the
+  Gantt keys, `t` date history, Edit dates…, Make It a Phase… / Make It a Plain Note, the Phases
+  strip, NEXT MILESTONE, the Week's ◆ chips, History's milestone rows and the area's Portfolio.
+  A project's tasks are simply its own. Migration 041:
+  - every task on a live phase or milestone (removed ones too) moved to that phase's project (a
+    milestone in a phase: its grandparent), after the project's own tasks, in the plan's order
+    (phase start or milestone day), then their own; subtasks moved with their parents;
+  - every note under a live phase (meetings, decisions, questions, plain notes) moved to the
+    project; a live plain note whose title clashed there, case-insensitively, became "Notes (2)",
+    "(3)" and so on;
+  - the phase and milestone notes, then empty, went to the Trash as plain notes (a restore
+    brings one back as a plain note; a purge clears it as any note);
+  - `status_logs`, `schedule_changes`, `phases`, `milestones`, `project_plans`,
+    `plan_item_tasks`, `plan_items` and `plan_templates` were dropped. The `/api/plan`,
+    `/api/phase/...`, `/api/milestone/...` and `/api/plan_template/...` routes answer 404, and
+    `/api/meeting/create` and `/api/record/create` ignore a `phase_id`.
+- No status log (feature 086, Tyson, 2026-12-03). The status log of 2026-11-22 (dated health and
+  a few words on a project or area, `status_logs`) is gone with everything built on it: Log
+  Status… and Log Area Status… (`S`, `:log`, the `\` menu's `l`, the note menu's item), the
+  project head's health chip and status line, the area head's badge and "No update for n d",
+  "Where I Am", the area's Status tab and Weekly Digest, the Health, Latest Status and Updated
+  columns and the most-at-risk-first sort (hubs.md, Landing pages), History's Status rows,
+  Today's "Log Status" suggestion and its Projects' latest status, and Live's health dot.
+  `Config.stale_days` went too; `/api/status_logs` and `/api/status_log/...` answer 404. Active /
+  On Hold stays.

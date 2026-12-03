@@ -1,6 +1,6 @@
 // The Live page's context column (spec 049; Figma "Share · Live with a context column"): what
 // the meeting watching the screen share needs beside the note, in a 240 px column. The
-// kind and title, the hub with its health, a meeting's facts, and ON THIS NOTE:
+// kind and title, the hub it is in, a meeting's facts, and ON THIS NOTE:
 // the note's headings, the one the note window's cursor is under marked. Pure.
 //
 //   headingsOf(text, maxLevel?)   [{ level, text, id, line }]: H1..H3 (TOC_MAX_LEVEL) in order;
@@ -16,15 +16,14 @@
 //   currentEntry(entries, field, line)   the key of the entry the cursor (field, line) is
 //                                 under, or null (above a note's first heading)
 //   kindLabel(kind)               "Meeting", "Project", "Note" (no kind)... (the CSS caps it)
-//   hubLine(tree, statusLogs, id, today)   { id, title, key, word } (key: a health--
-//                                 class; word "on track", "no status yet"), or null: no hub
+//   hubLine(tree, id)             { id, title }, or null: no hub, or the note is the hub
+//                                 itself (its title is already the line above)
 //   meetingFacts(record, names)   [{ label?, text }]: "Wed 2 Dec · 13:00–14:00", With names
-//   liveContext(state, { tree, meetings, statusLogs, today })   { kind, title, hub, facts, toc }
+//   liveContext(state, { tree, meetings })   { kind, title, hub, facts, toc }
 import { parseMarkdown } from "../markdown/index.js";
 import { plainText } from "../markdown/render.js";
 import { attendeesOf } from "../meetings/meetings-model.js";
 import { hubOf } from "../notes/hub-groups.js";
-import { StatusLogs, healthOf } from "../status/status-model.js";
 import { dayText, timeSpan } from "../ui/dates.js";
 
 export const TOC_MAX_LEVEL = 3;
@@ -33,7 +32,7 @@ export const AGREED_TEXT = "Agreed in This Meeting";
 
 const KIND_LABELS = {
   meeting: "Meeting", project: "Project", area: "Area", resource: "Resource", person: "Person",
-  template: "Template", decision: "Decision", question: "Question", phase: "Phase", milestone: "Milestone",
+  template: "Template", decision: "Decision", question: "Question",
 };
 
 export function headingsOf(text, maxLevel = TOC_MAX_LEVEL) {
@@ -81,13 +80,11 @@ export function kindLabel(kind) {
   return KIND_LABELS[kind] ?? "Note";
 }
 
-export function hubLine(tree, statusLogs, id, today) {
+export function hubLine(tree, id) {
   if (!tree?.has?.(id)) return null;
   const hub = hubOf(tree, id);
-  if (!hub) return null;
-  const health = healthOf(statusLogs ?? new StatusLogs(), hub, today);
-  const word = health.key === "none" ? "no status yet" : health.label.toLowerCase();
-  return { id: hub.id, title: hub.title, key: health.key, word };
+  // A hub open in the note window would only repeat its own title.
+  return hub && hub.id !== id ? { id: hub.id, title: hub.title } : null;
 }
 
 export function meetingFacts(record, names = []) {
@@ -98,7 +95,7 @@ export function meetingFacts(record, names = []) {
   return facts;
 }
 
-export function liveContext(state, { tree = null, meetings = null, statusLogs = null, today = new Date() } = {}) {
+export function liveContext(state, { tree = null, meetings = null } = {}) {
   const meeting = state.kind === "meeting";
   let facts = [];
   if (meeting && meetings && tree) {
@@ -108,7 +105,7 @@ export function liveContext(state, { tree = null, meetings = null, statusLogs = 
   return {
     kind: kindLabel(state.kind),
     title: state.title ?? "",
-    hub: hubLine(tree, statusLogs, state.id, today),
+    hub: hubLine(tree, state.id),
     facts,
     toc: tocEntries(state.fields ?? [], { meeting }),
   };
