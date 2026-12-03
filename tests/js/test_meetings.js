@@ -114,7 +114,7 @@ test("meeting sections: Meetings on hubs (upcoming first), what a person attende
   assertEqual(rows("active", 10), "Kickoff|Meeting · Tue 24 Nov 14:00 · Rollout,Planning|Meeting · Tue 17 Nov · Rollout");
   assertEqual(rows("archived", 10), "Old sync|Meeting · Sun 1 Jun 2025 · Old plan~");
   assertEqual(tab("notes").rows(c, c.tree.get(2)).map((r) => r.title).join(), "Plan", "meetings have their own section");
-  assertEqual(tab("meetings").empty({ kind: "resource" }), "No meetings in this resource yet");
+  assertEqual(tab("meetings").empty({ kind: "resource" }), "No meetings in this resource yet.");
 });
 
 test("meeting page: the card and its sections", () => {

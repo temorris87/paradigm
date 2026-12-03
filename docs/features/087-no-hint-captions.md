@@ -110,3 +110,11 @@ None. No routes change.
   (`today-model.js`) and "or press i to pick it" (`calendar/import-panel.js`), and the task
   head's "None · s finds …". The Plan page's "No phases yet: Add Phase, or Apply Plan
   Template…" (`plan/plan-page.js`) goes with 086. A follow-up backlog item could take them.
+
+## After the merge (Tyson, 2026-12-03)
+- Every dashboard empty text now ends with a full stop, the project and area ones included
+  ("No meetings yet.", "No open tasks.", "No people on this project yet.", "Nothing here.").
+  Pickers ("No note matches") are unchanged.
+- An empty text box on a dashboard (a meeting's or record's main field) reads "Nothing written
+  yet." instead of "{hint}: Edit ↗ to write it".
+- The Week's due chips lose their ◆: a placed due task reads "Due · {title}".

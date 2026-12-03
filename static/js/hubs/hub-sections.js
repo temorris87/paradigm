@@ -207,7 +207,7 @@ export const HUB_SECTIONS = [
       })),
     ],
     detail: (rows) => counted(rows.filter((row) => !row.muted).length, "live"),
-    empty: () => "No projects in this area yet",
+    empty: () => "No projects in this area yet.",
     add: { label: "Add Project" },
     columns: PROJECT_CELLS,
     icon: "projects",
@@ -267,7 +267,7 @@ export const HUB_SECTIONS = [
       (entry, key) => taskRows(ctx, owner, entry, { delegate: key !== "follow" })),
     tabs: true,
     detail: (rows) => counted(rows.filter((row) => row.depth === 0 && row.task && !row.done).length, "open"),
-    empty: (owner) => owner.kind === "meeting" ? "No action items from this meeting yet" : "No tasks yet",
+    empty: (owner) => owner.kind === "meeting" ? "No action items from this meeting yet." : "No tasks yet.",
     add: { label: "New Task" },
   },
   {
@@ -420,7 +420,7 @@ export const HUB_SECTIONS = [
     // projects' ("on Pilot"). Meetings in archived hubs come last, muted.
     rows: (ctx, owner) => meetingRows(ctx, owner, upcomingFirst(meetingsOn(ctx.tree, ctx.meetings, owner), ctx.today)),
     detail: (rows) => String(rows.length),
-    empty: (owner) => `No meetings in this ${owner.kind} yet`,
+    empty: (owner) => `No meetings in this ${owner.kind} yet.`,
     add: { label: "New Meeting" },
   },
   {
@@ -431,7 +431,7 @@ export const HUB_SECTIONS = [
     // lists them: Next, Last, the earlier ones, then the rest to come. No footer: no History page.
     rows: (ctx, owner) => nextAndLast(ctx, owner, meetingsOn(ctx.tree, ctx.meetings, owner)),
     detail: (rows) => String(rows.length),
-    empty: (owner) => `No meetings in this ${owner.kind} yet`,
+    empty: (owner) => `No meetings in this ${owner.kind} yet.`,
     add: { label: "New Meeting" },
     icon: "meeting",
   },
@@ -442,7 +442,7 @@ export const HUB_SECTIONS = [
     // Soonest first, from today on.
     rows: (ctx, owner) => meetingRows(ctx, owner, upcomingOnly(meetingsOn(ctx.tree, ctx.meetings, owner), ctx.today)),
     detail: (rows) => String(rows.length),
-    empty: () => "No meetings coming up",
+    empty: () => "No meetings coming up.",
     add: { label: "New Meeting" },
   },
   {
@@ -452,7 +452,7 @@ export const HUB_SECTIONS = [
     // Newest first; archived hubs' last, muted.
     rows: (ctx, owner) => meetingRows(ctx, owner, pastOnly(meetingsOn(ctx.tree, ctx.meetings, owner), ctx.today)),
     detail: (rows) => String(rows.length),
-    empty: () => "No past meetings",
+    empty: () => "No past meetings.",
     add: null,
     folded: true,
   },
@@ -465,7 +465,7 @@ export const HUB_SECTIONS = [
       (entry) => openTaskRows(ctx, owner, entry)),
     tabs: true,
     detail: (rows) => counted(rows.filter((row) => row.depth === 0 && row.task && !row.done).length, "open"),
-    empty: () => "No open tasks",
+    empty: () => "No open tasks.",
     add: { label: "Task" },
     footer: (ctx, owner) => historyFooter(ctx, owner, "tasks", (n) => `Open and upcoming only · ${n} done`),
   },
@@ -490,7 +490,7 @@ export const HUB_SECTIONS = [
     // first, and the rest to come, soonest first: every live meeting on the project.
     rows: (ctx, owner) => nextAndLast(ctx, owner, meetingsOn(ctx.tree, ctx.meetings, owner)),
     detail: (rows) => String(rows.length),
-    empty: () => "No meetings yet",
+    empty: () => "No meetings yet.",
     add: { label: "Meeting" },
     // "n in all": the meetings the tab lists; History's count keeps the footer while it has some.
     footer: (ctx, owner) => ({ ...historyFooter(ctx, owner, "meetings", () => ""),
@@ -520,7 +520,7 @@ export const HUB_SECTIONS = [
     // Each with their role and what is between us on this project: waiting on them, owed to them.
     rows: (ctx, hub) => projectPeopleRows(ctx, hub),
     detail: (rows) => String(rows.length),
-    empty: () => "No people on this project yet",
+    empty: () => "No people on this project yet.",
     add: { label: "Person" },
     icon: "people",
   },
@@ -542,7 +542,7 @@ export const HUB_SECTIONS = [
       };
     }),
     detail: (rows) => String(rows.length),
-    empty: (hub) => `No people on this ${hub.kind} yet`,
+    empty: (hub) => `No people on this ${hub.kind} yet.`,
     add: { label: "Add Person" },
     icon: "people",
   },
@@ -553,7 +553,7 @@ export const HUB_SECTIONS = [
     // decisions and questions they are on.
     rows: (ctx, person) => referencedIn(ctx, person).filter((row) => !row.archived),
     detail: (rows) => String(rows.length),
-    empty: (person) => `${person.title} is on nothing live yet`,
+    empty: (person) => `${person.title} is on nothing live yet.`,
     add: { label: "Add to a Hub" },
   },
   {
@@ -561,7 +561,7 @@ export const HUB_SECTIONS = [
     label: "Archived",
     rows: (ctx, person) => referencedIn(ctx, person).filter((row) => row.archived).map((row) => ({ ...row, muted: true })),
     detail: (rows) => String(rows.length),
-    empty: (person) => `${person.title} is on nothing archived`,
+    empty: (person) => `${person.title} is on nothing archived.`,
     add: null,
     folded: true,
   },

@@ -175,7 +175,7 @@ test("task tabs: > and < choose the next and previous tab of the cursor's list, 
     assertEqual(activeTitle(section), "Late one", "j from the heading passes over the tabs");
     press("<");
     assertEqual(chosenOf(section), "undated", "Late Tasks back to No Due Date");
-    assertEqual(tasksSection(section).querySelector(".hub__empty").textContent, "Nothing here");
+    assertEqual(tasksSection(section).querySelector(".hub__empty").textContent, "Nothing here.");
     press(">");
     assertEqual(chosenOf(section), "late", "No Due Date wraps to Late Tasks");
   });
@@ -189,7 +189,7 @@ test("task tabs: ticking the last late task: Late Tasks stays chosen, Nothing he
     tabsOf(section)[0].click();
     hub.show(ctx(TASKS.map((each) => ([10, 11].includes(each.id) ? { ...each, done: true, done_day: "2026-11-25" } : each))), 2);
     assertEqual(chosenOf(section), "late");
-    assertEqual(tasksSection(section).querySelector(".hub__empty").textContent, "Nothing here");
+    assertEqual(tasksSection(section).querySelector(".hub__empty").textContent, "Nothing here.");
     assertTrue(!tabsOf(section)[0].querySelector(".badge") && tabsOf(section)[0].classList.contains("task-tabs__tab--empty"));
     assertEqual(tabsOf(section)[1].querySelector(".badge").textContent, "1", "Follow Up still counts its own");
   });
@@ -231,7 +231,7 @@ test("task tabs: a project's open Tasks emptied with Late Tasks chosen keep the 
     hub.show(ctx(ticked), 2);
     const tabs = [...open(section).querySelectorAll("[role=tab]")];
     assertEqual(tabs.find((tab) => tab.getAttribute("aria-selected") === "true")?.dataset.tab, "late", "still chosen");
-    assertEqual(open(section).querySelector(".hub__empty")?.textContent, "Nothing here");
+    assertEqual(open(section).querySelector(".hub__empty")?.textContent, "Nothing here.");
   });
 });
 

@@ -114,7 +114,7 @@ export function dueChips({ tree, tasks, sessions = [] }, days) {
     if (entry.archived || task.done || task.delegate_id !== null || !chips[task.due]) continue;
     const placed = sessions.some((session) => session.task_id === task.id && session.day <= task.due);
     chips[task.due].push({ key: `due:${task.id}`, kind: placed ? "due" : "unplaced", noteId: entry.note.id, taskId: task.id,
-      label: placed ? `◆ Due · ${task.title}` : `Due · ${task.title} — not placed` });
+      label: placed ? `Due · ${task.title}` : `Due · ${task.title} — not placed` });
   }
   return chips;
 }

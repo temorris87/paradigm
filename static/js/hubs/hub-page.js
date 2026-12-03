@@ -187,7 +187,7 @@ export class HubPage {
       rows: all ? allRows(rows) : tabs ? filterGroup(rows, tabs.chosen) : rows,
       // The lane's main list card takes the height the lane's other cards leave.
       main: this.lanes?.main === section.key,
-      empty: tabs && !all ? "Nothing here" : section.empty(hub),
+      empty: tabs && !all ? "Nothing here." : section.empty(hub),
       tabs,
       // live: nothing is added to an archived owner.
       add: section.live && hub.archived_at ? null : section.add?.label ?? null,

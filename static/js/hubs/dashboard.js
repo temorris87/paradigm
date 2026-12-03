@@ -80,7 +80,7 @@ export class Dashboard {
     const fields = fieldsFor(note);
     this.text.label.textContent = fields.main.label;
     this.text.body.innerHTML = body.trim() ? renderMarkdown(body, this.app.markdownOptions())
-      : `<p class="dash-text__empty">${escapeHtml(fields.main.hint || "Nothing written yet")}: Edit ↗ to write it</p>`;
+      : `<p class="dash-text__empty">Nothing written yet.</p>`;
     drawRendered(this.text.body);
   }
 
@@ -97,8 +97,4 @@ export function focusFirst(app, controls) {
       app.fail(error);
     }
   }]));
-}
-
-function escapeHtml(text) {
-  return String(text).replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
 }

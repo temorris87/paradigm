@@ -134,14 +134,14 @@ test("people sections: People on a hub; Active and Archived on a person", () => 
   const rows = tab("people").rows(c, c.tree.get(2));
   assertEqual(rows.map((r) => `${r.title}|${r.detail}${r.muted ? "~" : ""}`).join(),
     "Jane Doe|Lead · Northwind · Data engineer,Ann Lee|SME · Acme~");
-  assertEqual(tab("people").empty({ kind: "resource" }), "No people on this resource yet");
+  assertEqual(tab("people").empty({ kind: "resource" }), "No people on this resource yet.");
   const live = tab("active").rows(c, c.tree.get(10));
   assertEqual(live.map((r) => `${r.title}|${r.detail}`).join(), "Operations|Area · Sponsor,Rollout|Project · Lead");
   assertEqual(live[0].actions.map((a) => a.key).join(), "role,remove");
   const gone = tab("archived").rows(c, c.tree.get(10));
   assertEqual(gone.map((r) => `${r.title}${r.muted ? "~" : ""}`).join(), "Old plan~");
   assertTrue(tab("archived").folded, "Archived starts folded");
-  assertEqual(tab("active").empty(c.tree.get(13)), "Cy Young is on nothing live yet");
+  assertEqual(tab("active").empty(c.tree.get(13)), "Cy Young is on nothing live yet.");
 });
 
 test("people: filters combine; a hub filter on an area includes its projects", () => {
@@ -630,7 +630,7 @@ test("person page (088): the tabs: > to Late Tasks, < back to All; the choice ke
   assertEqual(chosen(), "all");
   press("<");
   assertEqual(chosen(), "undated", "wraps round");
-  assertEqual(tasks().querySelector(".hub__empty").textContent, "Nothing here");
+  assertEqual(tasks().querySelector(".hub__empty").textContent, "Nothing here.");
   hub.show(ctx, 11);
   assertEqual(chosen(), "all", "another person opens on All");
   hub.show(ctx, 10);

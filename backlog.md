@@ -430,16 +430,22 @@ Features in build order. "build feature" takes the first unchecked item.
   Story, the Team strip and capacity, the queue, the forecast, Scope Finalized and Scope Creep
   all go, and so do day lengths on tasks. Tasks that were steps stay as ordinary tasks.
   A migration drops the tables and columns they used. (done 2026-11-30)
-- [ ] No status log: Log Status, the health chip, "Where I Am", an area's Health and Latest
+- [x] No status log: Log Status, the health chip, "Where I Am", an area's Health and Latest
   Status columns, its Status tab and Weekly Digest, and History's Status tab go. A migration
-  drops status_logs.
-- [ ] No phases or Gantt: phases, the phase dashboard, milestones, the project's Gantt and
+  drops status_logs. (done 2026-12-03)
+- [x] No phases or Gantt: phases, the phase dashboard, milestones, the project's Gantt and
   everything built on them (the Phases strip, Portfolio, phase templates and keys) go. Tasks that
-  sat under a phase stay as ordinary tasks of the project. A migration drops what they used.
-- [ ] No hint captions: lines such as "Delegate any task with d; it lands here." and "Every note
-  that links or @mentions …, newest first" go from the cards they head.
-- [ ] Person page tasks: a person's page has a task list like the other pages, with the same tabs
+  sat under a phase stay as ordinary tasks of the project. A migration drops what they used. (done 2026-12-03)
+- [x] No hint captions: lines such as "Delegate any task with d; it lands here." and "Every note
+  that links or @mentions …, newest first" go from the cards they head. (done 2026-12-03)
+- [x] Person page tasks: a person's page has a task list like the other pages, with the same tabs
   and keys, and it gets more room: when someone has 4 tasks I see all 4, not one at a time.
-  (Figma first)
-- [ ] Backlinks go to the source: opening a backlink, on a person's page or anywhere else, opens
-  the note at the line that made the link, not at the top of the note.
+  (Figma first) (done 2026-12-03)
+- [x] Backlinks go to the source: opening a backlink, on a person's page or anywhere else, opens
+  the note at the line that made the link, not at the top of the note. (done 2026-12-03)
+- [ ] Dialog Enter on Cancel: in a dialog, Enter on the Cancel button cancels instead of
+  submitting.
+- [ ] Tab stays in the cards: Tab and Shift+Tab on a dashboard cycle through its cards and never
+  leave focus on the page body.
+- [ ] Together archived rows: archived rows in a person's Together keep their row buttons when
+  unfolded.

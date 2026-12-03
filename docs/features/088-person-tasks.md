@@ -100,7 +100,7 @@ None. No routes change.
 5. Tab moves from Tasks to To Raise to the tabbed card. `a` on To Raise adds a topic. The tabbed
    card switches between Backlinks, Notes and Together, and Enter on a backlink opens its note.
 6. The page itself doesn't scroll at 1536×730 with 12 tasks; the Tasks card scrolls inside.
-7. A person with no open tasks shows the empty line "No tasks." in Tasks, and All's badge is 0.
+7. A person with no open tasks shows the empty line "No tasks." in Tasks, and All shows no badge, as other tabs hide a zero count (Tyson, 2026-12-03).
 8. A task delegated to them that is also for them appears once. A task changed in the other
    window (ticked there) disappears here on refresh.
 9. Project and area task tabs still have no All tab.
@@ -121,7 +121,7 @@ or adds to the plan:
   e edit, z snooze, a add, r raised, n 1:1 notes, o open, f follow, ? all keys.
 - All: `ALL_TAB` and `PERSON_TASK_TABS` in `tasks/task-groups.js`, with `allRows` (every open
   group's rows, no subheadings) and `withAllCount`; a section opts in with `allTab: true`.
-  Tasks' tabs always show, even with no tasks (All's badge 0). New icons `all` (a list) and
+  Tasks' tabs always show, even with no tasks (All hides a zero badge, like the other tabs; Tyson, 2026-12-03). New icons `all` (a list) and
   `backlinks` (two chain links) in `ui/icons.js`; Notes and Together tabs have no badge.
 - Tab stops: a dashboard layout can set `stops: "sections"` so Tab / Shift+Tab stop at each
   section and tabbed card rather than each lane (the person's layout alone uses it).

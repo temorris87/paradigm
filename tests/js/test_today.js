@@ -255,7 +255,7 @@ test("week: estimates parse and read back; the tray groups and the due strip", a
   assertEqual(meta(groups[3].items[0]), "Gateway · due Sun 20 Dec · not placed");
   assertEqual(meta(groups[4].items[0]), "Auth · not placed");
   const chips = dueChips(data, ["2026-11-23", "2026-11-24", "2026-11-25"]);
-  assertEqual(chips["2026-11-23"].map((chip) => chip.label).join(), "◆ Due · Rate-limit review");
+  assertEqual(chips["2026-11-23"].map((chip) => chip.label).join(), "Due · Rate-limit review");
   assertEqual(chips["2026-11-25"].map((chip) => `${chip.kind}:${chip.label}`).join(), "unplaced:Due · Retry semantics — not placed");
   const total = weekSummary(data, ["2026-11-23", "2026-11-28"], SETTINGS.settings);
   assertEqual([total.meetingMin, total.focusMin, total.freeMin].join(), "60,180,240", "the weekend doesn't count");
