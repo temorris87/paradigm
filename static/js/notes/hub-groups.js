@@ -11,12 +11,10 @@
 // after Resources, folded by default. They are not hubs and have no filing command.
 //
 // Meetings (kind "meeting", static/js/meetings/), decisions and questions (kinds "decision"
-// and "question", static/js/records/) are notes inside a hub, never at the top. So are a
-// project's phases (kind "phase", directly under it; they hold notes)
-// and milestones (kind "milestone", under the project or a phase; static/js/plan/).
+// and "question", static/js/records/) are notes inside a hub, never at the top.
 //
 // Text templates (kind "template", static/js/templates/) live under the Templates area (spec
-// 060), with the plan templates, not in a group of their own. TEMPLATES_GROUP is kept for
+// 060), not in a group of their own. TEMPLATES_GROUP is kept for
 // groupForKind's sake (a template's label).
 //
 // landing: the main window's page listing the group (pages/landing-page.js), whose icon on the
@@ -33,8 +31,7 @@ export const HUB_GROUPS = [
 
 // Not groups: the kinds of note that live inside a hub with no notes under them (the tree
 // leaves them out: they are on their hub's page), and what their rows are tagged with.
-export const RECORD_LABELS = Object.freeze({ meeting: "Meeting", decision: "Decision", question: "Question",
-  milestone: "Milestone" });
+export const RECORD_LABELS = Object.freeze({ meeting: "Meeting", decision: "Decision", question: "Question" });
 
 export function isRecordKind(kind) {
   return typeof kind === "string" && Object.hasOwn(RECORD_LABELS, kind);
@@ -93,23 +90,8 @@ export function isHub(tree, id) {
   return HUB_KINDS.has(note?.kind) && tree.parentId(id) === null;
 }
 
-/** Whether a note is a project's phase, or a milestone. */
-export function isPhase(tree, id) {
-  return tree.get(id)?.kind === "phase";
-}
-
-export function isMilestone(tree, id) {
-  return tree.get(id)?.kind === "milestone";
-}
-
 export function isTemplate(tree, id) {
   return tree.get(id)?.kind === "template";
-}
-
-/** The phase a note is in (itself when it is one), or null. */
-export function phaseOf(tree, id) {
-  if (!tree.has(id)) return null;
-  return [...tree.path(id)].reverse().find((note) => note.kind === "phase") ?? null;
 }
 
 /** Whether a note is a person's own note (always a top-level note). */

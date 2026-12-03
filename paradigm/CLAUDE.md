@@ -31,11 +31,6 @@ paradigm/                Python package
                          tasks.py (/api/tasks, /api/task/create|update|delegate|done|move|
                          remove: tasks as records, subtasks 4 levels deep; /api/sessions,
                          /api/session/add|move|remove: blocks of time);
-                         plans.py (/api/plan: phases, milestones, their date changes,
-                         holidays; /api/phase/create|make|unmake|done,
-                         /api/milestone/create|done, /api/plan/dates (every move logged);
-                         /api/plan_template/...: create, items, tasks,
-                         apply, save; blocks, notes from text templates);
                          templates.py (/api/template/area,
                          /api/template/create: note templates, in the templates area);
                          files.py (/api/files, /api/folders/browse, /api/folder/link|unlink|
@@ -44,8 +39,6 @@ paradigm/                Python package
                          remove); capture.py (/api/capture, /api/captures?source=N,
                          /api/capture/remove: a line made a task, question or
                          decision by key);
-                         status.py (/api/status_logs, /api/status_log/create|update|
-                         remove; stale_days from Config);
                          calendar.py (the Outlook import: /api/calendar/status|upload|
                          pending|file|ignore); timesheet.py (/api/time/week, /api/time/
                          settings, holiday/add|update|remove, off/add|update|move|remove:
@@ -113,7 +106,14 @@ paradigm/                Python package
                          ordinary tasks (" · {step}" on a story's several, its text and
                          criteria atop the first one's notes, open ones' due cleared), Who
                          made delegate_id, then 036, 037 and 039's tables and columns and
-                         notes.scope_final_day dropped)
+                         notes.scope_final_day dropped), 041 no status log, phases or
+                         Gantt (spec 086): live phases' and milestones' tasks moved to
+                         their project after its own, notes under a phase moved there (a
+                         clashing plain title numbered " (2)"...), the phases and
+                         milestones trashed as plain notes (ones already in the Trash
+                         left whole), then status_logs,
+                         schedule_changes, phases, milestones, project_plans and the plan
+                         template tables dropped)
                          connection.py (one locked connection, transactions, VACUUM at start
                          when worth it), migrate.py
                          (migrations/NNN_name.sql, PRAGMA user_version), notes_repo.py,
@@ -134,13 +134,7 @@ paradigm/                Python package
                          sweep_unused deletes images no note links to, at start and stop only),
                          tasks_repo.py (tasks and subtasks 5 levels in all, delegation,
                          sessions; done closes the subtree, remove takes it; a task
-                         with logged time is only marked removed), plan_repo.py (phases,
-                         milestones, every date change logged; a phases/milestones row
-                         makes a note kind "phase"/"milestone"), plan_templates_repo.py
-                         (templates in the templates area; blocks, loops refused; apply:
-                         working days, weekends and the timesheet's holidays skipped, blocks
-                         expanded, notes filled from text templates; save from a project),
-                         plan_blocks.py (reading through blocks: length, loop check, expand),
+                         with logged time is only marked removed),
                          special_hubs_repo.py (the templates area: ensure() at start-up finds
                          or makes it and gathers every template; area_in for new ones; it
                          is not trashed, archived or refiled while it holds templates),
@@ -154,7 +148,6 @@ paradigm/                Python package
                          closed closes the task on the browser's day; the logs' count and list),
                          folders_repo.py (folders in Resources: nest, unique names per
                          parent, trash with their notes, back with a restored note),
-                         status_repo.py (status logs on projects and areas),
                          topics_repo.py (what to raise with a person; "@Name ?" lines
                          add them through capture_repo),
                          capture_repo.py (capture by key: one line into a task, question or
@@ -202,9 +195,8 @@ paradigm/                Python package
                          note), meetings.py (day, time), records.py (decision/question
                          kinds), links.py (a save's list of link texts), mentions.py (a
                          save's list of @mentions), tasks.py (a task's fields), follow_ups.py
-                         (a logged follow-up's outcome, note and next day), plans.py (a
-                         phase's dates, a move's reason), days.py (working days),
-                         sessions.py (a block's day, start, end)
+                         (a logged follow-up's outcome, note and next day), days.py
+                         (local_today), sessions.py (a block's day, start, end)
 ```
 
 ## Migrations

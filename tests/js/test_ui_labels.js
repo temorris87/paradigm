@@ -71,12 +71,11 @@ test("ui labels: the dashboards' section headings, add buttons and tools are Tit
   checkAll("hub-sections.js", labels);
   assertTrue(labels.includes("I Owe Ada"), "I Owe {first}");
   assertTrue(labels.includes("They Owe Me"));
-  const phases = HUB_SECTIONS.find((section) => section.key === "phases");
-  assertEqual(phases.tools(project).map((tool) => tool.label).join(), "Apply Plan Template…,Gantt", "no key in the Gantt label");
-  assertTrue(phases.tools(project).every((tool) => !("key" in tool)), "the tools carry no key cap");
+  assertTrue(!labels.some((label) => /Phase|Milestone|Plan Template|Status|Digest|Portfolio|Gantt/.test(label ?? "")),
+    "no phase, plan template or status section (spec 086)");
 });
 
-test("ui labels: the note menu's items are Title Case, and Log Status… has no S", () => {
+test("ui labels: the note menu's items are Title Case, with no Log Status or phase items (spec 086)", () => {
   const tree = new NoteTree([
     { id: 1, parent_id: null, title: "Acme", kind: "project", status: "active" },
     { id: 2, parent_id: 1, title: "Budget" },
@@ -88,8 +87,7 @@ test("ui labels: the note menu's items are Title Case, and Log Status… has no 
   const items = [1, 2, 3, 4, 5, 6].flatMap((id) => [...noteMenuItems(tree, id, { window: "note" }), ...noteMenuItems(tree, id, { window: "main" })]);
   checkAll("note-menu.js", items.filter((item) => item.key).map((item) => item.label));
   assertTrue(items.some((item) => item.group === "File As"), "the filing group's head: File As");
-  const log = noteMenuItems(tree, 1).find((item) => item.key === "logStatus");
-  assertEqual(`${log.label}|${log.hint ?? ""}`, "Log Status…|", "no S hint inside the label");
+  assertTrue(!items.some((item) => ["logStatus", "makePhase", "unmakePhase"].includes(item.key)), "none of the removed items");
 });
 
 test("ui labels: Settings, the task groups, the PARA groups' New and the Mermaid picker are Title Case", () => {
@@ -105,11 +103,4 @@ test("ui labels: the landing pages' column headers are Title Case", async () => 
   const columns = [...source.matchAll(/columns: \[([^\]]*)\]/g)].flatMap((match) => [...match[1].matchAll(/"([^"]*)"/g)].map((each) => each[1]));
   assertTrue(columns.includes("Next Due") && columns.includes("Archived On"), "the columns were found");
   checkAll("landing-page.js", columns);
-});
-
-test("ui labels: the plan page's head buttons are Title Case, with no story, team or scope ones (spec 085)", async () => {
-  const source = await (await fetch("../../static/js/plan/plan-page.js")).text();
-  const tools = [...source.matchAll(/tool\("([^"]*)"/g)].map((match) => match[1]);
-  assertEqual(tools.join(), "Add Phase,Add Milestone,Apply Plan Template…,Save as Plan Template…");
-  checkAll("plan page tools", tools);
 });

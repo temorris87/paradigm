@@ -59,7 +59,7 @@ test("archive control: after a restore, the Archive page names the group it is b
 function headButtons(note, extra = {}) {
   const root = document.createElement("header");
   const ran = [];
-  const head = new DashHead(root, { onLog() {}, onDigest() {}, onEdit() {}, onOneOnOne() {},
+  const head = new DashHead(root, { onEdit() {}, onOneOnOne() {},
     onArchive: (each, restore) => ran.push(`${restore ? "restore" : "archive"} ${each.id}`) });
   head.show({ tree: tree(), templatesAreaId: 7, ...extra }, tree().get(note), "");
   return { root, ran, labels: [...root.querySelectorAll(".dash-head__button")].map((node) => node.textContent) };
@@ -82,7 +82,7 @@ test("dash head: an area's and a person's head end in Archive (Restore when arch
   assertEqual(headButtons(6).labels.at(-1), "Archive", "a person");
   assertEqual(headButtons(10).labels.at(-1), "Restore", "an archived person");
   const templates = headButtons(7);
-  assertEqual(templates.labels.join("|"), "+ Text Template|+ Plan Template");
+  assertEqual(templates.labels.join("|"), "+ Text Template", "no + Plan Template (spec 086)");
   assertTrue(!templates.root.querySelector(".dash-head__archive"), "no Archive on the Templates area");
 });
 

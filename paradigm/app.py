@@ -16,14 +16,12 @@ from paradigm.api.meetings import MeetingsApi
 from paradigm.api.folders import FoldersApi
 from paradigm.api.notes import NotesApi
 from paradigm.api.people import PeopleApi
-from paradigm.api.plans import PlansApi
 from paradigm.api.records import RecordsApi
 from paradigm.api.session import SessionApi
 from paradigm.api.task_files import TaskFilesApi
 from paradigm.api.tasks import TasksApi
 from paradigm.api.templates import TemplatesApi
 from paradigm.api.timesheet import TimesheetApi
-from paradigm.api.status import StatusApi
 from paradigm.api.topics import TopicsApi
 from paradigm.api.oncall import OnCallApi
 from paradigm.api.trash import TrashApi
@@ -39,15 +37,12 @@ from paradigm.db.migrate import SchemaTooNew, migrate
 from paradigm.db.meetings_repo import MeetingRepository
 from paradigm.db.notes_repo import NoteRepository
 from paradigm.db.people_repo import PeopleRepository
-from paradigm.db.plan_repo import PlanRepository
-from paradigm.db.plan_templates_repo import PlanTemplateRepository
 from paradigm.db.records_repo import RecordRepository
 from paradigm.db.special_hubs_repo import TemplatesArea
 from paradigm.db.task_history import TaskHistory
 from paradigm.db.tasks_repo import TaskRepository
 from paradigm.db.templates_repo import TemplateRepository
 from paradigm.db.time_repo import TimeRepository
-from paradigm.db.status_repo import StatusRepository
 from paradigm.db.capture_repo import CaptureRepository, store_captures
 from paradigm.db.topics_repo import TopicRepository
 from paradigm.db.oncall_repo import OnCallRepository
@@ -196,14 +191,12 @@ def install_apis(server: ParadigmServer, config: Config, presence: Presence) -> 
     TasksApi(tasks, TaskHistory(db), FollowUpRepository(db)).register(server.router)
     CaptureApi(CaptureRepository(db, tasks, notes)).register(server.router)
     EmailsApi(EmailRepository(db, config.emails_dir)).register(server.router)
-    PlansApi(PlanRepository(db), PlanTemplateRepository(db, tasks), notes).register(server.router)
     TemplatesApi(TemplateRepository(db), notes, templates_area).register(server.router)
     files = FileRepository(db)
     FilesApi(files).register(server.router)
     TaskFilesApi(files).register(server.router)
     CalendarApi(imports).register(server.router)
     TimesheetApi(TimeRepository(db)).register(server.router)
-    StatusApi(StatusRepository(db), config.stale_days).register(server.router)
     TopicsApi(TopicRepository(db)).register(server.router)
     OnCallApi(OnCallRepository(db)).register(server.router)
 

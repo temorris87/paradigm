@@ -19,7 +19,7 @@ How the app behaves. Kept up to date by each feature that changes it.
   columns, the Week's tray and grid, the task page's main and side). Under 1100 px
   (`--page-stack`) the columns stack: dashboards, person cards, Today, the Week's Plan (the To
   Plan tray above the day grid, at most 16rem tall, its list scrolling), the Timesheet, On
-  call, the task page and the plan template page. No page caps itself at 60rem any more.
+  call and the task page. No page caps itself at 60rem any more.
   `static/css/tokens.css`.
 - Backlinks: the server keeps each note's `[[link]]` texts as written; the page reads them with
   the Markdown renderer (so never in code) and sends them with every save, and catches up
@@ -30,14 +30,15 @@ How the app behaves. Kept up to date by each feature that changes it.
   the start page: a URL with no `?note=` opens on it. `:home` reaches it. Three columns
   (`static/js/today/`): the Now card (the task block on now: time left, a bar moving each
   minute, Done / Open Note / +15 min; else the next block; else "<Day> is clear.") over the
-  day (meetings with their prep, blocks, free gaps of 30 min or more in the working hours,
-  "Log Status" when projects are stale; imported events still in the Week's To File show
+  day (meetings with their prep, blocks, free gaps of 30 min or more in the working hours;
+  the "Log Status" suggestion went with the status log, feature 086, 2026-12-03; imported events still in the Week's To File show
   muted, "to file on the Week (g w)", and open the Week; one the Week files or Don't imports
   leaves them without a reload, 2026-11-28); Up Next, one list ranked across every project
   (overdue, due today, due within 5 working days, questions waiting over
   7 days; never done, on-hold, archived or snoozed; next actions left it with the flag,
   2026-11-26, and an empty list reads "Nothing urgent: nothing overdue, due soon or waiting on
-  you."); Projects with their latest status and the Inbox. One focus stop, starting on Up Next; `j k gg G`, `}` `{`, Space done (a
+  you."); Projects (each project's title and its open-task count under "open tasks"; its latest
+  status went with feature 086) and the Inbox. One focus stop, starting on Up Next; `j k gg G`, `}` `{`, Space done (a
   question: Answer…), `s` into the first free slot before it is due (its estimate or 30 min,
   working days only, the timesheet's holidays skipped), `d` delegate, `z` snooze to tomorrow,
   `i` import today's calendar, `o`/Enter open, `h`/`l` and ←/→ across Now, Next and the side
@@ -114,9 +115,11 @@ How the app behaves. Kept up to date by each feature that changes it.
     person page (`POST /api/task/followed_up`, `static/js/tasks/follow-up-dialog.js`).
 - Note menu: clicking the open note's name (the last crumb, with ▾) opens its menu: rename,
   move (a picker), new note beside / under, file as, archive or restore, export, move to
-  trash (with a confirm); a project's or area's starts with Log Status…; a person's has Edit
+  trash (with a confirm); a person's has Edit
   Details… after rename (the person details dialog: names, email, org, role). The table is
-  `static/js/notes/note-menu.js`. Menus, pickers and dialogs share `static/js/ui/` and its
+  `static/js/notes/note-menu.js`. Esc or a chosen item puts the focus back in the note (the
+  editor in the note window, so a `:` typed next reaches it: fixed 2026-12-03, when it stayed
+  on the crumb and Enter opened the menu again). Menus, pickers and dialogs share `static/js/ui/` and its
   keys (`ui-keys.js`).
 - Every overlay closes on Esc with nothing chosen (Tyson, 2026-11-28; feature 056): form
   dialogs and confirms, pickers, popup menus, the `?` list, the follow-up dialog, Insert
@@ -125,9 +128,9 @@ How the app behaves. Kept up to date by each feature that changes it.
   stops there: it never also closes the page behind. `tests/js/test_overlay_esc.js` checks
   each one; a new overlay is added to it.
 - A red confirm (Cancel the Meeting, Move to Trash, Clear Rota, Remove a holiday, Unlink
-  folder, Remove from the template, Delete plan template, Delete task) opens on its safe
+  folder, Remove from the template, Delete task) opens on its safe
   button, so Enter straight away closes it and changes nothing; Tab then Enter, a click or
-  Ctrl-Enter confirms. Non-red confirms (Make It a Plain Note, Make It a Decision) still open
+  Ctrl-Enter confirms. Non-red confirms (Make It a Decision) still open
   on OK, and a dialog with fields starts in its first field (Tyson, 2026-11-26).
 - Top bar and palette (Tyson, 2026-11-22; rebuilt by feature 054, Tyson, 2026-11-28; Figma
   `63:1142`): the main window's bar is, left to right, "Paradigm", the breadcrumb (it takes the
@@ -141,9 +144,8 @@ How the app behaves. Kept up to date by each feature that changes it.
   Landing pages), People, Templates (the Templates area's dashboard, feature 060), Trash,
   Settings. The page shown lights its icon
   (`aria-current`, the selected fill); a dashboard lights its group's, so a project (and a task,
-  its History or Plan over it) lights Projects, an area Areas, a person People, an archived hub
-  Archive, a folder's page Resources, and the Templates area and a plan template's page
-  Templates (feature 060). Today carries a danger badge with the overdue count
+  its History over it) lights Projects, an area Areas, a person People, an archived hub
+  Archive, a folder's page Resources, and the Templates area Templates (feature 060). Today carries a danger badge with the overdue count
   and the Inbox an info badge with its notes, none at 0, redrawn as the data changes (both the
   shared `.badge` pill with white text since feature 065, the Inbox's a solid blue fill). Tooltips
   give the name, the count in words and the key where there is one ("Today · 4 overdue  g t",
@@ -202,24 +204,24 @@ How the app behaves. Kept up to date by each feature that changes it.
   drawn over the dashboard, which stays open under it, so every "this note" command (`:trash`,
   `:rename`, `:parent`, the kind commands, `:inarea`, `:archive`, `:restore`, `:export`,
   `:timecode`, `:date`, the person fields, `:addperson`, `:dropperson`, `:meeting`,
-  `:attendee`, `:decision`, `:question`, `:answered`, `:reopen`, `:with`, `:task`, `:t`, `:log`,
+  `:attendee`, `:decision`, `:question`, `:answered`, `:reopen`, `:with`, `:task`, `:t`,
   `:dashboard`) acts on the note shown (`static/js/notes/screen-note.js`), never on the hidden
-  hub: on a bare dashboard or Plan, the hub; on Live, the note window's note (the note window
+  hub: on a bare dashboard, the hub; on Live, the note window's note (the note window
   is told, so its title, place and fields follow; `:export` takes the text the Live page shows);
   on a task page they say "E: this page shows a task: x deletes it" (`x` / Delete still deletes
-  the task); on Today, Week, People, Meetings, Trash, a template or a Resources folder they say
+  the task); on Today, Week, People, Meetings, Trash or a Resources folder they say
   "E: no note on this page" and change nothing. The palette's "on {title}" label names the same
   note: none on a page without one, the Live note on Live. The note window is unchanged.
 - `:new {title}` (beside) and `:child {title}` (under) take their place from the same note on
-  screen (Tyson, 2026-11-27): on a dashboard or Plan, beside or under the hub; on Live, beside or
+  screen (Tyson, 2026-11-27): on a dashboard, beside or under the hub; on Live, beside or
   under the Live note; on a task page the task refusal; on Today, Week, People, Meetings, Trash,
-  a template or folder page, Home, or with no note open at all (an empty database), "E: no note
+  a folder page, Home, or with no note open at all (an empty database), "E: no note
   on this page" and nothing is made. A top-level note on screen gives a top-level note with
   `:new`. In the note window they use its open note; the note menu's new beside / under are
   unchanged. Afterwards a plain note opens in the note window and a hub opens its dashboard.
 - Main-window keys (`static/js/layout/main-keys.js`, read in the capture phase): `:` the palette,
-  `gt` Today (on the Week page's Plan tab, the tray: week.md), `gw` the Week, `gn` the Live page, `gp` the plan of the project or area on the dashboard (anywhere on
-  it; on another page it says to open one; `:plan` in the palette), `gh` the History of the
+  `gt` Today (on the Week page's Plan tab, the tray: week.md), `gw` the Week, `gn` the Live page (`gp` and `:plan`, the project's plan, went with the plan: feature 086,
+  2026-12-03), `gh` the History of the
   project on the dashboard (2026-11-27; else `E: History is a project's`), `f` follow mode
   (below), `H` back a page and `L` forward a page (2026-11-28, below), `?` every key of the view shown (2026-11-27). `g` waits for a second key everywhere (as in Vim): `gg` is the
   first row in every list (`static/js/ui/key-sequence.js` reads two-key entries; a page-wide
@@ -239,8 +241,8 @@ How the app behaves. Kept up to date by each feature that changes it.
   leftmost column `h` does nothing (feature 054, Tyson, 2026-11-28: no sidebar to go into). The
   Week's tabs no longer change the week with `h` `l` (`[` `]` still do; settled 2026-11-28,
   feature 045), and `h` does nothing there; one-column pages (People, Meetings, Trash, History,
-  the landing pages, Settings, a folder) no longer bind `h`. A phase or milestone's date history,
-  on a dashboard and the Plan, moved from `h` to `t` (Tyson, 2026-11-28).
+  the landing pages, Settings, a folder) no longer bind `h`. (A phase or milestone's date
+  history moved from `h` to `t`, Tyson, 2026-11-28; `t` went with the plan in feature 086.)
 - Follow mode (Tyson, 2026-11-28; feature 040): `f` in the main window (outside text boxes, the
   editor and dialogs) puts a key-cap label on everything clickable in view:
   list rows, row buttons, top-bar, crumb and dashboard-head buttons, links, tabs, the top bar's icons,
@@ -305,8 +307,8 @@ How the app behaves. Kept up to date by each feature that changes it.
 - Look (Tyson, 2026-11-26): both windows open in Nord Light, the default and only theme
   (Snow Storm backgrounds, Frost accents, dark text; native scrollbars and checkboxes light),
   and Mermaid diagrams and `:export` follow it. Every text colour reaches 4.5:1 on the
-  surfaces it sits on, and things dimmed for being muted (cancelled or past blocks, done Gantt
-  bars, on-hold projects) wash the fill and keep the text readable. Headings stand out by
+  surfaces it sits on, and things dimmed for being muted (cancelled or past blocks,
+  on-hold projects) wash the fill and keep the text readable. Headings stand out by
   weight, not colour. Nord Dark stays on disk for a switcher later; there is no switcher yet.
   One focus ring (Tyson, 2026-11-27): every button-like control (top bar, crumb menu,
   dashboard head, hub-line controls, dialog buttons, fields,
@@ -315,8 +317,8 @@ How the app behaves. Kept up to date by each feature that changes it.
   inside instead, so the box can't clip it (Tyson, 2026-11-27). List rows keep their inset ring. `tests/js/test_focus_ring.js`
   fails on any other ring.
 - Shared look (2026-11-27; feature 019): status shows as one chip everywhere, a short label on
-  its tone's tint (a dashboard's and Today's health with a dot, Today's Up Next reasons, the
-  hub-line question and decision badges, Live's highlights, the Gantt's late badge, the list
+  its tone's tint (an on-hold project's chip with a dot, Today's Up Next reasons, the
+  hub-line question and decision badges, Live's highlights, the list
   pages' filter pills: the one on is info). Missed due dates, late and blocked are danger;
   at risk warning; due today or soon caution; on track success; follow-ups and waiting on info,
   however late (the text says how late: Tyson, 2026-11-27), but for Today's carried follow-up
@@ -340,16 +342,14 @@ How the app behaves. Kept up to date by each feature that changes it.
   stat line), dialog titles phrased as questions ("Back to planning?", `When is "X" due?`; their
   buttons convert), status chips ("Due today"), dropdown values ("Hub: any ▾"), tooltips,
   aria-only text and the hint bar's words ("move", "all keys"). No label carries a key cap or a
-  literal key ("Gantt", not "Gantt g p"; "Log It", not "Log it (Ctrl-Enter)"): keys show in the
-  hint surfaces above, in tooltips ("History (g h)") and in prose hints ("No status yet · S to
-  log"). `tests/python/test_ui_labels.py` fails on a key cap drawn outside the hint surfaces, and
+  literal key ("History", not "History g h"): keys show in the
+  hint surfaces above, in tooltips ("History (g h)") and in prose hints. `tests/python/test_ui_labels.py` fails on a key cap drawn outside the hint surfaces, and
   `tests/js/test_ui_labels.js` checks the label tables' Title Case.
 - Key-hint bar (Tyson, 2026-11-27): a 35 px bar at the foot of the page shows the main keys of
   the view on screen, each as a key cap and a word or two, and changes with the view (Today,
-  each Week tab, People, Meetings, a dashboard, a task page, Plan, a template, a folder, Live,
+  each Week tab, People, Meetings, a dashboard, a task page, a folder, Live,
   Trash). It shows only keys the view's key table binds (the entries with `hint:`), and in the
-  main window ends with `f follow` and `? all keys` (2026-11-28). A dashboard that isn't a project's or an area's leaves out
-  `S` (Log Status, `L` until 2026-11-28); the Trash leaves out New and calls Enter "restore".
+  main window ends with `f follow` and `? all keys` (2026-11-28). The Trash leaves out New and calls Enter "restore".
   Live has no keys of its own; its bar (`g t` Today, `g w` Week, `:` command,
   `H L back / forward`, `f follow`, `? all keys`) is hidden while Live shows (2026-11-28),
   and `?` still lists them. `?` (outside text boxes, the editor
@@ -381,7 +381,7 @@ How the app behaves. Kept up to date by each feature that changes it.
 - Two windows (Tyson, 2026-11-22): the main window (`/`, left 2/3 of the ultrawide) shows
   dashboards and pages and never edits text; the note window (`/note.html`) is where notes
   are written. Opening any note in the main window that isn't a hub or a person (tree, a
-  section row, Go to, the calendar, a Gantt bar) shows it in the one note window, reused. Its
+  section row, Go to, the calendar) shows it in the one note window, reused. Its
   place: the right third, full height, on a wide screen (`availWidth >= 2400` CSS px and
   over 2.1 times as wide as tall), else the whole screen (the laptop); the main window's
   Settings' Note window card can force either. The page can't place the main window itself. Once
@@ -393,16 +393,16 @@ How the app behaves. Kept up to date by each feature that changes it.
   the screen (Tyson checks it on the 5120×2160 work screen). In the note
   window, Dashboard (or `:dashboard`) shows the note's hub in the main window; Home,
   `:people`, `:calendar`... show there too (`showMainWindow`; Chrome may refuse to raise it).
-  A hub's dashboard: its head and card, a project's Phases row, its text rendered
+  A hub's dashboard: its head and card, its text rendered
   (Edit ↗ opens it in the note window), full width, then its sections in two fixed lanes
   (Tyson, 2026-11-22; `DASHBOARD_LAYOUT` in `hub-sections.js`, `wide` over both): Act on the
-  left (Where I Am, Tasks, Open Questions; an area: Portfolio, Tasks, Open Questions, Where I
-  Am) and Know on the right (Meetings, Decisions, Answered Questions, Notes, Files, People; an
-  area: Weekly Digest first; the Templates area has a layout of its own, hubs.md); an area's Projects table spans both. No boxes: a heading with a rule; each row's date in a right-aligned column;
+  left (Tasks, Open Questions) and Know on the right (Meetings, Decisions, Answered
+  Questions, Notes, Files, People; Where I Am, Portfolio and the Weekly Digest went with
+  feature 086; the Templates area has a layout of its own, hubs.md); an area's Projects table spans both. No boxes: a heading with a rule; each row's date in a right-aligned column;
   empty sections share one "Nothing yet:" line at the foot of their lane (in the note window
-  too). Since feature 078 (Tyson, 2026-11-29) a project's, an area's and a phase's dashboards
+  too). Since feature 078 (Tyson, 2026-11-29) a project's and an area's dashboards
   in the main window hold Tasks on the left and one tabbed card on the right (an area's
-  Projects and Portfolio one tabbed card over both), each card with its own empty line and no
+  Projects a plain card over both, with no tabs since feature 086), each card with its own empty line and no
   "Nothing yet:" line (hubs.md, Tabbed cards); the note window keeps the sections. `h`/`l` (and ←/→) cross between the lanes (below: Columns). Under 1100 px the lanes stack. A hub's linked folders
   are read again when its dashboard opens.
 - A plain note's URL in the main window (Tyson, 2026-11-27; `mainFromUrl` in
@@ -426,7 +426,7 @@ How the app behaves. Kept up to date by each feature that changes it.
   gets its list's scroll and cursor back too, and the Timesheet's box opens at its top. A redraw
   of the page shown (data changed, a save from the note window, a fold) keeps its scroll. A
   page's first draw or a redraw never scrolls to its cursor's row (dashboards, Today, list pages,
-  the task page, the Plan chart); only a move by a key, a click or a filter brings it into view.
+  the task page); only a move by a key, a click or a filter brings it into view.
   Inner boxes keep their own ways: the Week grid still opens at the working hours and Settings'
   cards scroll their own box; a dashboard's and Today's cards keep their scroll across a
   redraw, and another note's dashboard opens with them at the top (feature 077). Live keeps its own scroll (Tyson, 2026-11-28): opening it (`gn`,
@@ -475,8 +475,8 @@ How the app behaves. Kept up to date by each feature that changes it.
 - Live shows only the note and its context (Tyson, 2026-11-28; Figma `58:1346`): no key-hint bar,
   and the trimmed top bar above. A context column stands at the window's left, 240 px wide on
   the raised surface: the kind in small caps (MEETING, PROJECT, NOTE…) and the title under
-  it; the hub with its health dot and word ("Customer portal v2 · on track"; none without a
-  hub); for a meeting its day and time ("Wed 2 Dec · 13:00–14:00") and "With" its attendees.
+  it; the hub's title ("Customer portal v2"; none without a hub, nor when the note is the hub
+  itself: its health dot and word went with feature 086, 2026-12-03); for a meeting its day and time ("Wed 2 Dec · 13:00–14:00") and "With" its attendees.
   Then ON THIS NOTE: the note's H1 to H3 headings (default approved by Tyson, 2026-11-28),
   indented by level, a `#` line in a code fence left out; a meeting lists Agenda and Notes
   first with their headings inside, then "Agreed in This Meeting". The heading the note

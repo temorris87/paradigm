@@ -9,16 +9,14 @@ import { DashHead } from "../../static/js/hubs/dash-head.js";
 import { focusFirst } from "../../static/js/hubs/dashboard.js";
 import { HubPanel } from "../../static/js/hubs/hub-panel.js";
 import { DASHBOARD_LAYOUT, HUB_SECTIONS } from "../../static/js/hubs/hub-sections.js";
-import { dueFact, headStatus, initials, milestoneFact } from "../../static/js/hubs/project-facts.js";
+import { dueFact, initials } from "../../static/js/hubs/project-facts.js";
 import { Meetings } from "../../static/js/meetings/meetings-model.js";
 import { NotesApp } from "../../static/js/notes/app.js";
 import { noteMenuItems } from "../../static/js/notes/note-menu.js";
 import { PageViews } from "../../static/js/notes/page-views.js";
 import { NoteTree } from "../../static/js/notes/tree-model.js";
 import { People } from "../../static/js/people/people-model.js";
-import { Plan } from "../../static/js/plan/plan-model.js";
 import { Records, decisionOrder } from "../../static/js/records/records-model.js";
-import { HEALTHS, StatusLogs } from "../../static/js/status/status-model.js";
 import { formDialog } from "../../static/js/ui/dialog.js";
 import { Tasks } from "../../static/js/tasks/tasks-model.js";
 import { assertEqual, assertTrue, test } from "./harness.js";
@@ -29,9 +27,7 @@ const NOW = new Date(2026, 10, 27, 12, 0);
 const NOTES = [
   { id: 1, parent_id: null, title: "Operations", kind: "area", time_code: "OPS", updated_at: T },
   { id: 2, parent_id: null, title: "Acme", kind: "project", area_id: 1, status: "active", due: "2026-12-11", time_code: "ACME-1", updated_at: T },
-  { id: 3, parent_id: 2, title: "Design", kind: "phase", updated_at: T },
-  { id: 4, parent_id: 3, title: "Go-live", kind: "milestone", updated_at: T },
-  { id: 5, parent_id: 2, title: "Kickoff done", kind: "milestone", updated_at: T },
+  { id: 3, parent_id: 2, title: "Design", kind: "", updated_at: T },
   { id: 9, parent_id: null, title: "Northwind", kind: "project", status: "active", due: "", updated_at: T },
   { id: 10, parent_id: null, title: "Ben Ortiz", kind: "person", updated_at: T },
   { id: 11, parent_id: null, title: "Cara Diaz", kind: "person", updated_at: T },
@@ -69,25 +65,14 @@ const TASKS = [
   task(4, 2, "Draft outline", { parent_id: 1, done: true, done_day: "2026-11-19" }),
   task(5, 20, "Send notes"),
 ];
-const PLAN = {
-  phases: [{ id: 3, start: "2026-11-02", end: "2026-12-18", baseline_start: "2026-11-02", baseline_end: "2026-12-18" }],
-  milestones: [
-    { id: 4, day: "2026-12-07", baseline_day: "2026-12-07", done_day: "" },
-    { id: 5, day: "2026-11-10", baseline_day: "2026-11-10", done_day: "2026-11-10" },
-  ],
-};
-const LOGS = [
-  { id: 1, note_id: 2, day: "2026-11-20", health: "at_risk", text: "Vendor late. More to come." },
-  { id: 2, note_id: 2, day: "2026-10-15", health: "on_track", text: "Fine" },
-];
 const PEOPLE = [
   { id: 10, org: "", job: "", email: "", hubs: [{ hub_id: 2, role: "Vendor lead" }] },
   { id: 11, org: "", job: "", email: "", hubs: [{ hub_id: 2, role: "" }] },
 ];
 const ctx = () => ({
   tree: new NoteTree(NOTES), meetings: new Meetings(MEETINGS), records: new Records(RECORDS), tasks: new Tasks(TASKS),
-  sessions: [{ id: 1, task_id: 1, day: "2026-11-30", start: "09:00", end: "11:00" }], plan: new Plan(PLAN),
-  statusLogs: new StatusLogs(LOGS), people: new People(PEOPLE), today: NOW, expanded: new Set(),
+  sessions: [{ id: 1, task_id: 1, day: "2026-11-30", start: "09:00", end: "11:00" }],
+  people: new People(PEOPLE), today: NOW, expanded: new Set(),
 });
 const section = (key) => HUB_SECTIONS.find((each) => each.key === key);
 const project = (c) => c.tree.get(2);
@@ -95,57 +80,53 @@ const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 // ---- the project page: head and facts ----------------------------------------------------
 
-test("project facts: due in n days, the next milestone, the head's status, initials", () => {
+test("project facts: due in n days, initials", () => {
   const c = ctx();
   assertEqual(dueFact(project(c), NOW), "Fri 11 Dec · in 14 days");
   assertEqual(dueFact({ due: "2026-11-27" }, NOW), "Fri 27 Nov · today");
   assertEqual(dueFact({ due: "2026-11-26" }, NOW), "Thu 26 Nov · 1 day late");
   assertEqual(dueFact({ due: "" }, NOW), "");
-  assertEqual(milestoneFact(c.tree, c.plan, project(c), NOW), "Go-live · Mon 7 Dec");
-  assertEqual(milestoneFact(c.tree, c.plan, project(c), new Date(2026, 11, 9, 12)), "Go-live · Mon 7 Dec · 2 days late",
-    "a past milestone not done says it is late");
-  const status = headStatus(c.statusLogs, project(c), NOW);
-  assertEqual(`${status.label}|${status.tone}|${status.text}|${status.age}`, "At Risk|caution|Vendor late.|7 d ago");
-  assertEqual(headStatus(new StatusLogs([{ id: 3, note_id: 9, day: "2026-11-27", health: "blocked", text: "Stuck" }]), { id: 9 }, NOW).label,
-    "Off Track", "Figma's word for blocked");
-  assertEqual(headStatus(c.statusLogs, { id: 9 }, NOW), null);
   assertEqual([initials("Ben Ortiz"), initials("Cher"), initials("Mary Ann Lee")].join(), "BO,C,ML");
 });
 
-test("project head: name, status line, Log status S, Open in Note Window ↗, History g h, Archive, ···, then the facts row", () => {
+test("project head: name, the Outcome on its own line, Open in Note Window ↗, History g h, Archive, ···, then the facts row", () => {
   const root = document.createElement("header");
   const ran = [];
   const controls = { due: () => ran.push("due"), area: () => ran.push("area"), timeCode: () => ran.push("code"), addPerson: () => ran.push("person") };
-  const head = new DashHead(root, { onLog: () => ran.push("log"), onDigest: () => {}, onEdit: () => ran.push("edit"),
+  const head = new DashHead(root, { onEdit: () => ran.push("edit"),
     onHistory: (note) => ran.push(`history ${note.id}`), onMenu: () => ran.push("menu"),
     onArchive: (note, restore) => ran.push(`${restore ? "restore" : "archive"} ${note.id}`), controls: () => controls });
   const c = ctx();
   head.show(c, project(c), "");
   assertEqual(root.querySelector(".dash-head__title").textContent, "Acme");
-  assertEqual(root.querySelector(".dash-head__status").textContent, "At RiskVendor late.· 7 d ago·Outcome: none yet");
-  assertTrue(root.querySelector(".dash-head__status .chip--caution"), "At risk is caution");
+  assertEqual(root.querySelector(".dash-head__outcome-row").textContent, "Outcome: none yet");
+  assertEqual(root.querySelector(".dash-head__status, .chip"), null, "no health chip or status line (spec 086)");
+  assertTrue(!root.textContent.includes("status"), "no \"No status yet · S to log\"");
   assertEqual([...root.querySelectorAll(".dash-head__button")].map((node) => node.textContent).join("|"),
-    "Log Status|Open in Note Window ↗|History|Archive|···");
+    "Open in Note Window ↗|History|Archive|···");
   for (const button of root.querySelectorAll(".dash-head__button")) button.click();
-  assertEqual(ran.splice(0).join(), "log,edit,history 2,archive 2,menu");
+  assertEqual(ran.splice(0).join(), "edit,history 2,archive 2,menu");
   const facts = [...root.querySelectorAll(".dash-facts__fact")].map((node) => `${node.querySelector("dt").textContent}=${node.querySelector("dd").textContent}`);
-  assertEqual(facts.join("|"), "Due=Fri 11 Dec · in 14 days|Next Milestone=Go-live · Mon 7 Dec|Area=Operations|Time Code=ACME-1",
+  assertEqual(facts.join("|"), "Due=Fri 11 Dec · in 14 days|Area=Operations|Time Code=ACME-1",
     "two people are on it, but they are in the People section, not the facts row");
   assertTrue(!root.querySelector(".dash-facts__avatar, .dash-facts__people"), "no avatars or + Add in the head");
   for (const button of root.querySelectorAll(".dash-facts__button")) button.click();
   assertEqual(ran.join(), "due,area,code");
-  head.show({ ...c, statusLogs: new StatusLogs() }, c.tree.get(9), "");
-  assertEqual(root.querySelector(".dash-head__status").textContent, "No status yet · S to log");
-  assertEqual([...root.querySelectorAll(".dash-facts__value")].map((node) => node.textContent).join("|"), "—|—|—|—", "empty: —");
+  head.show(c, c.tree.get(9), "");
+  assertEqual([...root.querySelectorAll(".dash-facts__value")].map((node) => node.textContent).join("|"), "—|—|—", "empty: —");
+  head.show(c, { ...project(c), status: "on_hold" }, "Ship it");
+  assertEqual(root.querySelector(".dash-head__outcome-row").textContent, "On HoldOutcome: Ship it", "On Hold before the Outcome");
 });
 
 test("area head: unchanged by the project's facts row going (no facts row, no people)", () => {
   const root = document.createElement("header");
-  const head = new DashHead(root, { onLog() {}, onDigest() {}, onEdit() {} });
+  const head = new DashHead(root, { onEdit() {} });
   const c = ctx();
   head.show(c, c.tree.get(1), "");
   assertEqual(root.querySelector(".dash-head__title").textContent, "Operations");
-  assertEqual([...root.querySelectorAll(".dash-head__button")].map((node) => node.textContent).join("|"), "Copy Weekly Digest|Log Area Status|Archive");
+  assertEqual([...root.querySelectorAll(".dash-head__button")].map((node) => node.textContent).join("|"), "Archive",
+    "no Copy Weekly Digest or Log Area Status (spec 086)");
+  assertEqual(root.querySelector(".chip, .dash-head__stale"), null, "no health badge, no \"No update\" line");
   assertTrue(!root.querySelector(".dash-facts"), "an area has no facts row");
   assertTrue(!root.classList.contains("dash-head--project"));
 });
@@ -270,38 +251,38 @@ test("now and next: every live decision, newest first, 'n in all'; people with w
   assertEqual(people.map((row) => `${row.avatar}|${row.title}|${row.detail}`).join(" / "), "BO|Ben Ortiz|Vendor lead · 1 waiting / 0 owed / CD|Cara Diaz|");
 });
 
-test("project head: the Outcome is one line on the status line, its text's first line (spec 075)", () => {
+test("project head: the Outcome is always a line of its own under the name, its text's first line (spec 075, 086)", () => {
   const root = document.createElement("header");
   const ran = [];
-  const head = new DashHead(root, { onLog() {}, onDigest() {}, onEdit: (note) => ran.push(`edit ${note.id}`) });
+  const head = new DashHead(root, { onEdit: (note) => ran.push(`edit ${note.id}`) });
   const c = ctx();
   head.show(c, project(c), "# Pilot live in two depots. Then all.\n\nNo outage.");
-  const line = root.querySelector(".dash-head__status .dash-head__outcome");
+  const line = root.querySelector(".dash-head__outcome-row .dash-head__outcome");
   assertEqual(line.textContent, "Outcome: Pilot live in two depots. Then all.", "the whole first line, not the rest");
   assertEqual(line.title, "Pilot live in two depots. Then all.", "the whole line in its tooltip");
-  assertEqual(root.querySelector(".dash-head__status").textContent, "At RiskVendor late.· 7 d ago·Outcome: Pilot live in two depots. Then all.");
+  assertEqual(root.querySelector(".dash-head__outcome-row").textContent, "Outcome: Pilot live in two depots. Then all.");
+  assertEqual(root.querySelector(".dash-head__outcome-row").previousElementSibling.className, "dash-head__title", "under the name");
   assertTrue(!line.classList.contains("dash-head__outcome--empty"));
   line.click();
   assertEqual(ran.join(), "edit 2", "a click edits it in the note window");
-  head.show({ ...c, statusLogs: new StatusLogs() }, c.tree.get(9), "Ship it\nmore");
-  assertEqual(root.querySelector(".dash-head__outcome-row").textContent, "Outcome: Ship it", "no status: a line of its own");
-  assertTrue(root.querySelector(".dash-head__outcome-row").nextElementSibling.classList.contains("dash-head__status"),
-    "under the name, over the No status line");
+  head.show(c, c.tree.get(9), "Ship it\nmore");
+  assertEqual(root.querySelector(".dash-head__outcome-row").textContent, "Outcome: Ship it");
   head.show(c, project(c), "  \n");
   const empty = root.querySelector(".dash-head__outcome");
   assertEqual(empty.textContent, "Outcome: none yet");
   assertTrue(empty.classList.contains("dash-head__outcome--empty"), "muted while empty");
 });
 
-test("project and phase dashboards: no Outcome section any more (spec 075)", () => {
+test("project dashboards: no Outcome section any more (spec 075), and no phase dashboard (spec 086)", () => {
   assertTrue(!HUB_SECTIONS.some((each) => each.key === "outcome" || each.key === "phaseOutcome"));
-  const lanes = [DASHBOARD_LAYOUT.project, DASHBOARD_LAYOUT.phase].flatMap((layout) => [...(layout.wide ?? []), ...layout.act, ...layout.know]);
+  assertEqual(DASHBOARD_LAYOUT.phase, undefined);
+  const lanes = [DASHBOARD_LAYOUT.project].flatMap((layout) => [...(layout.wide ?? []), ...layout.act, ...layout.know]);
   assertTrue(!lanes.some((key) => /outcome/i.test(key)), lanes.join());
 });
 
 // ---- the History page --------------------------------------------------------------------
 
-test("history: every dated thing, newest first, each with its day, kind chip and detail", () => {
+test("history: every dated thing, newest first, each with its day, kind chip and detail; no status or milestone rows (spec 086)", () => {
   const c = ctx();
   const rows = historyRows(c, project(c), { answers: new Map([[41, "EU first"]]) });
   assertEqual(rows.map((row) => `${row.day} ${row.chip.text}/${row.chip.tone} ${row.title} · ${row.detail}`).join("\n"), [
@@ -309,16 +290,13 @@ test("history: every dated thing, newest first, each with its day, kind chip and
     "2026-11-26 Decision/decision Weekly demos · from Standup",
     "2026-11-25 Answered/question Which region? · EU first",
     "2026-11-24 Done/success Order kit · ",
-    "2026-11-20 At Risk/caution Vendor late. · status log",
     "2026-11-20 Decision/decision One vendor · ",
     "2026-11-19 Done/success Draft outline · subtask of Write runbook",
-    "2026-11-10 Milestone/info Kickoff done · ",
     "2026-11-10 Decision/decision Ship in March · ",
     "2026-11-02 Meeting/info Planning · 0 attending",
     "2026-11-01 Decision/decision Use Postgres · ",
-    "2026-10-15 On Track/success Fine · status log",
-  ].join("\n"), "meetings still to come are left out; Go-live is still ahead");
-  assertEqual(JSON.stringify(tabCounts(rows)), JSON.stringify({ everything: 12, meetings: 2, tasks: 2, decisions: 4, answered: 1 }));
+  ].join("\n"), "meetings still to come are left out");
+  assertEqual(JSON.stringify(tabCounts(rows)), JSON.stringify({ everything: 9, meetings: 2, tasks: 2, decisions: 4, answered: 1 }));
   assertEqual(HISTORY_TABS.map((tab) => tab.label).join(), "Everything,Meetings,Done Tasks,Decisions,Answered");
   const delegated = historyRows({ ...c, tasks: new Tasks([task(7, 2, "Book room", { delegate_id: 11, done: true, done_day: "2026-11-26" })]) }, project(c));
   assertEqual(delegated.find((row) => row.kind === "task").detail, "delegated to Cara Diaz");
@@ -339,28 +317,18 @@ test("history: two decisions on one day read in one order on the project page an
   assertEqual(decisionOrder({ day: "2026-11-27", id: 1 }, { day: "2026-11-26", id: 35 }) < 0, true, "the day first");
 });
 
-test("history: two status logs on one day, the later one first, as Off track where it says blocked", () => {
-  const c = ctx();
-  const logs = new StatusLogs([...LOGS,
-    { id: 3, note_id: 2, day: "2026-11-27", health: "on_track", text: "Contract signed with Acme." },
-    { id: 4, note_id: 2, day: "2026-11-27", health: "blocked", text: "Site access blocked." }]);
-  const rows = historyRows({ ...c, statusLogs: logs }, project(c)).filter((row) => row.day === "2026-11-27");
-  assertEqual(rows.map((row) => `${row.chip.text} ${row.title}`).join("|"),
-    "Off Track Site access blocked.|On Track Contract signed with Acme.");
-  assertEqual(HEALTHS.map((health) => health.label).join(), "On Track,At Risk,Off Track", "Log status uses the same words");
-});
-
 test("history: weeks newest first, This week first; 4 weeks a page; tabs and search filter", () => {
   const c = ctx();
   const rows = historyRows(c, project(c));
   const groups = weekGroups(rows, NOW);
   assertEqual(groups.map((group) => `${group.label}:${group.rows.length}`).join(),
-    "This Week · 23–29 Nov:4,16–22 Nov:3,9–15 Nov:2,2–8 Nov:1,26 Oct – 1 Nov:1,12–18 Oct:1");
+    "This Week · 23–29 Nov:4,16–22 Nov:2,9–15 Nov:1,2–8 Nov:1,26 Oct – 1 Nov:1");
   const page = pageOf(groups);
   assertEqual(`${page.groups.length} ${page.more}`, "4 true");
   assertEqual(pageOf(groups, 8).more, false);
   assertEqual(filterRows(rows, "tasks").map((row) => row.title).join(), "Order kit,Draft outline");
-  assertEqual(filterRows(rows, "everything", "VENDOR").map((row) => row.title).join(), "Vendor late.,One vendor", "titles and details");
+  assertEqual(filterRows(rows, "everything", "VENDOR").map((row) => row.title).join(), "One vendor");
+  assertEqual(filterRows(rows, "everything", "runbook").map((row) => row.title).join(), "Draft outline", "titles and details");
   assertEqual(filterRows(rows, "meetings", "standup captured").map((row) => row.title).join(), "Standup", "every word");
   assertEqual(weekGroups([{ day: "2025-12-30" }], NOW)[0].label, "29 Dec 2025 – 4 Jan", "the year only where it is not this one");
 });
@@ -429,7 +397,7 @@ test("history page: the bar, 4 weeks, tabs by number, search as you type, Enter 
     const search = section.querySelector(".history__search");
     search.value = "vendor";
     search.dispatchEvent(new Event("input"));
-    assertEqual(titles(section), "Vendor late.,One vendor");
+    assertEqual(titles(section), "One vendor");
     press("Escape");
     assertTrue(document.activeElement === section.querySelector(".history__list"), "Esc in the box: back to the list");
     press("/");
@@ -484,11 +452,11 @@ test("history page: j past the last row draws the next 4 weeks", () => {
     page.enter();
     page.show(ctx());
     page.focus();
-    assertEqual(section.querySelectorAll(".history__row").length, 10);
-    for (let n = 0; n < 9; n += 1) press("j");
+    assertEqual(section.querySelectorAll(".history__row").length, 8);
+    for (let n = 0; n < 7; n += 1) press("j");
     assertEqual(section.querySelectorAll(".history__week").length, 4, "still 4 weeks on the last row");
     press("j");
-    assertEqual(section.querySelectorAll(".history__week").length, 6);
+    assertEqual(section.querySelectorAll(".history__week").length, 5);
     assertEqual(section.querySelector("[aria-selected=true] .history__row-title").textContent, "Use Postgres", "on to the next row");
   } finally {
     section.remove();
@@ -507,7 +475,7 @@ test("history: g h on anything but a project says so", async () => {
     }
   };
   assertEqual(await message(() => NotesApp.prototype.showHistory.call(app, 10)), "E: History is a project's", "a person");
-  assertEqual(await message(() => NotesApp.prototype.showHistory.call(app, 3)), "E: History is a project's", "a phase");
+  assertEqual(await message(() => NotesApp.prototype.showHistory.call(app, 3)), "E: History is a project's", "a note in a project");
   const onToday = { ...app, views: { shown: "home" }, showHistory: NotesApp.prototype.showHistory };
   assertEqual(await message(() => NotesApp.prototype.historyKey.call(onToday)), "E: History is a project's", "Today");
 });

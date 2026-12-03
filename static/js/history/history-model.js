@@ -5,7 +5,7 @@
 //   HISTORY_TABS                    [{ key, label }]: everything, meetings, tasks, decisions, answered
 //   PAGE_WEEKS                      weeks drawn at first, and added each time the list nears its foot
 //   historyRows(ctx, project, { answers })   [row], newest first; row: { key, kind, day, seq, title,
-//                                   detail, chip: { text, tone }, tab, open: { task } | { note } | { status } }
+//                                   detail, chip: { text, tone }, tab, open: { task } | { note } }
 //                                   answers: Map of a question's id -> its answer's first line
 //                                   (read from its note on the page; "" until then)
 //   tabCounts(rows)                 { everything, meetings, tasks, decisions, answered }
@@ -15,14 +15,12 @@
 //   historyCounts(ctx, project)     tabCounts of its rows: the project page's footers say these
 //   answerLine(body)                a question's answer, first line: the server adds the answer
 //                                   as the note's last paragraph ("" when it has no text)
-import { HEAD_HEALTH } from "../hubs/project-facts.js";
 import { localDay, meetingEnded } from "../meetings/meeting-days.js";
 import { attendeesOf, meetingsOn, shortTitle } from "../meetings/meetings-model.js";
-import { addDays, milestonesOf } from "../plan/plan-model.js";
 import { decisionOrder, isOpen, recordsOn } from "../records/records-model.js";
-import { StatusLogs, firstSentence } from "../status/status-model.js";
 import { taskEntries } from "../tasks/tasks-model.js";
 import { weekRange } from "../ui/dates.js";
+import { addDays } from "../ui/days.js";
 
 export const HISTORY_TABS = Object.freeze([
   { key: "everything", label: "Everything" },
@@ -34,9 +32,9 @@ export const HISTORY_TABS = Object.freeze([
 
 export const PAGE_WEEKS = 4;
 
-// Within a day, the rows read in this order; within a kind, the later one first (seq: a status
-// log's or task's id, a meeting's time, a note's id: only compared within one kind).
-const KIND_ORDER = { status: 0, milestone: 1, meeting: 2, decision: 3, answered: 4, task: 5 };
+// Within a day, the rows read in this order; within a kind, the later one first (seq: a task's
+// id, a meeting's time, a note's id: only compared within one kind).
+const KIND_ORDER = { meeting: 0, decision: 1, answered: 2, task: 3 };
 
 export function historyRows(ctx, project, { answers = new Map() } = {}) {
   const now = ctx.today ?? new Date();
@@ -45,8 +43,6 @@ export function historyRows(ctx, project, { answers = new Map() } = {}) {
     ...meetingRows(ctx, project, now),
     ...decisionRows(ctx, project),
     ...answeredRows(ctx, project, answers),
-    ...statusRows(ctx, project),
-    ...milestoneRows(ctx, project, now),
   ];
   return rows.filter((row) => row.day).sort((a, b) => b.day.localeCompare(a.day)
     || KIND_ORDER[a.kind] - KIND_ORDER[b.kind] || withinKind(a, b) || a.title.localeCompare(b.title));
@@ -130,31 +126,6 @@ function answeredRows({ tree, records }, project, answers) {
     open: { note: note.id },
     question: note.id,
   }));
-}
-
-function statusRows({ statusLogs }, project) {
-  return (statusLogs ?? new StatusLogs()).of(project.id).map((entry) => {
-    const health = HEAD_HEALTH[entry.health] ?? HEAD_HEALTH.on_track;
-    return {
-      key: `status:${entry.id}`, kind: "status", tab: "status", day: entry.day, seq: entry.id,
-      title: firstSentence(entry.text) || health.label, detail: "status log",
-      chip: { text: health.label, tone: health.tone },
-      open: { status: entry.id },
-    };
-  });
-}
-
-/** Milestones reached, or whose day has come: the plan's dated points so far. */
-function milestoneRows({ tree, plan }, project, now) {
-  if (!plan) return [];
-  const today = dayString(now);
-  return milestonesOf(tree, plan, project.id).filter(({ milestone }) => milestone.done_day || milestone.day <= today)
-    .map(({ note, milestone, phase }) => ({
-      key: `milestone:${note.id}`, kind: "milestone", tab: "milestones", day: milestone.done_day || milestone.day, seq: note.id,
-      title: note.title, detail: phase ? phase.title : "",
-      chip: { text: "Milestone", tone: "info" },
-      open: { note: note.id },
-    }));
 }
 
 export function historyCounts(ctx, project) {

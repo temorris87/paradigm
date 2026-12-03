@@ -427,7 +427,7 @@
   margin-bottom: 0;
 }
 
-/* A line under a row (spec 060): a plan template's outline; a text template's first lines,
+/* A line under a row (spec 060): a text template's first lines,
    faint mono. One line, cut with an ellipsis. */
 .hub__under {
   overflow: hidden;
@@ -598,8 +598,7 @@
   color: var(--link);
 }
 
-/* Late: an overdue task or milestone, a follow-up past its day, a plan that keeps slipping. */
-/* Late (overdue, slipping, a file gone): a red dot leads the detail; the text itself stays
+/* Late (an overdue task, a follow-up past its day, a file gone): a red dot leads the detail; the text itself stays
    muted, so red marks only the signal, never the whole row. */
 .hub__row--late:not(.hub__row--dated) .hub__detail::before,
 .hub__row--late .hub__date::before {
@@ -624,132 +623,6 @@
   font-size: var(--fs-sm);
 }
 
-/* A phase's or milestone's slip on its card: red once it keeps slipping. */
-.hub-line__slip--late {
-  color: var(--state-danger-fg);
-}
-
-/* Health as a colour (a status entry, the Projects table, the tree's dot); as a badge it is a chip (chip.css). */
-.health--on_track { --health: var(--state-success-fg); }
-.health--at_risk { --health: var(--state-warning-fg); }
-.health--blocked { --health: var(--state-danger-fg); }
-.health--on_hold,
-.health--none { --health: var(--text-faint); }
-
-.hub__row--health .hub__title,
-.hub__cell.health {
-  color: var(--health);
-  font-size: var(--fs-xs);
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
-}
-
-.hub__cell--action {
-  color: var(--link-secondary);
-}
-
-.hub__cell--late {
-  color: var(--state-danger-fg);
-}
-
-/* Where I am: the newest entry in a box, its words in full under its health and day. */
-.hub__row--box {
-  padding: var(--sp-2) var(--sp-3);
-  margin-bottom: var(--sp-1);
-  border-radius: 6px;
-  background: var(--surface-raised);
-}
-
-.hub__row--box .hub__snippet {
-  margin: var(--sp-1) 0 0;
-  padding: 0;
-  border: none;
-  color: var(--text);
-  font-size: var(--fs-md);
-}
-
-/* Its health and day side by side, as one heading. */
-.hub__row--box .hub__line {
-  justify-content: flex-start;
-}
-
-.hub__row--box .hub__detail {
-  flex: none;
-  text-align: left;
-}
-
-/* Older entries: day, health, first sentence. */
-.hub__row--health:not(.hub__row--box) .hub__line {
-  display: grid;
-  grid-template-columns: 5.5rem minmax(0, 1fr) auto;
-}
-
-.hub__row--health:not(.hub__row--box) .hub__date {
-  order: -1;
-  text-align: left;
-  color: var(--text-dim);
-}
-
-/* A Portfolio bar: the project's plan in the span of them all. */
-.hub__row--bar .hub__line {
-  display: grid;
-  grid-template-columns: minmax(8rem, 12rem) minmax(0, 1fr) auto;
-  align-items: center;
-}
-
-.hub__bar {
-  position: relative;
-  height: 18px;
-  border-radius: 3px;
-  background: var(--surface-raised);
-}
-
-.hub__bar-fill {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: calc(var(--left) * 100%);
-  width: max(4px, calc(var(--width) * 100%));
-  border-radius: 3px;
-  background: var(--chart-gantt-project);
-}
-
-.hub__row--late .hub__bar-fill {
-  box-shadow: inset 0 -3px 0 var(--state-danger-solid);
-}
-
-/* On hold: dimmed as the design asks; the bar is a shape, not text, so opacity is fine. */
-.hub__row--muted .hub__bar-fill {
-  opacity: 0.5;
-}
-
-.hub__bar-today {
-  position: absolute;
-  top: -3px;
-  bottom: -3px;
-  left: calc(var(--at) * 100%);
-  width: 2px;
-  background: var(--chart-today-line);
-}
-
-.hub__row--bar.hub__row--late .hub__detail::before {
-  content: none;
-}
-
-/* The weekly digest, as it will paste. */
-.hub__pre {
-  margin: 0;
-  padding: var(--sp-2) var(--sp-3);
-  border-radius: 6px;
-  background: var(--surface-sunken);
-  color: var(--text);
-  font-family: var(--font-mono);
-  font-size: var(--fs-sm);
-  line-height: 1.6;
-  white-space: pre-wrap;
-}
-
 /* A decision's or question's card: its kind as a chip (chip.css), where to raise an open
    question, and its buttons (Answer…, Turn into decision, Make a task to find out). */
 
@@ -766,61 +639,6 @@
 
 .hub-line__action--answer {
   border-color: var(--state-success-solid);
-}
-
-/* A phase's mini bar: its dates over its baseline (dashed under), and today. */
-.hub-line__bar {
-  position: relative;
-  display: inline-block;
-  width: min(24rem, 100%);
-  height: 14px;
-  margin-right: var(--sp-3);
-  border-radius: 3px;
-  background: var(--chart-track);
-  vertical-align: middle;
-}
-
-.hub-line__bar-fill,
-.hub-line__bar-baseline,
-.hub-line__bar-today {
-  position: absolute;
-  left: calc(var(--left) * 100%);
-  width: calc(var(--width) * 100%);
-}
-
-.hub-line__bar-fill {
-  top: 0;
-  bottom: 3px;
-  border-radius: 3px;
-  background: var(--chart-gantt-bar);
-}
-
-.hub-line__bar-baseline {
-  bottom: 0;
-  border-bottom: 1px dashed var(--text-dim);
-}
-
-.hub-line__bar-today {
-  top: -3px;
-  bottom: -3px;
-  width: 2px;
-  background: var(--chart-today-line);
-}
-
-.hub-line__text--dim {
-  color: var(--text-dim);
-}
-
-/* A phase's page: Tasks and Milestones side by side, then the rest. */
-[data-page="phase"] .hub__lane--page {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-items: start;
-  column-gap: var(--sp-5);
-}
-
-[data-page="phase"] .hub__lane--page .hub__empties {
-  grid-column: 1 / -1;
 }
 
 .hub-line__action {

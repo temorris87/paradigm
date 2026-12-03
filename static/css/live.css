@@ -249,7 +249,7 @@
 
 /* The context column (spec 049; live/context-column.js): beside the page while Live
    shows (base.css lays out the grid), on the navigator's surface. The kind, the title, the
-   hub with its health dot, a meeting's facts, then ON THIS NOTE: the note's headings, the
+   hub it is in, a meeting's facts, then ON THIS NOTE: the note's headings, the
    one under the note window's cursor marked. Folded away below 1000 px. */
 .live-context {
   grid-area: context;
@@ -297,20 +297,6 @@
   margin: 0 var(--sp-2);
   color: var(--text);
   font-size: var(--fs-sm);
-}
-
-.live-context__dot {
-  flex: none;
-  align-self: center;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--health);
-}
-
-.live-context__hub-word {
-  color: var(--text-dim);
-  white-space: nowrap;
 }
 
 .live-context__facts {

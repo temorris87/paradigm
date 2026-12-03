@@ -180,17 +180,14 @@ class _Importer:
         self.counts["to_file"] += 1
 
     def series_hub(self, event: Event, known: Dict[str, sqlite3.Row]) -> Optional[int]:
-        """Where this series' meetings are (the latest one's hub, or the phase in it), if that
-        is live and its hub is not archived."""
+        """Where this series' meetings are (the latest one's hub), if that is live and not archived."""
         live = [row for row in known.values() if row["deleted_at"] is None]
         if not event.recurring or not live:
             return None
         latest = max(live, key=lambda row: row["meeting_day"])
         find = "SELECT * FROM notes WHERE id = ? AND deleted_at IS NULL"
-        place = self.conn.execute(find, (latest["hub_id"],)).fetchone()
-        hub = place if place is None or place["parent_id"] is None else self.conn.execute(
-            find, (place["parent_id"],)).fetchone()
-        return None if hub is None or hub["archived_at"] is not None else place["id"]
+        hub = self.conn.execute(find, (latest["hub_id"],)).fetchone()
+        return None if hub is None or hub["archived_at"] is not None else hub["id"]
 
     def update(self, row: sqlite3.Row, fields: Dict, moved: bool = False) -> None:
         new = (fields["day"], fields["time"], fields["end_time"], fields["location"] or row["location"],
@@ -253,14 +250,11 @@ def _pending(row: sqlite3.Row) -> Dict:
 
 
 def _hub_guess(conn: sqlite3.Connection, title: str) -> Optional[int]:
-    """The hub of the newest meeting called title, if that hub is live and not archived. A
-    meeting sits in its hub or in a phase there, so its hub is its parent or the phase's."""
+    """The hub of the newest meeting called title (its parent), if that hub is live and not archived."""
     row = conn.execute(
         "SELECT hub.id FROM meetings JOIN notes ON notes.id = meetings.note_id "
-        "JOIN notes AS place ON place.id = notes.parent_id "
-        "JOIN notes AS hub ON hub.id = ifnull(place.parent_id, place.id) WHERE notes.title = ? COLLATE NOCASE "
-        "AND notes.deleted_at IS NULL AND place.deleted_at IS NULL AND hub.deleted_at IS NULL "
-        "AND hub.archived_at IS NULL "
+        "JOIN notes AS hub ON hub.id = notes.parent_id WHERE notes.title = ? COLLATE NOCASE "
+        "AND notes.deleted_at IS NULL AND hub.deleted_at IS NULL AND hub.archived_at IS NULL "
         "ORDER BY meetings.day DESC, meetings.time DESC LIMIT 1", (title,)).fetchone()
     return None if row is None else row[0]
 
@@ -275,7 +269,7 @@ def _hub_row(conn: sqlite3.Connection, hub_id: int) -> sqlite3.Row:
 
 
 def _make_meeting(conn: sqlite3.Connection, hub_id: int, fields: Dict, now: str, counts: Dict[str, int]) -> int:
-    """A meeting from an imported event: its note under the hub (or the phase its series is in), its row, its source, its people."""
+    """A meeting from an imported event: its note under the hub, its row, its source, its people."""
     note_id = conn.execute(
         "INSERT INTO notes (parent_id, title, body, created_at, updated_at, title_shared) VALUES (?, ?, '', ?, ?, 1)",
         (hub_id, fields["title"], now, now)).lastrowid

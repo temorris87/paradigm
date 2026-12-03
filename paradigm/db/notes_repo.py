@@ -18,7 +18,7 @@ __all__ = ["NoteRepository", "NoteError", "NotFound", "Conflict", "TitleTaken", 
            "HasChildren", "WouldCycle", "LastNote", "BadKind", "NotAProject", "NotAnArea",
            "NotTopLevel", "NotArchived", "AreaArchived", "IsAPerson", "StaysInAHub", "NoNotesUnder",
            "BadProjectField", "HoldsHubThings", "NotAResource", "TemplatesLiveHere", "live_note_row", "check_title_free", "top_note_row", "refuse_notes_under",
-           "phase_in_hub", "templates_area_id"]
+           "templates_area_id"]
 
 
 class NoteError(Exception):
@@ -87,7 +87,7 @@ class NoNotesUnder(NoteError):
 
 
 class HoldsHubThings(NoteError):
-    """A resource is a plain note: one holding meetings, records, a plan, people or linked
+    """A resource is a plain note: one holding meetings, records, people or linked
     OneDrive folders must stay a project or an area."""
 
 
@@ -109,22 +109,17 @@ def utc_now() -> str:
 _LIVE = "deleted_at IS NULL"
 # A note with a people row is a person (006_people.sql), one with a meetings row a meeting
 # (007_meetings.sql), one with a decisions or questions row a decision or a question
-# (008_decisions.sql), one with a phases or milestones row a phase or a milestone
-# (018_phases.sql), one with a note_templates row a template (019_templates.sql): the is_*
+# (008_decisions.sql), one with a note_templates row a template (019_templates.sql): the is_*
 # columns say so.
 _WITH_PERSON = ("SELECT notes.*, people.note_id IS NOT NULL AS is_person, "
                 "meetings.note_id IS NOT NULL AS is_meeting, meetings.agenda, meetings.agenda_version, "
                 "decisions.note_id IS NOT NULL AS is_decision, "
                 "questions.note_id IS NOT NULL AS is_question, "
-                "phases.note_id IS NOT NULL AS is_phase, "
-                "milestones.note_id IS NOT NULL AS is_milestone, "
                 "note_templates.note_id IS NOT NULL AS is_template FROM notes "
                 "LEFT JOIN people ON people.note_id = notes.id "
                 "LEFT JOIN meetings ON meetings.note_id = notes.id "
                 "LEFT JOIN decisions ON decisions.note_id = notes.id "
                 "LEFT JOIN questions ON questions.note_id = notes.id "
-                "LEFT JOIN phases ON phases.note_id = notes.id "
-                "LEFT JOIN milestones ON milestones.note_id = notes.id "
                 "LEFT JOIN note_templates ON note_templates.note_id = notes.id")
 
 
@@ -377,11 +372,11 @@ def _summary(row: sqlite3.Row) -> Dict:
             "created_at": row["created_at"], "updated_at": row["updated_at"], "empty": not (row["body"] or "").strip()}
 
 
-# The record kinds a note can carry, besides being a person or a template. Each lives inside
-# a hub only (a phase in a project; a milestone in a project or one of its phases).
-_RECORD_KINDS = ("meeting", "decision", "question", "phase", "milestone")
+# The record kinds a note can carry, besides being a person or a template. Each lives
+# directly inside a hub only.
+_RECORD_KINDS = ("meeting", "decision", "question")
 # The kinds that hold no notes under them: their page holds their text.
-_LEAF_KINDS = ("meeting", "decision", "question", "milestone", "template")
+_LEAF_KINDS = ("meeting", "decision", "question", "template")
 
 
 def _kind(row: sqlite3.Row) -> Optional[str]:
@@ -397,39 +392,11 @@ def _in_hub_only(row: sqlite3.Row) -> bool:
 
 
 def _check_hub_place(conn: sqlite3.Connection, row: sqlite3.Row, parent_id: Optional[int]) -> None:
-    """A meeting, decision or question may move to another hub (directly under it) or to a
-    phase of its own hub, a phase to another project, a milestone to a project or a phase;
-    nowhere else."""
+    """A meeting, decision or question may move to another hub, directly under it; nowhere else."""
     parent = None if parent_id is None else _live_row(conn, parent_id)
-    kind = _kind(row)
-    if kind == "phase":
-        if parent is None or not _is_project(parent):
-            raise StaysInAHub('"{}" is a phase: it goes directly in a project'.format(row["title"]))
-        return
-    if kind == "milestone":
-        if parent is None or not (_is_project(parent) or parent["is_phase"]):
-            raise StaysInAHub('"{}" is a milestone: it goes in a project or one of its phases'.format(row["title"]))
-        return
-    if parent is not None and parent["is_phase"] and parent["parent_id"] == _top_row(conn, row["id"])["id"]:
-        return
     if parent is None or parent["parent_id"] is not None or parent["is_person"] or parent["is_template"] \
             or parent["kind"] not in HUB_KINDS:
-        raise StaysInAHub('"{}" is a {}: it goes directly in a project or an area, or in a phase of its own '
-                          'project'.format(row["title"], kind))
-
-
-def _phase_in(conn: sqlite3.Connection, hub: sqlite3.Row, phase_id: int) -> sqlite3.Row:
-    """A phase directly in hub: where a meeting, decision or question made in hub may go
-    instead of the hub itself."""
-    phase = _live_row(conn, phase_id)
-    if not phase["is_phase"] or phase["parent_id"] != hub["id"]:
-        raise StaysInAHub('"{}" is not a phase of "{}": it can only go in the hub or one of its phases'.format(
-            phase["title"], hub["title"]))
-    return phase
-
-
-def _is_project(row: sqlite3.Row) -> bool:
-    return row["parent_id"] is None and row["kind"] == "project" and not row["is_person"] and not row["is_template"]
+        raise StaysInAHub('"{}" is a {}: it goes directly in a project or an area'.format(row["title"], _kind(row)))
 
 
 def _refuse_notes_under(parent: sqlite3.Row) -> None:
@@ -439,7 +406,7 @@ def _refuse_notes_under(parent: sqlite3.Row) -> None:
 
 
 def _refuse_hub_things(conn: sqlite3.Connection, row: sqlite3.Row) -> None:
-    """A note filed as a resource holds no meetings, records or plan under it, and has no
+    """A note filed as a resource holds no meetings or records under it, and has no
     people or OneDrive folders on it: those only go on a project or an area."""
     inside = _subtree(conn, row["id"])[1:]
     marks = ",".join("?" * len(inside))
@@ -448,13 +415,12 @@ def _refuse_hub_things(conn: sqlite3.Connection, row: sqlite3.Row) -> None:
         # marks is only "?, ?, ...": the ids go in as parameters.
         held = conn.execute(
             "SELECT count(*) FROM notes WHERE id IN ({0}) AND (id IN (SELECT note_id FROM meetings) "
-            "OR id IN (SELECT note_id FROM decisions) OR id IN (SELECT note_id FROM questions) "
-            "OR id IN (SELECT note_id FROM phases) OR id IN (SELECT note_id FROM milestones))".format(marks),
+            "OR id IN (SELECT note_id FROM decisions) OR id IN (SELECT note_id FROM questions))".format(marks),
             inside).fetchone()[0]
     linked = conn.execute("SELECT (SELECT count(*) FROM hub_people WHERE hub_id = ?) "
                           "+ (SELECT count(*) FROM file_folders WHERE note_id = ?)", (row["id"], row["id"])).fetchone()[0]
     if held or linked:
-        raise HoldsHubThings('"{}" holds meetings, decisions, questions, a plan, people or OneDrive folders: '
+        raise HoldsHubThings('"{}" holds meetings, decisions, questions, people or OneDrive folders: '
                              'a resource is a plain note, so it stays a project or an area'.format(row["title"]))
 
 
@@ -468,9 +434,8 @@ def _refuse_if_holding_templates(conn: sqlite3.Connection, note_id: int) -> None
     if note_id != _templates_area_id(conn):
         return
     held = conn.execute(
-        "SELECT (SELECT count(*) FROM notes JOIN note_templates ON note_templates.note_id = notes.id "
-        "WHERE notes.parent_id = ? AND notes." + _LIVE + ") + "
-        "(SELECT count(*) FROM plan_templates WHERE area_id = ?)", (note_id, note_id)).fetchone()[0]
+        "SELECT count(*) FROM notes JOIN note_templates ON note_templates.note_id = notes.id "
+        "WHERE notes.parent_id = ? AND notes." + _LIVE, (note_id,)).fetchone()[0]
     if held:
         raise TemplatesLiveHere()
 
@@ -542,7 +507,6 @@ def _subtree(conn: sqlite3.Connection, note_id: int) -> List[int]:
 # For the other repositories that make or check notes inside their own transactions.
 live_note_row = _live_row
 check_title_free = _check_free
-phase_in_hub = _phase_in
 top_note_row = _top_row
 refuse_notes_under = _refuse_notes_under
 templates_area_id = _templates_area_id

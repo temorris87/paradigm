@@ -2,9 +2,7 @@
 // sort, counts. The icons themselves: test_top_icons.js.
 import { NoteTree } from "../../static/js/notes/tree-model.js";
 import { localDay } from "../../static/js/meetings/meeting-days.js";
-import { Plan } from "../../static/js/plan/plan-model.js";
 import { Folders } from "../../static/js/resources/folders-model.js";
-import { StatusLogs } from "../../static/js/status/status-model.js";
 import { Tasks } from "../../static/js/tasks/tasks-model.js";
 import { LANDING_PAGES, archiveRows, areaRows, inboxRows, linkCounts, projectCounts, projectRows, resourceRows } from "../../static/js/pages/landing-model.js";
 import { landingPage } from "../../static/js/pages/landing-page.js";
@@ -24,9 +22,9 @@ const NOTES = [
   { id: 1, parent_id: null, title: "Platform", kind: "area", updated_at: T },
   { id: 2, parent_id: null, title: "Northwind rollout", kind: "project", area_id: 1, status: "active", updated_at: T },
   { id: 3, parent_id: null, title: "Acme portal", kind: "project", area_id: 1, status: "active", updated_at: T },
-  { id: 4, parent_id: null, title: "Billing", kind: "project", status: "active", updated_at: T },
+  { id: 4, parent_id: null, title: "Billing", kind: "project", status: "on_hold", updated_at: T },
   { id: 5, parent_id: null, title: "Old site", kind: "project", status: "active", archived_at: "2026-11-02 10:00:00", updated_at: T },
-  { id: 6, parent_id: 2, title: "Pilot", kind: "phase", updated_at: T },
+  { id: 6, parent_id: 2, title: "Pilot", kind: "", updated_at: T },
   { id: 7, parent_id: null, title: "Ops", kind: "area", archived_at: "2026-10-01 08:00:00", updated_at: T },
   { id: 8, parent_id: null, title: "Style guide", kind: "resource", folder_id: 1, updated_at: T },
   { id: 9, parent_id: null, title: "Glossary", kind: "resource", updated_at: T },
@@ -35,46 +33,39 @@ const NOTES = [
   { id: 12, parent_id: null, title: "Kick-off", kind: "template", version: 3, updated_at: T },
   { id: 13, parent_id: null, title: "Ada Northwind", kind: "person", updated_at: T },
 ];
-const log = (id, noteId, day, health, text) => ({ id, note_id: noteId, day, health, text, created_at: T });
 const task = (id, noteId, title, more = {}) => ({ id, note_id: noteId, parent_id: null, title, done: false, due: "", position: id,
   delegate_id: null, ...more });
 
 function context() {
   return {
     tree: new NoteTree(NOTES),
-    statusLogs: new StatusLogs([log(1, 2, "2026-11-25", "on_track", "Pilot on track. Next: training."),
-      log(2, 3, "2026-11-26", "blocked", "Waiting on the vendor."), log(3, 1, "2026-11-20", "at_risk", "Two projects late.")], 14),
     tasks: new Tasks([task(1, 2, "Book room", { due: "2026-12-03" }), task(2, 2, "Send deck", { due: "2026-12-01" }),
       task(3, 3, "Chase vendor"), task(4, 2, "Old", { done: true })]),
-    plan: new Plan({ phases: [{ id: 6, start: "2026-11-01", end: "2026-12-15" }] }),
     folders: new Folders([{ id: 1, parent_id: null, title: "Design" }]),
     trash: { entries: [{ id: 99 }] },
   };
 }
 
-test("landing: Projects lists the active ones most at risk first, with phase, health, next due, open tasks, status, area", () => {
+test("landing: Projects lists the active ones by name, on hold last, with next due, open tasks, area (spec 086)", () => {
   const ctx = context();
-  const rows = projectRows(ctx, { view: "active" }, TODAY);
-  assertEqual(rows.map((row) => row.title).join(), "Acme portal,Billing,Northwind rollout", "off track, never logged, on track");
-  const northwind = rows[2];
-  assertEqual(northwind.phase, "Pilot");
-  assertEqual(`${northwind.health.label}|${northwind.health.tone}`, "On Track|success");
+  const rows = projectRows(ctx, { view: "active" });
+  assertEqual(rows.map((row) => row.title).join(), "Acme portal,Northwind rollout,Billing", "by name; Billing is on hold");
+  const northwind = rows[1];
   assertEqual(northwind.next, "2026-12-01", "the soonest due open task");
   assertEqual(northwind.open, 2, "done tasks don't count");
-  assertEqual(northwind.status, "Pilot on track.");
-  assertEqual(northwind.logged, "3 d ago");
   assertEqual(northwind.area, "Platform");
-  assertEqual(rows[1].health.label, "", "nothing logged: no chip");
-  assertEqual(projectRows(ctx, { view: "archived" }, TODAY).map((row) => row.title).join(), "Old site");
-  assertEqual(projectRows(ctx, { view: "active", name: "north" }, TODAY).map((row) => row.title).join(), "Northwind rollout");
+  assertEqual(rows.map((row) => row.onHold).join(), "false,false,true");
+  for (const gone of ["phase", "health", "status", "logged"]) assertTrue(!(gone in northwind), `no ${gone}`);
+  assertEqual(projectRows(ctx, { view: "archived" }).map((row) => row.title).join(), "Old site");
+  assertEqual(projectRows(ctx, { view: "active", name: "north" }).map((row) => row.title).join(), "Northwind rollout");
   const counts = projectCounts(ctx.tree);
   assertEqual(`${counts.active}/${counts.archived}`, "3/1");
 });
 
 test("landing: Areas, Resources, Inbox, Archive and Templates", () => {
   const ctx = context();
-  const areas = areaRows(ctx, {}, TODAY);
-  assertEqual(areas.map((row) => `${row.title}:${row.health.label}:${row.projects}:${row.open}`).join(), "Platform:At Risk:2:3",
+  const areas = areaRows(ctx, {});
+  assertEqual(areas.map((row) => `${row.title}:${row.projects}:${row.open}`).join(), "Platform:2:3",
     "an archived area isn't here; open tasks count its projects'");
   assertEqual(resourceRows(ctx).map((row) => `${row.title}:${row.notes}:${row.folderId ?? "-"}`).join(), "Design:1:1,Glossary:0:-",
     "folders first, then the resources in none");
@@ -160,14 +151,12 @@ test("landing page: h on its list does nothing; a page with no rows says Nothing
   }
 });
 
-test("landing: Archived projects sort by name, not most at risk first", () => {
+test("landing: Archived projects sort by name", () => {
   const ctx = context();
   const archived = (id, title) => ({ id, parent_id: null, title, kind: "project", status: "active", archived_at: "2026-11-02 10:00:00",
     updated_at: T });
   ctx.tree = new NoteTree([...NOTES, archived(20, "Zephyr"), archived(21, "Apex")]);
-  ctx.statusLogs = new StatusLogs([log(9, 20, "2026-11-01", "blocked", "Stopped.")], 14);
-  assertEqual(projectRows(ctx, { view: "archived" }, TODAY).map((row) => row.title).join(), "Apex,Old site,Zephyr",
-    "an off-track archived project is not first");
+  assertEqual(projectRows(ctx, { view: "archived" }).map((row) => row.title).join(), "Apex,Old site,Zephyr");
 });
 
 test("landing: the Meetings-only keys (} { p) are listed and bound on Meetings only", () => {

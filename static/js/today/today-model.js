@@ -1,5 +1,5 @@
 // What the Today page shows (static/js/today/today-page.js), worked out from the app's ctx:
-// { tree, meetings, records, tasks, sessions, statusLogs, timeSettings, importStatus, pending }
+// { tree, meetings, records, tasks, sessions, timeSettings, importStatus, pending }
 // (pending: the imported events still to file, GET /api/calendar/pending).
 // now is a Date (passed in, so tests set the clock). Pure.
 //
@@ -8,7 +8,7 @@
 //                                    left, next: false }; else today's next block (next: true);
 //                                    else null
 //   dayTimeline(ctx, now)            { capacity, rows: [{ key, time, kind: meeting | pending | task |
-//                                    free | suggest, title, detail, id, taskId?, sessionId?, past,
+//                                    free, title, detail, id, taskId?, sessionId?, past,
 //                                    done, current, minutes? }] } by time; free: a gap of 30 min or
 //                                    more in the working hours not yet over; pending: an imported
 //                                    event still to file (on the Week's To file), muted
@@ -33,9 +33,8 @@
 //                                    reason, reasonKind (overdue | followup | carried | due |
 //                                    asked), glyph, title, detail, estimate, place, placed, id,
 //                                    taskId?, questionId? }
-//   projectRows(ctx, now)            live projects (on hold last) with their latest status:
-//                                    { id, title, health, line, day, stale, age }
-//   staleCount(ctx, now)             live projects whose status is stale or never logged
+//   projectRows(ctx)                 live projects (on hold last, then by area and title) with
+//                                    their open tasks: { id, title, onHold, open, area }
 //   contextOf(ctx, now)              the note window's strip: { block, next } (block: the task
 //                                    block on now, as nowBlock; next: { note, meeting, start }
 //                                    the next meeting starting within 2 h), or null with neither
@@ -48,10 +47,9 @@ import { allMeetings, shortTitle } from "../meetings/meetings-model.js";
 import { prepFor, prepText } from "../meetings/prep-model.js";
 import { isArchived } from "../notes/hub-groups.js";
 import { DEFAULT_LENGTH, clock, minutes } from "../calendar/week-model.js";
-import { StatusLogs, firstSentence, healthOf } from "../status/status-model.js";
 import { carriedReason } from "../tasks/follow-up-model.js";
 import { groupLabel, wasDueText, weekSunday } from "../tasks/task-groups.js";
-import { estimateText, taskEntries } from "../tasks/tasks-model.js";
+import { estimateText, openCount, taskEntries } from "../tasks/tasks-model.js";
 import { addWorkingDays, dayCapacity, freeGaps, hoursText, isWorkingDay, workingSpans } from "../week/capacity.js";
 import { dayText } from "../ui/dates.js";
 import { openQuestions } from "./today-facts.js";
@@ -140,12 +138,6 @@ export function dayTimeline(ctx, now) {
         detail: "press s on an item to fill", id: null, past: false, done: false, current: false, minutes: end - start });
     }
   }
-  const stale = staleCount(ctx, now);
-  if (stale) {
-    const end = minutes(settings.day_end || "17:00") ?? 17 * 60;
-    rows.push({ key: "suggest:log", time: clock(end - 30), sort: end - 30, kind: "suggest", title: "Log Status",
-      detail: `${stale} project${stale === 1 ? "" : "s"} stale (suggested)`, id: null, past: false, done: false, current: false });
-  }
   rows.sort((a, b) => a.sort - b.sort || kindOrder(a) - kindOrder(b));
   return { capacity: dayCapacity(busyCtx(ctx), day, settings), rows: rows.map(({ sort, ...row }) => row) };
 }
@@ -192,7 +184,7 @@ export function restIsFree(ctx, now) {
 }
 
 function kindOrder(row) {
-  return { meeting: 0, pending: 0, task: 1, free: 2, suggest: 3 }[row.kind];
+  return { meeting: 0, pending: 0, task: 1, free: 2 }[row.kind];
 }
 
 function gapText(total) {
@@ -275,21 +267,11 @@ export function placementOf(ctx, taskId, now) {
 }
 
 
-export function projectRows(ctx, now) {
-  const logs = ctx.statusLogs ?? new StatusLogs();
+export function projectRows(ctx) {
   const live = ctx.tree.children(null).filter((note) => note.kind === "project" && !note.archived_at);
-  const rows = live.map((project) => {
-    const health = healthOf(logs, project, now);
-    return { id: project.id, title: project.title, health: health.key, label: health.label,
-      line: health.entry ? firstSentence(health.entry.text) : "", day: health.entry?.day ?? "", stale: health.stale || (health.never && health.key !== "on_hold"),
-      never: health.never, age: health.age, area: areaOf(ctx.tree, project.id)?.title ?? "" };
-  });
-  const rank = (row) => (row.health === "on_hold" ? 1 : 0);
-  return rows.sort((a, b) => rank(a) - rank(b) || a.area.localeCompare(b.area) || a.title.localeCompare(b.title));
-}
-
-export function staleCount(ctx, now) {
-  return projectRows(ctx, now).filter((row) => row.stale).length;
+  const rows = live.map((project) => ({ id: project.id, title: project.title, onHold: project.status === "on_hold",
+    open: ctx.tasks ? openCount(ctx.tree, ctx.tasks, project) : 0, area: areaOf(ctx.tree, project.id)?.title ?? "" }));
+  return rows.sort((a, b) => Number(a.onHold) - Number(b.onHold) || a.area.localeCompare(b.area) || a.title.localeCompare(b.title));
 }
 
 export function navCounts(ctx, now) {

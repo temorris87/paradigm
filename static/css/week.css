@@ -166,8 +166,7 @@
   cursor: pointer;
 }
 
-.cal-chip--due,
-.cal-chip--milestone { color: var(--state-caution-fg); }
+.cal-chip--due { color: var(--state-caution-fg); }
 .cal-chip--unplaced { color: var(--state-warning-fg); }
 
 /* A day off's chip: time off and sick time in their kinds' colours; a button (its menu). */

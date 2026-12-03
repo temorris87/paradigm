@@ -12,6 +12,15 @@ tests/python/            unittest; helpers.py runs a real server on a free port
                          focus at 3:1, TEXT_SOLIDS equal to the fills --text-on-solid is on,
                          the --code-* tokens at 4.5:1 on --surface-sunken in nord-light
                          and nord-dark;
+                         test_migrate_no_status_phases.py: migration 041 on a database
+                         built to 040: phase and milestone tasks and notes moved to the
+                         project in order, "Notes (2)", the phases and milestones in the
+                         Trash and restored as plain notes, a trashed phase left whole,
+                         the tables gone, foreign_key_check clean;
+                         test_no_status_phases_api.py: the status log, plan and plan
+                         template routes answer 404, a phase_id ignored;
+                         test_note_templates_files.py (was test_plans.py): text templates,
+                         files, purge; test_files_api.py: the file routes over HTTP;
                          msg_fixture.py: writes sample Outlook .msg compound files, made-up
                          senders and subjects only, never a real email)
 tests/js/                index.html runner, harness.js, fakes.js, editor-helpers.js,
@@ -48,7 +57,7 @@ tests/js/                index.html runner, harness.js, fakes.js, editor-helpers
                          < > wrapping, j k past the row, a tab gone empty kept chosen, an
                          area's own tab, a folded section unchanged, the other window's
                          save), the chosen tab not drawn as the cursor's row;
-                         test_icons.js: ui/icons.js's fourteen icons in the top bar's style,
+                         test_icons.js: ui/icons.js's twelve icons in the top bar's style,
                          icon() sized and hidden from screen readers, unknown: null;
                          test_live_context.js: Live's context column: headings (fences
                          skipped, the renderer's ids), the marked heading, kind, hub,
@@ -82,7 +91,7 @@ tests/js/                index.html runner, harness.js, fakes.js, editor-helpers
                          per page, the ends' messages, quick H H H, reloads, Escape's
                          runs of pages, a footnote link's step (also on a page H
                          went back to), Forward onto an older build's entry ahead,
-                         Escape and H / L waiting for a pending Back, S for Log Status;
+                         Escape and H / L waiting for a pending Back, S doing nothing;
                          test_leader_menu.js: the \ menu's lines per kind and place, its
                          keys, a resting pointer, and the editor's leader event with and
                          without a host;
@@ -101,8 +110,8 @@ tests/js/                index.html runner, harness.js, fakes.js, editor-helpers
                          test_dashboard_fit.js: dashboards and Today at 1536×730 in a
                          frame with the real stylesheets: the page never scrolls, each
                          card's rows scroll under its heading and tabs, the main card,
-                         floors (a Phases strip, an area's lanes and Weekly Digest), a
-                         person's cards (Notes and Together two cards), a phase's, j k
+                         floors (an area's lanes), a
+                         person's cards (Notes and Together two cards), j k
                          scrolling the card never the page, a redraw keeping scrolls and
                          another note opening at the top, stacked at 1000 px, no
                          scrollbars with 2 tasks, Today's parts as cards (Up Next to the
@@ -112,16 +121,9 @@ tests/js/                index.html runner, harness.js, fakes.js, editor-helpers
                          layout's card entries, icons, tones and counts, the opening tab
                          (remembered, stale key, Questions while open, else Decisions),
                          Next / Last meetings (cancelled ones never lead), an area's
-                         Status, < > wrapping, a and m following the tab, a click
+                         plain Projects card, < > wrapping, a and m following the tab, a click
                          remembered, the cursor kept in the card, z folding it, trashed
-                         rows, selectNote, an area's and a phase's, the note window;
-                         test_gantt_view.js: one today line over every row, fitDayPx at
-                         12 and a short plan filling the width, the first-planned outline
-                         and its legend swatch, the Date History modal's rows, a bar's
-                         click opening it and a label's only choosing, a drag choosing its
-                         row before the drop, the Plan page's head and legend (spec 085:
-                         no story, team, scope or forecast controls), P J K E c doing
-                         nothing, a redraw keeping the focus on its tool button;
+                         rows, selectNote, an area's, the note window;
                          markdown-sample.html: dev-only page rendering every Markdown construct
 ```
 

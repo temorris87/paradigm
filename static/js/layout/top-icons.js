@@ -10,7 +10,6 @@
 //   litIcon({ view, tree, noteId, templatesAreaId })   the key of the icon to light, or null
 //                                      (pure): view is the PageViews key shown, or null for a
 //                                      dashboard; Templates on the Templates area (spec 060)
-//                                      and on a plan template's page
 //   iconBadges({ tree, overdue })      { today?, inbox? }: { count, tone } for each badge shown;
 //                                      none at 0 (pure)
 //   iconTitle(icon, badge)             the tooltip: "Today  g t", "Today · 4 overdue  g t" (pure)
@@ -42,10 +41,9 @@ const ICON_KEYS = new Set(TOP_ICONS.map((icon) => icon.key));
 // Pages whose key is not their icon's: Today is &home; a folder's page is in Resources.
 const VIEW_ICONS = { home: "today", folder: "resources" };
 // Pages over a dashboard: the dashboard's group stays lit.
-const OVER_DASHBOARD = new Set(["task", "history", "plan"]);
+const OVER_DASHBOARD = new Set(["task", "history"]);
 
 export function litIcon({ view = null, tree, noteId = null, templatesAreaId = null }) {
-  if (view === "template") return "templates";
   if (!view && noteId !== null && noteId === templatesAreaId) return "templates";
   if (view) {
     const key = VIEW_ICONS[view] ?? view;

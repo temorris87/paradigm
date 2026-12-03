@@ -4,9 +4,6 @@
 // hint: the words in a dashboard's key-hint bar; projectHint: in a project's (its bar follows
 // Figma's). only: "project" marks the rows that work on a project's page only.
 //
-// A row with page: "phase" works only on a phase's dashboard: [ ] (the phase before and after
-// in its project) and c (Mark phase done / Reopen phase).
-//
 // A row with page: "person" works only on a person's page (the main window's dashboard of a
 // person); a row with notOn: ["person"] works everywhere else. So the same key can mean one
 // thing on a person and another elsewhere (a: add topic / the section's add button; n: Start
@@ -43,22 +40,15 @@ export const HUB_KEYS = [
   { keys: ["x", "Delete"], action: "remove", help: "take the row off (a person, a project from an area, a file); delete a task" },
   { keys: ["r"], action: "second", notOn: ["person"], help: "the row's other button: Role… on a person, Answer… on a question" },
   { keys: ["r"], action: "raised", page: "person", help: "person: mark the topic under the cursor raised; on another row, its other button (a hub's Role…)" },
-  { keys: [" "], action: "toggle", help: "tick a task (or a milestone) done, or reopen it", hint: "done", projectHint: "done" },
-  { keys: ["n"], action: "newTask", notOn: ["person"], help: "on a project or a phase: a new task", only: "project", projectHint: "new task" },
+  { keys: [" "], action: "toggle", help: "tick a task done, or reopen it", hint: "done", projectHint: "done" },
+  { keys: ["n"], action: "newTask", notOn: ["person"], help: "on a project: a new task", only: "project", projectHint: "new task" },
   { keys: ["n"], action: "oneOnOne", page: "person", help: "person: Start 1:1 notes" },
   { keys: ["d"], action: "delegate", help: "Delegate… a task to someone, or take it back", projectHint: "delegate" },
-  { keys: ["t"], action: "history", help: "the date history (timeline) of a phase or milestone" },
-  { keys: ["S"], action: "logStatus", help: "Log status… of the project or area: its health and where it is", command: "log", hint: "log status",
-    projectHint: "log status" },
-  { keys: ["e"], action: "edit", help: "Edit… a task: its text, notes and due date; elsewhere on a project's or a phase's page, its Outcome (in the note window)",
+  { keys: ["e"], action: "edit", help: "Edit… a task: its text, notes and due date; elsewhere on a project's page, its Outcome (in the note window)",
     hint: "edit", projectHint: "edit outcome" },
-  { keys: ["gp"], action: "plan", help: "the project's full plan (its Gantt chart) in the main window", projectHint: "Gantt" },
   { keys: ["gh"], action: "projectHistory", help: "on a project: its History (done tasks, earlier meetings, all decisions, answered questions)",
     only: "project" },
-  { keys: ["c"], action: "phaseDone", page: "phase", help: "phase: Mark phase done (today), or Reopen phase", command: "phase" },
-  { keys: ["["], action: "previousPhase", page: "phase", help: "phase: the project's phase before this one", label: "[ ]" },
-  { keys: ["]"], action: "nextPhase", page: "phase", help: "phase: the project's phase after this one" },
-  { keys: ["Escape"], action: "editor", help: "back to the text; on a phase, back to its project" },
+  { keys: ["Escape"], action: "editor", help: "back to the text" },
 ];
 
 export function keysFor(page = null) {

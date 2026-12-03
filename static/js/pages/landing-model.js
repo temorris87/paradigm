@@ -1,14 +1,13 @@
 // The landing pages the main window's top bar icons open (Projects, Areas, Resources, Inbox,
 // Archive): each page's rows, sort and filter counts, from what the app
-// already reads (the notes tree, tasks, status logs, Resources' folders, linked files). Pure.
+// already reads (the notes tree, tasks, Resources' folders, linked files). Pure.
 //
 //   LANDING_PAGES                       [{ key, heading }] in the top bar's order
 //   projectRows(ctx, { view, name }, today)   view "active" | "archived"; name: words in the title.
-//                                       [{ id, title, phase, health, next, open, status, logged,
-//                                       area }], most at risk first, then by name; Archived
-//                                       by name only
+//                                       [{ id, title, onHold, next, open, area }], by name,
+//                                       on-hold ones last; Archived by name only
 //   projectCounts(tree)                 { active, archived }: the segmented filter's numbers
-//   areaRows(ctx, { name }, today)      [{ id, title, health, projects, open, status }], as Projects
+//   areaRows(ctx, { name })             [{ id, title, projects, open }], by name
 //   resourceRows(ctx, { name })         the folders at the top of Resources, then the resources in no
 //                                       folder: [{ id ("folder:3" | note id), folderId?, title, notes,
 //                                       linked }], each part by name
@@ -17,18 +16,13 @@
 //   linkCounts(ctx)                     { inbox, projects, areas, resources, archive }: the
 //                                       groups' numbers (projects: the active ones; the
 //                                       Inbox's is the top bar's badge)
-//   RISK_ORDER                          health key -> its place in "most at risk first"
 import { ARCHIVE_GROUP, HUB_GROUPS, hubsIn } from "../notes/hub-groups.js";
 import { titleKey } from "../notes/titles.js";
 import { areaOf, projectsIn } from "../hubs/hub-areas.js";
-import { HEAD_HEALTH } from "../hubs/project-facts.js";
-import { phasesOf } from "../plan/plan-model.js";
 import { countIn, notesIn } from "../resources/folders-model.js";
 import { foldersOf } from "../files/files-model.js";
-import { StatusLogs, firstSentence, healthOf } from "../status/status-model.js";
 import { tasksOn } from "../tasks/tasks-model.js";
 import { suggestHub } from "../triage/triage-model.js";
-import { daysAgo } from "../ui/dates.js";
 import { localDay } from "../meetings/meeting-days.js";
 
 export const LANDING_PAGES = [
@@ -38,9 +32,6 @@ export const LANDING_PAGES = [
   { key: "resources", heading: "Resources" },
   { key: "archive", heading: "Archive" },
 ];
-
-// Off track first, then at risk, then nothing logged yet (no word on it), on track, on hold.
-export const RISK_ORDER = Object.freeze({ blocked: 0, at_risk: 1, none: 2, on_track: 3, on_hold: 4 });
 
 const [INBOX, PROJECTS, AREAS] = HUB_GROUPS;
 const KIND_LABELS = { project: "Project", area: "Area", resource: "Resource", person: "Person", template: "Template" };
@@ -60,30 +51,6 @@ function dayOf(stamp) {
   const when = stamp ? new Date(stamp) : null;
   return when && !Number.isNaN(when.getTime()) ? localDay(when) : "";
 }
-// today: a Date or a "YYYY-MM-DD" day.
-const dayString = (today) => (typeof today === "string" ? today : localDay(today ?? new Date()));
-
-/** The health of a hub as its chip shows it, with its last status and its age. */
-function healthCells(logs, hub, today) {
-  const health = healthOf(logs, hub, today);
-  const chip = HEAD_HEALTH[health.key] ?? null;
-  return {
-    health: { key: health.key, label: chip?.label ?? "", tone: chip?.tone ?? "neutral" },
-    status: health.entry ? firstSentence(health.entry.text) : "",
-    logged: health.entry ? daysAgo(health.entry.day, today) : "",
-  };
-}
-
-const atRisk = (a, b) => (RISK_ORDER[a.health.key] ?? 2) - (RISK_ORDER[b.health.key] ?? 2) || byTitle(a, b);
-
-/** The phase a project is in today, else the next to start; "" with none. */
-function phaseNow(ctx, projectId, today) {
-  if (!ctx.plan) return "";
-  const phases = phasesOf(ctx.tree, ctx.plan, projectId);
-  const now = phases.find(({ phase }) => phase.start <= today && today <= phase.end)
-    ?? phases.find(({ phase }) => phase.start > today);
-  return now?.note.title ?? "";
-}
 
 /** The open tasks on a hub (and the notes in it) and the soonest due day among them. */
 function openWork(ctx, hub) {
@@ -99,33 +66,31 @@ export function projectCounts(tree) {
   return { active: all.length - archived, archived };
 }
 
-export function projectRows(ctx, { view = "active", name = "" } = {}, now = new Date()) {
-  const today = dayString(now);
-  const logs = ctx.statusLogs ?? new StatusLogs();
+// On-hold projects after the live ones, each part by name.
+const heldLast = (a, b) => Number(a.onHold) - Number(b.onHold) || byTitle(a, b);
+
+export function projectRows(ctx, { view = "active", name = "" } = {}) {
   const archived = view === "archived";
   return ctx.tree.children(null)
     .filter((note) => note.kind === "project" && Boolean(note.archived_at) === archived && named(note.title, name))
     .map((project) => ({
       id: project.id,
       title: project.title,
-      phase: phaseNow(ctx, project.id, today),
-      ...healthCells(logs, project, today),
+      onHold: project.status === "on_hold",
       ...openWork(ctx, project),
       area: areaOf(ctx.tree, project.id)?.title ?? "",
     }))
-    // An archived project's health no longer matters: Archived is by name.
-    .sort(archived ? byTitle : atRisk);
+    // An archived project's state no longer matters: Archived is by name.
+    .sort(archived ? byTitle : heldLast);
 }
 
-export function areaRows(ctx, { name = "" } = {}, now = new Date()) {
-  const today = dayString(now);
-  const logs = ctx.statusLogs ?? new StatusLogs();
+export function areaRows(ctx, { name = "" } = {}) {
   return hubsIn(ctx.tree, AREAS).filter((area) => named(area.title, name)).map((area) => {
     const projects = projectsIn(ctx.tree, area.id);
     // Its own open tasks and its projects': an area's work is mostly on them.
     const open = [area, ...projects].reduce((sum, hub) => sum + openWork(ctx, hub).open, 0);
-    return { id: area.id, title: area.title, ...healthCells(logs, area, today), projects: projects.length, open };
-  }).sort(atRisk);
+    return { id: area.id, title: area.title, projects: projects.length, open };
+  }).sort(byTitle);
 }
 
 export function resourceRows({ tree, folders, files }, { name = "" } = {}) {

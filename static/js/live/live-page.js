@@ -15,7 +15,7 @@
 // facts, and ON THIS NOTE with the cursor's heading marked.
 //
 //   const live = new LivePage(section, { changes, app, viewer, context, onNewNote, onClosed, ready, timers })
-//     app()            the NotesApp (its tree, meetings, status logs, renderer
+//     app()            the NotesApp (its tree, meetings, renderer
 //                      options, open)
 //     context          the context column's <aside>, or null (tests)
 //     viewer           <pd-image-viewer>: a click on an image opens it
@@ -194,8 +194,7 @@ export class LivePage {
       return;
     }
     const app = this.app();
-    const context = liveContext(state, { tree: app.tree, meetings: app.meetings, statusLogs: app.statusLogs,
-      today: app.today?.() ?? new Date() });
+    const context = liveContext(state, { tree: app.tree, meetings: app.meetings });
     // A trashed or empty note draws no text: nothing to list.
     if (state.trashed || !(state.fields ?? []).some((field) => String(field.text ?? "").trim())) context.toc = [];
     this.context.show(context, currentEntry(context.toc, state.active, state.line ?? 0));

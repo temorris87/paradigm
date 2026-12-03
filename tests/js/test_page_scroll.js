@@ -4,7 +4,6 @@
 import { OWN_SCROLL_VIEWS, ScrollMemory, storedScroll } from "../../static/js/layout/scroll-memory.js";
 import { PageHistory } from "../../static/js/layout/page-history.js";
 import { HubPanel } from "../../static/js/hubs/hub-panel.js";
-import { GanttView } from "../../static/js/gantt/gantt-view.js";
 import { ListPage } from "../../static/js/pages/list-page.js";
 import { NotesApp } from "../../static/js/notes/app.js";
 import { countingReveals } from "./reveals.js";
@@ -198,24 +197,6 @@ test("hub panel: its first draw and a redraw never scroll to the cursor; a key's
       assertEqual(reveals(), 1, "j: the row comes into view");
       panel.selectNote("notes-Three");
       assertEqual(reveals(), 1, "the app putting the cursor on a note: no scroll");
-    });
-  } finally {
-    root.remove();
-  }
-});
-
-test("gantt: a draw never scrolls to the cursor; j does", () => {
-  const root = document.createElement("div");
-  document.body.append(root);
-  try {
-    countingReveals((reveals) => {
-      const chart = new GanttView(root);
-      const rows = [{ key: "a", label: "A", start: 0, end: 4, kind: "phase", marks: [] },
-        { key: "b", label: "B", start: 5, end: 9, kind: "phase", marks: [] }];
-      chart.draw({ rows, mode: "offsets" });
-      assertEqual(reveals(), 0, "first draw: no scroll");
-      chart.list.dispatchEvent(new KeyboardEvent("keydown", { key: "j", bubbles: true }));
-      assertEqual(reveals(), 1, "j: the row comes into view");
     });
   } finally {
     root.remove();

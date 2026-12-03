@@ -1,4 +1,4 @@
-// What the Week page's tray and "due" strip show, from the tasks, their blocks and the plan.
+// What the Week page's tray and "due" strip show, from the tasks and their blocks.
 // Pure.
 //
 //   trayGroups(data, today, monday, filter)   [{ key, label, items: [item] }]: Late Tasks,
@@ -17,14 +17,12 @@
 //   OTHER_NOTES                       the filter's "Other notes" choice
 //   weekEnd(monday)                   the week's Sunday
 //   placedMinutes(sessions, taskId, from)   minutes of its blocks from a day on
-//   dueChips(data, days)              { day: [{ key, kind: "due" | "unplaced" | "milestone",
-//                                     label, noteId, taskId? }] }: open tasks due that day
-//                                     (placed or not) and milestones on it
+//   dueChips(data, days)              { day: [{ key, kind: "due" | "unplaced", label, noteId,
+//                                     taskId }] }: open tasks due that day (placed or not)
 //   weekSummary(data, days, settings) { focusMin, meetingMin, freeMin } over the week's
 //                                     working days (a whole day off skipped, a part day's
 //                                     hours off its room: settings.off, week/capacity.js)
 import { hubScope } from "../people/people-model.js";
-import { milestonesOf } from "../plan/plan-model.js";
 import { groupLabel, tabCounts } from "../tasks/task-groups.js";
 import { estimateText, taskEntries } from "../tasks/tasks-model.js";
 import { dayText } from "../ui/dates.js";
@@ -109,7 +107,7 @@ export function trayTab(groups, key) {
   return groups.filter((group) => group.key === key);
 }
 
-export function dueChips({ tree, tasks, sessions = [], plan = null }, days) {
+export function dueChips({ tree, tasks, sessions = [] }, days) {
   const chips = Object.fromEntries(days.map((day) => [day, []]));
   for (const entry of taskEntries(tree, tasks)) {
     const { task } = entry;
@@ -117,15 +115,6 @@ export function dueChips({ tree, tasks, sessions = [], plan = null }, days) {
     const placed = sessions.some((session) => session.task_id === task.id && session.day <= task.due);
     chips[task.due].push({ key: `due:${task.id}`, kind: placed ? "due" : "unplaced", noteId: entry.note.id, taskId: task.id,
       label: placed ? `◆ Due · ${task.title}` : `Due · ${task.title} — not placed` });
-  }
-  if (plan) {
-    for (const project of tree.children(null).filter((note) => note.kind === "project" && !note.archived_at)) {
-      for (const { note, milestone } of milestonesOf(tree, plan, project.id)) {
-        if (!milestone.done_day && chips[milestone.day]) {
-          chips[milestone.day].push({ key: `milestone:${note.id}`, kind: "milestone", noteId: note.id, label: `◆ ${note.title}` });
-        }
-      }
-    }
   }
   return chips;
 }

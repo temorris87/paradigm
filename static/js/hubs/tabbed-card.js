@@ -3,7 +3,7 @@
 // icon with its count (tasks/task-tabs.js draws them). Pure.
 //
 //   tabCount(section, rows, ctx, owner)      the tab's count: section.count, else its rows; null:
-//                                            no count (Status, Portfolio)
+//                                            no count
 //   cardTabs(sections, rowsOf, ctx, owner)   [{ key, label, icon, count, tone, kind }]: kind, the
 //                                            section it adds as ("questions", "decisions", ...)
 //   openingCardTab(stored, tabs)             the tab the card shows: the remembered one when it is

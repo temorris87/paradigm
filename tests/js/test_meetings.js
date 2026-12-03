@@ -218,8 +218,10 @@ async function rejects(promise) {
 
 test("meeting commands: :meeting goes in the open note's hub", async () => {
   let { app, calls } = fakeApp(25);
+  // The other window hears of it, so its hub pages list the new meeting without a reload.
+  app.changes = { send: (message) => calls.push(`${message.type} ${message.what}`) };
   await runNoteCommand(app, { name: "meeting", arg: "Weekly sync" });
-  assertEqual(calls.join(";"), "create 2 Weekly sync 2026-11-21 ;refresh;open 40");
+  assertEqual(calls.join(";"), "create 2 Weekly sync 2026-11-21 ;changed meetings;refresh;open 40");
   assertEqual(app.messages.pop(), '"2026-11-21 Weekly sync" made in Rollout');
   calls.length = 0;
   await runNoteCommand(app, { name: "meeting", arg: "2026-11-24 14:00 Kickoff two" });

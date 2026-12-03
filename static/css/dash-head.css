@@ -1,6 +1,5 @@
-/* The head of a project's, a phase's or an area's dashboard (static/js/hubs/dash-head.js), the
-   card under it as its meta row and the full plan's page
-   (static/js/plan/plan-page.js). Main window only. */
+/* The head of a project's or an area's dashboard (static/js/hubs/dash-head.js) and the card
+   under it as its meta row. Main window only. */
 .dash-head {
   display: flex;
   align-items: flex-start;
@@ -32,18 +31,9 @@
   color: var(--text-dim);
 }
 
-/* The health chip reads in capitals, as Today's does (ON TRACK). */
+/* The On Hold chip reads in capitals, as Today's chips do. */
 .dash-head__meta .chip {
   text-transform: uppercase;
-}
-
-.dash-head__stale::before {
-  content: "● ";
-  color: var(--state-danger-fg);
-}
-
-.dash-head__stale--never::before {
-  color: var(--text-faint);
 }
 
 .dash-head__outcome {
@@ -97,51 +87,6 @@
   border: none;
   background: none;
   font-size: var(--fs-sm);
-}
-
-/* A phase's slip in its head: faint, in danger text when it moved later. */
-.dash-head__slip {
-  color: var(--text-faint);
-  white-space: nowrap;
-}
-
-.dash-head__slip--later {
-  color: var(--state-danger-fg);
-}
-
-/* The full plan's page. */
-.plan-page {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-3);
-}
-
-.plan-page[hidden] {
-  display: none;
-}
-
-.plan-page__head {
-  display: flex;
-  align-items: baseline;
-  gap: var(--sp-4);
-}
-
-.plan-page__title {
-  margin: 0;
-  color: var(--text-strong);
-  font-size: var(--fs-2xl);
-  font-weight: 600;
-}
-
-.plan-page__back {
-  padding: var(--sp-0) var(--sp-3);
-  border: 1px solid var(--border-default);
-  border-radius: 4px;
-  background: none;
-  color: var(--link-secondary);
-  font: inherit;
-  font-size: var(--fs-sm);
-  cursor: pointer;
 }
 
 /* A person's head: avatar, name, "Role · Org" and email | NEXT 1:1, Before that, Start 1:1 notes. */
@@ -208,105 +153,7 @@
   font-size: var(--fs-sm);
 }
 
-/* The full plan: the chart over its legend, the page's full width (spec 062: a row's date
-   history opens in a modal, plan/history-dialog.js). */
-.plan-page__body {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  align-items: start;
-}
-
-.plan-page__main {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-2);
-  min-width: 0;
-}
-
-.plan-page__legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--sp-4);
-  margin: 0;
-  color: var(--text-dim);
-  font-size: var(--fs-xs);
-}
-
-.plan-page__key {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sp-1);
-}
-
-.plan-page__swatch {
-  display: inline-block;
-  width: 14px;
-  height: 8px;
-  border-radius: 2px;
-}
-
-.plan-page__key--bar .plan-page__swatch { background: var(--chart-gantt-bar); }
-/* The first-planned swatch carries the chart's .gantt__ghost (its dashed outline), set in place. */
-.plan-page__swatch.gantt__ghost--swatch {
-  position: static;
-  box-sizing: border-box;
-  width: 16px;
-  height: 10px;
-  margin: 0;
-  padding: 0;
-  border-radius: 2px;
-}
-.plan-page__key--today .plan-page__swatch { width: 2px; height: 10px; background: var(--chart-now-line); }
-.plan-page__key--due .plan-page__swatch { width: 0; height: 10px; border-left: 1px dashed var(--state-danger-solid); }
-
-/* A row's Date History, in a modal (plan/history-dialog.js): newest first, the baseline last. */
-.history-dialog {
-  width: min(32rem, calc(100vw - 2rem));
-}
-
-.history-dialog__list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-3);
-  max-height: 60vh;
-  margin: 0 0 var(--sp-3);
-  padding: 0;
-  overflow: auto;
-  list-style: none;
-}
-
-.history-dialog__move {
-  display: grid;
-  grid-template-columns: 5rem minmax(0, 1fr);
-  column-gap: var(--sp-3);
-  font-size: var(--fs-sm);
-}
-
-.history-dialog__day {
-  grid-row: span 2;
-  color: var(--text-dim);
-}
-
-.history-dialog__what {
-  color: var(--text-strong);
-}
-
-.history-dialog__why {
-  color: var(--text-dim);
-}
-
-.history-dialog__baseline,
-.history-dialog__empty {
-  color: var(--text-dim);
-  font-size: var(--fs-sm);
-}
-
-.history-dialog__baseline {
-  padding-top: var(--sp-2);
-  border-top: 1px solid var(--border-divider);
-}
-
-/* A project's head (Figma): name, the status line, the buttons, then the facts row. */
+/* A project's head (Figma): name, the Outcome line, the buttons, then the facts row. */
 .dash-head--project {
   flex-wrap: wrap;
   row-gap: var(--sp-3);
@@ -316,43 +163,20 @@
   font-size: var(--fs-xl);
 }
 
-.dash-head__status-text {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  flex-shrink: 100;
-  color: var(--text);
-}
-
-.dash-head__age {
-  color: var(--text-dim);
-  white-space: nowrap;
-}
-
-/* A project's and a phase's status line stays one line: the Outcome on it gives way first,
-   then the status text, each cut with an ellipsis (spec 075). With no status, the Outcome's
-   own line under the name (.dash-head__outcome-row). Flex shrinks items in proportion to
-   their width, so shrink weights alone would cut both at once: the Outcome instead starts
-   from nothing and only grows into the room the status text leaves (.dash-head__outcome--line). */
-.dash-head__status,
+/* A project's Outcome has a line of its own under the name (spec 075), after an On Hold chip
+   while it is on hold: one line, the Outcome cut with an ellipsis. */
 .dash-head__outcome-row {
   flex-wrap: nowrap;
   min-width: 0;
 }
 
-.dash-head__status > .chip {
+.dash-head__outcome-row > .chip {
   flex: none;
-}
-
-.dash-head__sep {
-  flex: none;
-  color: var(--text-faint);
 }
 
 /* "Outcome: <first line>": quiet, a button (a click edits it, as e does). A zero basis that
    grows up to its own text: it takes only the room left, never more than it needs, and keeps
-   "Outcome: …" (min-width) while the status text is cut. */
+   "Outcome: …" (min-width) when cut. */
 .dash-head__outcome--line {
   flex: 1 1 0;
   min-width: 6em;

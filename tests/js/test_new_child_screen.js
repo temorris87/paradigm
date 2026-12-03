@@ -34,8 +34,8 @@ async function run(app, name, arg) {
   }
 }
 
-test("new/child: on a dashboard or Plan, beside and under that note, as before", async () => {
-  for (const shown of [null, "plan"]) {
+test("new/child: on a dashboard, beside and under that note, as before", async () => {
+  for (const shown of [null]) {
     const app = fakeApp(shown, { currentId: 4 });
     assertEqual(await run(app, "new", "X"), "", `${shown}: :new`);
     assertEqual(await run(app, "child", "Y"), "", `${shown}: :child`);

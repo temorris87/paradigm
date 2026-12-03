@@ -1,11 +1,11 @@
 // THE small line icons drawn from code (spec 074): the top bar's style (24 viewBox, no fill,
 // currentColor strokes 2 wide, round caps and joins), inline, so no file or font is fetched.
 // The task tabs use them, and so do a dashboard's tabbed cards (spec 078): meeting, decision,
-// question, people, notes, files, projects, portfolio, status.
+// question, people, notes, files, projects.
 //
 //   ICONS                           { late, follow, week, later, undated, question, meeting,
-//                                   decision, people, notes, files, projects, portfolio,
-//                                   status }: each a whole <svg> string
+//                                   decision, people, notes, files, projects }: each a whole
+//                                   <svg> string
 //   icon(name, { size }?)           a new <svg class="icon icon--NAME"> element, size px square
 //                                   (16 by default), hidden from screen readers (its control
 //                                   names itself); null for an unknown name
@@ -30,10 +30,6 @@ const SHAPES = Object.freeze({
   // A paper clip.
   files: '<path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/>',
   projects: '<path d="M3 7.5a1.5 1.5 0 0 1 1.5-1.5h4.5l2 2h8.5a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5h-15a1.5 1.5 0 0 1-1.5-1.5z"/>',
-  // Bars across time.
-  portfolio: '<line x1="4" y1="6" x2="14" y2="6"/><line x1="8" y1="12" x2="20" y2="12"/><line x1="6" y1="18" x2="16" y2="18"/>',
-  // A pulse line.
-  status: '<polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>',
 });
 
 const SVG_NS = "http://www.w3.org/2000/svg";

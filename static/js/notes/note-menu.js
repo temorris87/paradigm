@@ -2,14 +2,13 @@
 // it says which items show and how they read; note-actions.js runs them.
 //
 //   noteMenuItems(tree, id, { window }) -> [{ key, label, ... } | { group } | "separator"]
-//     keys: logStatus (a project or area, first, under the hub's name as a group label), area and
-//           status (a project in the main window, after it: its dashboard has no card), rename,
+//     keys: area and status (a project in the main window, first, under its name as a group
+//           label: its dashboard has no card), rename,
 //           editDetails (a person: the person details dialog, names, email, org, role), move, moveToFolder (a resource), newBeside, newUnder, file (with filing: a
 //           HUB_GROUPS entry, checked),
 //           insertTemplate (the note window: a template's text at the cursor), insertTable (the
 //           note window: an empty Markdown table at the cursor), insertDiagram (the note
-//           window: a Mermaid diagram's block from the picker), makePhase (a plain
-//           note directly in a project), unmakePhase (a phase back to a plain note), dashboard
+//           window: a Mermaid diagram's block from the picker), dashboard
 //           (the note window: its hub's dashboard in the main window),
 //           archive, restore (with top: the archived top-level note), export,
 //           trash (with inside: how many notes go with it; disabled when it is the last)
@@ -22,14 +21,11 @@ export function noteMenuItems(tree, id, { window = "note" } = {}) {
   const template = note.kind === "template";
   const nested = tree.parentId(id) !== null;
   const items = [];
-  if (!nested && (note.kind === "project" || note.kind === "area") && !note.archived_at) {
-    items.push({ group: note.title }, { key: "logStatus", label: note.kind === "area" ? "Log Area Status…" : "Log Status…" });
-    // A project's page in the main window has its facts row instead of the card: what only
-    // the card changed stays here.
-    if (note.kind === "project" && window === "main") {
-      items.push({ key: "area", label: "Area…" }, { key: "status", label: note.status === "on_hold" ? "Make It Active" : "Put on Hold" });
-    }
-    items.push("separator");
+  // A project's page in the main window has its facts row instead of the card: what only the
+  // card changed stays here.
+  if (!nested && note.kind === "project" && !note.archived_at && window === "main") {
+    items.push({ group: note.title }, { key: "area", label: "Area…" },
+      { key: "status", label: note.status === "on_hold" ? "Make It Active" : "Put on Hold" }, "separator");
   }
   items.push({ key: "rename", label: "Rename…", hint: ":rename" });
   if (person) items.push({ key: "editDetails", label: "Edit Details…" });
@@ -40,13 +36,8 @@ export function noteMenuItems(tree, id, { window = "note" } = {}) {
   else if (!template) items.push({ key: "newBeside", label: "New Note Beside…" }, { key: "newUnder", label: "New Note Under…" });
   if (window === "note" && !template) items.push({ key: "insertTemplate", label: "Insert Template…" });
   if (window === "note") items.push({ key: "insertTable", label: "Insert Table…" }, { key: "insertDiagram", label: "Insert Diagram…", hint: ":diagram" });
-  const parent = tree.get(tree.parentId(id));
-  if (!note.kind && parent?.kind === "project" && tree.parentId(parent.id) === null) {
-    items.push({ key: "makePhase", label: "Make It a Phase…" });
-  }
-  if (note.kind === "phase") items.push({ key: "unmakePhase", label: "Make It a Plain Note" });
   if (window === "note" && !template) items.push({ key: "dashboard", label: "Show on the Dashboard" });
-  if (!person && !template && !isRecordKind(note.kind) && note.kind !== "phase") {
+  if (!person && !template && !isRecordKind(note.kind)) {
     items.push("separator", { group: "File As" });
     const current = nested ? null : groupForKind(note.kind);
     for (const group of HUB_GROUPS) {

@@ -1,10 +1,9 @@
-// Today: the Now block, the day's timeline with free gaps, the ranked Up Next, project status,
+// Today: the Now block, the day's timeline with free gaps, the ranked Up Next, the projects,
 // capacity and the first free slot, and the page's keys.
 import { Meetings } from "../../static/js/meetings/meetings-model.js";
 import { prepFor, prepText } from "../../static/js/meetings/prep-model.js";
 import { NoteTree } from "../../static/js/notes/tree-model.js";
 import { Records } from "../../static/js/records/records-model.js";
-import { StatusLogs } from "../../static/js/status/status-model.js";
 import { Tasks } from "../../static/js/tasks/tasks-model.js";
 import { TODAY_KEYS } from "../../static/js/today/today-keys.js";
 import { hintsOf } from "../../static/js/ui/key-hints.js";
@@ -48,9 +47,7 @@ const RECORDS = [{ id: 6, kind: "question", day: "2026-11-02", people: [4], answ
   { id: 7, kind: "question", day: "2026-11-20", people: [], answered: "" }];
 const SETTINGS = { settings: { day_start: "08:00", day_end: "17:00", lunch_start: "12:00", lunch_end: "13:00" }, upcoming: [] };
 const ctx = (more = {}) => ({ tree: new NoteTree(NOTES), tasks: new Tasks(TASKS), sessions: SESSIONS, meetings: new Meetings(MEETINGS),
-  records: new Records(RECORDS), timeSettings: SETTINGS, statusLogs: new StatusLogs([
-    { id: 1, note_id: 1, day: "2026-11-20", health: "at_risk", text: "Design slipped. ADR waits.", created_at: T },
-    { id: 2, note_id: 2, day: "2026-11-01", health: "on_track", text: "Fine.", created_at: T }]), ...more });
+  records: new Records(RECORDS), timeSettings: SETTINGS, ...more });
 
 test("today: Up Next: today's follow-ups first, then overdue, due today, due soon, old questions; no next actions", () => {
   const items = upNext(ctx(), NOW);
@@ -75,20 +72,20 @@ test("today: the Now block, else the next one", () => {
   assertEqual(nowBlock(ctx(), new Date(2026, 10, 23, 17, 0)), null);
 });
 
-test("today: the day's timeline: blocks, meetings with prep, free gaps, a Log status reminder", () => {
+test("today: the day's timeline: blocks, meetings with prep, free gaps; no Log status reminder (spec 086)", () => {
   const { capacity, rows } = dayTimeline(ctx(), NOW);
   assertEqual(rows.map((row) => `${row.time} ${row.kind} ${row.title}${row.current ? " *" : ""}${row.past ? " (past)" : ""}`).join(" | "),
     "09:30 task Draft ADR * | 11:00 meeting Architecture review | 13:00 free 2 h free | 15:00 task Rate-limit review"
-    + " | 16:30 free 30 min free | 16:30 suggest Log Status");
+    + " | 16:30 free 30 min free");
   assertEqual(rows[1].detail, "prep: 1 question, 1 follow-up");
   assertEqual([capacity.workMin, capacity.meetingMin, capacity.focusMin, capacity.freeMin].join(), "480,60,180,240");
 });
 
-test("today: projects with their latest status; on hold last; stale and never logged", () => {
-  const rows = projectRows(ctx(), NOW);
-  assertEqual(rows.map((row) => `${row.title}:${row.health}:${row.stale ? "stale" : ""}`).join(),
-    "Auth:none:stale,Event bus:at_risk:,Gateway:on_track:stale,Cache:on_hold:");
-  assertEqual(rows[1].line, "Design slipped.");
+test("today: projects with their open tasks, on hold last; no status (spec 086)", () => {
+  const rows = projectRows(ctx());
+  assertEqual(rows.map((row) => `${row.title}:${row.open}${row.onHold ? ":hold" : ""}`).join(),
+    "Auth:1,Event bus:3,Gateway:3,Cache:1:hold");
+  for (const gone of ["health", "line", "stale"]) assertTrue(!(gone in rows[0]), `no ${gone}`);
 });
 
 test("capacity: working spans without lunch; the first free slot skips the past, busy time and weekends", () => {

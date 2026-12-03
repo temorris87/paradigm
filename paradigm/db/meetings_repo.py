@@ -1,14 +1,14 @@
 """Every read and write of meetings, their agendas and their attendees. The only code that
 knows the meetings and meeting_people tables. A meeting's title is its note's
 (NoteRepository renames it), and its minutes are the note's text; it sits directly under its
-hub, or in one of its phases. Meetings in one hub may share a title (a weekly one keeps its
+hub. Meetings in one hub may share a title (a weekly one keeps its
 name)."""
 import sqlite3
 from typing import Callable, Dict, Iterable, List, Optional, Tuple
 
 from paradigm.db.connection import Database
 from paradigm.db.links_repo import store_links
-from paradigm.db.notes_repo import Conflict, NoteError, NotFound, StaysInAHub, live_note_row, phase_in_hub, utc_now
+from paradigm.db.notes_repo import Conflict, NoteError, NotFound, StaysInAHub, live_note_row, utc_now
 from paradigm.db.people_repo import NotAHub, NotAPerson, person_row
 from paradigm.notes.hubs import HUB_KINDS
 from paradigm.notes.meetings import BadWhen, clean_day, clean_time
@@ -55,9 +55,9 @@ class MeetingRepository:
             return _meeting(row, _attendees(conn, meeting_id).get(meeting_id, []))
 
     def create(self, hub_id: int, name: object, day: object, time: object = "",
-               end_time: object = "", phase_id: Optional[int] = None) -> Tuple[int, Dict]:
-        """A new meeting: a note called name directly under the hub (or under phase_id, one of
-        the hub's phases), and its row. Returns (note id, meeting)."""
+               end_time: object = "") -> Tuple[int, Dict]:
+        """A new meeting: a note called name directly under the hub, and its row. Returns
+        (note id, meeting)."""
         day, time = clean_day(day), clean_time(time)
         end_time = clean_end(end_time, time)
         title = clean_title(name)
@@ -66,11 +66,10 @@ class MeetingRepository:
             hub = _hub_row(conn, hub_id)
             if hub["archived_at"] is not None:
                 raise HubArchived('"{}" is archived (:restore it first)'.format(hub["title"]))
-            place = hub_id if phase_id is None else phase_in_hub(conn, hub, phase_id)["id"]
             note_id = conn.execute(
                 "INSERT INTO notes (parent_id, title, body, created_at, updated_at, title_shared) "
                 "VALUES (?, ?, '', ?, ?, 1)",
-                (place, title, now, now),
+                (hub_id, title, now, now),
             ).lastrowid
             conn.execute("INSERT INTO meetings (note_id, day, time, end_time) VALUES (?, ?, ?, ?)",
                          (note_id, day, time, end_time))

@@ -12,11 +12,9 @@ import { pickFrom } from "../ui/picker.js";
 import { groupOf, isHub, isRecordKind, RECORD_LABELS } from "./hub-groups.js";
 import { localDay, whenText } from "../meetings/meeting-days.js";
 import { noteMenuItems } from "./note-menu.js";
-import { makePhaseDialog, unmakePhase } from "../plan/plan-commands.js";
 import { createFromTemplate, insertTemplateDialog, templateChoices } from "../templates/template-commands.js";
 import { templatesAreaRefusal } from "../templates/templates-model.js";
 import { moveToFolderDialog } from "../resources/folder-commands.js";
-import { logStatusDialog } from "../status/status-commands.js";
 import { hubLineControls } from "../hubs/hub-actions.js";
 import { insertTableDialog } from "./selection-menu.js";
 import { insertDiagramDialog } from "../diagrams/insert-diagram.js";
@@ -33,7 +31,6 @@ export function openNoteMenu(app, anchor, { back = null } = {}) {
 function runItem(app, id, item) {
   const note = app.tree.get(id);
   switch (item.key) {
-    case "logStatus": return logStatusDialog(app, note);
     case "area": return hubLineControls(app).area(note);
     case "status": return app.setProjectStatus(note.id, note.status === "on_hold" ? "active" : "on_hold").then(() => app.focusNote());
     case "rename": return formDialog({
@@ -56,8 +53,6 @@ function runItem(app, id, item) {
     case "insertTemplate": return insertTemplateDialog(app);
     case "insertTable": return insertTableDialog(app.editor, () => app.focusNote());
     case "insertDiagram": return insertDiagramDialog(app.editor, () => app.focusNote());
-    case "makePhase": return makePhaseDialog(app, note);
-    case "unmakePhase": return unmakePhase(app, note);
     case "dashboard": return app.dashboardCommand();
   }
   return undefined;
@@ -98,7 +93,7 @@ async function moveDialog(app, id) {
 
 function trashDialog(app, note, inside) {
   // Refused before asking, so the dialog never offers what the server won't do.
-  const refused = templatesAreaRefusal(app.tree, app.planTemplates, app.templatesArea?.id, note.id);
+  const refused = templatesAreaRefusal(app.tree, app.templatesArea?.id, note.id);
   if (refused) {
     app.focusNote();
     return Promise.reject(new Error(`E: ${refused}`));

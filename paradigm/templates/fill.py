@@ -1,11 +1,10 @@
 """A text template's body made ready to be a note: the Python twin of
-static/js/templates/template-text.js fillTemplate, used when a plan template is applied (a
-phase or milestone that brings a note). Pure. The same cases are tested on both sides.
+static/js/templates/template-text.js fillTemplate. Pure. The same cases are tested on both sides.
 
     fill_template(body, date, time, title) -> Filled(text, tasks, cursor_at)
 
-{{date}}, {{time}} and {{title}} are filled in as given (on apply {{date}} is the item's start
-day as YYYY-MM-DD, as the note window's commands write it); {{cursor}} is taken out, and cursor_at is the
+{{date}}, {{time}} and {{title}} are filled in as given ({{date}} as YYYY-MM-DD, as the note
+window's commands write it); {{cursor}} is taken out, and cursor_at is the
 line it was on (None when there is none). Each "- [ ]" box becomes a task instead of a line:
 tasks in order, each with the index of the task it is nested under (one level deep, as tasks
 go: a box under a subtask counts as a subtask of the same task), and its line leaves the text.

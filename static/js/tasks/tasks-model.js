@@ -1,5 +1,5 @@
 // Tasks read together with the notes tree. A task is a record of its own (/api/tasks): it
-// belongs to one note (a project, an area, a phase, a meeting, any note in a hub), and a
+// belongs to one note (a project, an area, a meeting, any note in a hub), and a
 // subtask belongs to a task on the same note, and may have subtasks of its own (a task and
 // at most 4 levels under it: MAX_TASK_DEPTH, the server's rule). A task may be delegated to a
 // person (delegate_id), with a day to follow it up. Its blocks of time come from

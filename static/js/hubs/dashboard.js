@@ -1,27 +1,24 @@
-// The main window's dashboard of a hub, a phase or a person, over the card and sections HubPage
-// draws: a project's, a phase's or an area's head (dash-head.js: name, health or state, its
-// buttons; a project's and a phase's facts row), and an area's text, rendered (the note window
-// edits it: Edit ↗). An area's text shows in full only past its first line, which the head
-// already shows; a project's and a phase's first line is the Outcome line in their head (a click
-// on it opens the note window, as Open in Note Window ↗ does), a person's text their Notes
-// (hub-sections.js). A project's phases are a section of their own (Phases, phase-cards.js).
-// The Templates area's head makes text and plan templates (+ Text template, + Plan template).
+// The main window's dashboard of a hub or a person, over the card and sections HubPage draws: a
+// project's or an area's head (dash-head.js: name, its buttons; a project's facts row), and an
+// area's text, rendered (the note window edits it: Edit ↗). An area's text shows in full only
+// past its first line, which the head already shows; a project's first line is the Outcome
+// line in its head (a click on it opens the note window, as Open in Note Window ↗ does), a
+// person's text their Notes (hub-sections.js). The Templates area's head makes text templates
+// (+ Text template).
 //
 //   const dashboard = new Dashboard({ head, text });   text: { box, label, body, edit }
 // A long text scrolls inside its band, under its label (dashboard.css: the dashboard fits the
 // window, spec 077).
-//   dashboard.attach(app)      the NotesApp it works for (its plan, commands, renderer)
+//   dashboard.attach(app)      the NotesApp it works for (its commands, renderer)
 //   dashboard.show(ctx, note, body, pageShown)    after every redraw
 //   focusFirst(app, controls)  the facts row's controls: focus back on the page, then the dialog
 //   dashboard.hasChart / dashboard.focus()        never a chart here now (kept for the app)
 import { renderMarkdown } from "../markdown/index.js";
 import { drawRendered, followNoteLinks } from "../ui/rendered-text.js";
-import { isHub, isPerson, isPhase } from "../notes/hub-groups.js";
-import { copyDigest, logStatusDialog } from "../status/status-commands.js";
+import { isHub, isPerson } from "../notes/hub-groups.js";
 import { startOneOnOne } from "../people/topic-commands.js";
 import { DashHead } from "./dash-head.js";
 import { fieldsFor } from "./fields.js";
-import { newPlanTemplateDialog, openNeighbourPhase, togglePhaseDone } from "../plan/plan-commands.js";
 import { newTemplateDialog } from "../templates/template-commands.js";
 import { hubLineControls } from "./hub-actions.js";
 import { openNoteMenu } from "../notes/note-actions.js";
@@ -47,18 +44,11 @@ export class Dashboard {
       run(work);
     };
     this.head = new DashHead(head, {
-      onLog: (note) => fromHead(() => logStatusDialog(this.app, note)),
-      onDigest: (note) => fromHead(() => copyDigest(this.app, note)),
       onEdit: (note) => run(() => this.app.openInNoteWindow(note.id)),
       onOneOnOne: (person) => fromHead(() => startOneOnOne(this.app, person)),
       onHistory: (project) => run(() => this.app.showHistory(project.id)),
       onMenu: (button) => run(() => openNoteMenu(this.app, button, { back: () => this.app.focusNote() })),
-      // A phase's: Mark phase done / Reopen phase, the phase before and after, its project.
-      onPhaseDone: (phase) => fromHead(() => togglePhaseDone(this.app, phase.id)),
-      onNeighbour: (phase, step) => run(() => openNeighbourPhase(this.app, phase.id, step)),
       onNewText: () => fromHead(() => newTemplateDialog(this.app)),
-      onNewPlan: () => fromHead(() => newPlanTemplateDialog(this.app)),
-      onOpen: (id) => run(() => this.app.open(id)),
       // The same code as :archive and :restore: the dashboard stays and redraws (Restore now).
       onArchive: (note, restore) => fromHead(() => (restore ? this.app.restoreCommand() : this.app.archiveCommand())),
       controls: () => this.headControls,
@@ -78,14 +68,14 @@ export class Dashboard {
   }
 
   show(ctx, note, body, pageShown) {
-    const shown = Boolean(note) && !pageShown && (isHub(ctx.tree, note.id) || isPerson(ctx.tree, note.id) || isPhase(ctx.tree, note.id));
+    const shown = Boolean(note) && !pageShown && (isHub(ctx.tree, note.id) || isPerson(ctx.tree, note.id));
     this.note = shown ? note : null;
     this.head.show(ctx, shown ? note : null, body);
     // A hub's head shows its first line; the text box only when there is more than that.
     const headed = shown && (note.kind === "project" || note.kind === "area");
     const more = body.trim().split("\n").filter((line) => line.trim()).length > 1;
-    // A project's and a phase's text: only its first line, in the head; a person's is their Notes card.
-    this.text.box.hidden = !shown || (headed && !more) || ["project", "person", "phase"].includes(note.kind);
+    // A project's text: only its first line, in the head; a person's is their Notes card.
+    this.text.box.hidden = !shown || (headed && !more) || ["project", "person"].includes(note.kind);
     if (this.text.box.hidden) return;
     const fields = fieldsFor(note);
     this.text.label.textContent = fields.main.label;

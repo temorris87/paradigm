@@ -2,16 +2,14 @@
 // commands as the dashboards and the calendar). Each wraps its work in app.guard, so errors
 // show in the status line.
 //
-//   const actions = todayActions(app);    { done, schedule, delegate, snooze, answer, extend, fileAll, log, onCall,
+//   const actions = todayActions(app);    { done, schedule, delegate, snooze, answer, extend, fileAll, onCall,
 //                                           importCalendar, toFile, planWeek, followedUp, closeFollowUp,
 //                                           followUpAgain }
 import { hasError, uploadText } from "../calendar/import-state.js";
 import { ONLY_CALENDAR_FILES, uploadCalendarFiles } from "../calendar/import-upload.js";
 import { answerDialog } from "../hubs/hub-actions.js";
-import { logStatusDialog } from "../status/status-commands.js";
 import { closeFollowUp, followUpDialog } from "../tasks/follow-up-dialog.js";
 import { delegateDialog, extendBlock, scheduleTask, setTaskDone, snoozeTask } from "../tasks/task-commands.js";
-import { projectRows } from "./today-model.js";
 import { triageInbox } from "../triage/triage.js";
 
 export function todayActions(app) {
@@ -34,12 +32,6 @@ export function todayActions(app) {
     followedUp: (taskId) => run(() => followUpDialog(app, taskId)),
     closeFollowUp: (taskId) => run(() => closeFollowUp(app, taskId)),
     followUpAgain: (taskId) => run(() => followUpDialog(app, taskId, { dateOnly: true })),
-    // The day's "Log status" line: the stalest project first.
-    log: () => run(() => {
-      const stale = projectRows({ tree: app.tree, statusLogs: app.statusLogs }, app.today())
-        .filter((row) => row.stale).sort((a, b) => (b.age ?? 1e9) - (a.age ?? 1e9))[0];
-      return logStatusDialog(app, stale ? app.tree.get(stale.id) : null);
-    }),
   };
 }
 

@@ -1,8 +1,8 @@
-// Tabbed cards (spec 078): a project's, an area's and a phase's dashboard hold their right lane
-// (an area its Projects too) in one card with a row of icon tabs, only the chosen one drawn.
-// The layout table, the opening tab (remembered, stale keys, Questions while one is open, else
-// Decisions), the counts, < > wrapping, a following the tab, trashed rows leaving the count, the
-// area's Status tab, and the note window left as it was.
+// Tabbed cards (spec 078): a project's and an area's dashboard hold their right lane in one card
+// with a row of icon tabs, only the chosen one drawn (an area's Projects is a plain card over the
+// lanes since spec 086). The layout table, the opening tab (remembered, stale keys, Questions
+// while one is open, else Decisions), the counts, < > wrapping, a following the tab, trashed rows
+// leaving the count, and the note window left as it was.
 import { HubPage } from "../../static/js/hubs/hub-page.js";
 import { chosenTab } from "../../static/js/hubs/hub-folds.js";
 import { DASHBOARD_LAYOUT, HUB_SECTIONS, dashboardFor, sectionsFor } from "../../static/js/hubs/hub-sections.js";
@@ -10,9 +10,7 @@ import { cardTabs, openingCardTab, tabCount } from "../../static/js/hubs/tabbed-
 import { Meetings } from "../../static/js/meetings/meetings-model.js";
 import { NoteTree } from "../../static/js/notes/tree-model.js";
 import { People } from "../../static/js/people/people-model.js";
-import { Plan } from "../../static/js/plan/plan-model.js";
 import { Records } from "../../static/js/records/records-model.js";
-import { StatusLogs } from "../../static/js/status/status-model.js";
 import { Tasks } from "../../static/js/tasks/tasks-model.js";
 import { assertEqual, assertTrue, test } from "./harness.js";
 
@@ -23,14 +21,11 @@ const NOW = new Date(2026, 10, 27, 12, 0);
 const NOTES = [
   { id: 1, parent_id: null, title: "Operations", kind: "area", updated_at: T },
   { id: 2, parent_id: null, title: "Acme", kind: "project", area_id: 1, status: "active", due: "", updated_at: T },
-  { id: 3, parent_id: 2, title: "Build", kind: "phase", updated_at: T },
   { id: 5, parent_id: 2, title: "Budget", updated_at: T },
-  { id: 6, parent_id: null, title: "Empty phase project", kind: "project", status: "active", due: "", updated_at: T },
-  { id: 7, parent_id: 6, title: "Quiet", kind: "phase", updated_at: T },
   { id: 20, parent_id: 2, title: "2026-11-26 Standup", kind: "meeting", updated_at: T },
   { id: 21, parent_id: 2, title: "2026-11-30 Review", kind: "meeting", updated_at: T },
   { id: 22, parent_id: 2, title: "2026-11-02 Planning", kind: "meeting", updated_at: T },
-  { id: 23, parent_id: 3, title: "2026-12-01 Build sync", kind: "meeting", updated_at: T },
+  { id: 23, parent_id: 2, title: "2026-12-01 Build sync", kind: "meeting", updated_at: T },
   { id: 30, parent_id: 2, title: "Use Postgres", kind: "decision", updated_at: T },
   { id: 31, parent_id: 2, title: "Ship in March", kind: "decision", updated_at: T },
   { id: 32, parent_id: 1, title: "Weekly review", kind: "decision", updated_at: T },
@@ -52,17 +47,9 @@ const RECORDS = [
   { id: 41, kind: "question", day: "2026-11-20", answered: "", people: [] },
   { id: 42, kind: "question", day: "2026-11-10", answered: "2026-11-15", people: [] },
 ];
-const PLAN = { phases: [
-  { id: 3, start: "2026-11-23", end: "2026-12-04", baseline_start: "2026-11-23", baseline_end: "2026-12-04", done_day: "" },
-  { id: 7, start: "2026-11-23", end: "2026-12-04", baseline_start: "2026-11-23", baseline_end: "2026-12-04", done_day: "" },
-], milestones: [], changes: [], applied: [] };
-const LOGS = [
-  { id: 1, note_id: 1, day: "2026-11-20", health: "on_track", text: "Steady. All fine." },
-  { id: 2, note_id: 2, day: "2026-11-24", health: "at_risk", text: "Vendor late." },
-];
 const section = (key) => HUB_SECTIONS.find((each) => each.key === key);
 const ctx = (more = {}) => ({ tree: new NoteTree(NOTES), people: new People([]), meetings: new Meetings(MEETINGS),
-  records: new Records(RECORDS), tasks: new Tasks([]), plan: new Plan(PLAN), statusLogs: new StatusLogs(LOGS), today: NOW, ...more });
+  records: new Records(RECORDS), tasks: new Tasks([]), today: NOW, ...more });
 const press = (key) => document.activeElement.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
 
 /** A main-window HubPage on a fresh store; calls collects what its buttons and keys ask for. */
@@ -104,22 +91,22 @@ test("tabbed cards: the layout table resolves a card entry to its sections, in t
   assertEqual(card.tabs.map((tab) => tab.key).join(), "nextMeetings,projectQuestions,latestDecisions,projectPeople,notes,files");
   assertTrue(card.tabs.every((tab) => tab === section(tab.key)), "the table's own sections");
   const area = dashboardFor({ kind: "area" });
-  assertEqual(area.wide[0].tabs.map((tab) => tab.key).join(), "projects,portfolio");
-  assertEqual(area.know[0].tabs.map((tab) => tab.tabLabel ?? tab.label).join(), "Meetings,Status,Questions,Decisions,People,Notes,Files");
-  assertEqual(dashboardFor({ kind: "phase" }).know[0].tabs.map((tab) => tab.tabLabel ?? tab.label).join(), "Meetings,Decisions,Questions,Files");
+  assertEqual(area.wide.map((each) => `${each.key}${each.card ? ":card" : ""}`).join(), "projects", "a plain Projects card, no tabs (spec 086)");
+  assertEqual(area.know[0].tabs.map((tab) => tab.tabLabel ?? tab.label).join(), "Meetings,Questions,Decisions,People,Notes,Files");
+  assertEqual(dashboardFor({ kind: "phase" }), null, "no phase dashboard");
+  for (const gone of ["where", "portfolio", "digest", "areaStatus", "plan", "phases", "phaseTasks", "phaseMilestones", "milestones",
+    "planTemplates"]) assertTrue(!section(gone), `no ${gone} section`);
   assertTrue(!HUB_SECTIONS.some((each) => each.key === "projectAnswered"), "Answered Questions went: Questions' footer opens History");
   assertTrue(DASHBOARD_LAYOUT.person.know.every((key) => typeof key === "string"), "a person's lanes have no tabbed card");
 });
 
-test("tabbed cards: each tab's icon, tone and count; Status and Portfolio have no count", () => {
+test("tabbed cards: each tab's icon, tone and count", () => {
   const c = ctx();
   const project = c.tree.get(2);
   const tabs = cardTabs(dashboardFor(project).know[0].tabs, (each) => each.rows(c, project), c, project);
   assertEqual(tabs.map((tab) => `${tab.label}:${tab.icon}:${tab.count}${tab.tone ? `:${tab.tone}` : ""}`).join(" "),
     "Meetings:meeting:4 Questions:question:1:info Decisions:decision:2 People:people:0 Notes:notes:1 Files:files:0",
-    "the phase's meeting is the project's too; its phase's notes are not");
-  assertEqual(tabCount(section("areaStatus"), [], c, c.tree.get(1)), null);
-  assertEqual(tabCount(section("portfolio"), [], c, c.tree.get(1)), null);
+    "every meeting on the project");
   const areaRows = section("questions").rows(c, c.tree.get(1));
   assertEqual(`${areaRows.length} ${tabCount(section("questions"), areaRows, c, c.tree.get(1))}`, "2 1", "an area's Questions count its open ones");
 });
@@ -149,7 +136,7 @@ test("tabbed cards: an archived project keeps its own open questions in its Ques
   assertEqual(archived[0].actions.length, 0);
 });
 
-test("tabbed cards: a project's Meetings: Next, Last, the earlier ones; an area's name the project; a phase's its own", () => {
+test("tabbed cards: a project's Meetings: Next, Last, the earlier ones; an area's name the project", () => {
   const c = ctx();
   const rows = section("nextMeetings").rows(c, c.tree.get(2));
   assertEqual(rows.map((row) => `${row.lead}|${row.title}|${row.detail}|${row.date}`).join(" / "),
@@ -159,7 +146,6 @@ test("tabbed cards: a project's Meetings: Next, Last, the earlier ones; an area'
   assertEqual(area.map((row) => `${row.lead} ${row.title} ${row.detail}`).join(" / "),
     "Next Review on Acme · 0 attending / Last Standup on Acme · 0 attending /  Planning on Acme · 0 attending /  Build sync on Acme · 0 attending",
     "on its project");
-  assertEqual(section("phaseMeetings").rows(c, c.tree.get(3)).map((row) => `${row.lead} ${row.title} ${row.detail}`).join(), "Next Build sync 0 attending");
 });
 
 test("tabbed cards: a cancelled meeting stays listed but never leads as Next or Last", () => {
@@ -168,18 +154,6 @@ test("tabbed cards: a cancelled meeting stays listed but never leads as Next or 
   const rows = section("nextMeetings").rows(c, c.tree.get(2));
   assertEqual(rows.map((row) => `${row.lead}|${row.title}|${row.detail}`).join(" / "),
     "Next|Build sync|0 attending / Last|Planning|0 attending / |Standup|0 attending · cancelled / |Review|0 attending · cancelled");
-});
-
-test("tabbed cards: an area's Status: the latest statuses, then the Weekly Digest under its subheading; none logged: a quiet line", () => {
-  const c = ctx();
-  const rows = section("areaStatus").rows(c, c.tree.get(1));
-  assertEqual(rows.map((row) => row.subheading ?? (row.digest ? "digest" : row.title)).join(), "On Track,digest,digest");
-  assertEqual(rows[1].title, "Weekly Digest");
-  assertTrue(rows[2].pre.length > 0 && rows[2].digest, "the digest's text, Enter copies it");
-  assertEqual(section("areaStatus").base, "where", "a: Log Status");
-  const none = section("areaStatus").rows(ctx({ statusLogs: new StatusLogs([]) }), c.tree.get(1));
-  assertEqual(`${none[0].subheading} ${none[0].title}`, "quiet Nothing logged yet");
-  assertEqual(none[1].title, "Weekly Digest");
 });
 
 // ---- on the page -----------------------------------------------------------------------------
@@ -225,7 +199,7 @@ test("tabbed cards: the cursor on the last open question stays in the card when 
   hub.show(ctx({ tasks, records: new Records(answered) }), 2);
   assertEqual(chosenOf(host, "projectCard"), "latestDecisions");
   const active = host.querySelector("[role=option][aria-selected=true]");
-  assertTrue(host.querySelector(".hub__section--projectCard").contains(active), "still in the card, not the Phases strip");
+  assertTrue(host.querySelector(".hub__section--projectCard").contains(active), "still in the card");
 }));
 
 test("tabbed cards: a click chooses a tab, remembered per hub; a new question doesn't move it; a stale key falls back to the rule", () => withDashboard(({ host, make }) => {
@@ -271,8 +245,7 @@ test("tabbed cards: a follows the chosen tab, the heading's button too; m on Fil
   const hub = make();
   hub.show(ctx(), 2);
   hub.focus();
-  // From the Phases strip down to Tasks, then across to the card.
-  press("j");
+  // From Tasks across to the card.
   press("l");
   const labels = [];
   for (let i = 0; i < 6; i += 1) {
@@ -306,8 +279,7 @@ test("tabbed cards: z on the heading folds the whole card, remembered per kind; 
   const hub = make();
   hub.show(ctx(), 2);
   hub.focus();
-  // From the Phases strip down to Tasks, then across to the card.
-  press("j");
+  // From Tasks across to the card.
   press("l");
   press("z");
   assertEqual(JSON.parse(localStorage.getItem(FOLDS_KEY))["project:projectCard"], true);
@@ -328,49 +300,30 @@ test("tabbed cards: selectNote finds only the chosen tab's rows", () => withDash
   assertEqual(again.selectNote(5), true);
 }));
 
-test("tabbed cards: an area: Projects and Portfolio over Tasks and one card; Status icon only; + Add Project on Projects alone", () => withDashboard(({ host, calls, make }) => {
+test("tabbed cards: an area: a plain Projects card over Tasks and one card; no Status tab; + Add Project (spec 086)", () => withDashboard(({ host, make }) => {
   const hub = make();
   hub.show(ctx(), 1);
-  assertEqual(tabsOf(host, "areaProjects").map((tab) => tab.title).join("|"), "Projects · 1|Portfolio");
-  const portfolio = tabsOf(host, "areaProjects")[1];
-  assertTrue(!portfolio.classList.contains("task-tabs__tab--empty") && !portfolio.querySelector(".badge"), "no count: the icon alone, never faint");
-  assertEqual(chosenOf(host, "areaProjects"), "projects");
-  const wide = host.querySelector(".hub__lane--wide .hub__section--areaProjects");
+  const wide = host.querySelector(".hub__lane--wide .hub__section--projects");
+  assertTrue(wide && !wide.classList.contains("hub__section--card"), "a plain card, not a tabbed one");
+  assertEqual(wide.querySelector("[role=tablist]"), null, "no tabs");
   assertTrue(wide.querySelector(".hub__columns") && !wide.classList.contains("hub__section--main"), "the table's columns; capped, not the main card");
+  assertEqual([...wide.querySelectorAll(".hub__column")].map((node) => node.textContent).join(), "Name,Open",
+    "no Health, Latest Status, Updated or Next Milestone");
   assertEqual(wide.querySelector(".hub__heading .hub__add").textContent, "+ Add Project");
-  portfolio.click();
-  assertEqual(host.querySelector(".hub__section--areaProjects .hub__heading .hub__add"), null, "Portfolio adds nothing");
   assertEqual(host.querySelector(".hub__lane--act").children.length, 1, "Tasks alone on the left");
   assertEqual(tabsOf(host, "areaCard").map((tab) => tab.title).join("|"),
-    "Meetings · 4|Status|Questions · 1|Decisions · 1|People · 0|Notes · 0|Files · 0");
+    "Meetings · 4|Questions · 1|Decisions · 1|People · 0|Notes · 0|Files · 0");
   assertEqual(chosenOf(host, "areaCard"), "questions", "an open question: Questions");
   assertEqual([...host.querySelectorAll(".hub__section--areaCard .hub__row")].map((row) => row.classList.contains("hub__row--muted")).join(),
     "false,true", "open first, answered muted after");
-  tabsOf(host, "areaCard")[1].click();
-  const status = host.querySelector(".hub__section--areaCard");
-  assertEqual([...status.querySelectorAll(".hub__subheading-label")].map((node) => node.textContent).join(), "Weekly Digest");
-  assertTrue(status.querySelector(".hub__row--box") && status.querySelector(".hub__pre"), "the newest status boxed, then the digest");
-  status.querySelector(".hub__pre").closest("[role=option]").click();
-  status.querySelector(".hub__heading .hub__add").click();
-  assertEqual(calls.join(), "add digest 1,add where 1", "Enter on the digest copies it; + Log Status logs one");
   assertTrue(!host.querySelector(".hub__empties"), "no Nothing yet line");
-}));
-
-test("tabbed cards: a phase with nothing in it shows Tasks, Milestones and its card, each with its own empty line", () => withDashboard(({ host, make }) => {
-  make().show(ctx(), 7);
-  assertTrue(!host.querySelector(".hub__empties"), "no Nothing yet line");
-  assertEqual([...host.querySelectorAll(".hub__lane--act > .hub__section")].map((node) => node.querySelector(".hub__empty")?.textContent).join("|"),
-    "No tasks in this phase yet|No milestones in this phase yet");
-  assertEqual(tabsOf(host, "phaseCard").map((tab) => tab.title).join("|"), "Meetings · 0|Decisions · 0|Questions · 0|Files · 0");
-  assertEqual(chosenOf(host, "phaseCard"), "phaseDecisions", "no open question: Decisions");
-  assertEqual(host.querySelector(".hub__section--phaseCard .hub__empty").textContent, "No decisions yet");
 }));
 
 test("tabbed cards: the note window keeps its sections, with no tabbed card", () => withDashboard(({ host }) => {
   const page = host.parentElement;
   const hub = new HubPage({ page, line: document.createElement("div"), section: host, onOpen() {}, onLeave() {} });
   hub.show(ctx(), 2);
-  assertEqual(sectionsFor({ kind: "project" }).map((each) => each.key).join(), "plan,tasks,questions,decisions,meetings,files,notes,people");
+  assertEqual(sectionsFor({ kind: "project" }).map((each) => each.key).join(), "tasks,questions,decisions,meetings,files,notes,people");
   assertEqual(host.querySelector(".hub__section--card"), null);
   assertTrue(host.querySelector(".hub__section--questions, .hub__empties"), "its Questions as before");
 }));

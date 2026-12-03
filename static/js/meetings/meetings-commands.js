@@ -20,23 +20,19 @@ export async function newMeetingCommand(app, arg) {
 }
 
 /** Makes a meeting in a hub and opens it; attendeeIds attend it from the start. strict (from a
- * dialog): an open note that can't be saved first is an error to show there. under (a phase's
- * id, or null): the server makes it under that phase of the hub, in the same request. */
-export async function makeMeeting(app, hub, title, day, time, { attendeeIds = [], strict = false, under = null } = {}) {
+ * dialog): an open note that can't be saved first is an error to show there. */
+export async function makeMeeting(app, hub, title, day, time, { attendeeIds = [], strict = false } = {}) {
   if (!(await app.saveBeforeSwitching())) {
     if (strict) throw new Error("This note's changes could not be saved first");
     return;
   }
-  const { note } = await app.meetingsApi.create(hub.id, title, day, time, "", { phaseId: under });
+  const { note } = await app.meetingsApi.create(hub.id, title, day, time, "");
   if (attendeeIds.length) await app.meetingsApi.attend(note.id, attendeeIds);
+  // The other window's hub pages list meetings from its own copy: tell it to refresh.
+  app.changes?.send({ type: "changed", what: ["meetings"] });
   await app.refreshTree();
   await app.open(note.id);
-  app.say(`"${note.title}" made in ${placeName(app, hub, under)}`);
-}
-
-/** Where a note made in hub, or under its phase under (an id, or null), went: for the message line. */
-export function placeName(app, hub, under) {
-  return under === null ? hub.title : app.tree.get(under)?.title ?? hub.title;
+  app.say(`"${note.title}" made in ${hub.title}`);
 }
 
 /** :date {date} [{time}]: sets the open meeting's date and time (no time: none). */

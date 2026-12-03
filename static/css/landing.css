@@ -2,12 +2,12 @@
    Resources, Inbox, Archive, Templates. The page itself is list-page.css; these are each
    page's columns and its cells. */
 .list-page--projects .list-page__row {
-  grid-template-columns: minmax(12rem, 1.6fr) 7rem 7rem 6rem minmax(10rem, 1.8fr) minmax(0, 1fr);
+  grid-template-columns: minmax(12rem, 2fr) 7rem 6rem minmax(0, 1fr);
   align-items: center;
 }
 
 .list-page--areas .list-page__row {
-  grid-template-columns: minmax(12rem, 1.6fr) 7rem 6rem 6rem minmax(10rem, 2fr);
+  grid-template-columns: minmax(12rem, 2fr) 6rem 6rem;
   align-items: center;
 }
 
@@ -57,7 +57,7 @@
   font-size: var(--fs-sm);
 }
 
-/* A name with a line under it: a project's phase, a status's age. Titles beat details. */
+/* A name with a line under it: a project on hold. Titles beat details. */
 .landing__name {
   display: flex;
   flex-direction: column;
@@ -86,10 +86,6 @@
 .landing__due,
 .landing__count {
   color: var(--text-dim);
-  font-size: var(--fs-sm);
-}
-
-.landing__status .landing__title {
   font-size: var(--fs-sm);
 }
 
@@ -122,9 +118,11 @@
 }
 
 @media (max-width: 1000px) {
-  .list-page--projects .list-page__row,
+  .list-page--projects .list-page__row {
+    grid-template-columns: minmax(0, 1.5fr) 7rem 5rem minmax(0, 1fr);
+  }
+
   .list-page--areas .list-page__row {
-    grid-template-columns: minmax(0, 1.5fr) 7rem minmax(0, 1fr);
-    row-gap: var(--sp-0);
+    grid-template-columns: minmax(0, 1.5fr) 6rem 6rem;
   }
 }

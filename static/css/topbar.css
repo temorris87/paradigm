@@ -45,7 +45,7 @@
 
 /* The main window's bar: across the whole window (over the page's --page-max), a rule under it.
    Pinned (spec 064): the page scrolls under it, so it is opaque. Its z-index is over the page's
-   own layers (the Week grid's, the Gantt's, the Import panel's: 5 at most) and under the menus
+   own layers (the Week grid's, the Import panel's: 5 at most) and under the menus
    (30), the follow hints (90) and the connection banner (100); dialogs and the palette are in
    the top layer. Rows scrolled into view land below it: base.css's scroll-padding-top, which
    is --topbar-main-height. */

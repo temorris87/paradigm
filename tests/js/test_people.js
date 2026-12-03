@@ -726,7 +726,7 @@ test("person page: the Notes card renders the text; Enter edits it", () => withP
 test("person head: NEXT 1:1 still to come, Before that, None planned", async () => {
   const { DashHead } = await import("../../static/js/hubs/dash-head.js");
   const root = document.createElement("header");
-  const head = new DashHead(root, { onLog() {}, onDigest() {}, onEdit() {}, onOneOnOne() {} });
+  const head = new DashHead(root, { onEdit() {}, onOneOnOne() {} });
   const ctx = await adaCtx();
   head.show(ctx, ctx.tree.get(10), "");
   assertEqual(root.querySelector(".avatar").textContent, "AP");

@@ -8,18 +8,15 @@
 //   projectFactsText(ctx, project) "due ... · 2 open questions · next Mon 2026-11-30 10:00"
 // A project's page (its head and facts row):
 //   dueFact(project, today)        "Fri 11 Dec · in 15 days", "Fri 11 Dec · today", "… · 3 days late", or ""
-//   milestoneFact(tree, plan, project, today)   "Pilot go-live · Mon 7 Dec" (" · n days late" when past), or ""
-//   HEAD_HEALTH                    health key -> { label, tone } of the head's chip (Figma's words)
-//   headStatus(logs, project, today)   { label, tone, text, age } of the newest status log, or null
+//   ON_HOLD                        { label, tone } of the head's On Hold chip
 //   initials(name)                 "BO" for "Ben Ortiz"
 //   outcomeLine(body)              the text's first line's first sentence, plain ("" when there is none)
-//   outcomeText(body)              the text's whole first line, plain: a project's or a phase's
+//   outcomeText(body)              the text's whole first line, plain: a project's
 //                                  Outcome in its head (spec 075; "" when there is none)
 import { projectFacts } from "../today/today-facts.js";
 import { localDay, whenText } from "../meetings/meeting-days.js";
-import { daysBetween, nextMilestone } from "../plan/plan-model.js";
-import { firstSentence } from "../status/status-model.js";
-import { daysAgo, dayText } from "../ui/dates.js";
+import { daysBetween } from "../ui/days.js";
+import { dayText } from "../ui/dates.js";
 
 export const PROJECT_STATUSES = [
   { key: "active", label: "Active" },
@@ -67,30 +64,7 @@ export function dueFact(project, today = new Date()) {
   return `${dayText(project.due, { today: day })} · ${away}`;
 }
 
-export function milestoneFact(tree, plan, project, today = new Date()) {
-  const next = plan ? nextMilestone(tree, plan, project.id) : null;
-  if (!next) return "";
-  const day = dayString(today);
-  // A milestone not ticked done stays "next" after its day; say so, as the Due fact does.
-  const late = -daysBetween(day, next.milestone.day);
-  const lateText = late > 0 ? ` · ${late} day${late === 1 ? "" : "s"} late` : "";
-  return `${next.note.title} · ${dayText(next.milestone.day, { today: day })}${lateText}`;
-}
-
-// The head's chip says it as Figma does: "Off track" where the log says blocked.
-export const HEAD_HEALTH = Object.freeze({
-  on_track: { label: "On Track", tone: "success" },
-  at_risk: { label: "At Risk", tone: "caution" },
-  blocked: { label: "Off Track", tone: "danger" },
-  on_hold: { label: "On Hold", tone: "neutral" },
-});
-
-export function headStatus(logs, project, today = new Date()) {
-  const entry = logs?.latest(project.id) ?? null;
-  if (!entry) return null;
-  const health = HEAD_HEALTH[entry.health] ?? HEAD_HEALTH.on_track;
-  return { ...health, text: firstSentence(entry.text), age: daysAgo(entry.day, dayString(today)) };
-}
+export const ON_HOLD = Object.freeze({ label: "On Hold", tone: "neutral" });
 
 export function initials(name) {
   const words = String(name ?? "").trim().split(/\s+/).filter(Boolean);
@@ -107,4 +81,11 @@ export function outcomeLine(body) {
 export function outcomeText(body) {
   const first = String(body ?? "").split("\n").map((line) => line.trim()).find((line) => line && !line.startsWith("```"));
   return first ? first.replace(/^#+\s*|^[-*]\s+/, "").trim() : "";
+}
+
+/** The first sentence of a text, plain: up to its first . ! or ? (the whole text without one). */
+function firstSentence(text) {
+  const plain = String(text ?? "").replace(/[*_`#>[\]]/g, "").replace(/\s+/g, " ").trim();
+  const match = /^(.+?[.!?])(\s|$)/.exec(plain);
+  return match ? match[1] : plain;
 }

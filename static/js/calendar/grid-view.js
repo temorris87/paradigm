@@ -1,6 +1,6 @@
 // The calendar's week grid: a column per day shown, each headed by its day, its free hours and
 // a capacity bar (meetings, then focus blocks, as parts of the working day); a "due" strip
-// for what is due that day (tasks, milestones) and meetings with no time; and the blocks
+// for what is due that day (tasks) and meetings with no time; and the blocks
 // placed by time. It draws what it is given and reports what the pointer did; CalendarPage
 // decides the rest.
 //

@@ -76,8 +76,7 @@ class TaskRepository:
 
     def insert(self, conn: sqlite3.Connection, note_id: int, title: str, parent_id: Optional[int] = None,
                due: str = "", notes: str = "") -> int:
-        """Adds a task inside a caller's transaction (a template or plan bringing its tasks);
-        the values are clean already. Returns its id."""
+        """Adds a task inside a caller's transaction; the values are clean already. Returns its id."""
         return insert_task(conn, note_id, title, parent_id, due, notes, self._clock())
 
     def update(self, task_id: int, values: Dict[str, object]) -> Dict:

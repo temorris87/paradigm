@@ -9,15 +9,14 @@
 //     onRowAction(section, row, key), onHistory(tab), onTab(section, key),
 //     onCommand(action), onLeave(), renderSnippet(markdown) -> html });
 //     onExpand: z (or a click on its ▸) on a row that opens in place (row.expanded set)
-//   panel.draw(sections)            one lane (the note window); h l cross its sections where
-//                                   they sit side by side (a phase's Tasks and Milestones)
+//   panel.draw(sections)            one lane (the note window)
 //   panel.draw({ wide, cards, act, know, emptyLine, foot, page })  two lanes side by side (the main
 //                                   window's dashboard), under the wide sections (full width)
 //                                   and the cards (a row of equal columns, each a lane of its
 //                                   own: a person's); emptyLine "foot": both lanes' empty
 //                                   sections on one line under them; "none": each section shows
-//                                   its own empty line, none on a Nothing yet line (a project's,
-//                                   an area's and a phase's, spec 078); foot: a line of words under
+//                                   its own empty line, none on a Nothing yet line (a project's
+//                                   and an area's, spec 078); foot: a line of words under
 //                                   everything (the Templates area's); page: the owner's kind, for
 //                                   its page-specific keys (hub-keys.js). With cards, every
 //                                   section draws its own empty line, and Tab / Shift+Tab move
@@ -38,17 +37,13 @@
 //     tabs: { chosen, counts } a grouped task list's tabs (tasks/task-tabs.js) under its heading:
 //     a click or < > runs onTab(section, key), then the cursor goes to the first row shown; a
 //     section with tabs keeps its place when the chosen group has no rows (its empty line)
-//     tools: [{ label, title, action }] more buttons in its heading, after its add button
-//     (a project's Phases: Apply Plan Template…, Gantt); a click runs onCommand(action)
+//     tools: [{ label, title, action }] more buttons in its heading, after its add button;
+//     a click runs onCommand(action)
 //     card: { key, chosen, tabs: [{ key, label, icon, count, tone }] } a tabbed card (spec 078,
 //     hub__section--card): its heading is its tab row (no label or count), then the chosen tab's
 //     add, menu and tools; the rest is the chosen tab's section. A click or < > anywhere in it
 //     runs onTab(section, key), wrapping round; the cursor then goes to the tab's first row.
 //     Folded (z on its heading), it does not step. It is always drawn, even with no rows.
-//     strip: one row holding the label, the row's pills and the buttons (a project's Phases)
-//   A row with cards (a project's Phases, hubs/phase-cards.js) is one option: h and l move the
-//   cursor across its cards, Enter (or a click on a card) opens that card's phase: onRow(section,
-//   { id: the card's id }).
 //   panel.focus()
 //   panel.reset()                  another note: the next draws start on its first task again,
 //                                  its cards and lanes scrolled to the top
@@ -63,7 +58,6 @@ import { columnTarget, laneColumns } from "../ui/column-target.js";
 import { hubAction } from "./hub-keys.js";
 import { survivorIndex } from "../ui/reselect.js";
 import { restoreRowScrolls, revealInBox, saveRowScrolls } from "../ui/rows-scroll.js";
-import { markCardCursor, phaseCardsNode } from "./phase-cards.js";
 import { stepTab } from "../tasks/task-groups.js";
 import { taskTabs } from "../tasks/task-tabs.js";
 
@@ -74,7 +68,7 @@ const MAX_DEPTH = 6;
 const SCROLL_BOXES = ".hub__rows, .hub__lane";
 const rowsKey = (box) => box.dataset.section ?? `lane ${box.className}`;
 const isEmpty = (section) => !section.rows.length && !section.footer && !section.tabs && !section.card;
-const KEYS_OF = { remove: "x", role: "r", answer: "r", done: "Space", edit: "e", delegate: "d", takeBack: "d", history: "t" };
+const KEYS_OF = { remove: "x", role: "r", answer: "r", done: "Space", edit: "e", delegate: "d", takeBack: "d" };
 
 export class HubPanel {
   constructor(section, handlers) {
@@ -94,8 +88,6 @@ export class HubPanel {
     this.list.id = "hub-list";
     section.replaceChildren(this.list);
     this.page = null;
-    // The card the Phases row's cursor is on: { owner, index }; a new owner starts on its current card.
-    this.cardCursor = null;
     this.list.addEventListener("keydown", (event) => {
       const action = hubAction(event, this.page);
       if (!action) return;
@@ -129,7 +121,7 @@ export class HubPanel {
     this.list.classList.toggle("hub__list--cards", whole);
     // At the foot: the lanes' empty sections share one line under them all.
     this.footEmpties = !Array.isArray(layout) && layout.emptyLine === "foot";
-    // Each section its own empty line (a project's, an area's, a phase's).
+    // Each section its own empty line (a project's, an area's).
     this.ownEmpties = !Array.isArray(layout) && layout.emptyLine === "none";
     const nodes = lanes.map((lane, index) => this.lane(lane, index));
     const empty = this.footEmpties ? this.sections.filter(isEmpty) : [];
@@ -231,7 +223,6 @@ export class HubPanel {
   group(section, whole = false) {
     // With cards, each section is a Tab stop; one a row unfolds goes with the row's.
     if (whole && !(section.reveal && this.stop >= 0)) this.stop += 1;
-    if (section.strip && section.rows[0]?.cards) return this.strip(section);
     const group = element("div", `hub__section hub__section--${section.key}`);
     if (section.card) group.classList.add("hub__section--card", `hub__section--${section.card.key}`);
     if (section.main) group.classList.add("hub__section--main");
@@ -298,35 +289,12 @@ export class HubPanel {
     }
   }
 
-  /** A strip (a project's Phases): one option on one line, its label, its row's pills (h l
-   * cross them), then its buttons on the right. No heading of its own, so nothing folds it. */
-  strip(section) {
-    const group = element("div", `hub__section hub__section--${section.key} hub__section--strip`);
-    group.setAttribute("role", "group");
-    group.setAttribute("aria-label", section.label);
-    const row = section.rows[0];
-    const node = this.option(element("div", "hub__row hub__row--cards hub__strip"), { type: "row", section, row });
-    node.append(element("span", "hub__label hub__strip-label", section.label), phaseCardsNode(row.cards, this.cardIndex(row)));
-    const buttons = element("span", "hub__strip-buttons");
-    this.headingButtons(buttons, section);
-    node.append(buttons);
-    group.append(node);
-    return group;
-  }
-
   row(section, row) {
     const classes = ["hub__row", `hub__row--depth-${Math.min(row.depth ?? 0, MAX_DEPTH)}`, row.muted && "hub__row--muted",
-      row.late && "hub__row--late", row.addSubtask && "hub__row--add", row.date && "hub__row--dated", row.box && "hub__row--box",
-      row.health && `hub__row--health health--${row.health}`, row.statusHistory && "hub__row--add", row.bar && "hub__row--bar",
-      row.pre !== undefined && "hub__row--pre",
+      row.late && "hub__row--late", row.addSubtask && "hub__row--add", row.date && "hub__row--dated",
       (row.task !== undefined || row.addSubtask !== undefined) && "hub__row--task"];
     const node = this.option(element("div", classes.filter(Boolean).join(" ")), { type: "row", section, row });
     if (row.tip) node.title = row.tip;
-    if (row.cards !== undefined) {
-      node.classList.add("hub__row--cards");
-      node.append(phaseCardsNode(row.cards, this.cardIndex(row)));
-      return node;
-    }
     if (row.doc !== undefined) {
       node.classList.add("hub__row--doc");
       const doc = element("div", "hub__doc md-doc");
@@ -346,10 +314,6 @@ export class HubPanel {
     }
     if (row.task !== undefined && !row.addSubtask) line.append(element("span", "hub__box", row.done ? "☑" : "☐"));
     if (row.bullet) line.append(element("span", "hub__box hub__bullet", row.bullet));
-    if (row.pre !== undefined) {
-      node.append(element("pre", "hub__pre", row.pre));
-      return node;
-    }
     // An empty lead keeps the column, so a card's titles line up under Next and Last.
     if (row.lead !== undefined) line.append(element("span", "hub__lead", row.lead));
     if (row.avatar !== undefined) line.append(element("span", "hub__avatar", row.avatar));
@@ -361,7 +325,6 @@ export class HubPanel {
       chips.append(...row.chips.map(({ text, tone }) => chip(text, tone)));
       line.append(chips);
     }
-    if (row.bar) line.append(barOf(row.bar));
     if (section.columns && row.cells) {
       line.append(...row.cells.map((cell, index) => element("span", `hub__cell ${row.cellClasses?.[index] ?? ""}`.trim(), cell)));
     } else line.append(element("span", "hub__detail", row.detail ?? ""));
@@ -408,16 +371,11 @@ export class HubPanel {
     const actionNode = event.target.closest("[data-action]");
     const action = actionNode?.dataset.action;
     const option = this.options[index];
-    const card = event.target.closest("[data-card]");
-    if (card && option.row?.cards) {
-      this.moveCard(option.row, Number(card.dataset.card));
-      return this.activate(option);
-    }
     if (action === "add") return this.handlers.onAdd(option.section);
     if (action === "menu") return this.handlers.onMenu?.(option.section, actionNode);
     if (action === "expand") return this.handlers.onExpand?.(option.section, option.row);
     if (action === "history" && option.type === "footer") return this.handlers.onHistory?.(option.section.footer.tab);
-    if (action && (option.type === "heading" || option.section.strip) && (option.section.tools ?? []).some((tool) => tool.action === action)) {
+    if (action && option.type === "heading" && (option.section.tools ?? []).some((tool) => tool.action === action)) {
       return this.handlers.onCommand?.(action);
     }
     if (action) return this.handlers.onRowAction(option.section, option.row, action);
@@ -430,27 +388,7 @@ export class HubPanel {
     if (option.type === "empty" && option.section.history) return this.handlers.onHistory?.(option.section.history);
     if (option.type === "empty") return option.section.add ? this.handlers.onAdd(option.section) : undefined;
     if (option.type === "footer") return this.handlers.onHistory?.(option.section.footer.tab);
-    if (option.row?.cards) {
-      const card = option.row.cards[this.cardIndex(option.row)];
-      return card ? this.handlers.onRow(option.section, { id: card.id, title: card.title, depth: 0 }) : undefined;
-    }
     return this.handlers.onRow(option.section, option.row);
-  }
-
-  /** The card the cursor is on in a row of cards: the one last moved to, else the current one. */
-  cardIndex(row) {
-    if (this.cardCursor?.owner !== row.id) this.cardCursor = { owner: row.id, index: Math.max(0, row.cards.findIndex((card) => card.current)) };
-    return Math.min(this.cardCursor.index, Math.max(0, row.cards.length - 1));
-  }
-
-  /** The cursor on another card of the row; false past either end (h and l then cross the lanes). */
-  moveCard(row, index) {
-    if (index < 0 || index >= row.cards.length) return false;
-    this.cardCursor = { owner: row.id, index };
-    const node = this.list.querySelector(`#hub-option-${this.active} .phase-cards`);
-    if (node) markCardCursor(node, index);
-    node?.querySelector(".phase-card--cursor")?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
-    return true;
   }
 
   perform(action) {
@@ -464,11 +402,8 @@ export class HubPanel {
       case "last": return this.moveTo(last);
       case "nextSection": return this.moveTo(this.headingIndex(1));
       case "previousSection": return this.moveTo(this.headingIndex(-1));
-      case "nextLane":
-        if (option?.row?.cards && this.moveCard(option.row, this.cardIndex(option.row) + 1)) return undefined;
-        return this.moveTo(this.laneTarget(1));
+      case "nextLane": return this.moveTo(this.laneTarget(1));
       case "previousLane": {
-        if (option?.row?.cards && this.moveCard(option.row, this.cardIndex(option.row) - 1)) return undefined;
         // No lane on the left (the leftmost, or one lane): h does nothing.
         const to = this.laneTarget(-1);
         return to === this.active ? undefined : this.moveTo(to);
@@ -498,18 +433,12 @@ export class HubPanel {
       case "remove": return this.rowAction(option, ["remove"]);
       case "second": return this.rowAction(option, ["role", "answer"]);
       case "toggle": return this.rowAction(option, ["done"]);
-      // e edits the row (a task); anywhere else on a project's or a phase's page, its Outcome
+      // e edits the row (a task); anywhere else on a project's page, its Outcome
       // (a line in the head, spec 075).
       case "edit": return this.editRowOrOutcome(option);
       case "delegate": return this.rowAction(option, ["delegate", "takeBack"]);
-      case "history": return this.rowAction(option, ["history"]);
-      case "logStatus":
-      case "phaseDone":
-      case "previousPhase":
-      case "nextPhase":
       case "newTask":
-      case "projectHistory":
-      case "plan": return this.handlers.onCommand?.(action);
+      case "projectHistory": return this.handlers.onCommand?.(action);
       case "editor": return this.handlers.onLeave();
       default: return undefined;
     }
@@ -536,14 +465,14 @@ export class HubPanel {
 
   /** z: a task row that opens in place opens or closes; anywhere else, the section folds. */
   fold(option) {
-    if (!option || option.type === "empty" || option.section.strip) return undefined;
+    if (!option || option.type === "empty") return undefined;
     if (option.type === "row" && option.row.expanded !== undefined) return this.handlers.onExpand?.(option.section, option.row);
     return this.handlers.onToggle(option.section);
   }
 
   editRowOrOutcome(option) {
     if (option?.row?.actions?.some((each) => each.key === "edit")) return this.rowAction(option, ["edit"]);
-    return this.page === "project" || this.page === "phase" ? this.handlers.onCommand?.("editOutcome") : undefined;
+    return this.page === "project" ? this.handlers.onCommand?.("editOutcome") : undefined;
   }
 
   rowAction(option, keys) {
@@ -581,8 +510,7 @@ export class HubPanel {
     return columnTarget(rows, this.active, direction);
   }
 
-  /** What h and l cross: a dashboard's lanes; in one lane (the note window, a phase's page:
-   * Tasks and Milestones side by side), its sections. A Nothing yet line outside them (a
+  /** What h and l cross: a dashboard's lanes; in one lane (the note window), its sections. A Nothing yet line outside them (a
    * project's, under both lanes) is a box of its own, beside nothing. */
   boxOf() {
     const lanes = this.list.querySelectorAll(":scope > .hub__lane").length > 1;
@@ -639,22 +567,6 @@ export class HubPanel {
   hasFocus() {
     return this.section.contains(document.activeElement);
   }
-}
-
-/** A Portfolio bar: where the project's plan sits in the span of them all, and today. */
-function barOf({ left, width, today }) {
-  const track = element("span", "hub__bar");
-  const fill = element("span", "hub__bar-fill");
-  // Inline style="" is refused by the CSP; CSSOM properties are not.
-  fill.style.setProperty("--left", String(left));
-  fill.style.setProperty("--width", String(width));
-  track.append(fill);
-  if (today !== undefined && today >= 0 && today <= 1) {
-    const now = element("span", "hub__bar-today");
-    now.style.setProperty("--at", String(today));
-    track.append(now);
-  }
-  return track;
 }
 
 /** A task group's subheading: its name and count, outside the listbox's options. */
