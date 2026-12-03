@@ -55,33 +55,31 @@ test("side by side: two boxes sharing some height, one fully left of the other; 
   assertTrue(!sideBySide([box(0, 300, 0, 50)]) && !sideBySide([]));
 });
 
-test("column target: on a person's page l stops at the last card; h and l cross between Notes and Together", () => {
+test("column target: on a person's page (088) h and l cross between Tasks and the right column; l there stays", () => {
   const root = document.createElement("section");
   document.body.append(root);
   try {
     const panel = new HubPanel(root, { onRow() {}, onToggle() {}, onAdd() {}, onRowAction() {} });
     const card = (key, title) => ({ key, label: key, detail: "", folded: false, rows: [{ id: key, title, actions: [] }],
       empty: "", add: null, addPlain: false, menu: null, more: 0, footer: null, history: null });
-    panel.draw({ wide: [], cards: [card("waiting", "W"), card("owe", "O"), card("raise", "R")],
-      act: [card("personNotes", "N")], know: [card("together", "T")], page: "person" });
+    panel.draw({ wide: [], act: [card("personTasks", "T")], know: [card("raise", "R"), card("personBacklinks", "B")], stops: "sections", page: "person" });
     // The grid of person-cards.css, which the test page does not load.
     const list = root.querySelector(".hub__list");
-    Object.assign(list.style, { display: "grid", gridTemplateColumns: "repeat(3, 100px)", width: "320px" });
-    root.querySelector(".hub__lane--act").style.gridColumn = "span 2";
+    Object.assign(list.style, { display: "grid", gridTemplateColumns: "200px 100px", alignItems: "start", width: "320px" });
     const title = () => root.querySelector("[aria-selected=true]")?.textContent ?? "";
     const at = (text) => panel.options.findIndex((option) => option.row?.title === text);
     panel.moveTo(at("R"));
     panel.perform("nextLane");
-    assertTrue(title().startsWith("R"), "l on To raise stays: Notes is below");
+    assertTrue(title().startsWith("R"), "l on To Raise stays: nothing on its right");
+    panel.moveTo(at("B"));
     panel.perform("previousLane");
-    assertTrue(title().startsWith("O"), "h on To Raise: I owe");
-    panel.moveTo(at("N"));
+    assertTrue(title().startsWith("T"), "h on the tabbed card: Tasks");
     panel.perform("nextLane");
-    assertTrue(title().startsWith("T"), "l on Notes: Together");
+    assertTrue(title().startsWith("R") || title().startsWith("B"), "l on Tasks: the right column");
     panel.perform("previousLane");
-    assertTrue(title().startsWith("N"), "h on Together: Notes, not the card above");
+    assertTrue(title().startsWith("T"));
     panel.perform("previousLane");
-    assertTrue(title().startsWith("N"), "h on Notes does nothing");
+    assertTrue(title().startsWith("T"), "h on Tasks does nothing");
   } finally {
     root.remove();
   }
@@ -146,14 +144,14 @@ test("column target: under 1400 px the lanes stack in one column; h and l do not
       assertEqual(title(), "K1", `${page}: h does not climb to the lane above`);
     });
   }
-  const person = { wide: [], cards: [card("waiting", "W"), card("owe", "O"), card("raise", "R")], act: [card("personNotes", "N")],
-    know: [card("together", "T")], page: "person" };
+  const person = { wide: [], act: [card("personTasks", "T")], know: [card("raise", "R"), card("personBacklinks", "B")], stops: "sections",
+    page: "person" };
   withPanel(person, lanesGrid("minmax(0, 1fr)"), ({ panel, title, at }) => {
-    panel.moveTo(at("O"));
+    panel.moveTo(at("R"));
     panel.perform("nextLane");
-    assertEqual(title(), "O", "a person's cards stacked: l does nothing");
+    assertEqual(title(), "R", "a person's cards stacked: l does nothing");
     panel.perform("previousLane");
-    assertEqual(title(), "O");
+    assertEqual(title(), "R");
   });
 });
 

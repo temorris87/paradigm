@@ -16,8 +16,10 @@
 //                              every section draws its own empty line; cards: a row of equal cards
 //                              over the lanes, each a column of its own (a person's); foot: a
 //                              line under the lanes (the Templates area's); main: the key of
-//                              the main list card (Tasks, a person's Backlinks) or null; the Templates
-//                              area (ctx.templatesAreaId) has a layout of its own
+//                              the main list card (Tasks, a person's Tasks) or null; stops:
+//                              "sections": Tab / Shift+Tab stop at each section and tabbed card,
+//                              not each lane (a person's); the Templates area
+//                              (ctx.templatesAreaId) has a layout of its own
 //   section.rows(ctx, note)    [{ id, title, depth, detail, date?, cells?, muted?, late?, actions?,
 //                              snippet?, at?, task?, file?, template?, addSubtask?, next?,
 //                              health?, statusEntry?, statusHistory?, box?, bar?, pre?,
@@ -54,7 +56,8 @@
 //                              list }: the open note's captures (notes/capture-actions.js),
 //                              body: { id, text }: the open owner's own text (a person's
 //                              Notes card), linkTexts: the texts of
-//                              the notes linking to a person (notes/link-texts.js) }
+//                              the notes linking to a person (notes/link-texts.js), revealed:
+//                              a person's Archived unfolded under Together (hub-page.js) }
 //                              task: a task's id (Tasks, Waiting on, I owe): Enter opens its
 //                              page; expanded (Tasks' top rows): whether it is open in place
 //                              (static/js/people/people-model.js, static/js/meetings/
@@ -73,6 +76,8 @@
 //   section.folded             folded until opened (remembered per browser: hub-folds.js)
 //   section.tabs               a grouped task list (groupedTaskRows): tabs over it choose a group
 //                              (tasks/task-tabs.js; the choice remembered in hub-folds.js)
+//   section.allTab             an All tab before the groups' (a person's Tasks alone, spec 088),
+//                              the tab it opens on: every open task, in the groups' order
 //   section.base               the section whose add button and row buttons it shares
 //                              ("openQuestions" adds a question), or none
 //   section.footer(ctx, owner)  { text, tab, count } of the line under its rows, with History ↗
@@ -192,13 +197,15 @@ export const DASHBOARD_LAYOUT = {
     emptyLine: "none",
     main: "phaseTasks",
   },
-  // A person as 1:1 prep: three cards in a row, then their Backlinks (wide) and, beside
-  // them, Notes over Together, two cards (person-cards.css). Archived unfolds in Together.
+  // A person as 1:1 prep (spec 088, Figma 104:3402): their Tasks, both ways, the main card
+  // two-thirds wide; beside it To Raise over one tabbed card of Backlinks, Notes and Together
+  // (person-cards.css). Archived unfolds inside Together. Tab stops at each of the three.
   person: {
-    cards: ["waiting", "owe", "raise"],
-    act: ["personBacklinks"],
-    know: ["personNotes", "together", "togetherArchived"],
-    main: "personBacklinks",
+    act: ["personTasks"],
+    know: ["raise", { card: "personCard", tabs: ["personBacklinks", "personNotes", "together"] }],
+    emptyLine: "none",
+    main: "personTasks",
+    stops: "sections",
   },
 };
 
@@ -447,6 +454,20 @@ export const HUB_SECTIONS = [
     add: { label: "Task" },
   },
   {
+    key: "personTasks",
+    label: "Tasks",
+    // A person's page (spec 088): the tasks they owe me (delegated to them) and those I owe them,
+    // each once, grouped as every task list, under All and the groups' tabs.
+    rows: (ctx, person) => personTaskRows(ctx, person),
+    tabs: true,
+    allTab: true,
+    detail: (rows) => counted(rows.filter((row) => row.depth === 0 && row.task !== undefined && !row.done).length, "open"),
+    empty: () => "No tasks.",
+    add: { label: "Delegate" },
+    // + Task: one I owe them (the old I Owe card's button).
+    tools: () => [{ label: "+ Task", title: "A task I owe them", action: "oweTask" }],
+  },
+  {
     key: "raise",
     label: "To Raise Next 1:1",
     // Topics not raised yet ("@Name ?" lines, or + Add), then open questions they are on.
@@ -481,6 +502,8 @@ export const HUB_SECTIONS = [
     detail: () => "",
     empty: () => "No notes. Edit ↗ to add some.",
     add: { label: "Edit ↗", plain: true },
+    icon: "notes",
+    count: () => null,
   },
   {
     key: "together",
@@ -492,6 +515,8 @@ export const HUB_SECTIONS = [
     detail: () => "",
     empty: () => "",
     add: { label: "Add to a Hub" },
+    icon: "people",
+    count: () => null,
   },
   {
     key: "files",
@@ -760,9 +785,7 @@ export const HUB_SECTIONS = [
   },
 ];
 
-// Under a person's Together: the same list, shown once its "Archived n" line opens.
 HUB_SECTIONS.push(
-  { ...HUB_SECTIONS.find((section) => section.key === "archived"), key: "togetherArchived", base: "archived", reveal: true, folded: false },
   {
     key: "personBacklinks",
     label: "Backlinks",
@@ -776,6 +799,7 @@ HUB_SECTIONS.push(
     empty: () => "No notes link here yet.",
     add: null,
     folded: false,
+    icon: "backlinks",
   },
 );
 
@@ -795,7 +819,7 @@ export function dashboardFor(note, ctx = {}) {
   const sections = (keys = []) => keys.map((key) => (typeof key === "object"
     ? { key: key.card, card: true, tabs: key.tabs.map((tab) => BY_KEY.get(tab)) } : BY_KEY.get(key)));
   return { wide: sections(layout.wide), cards: sections(layout.cards), act: sections(layout.act), know: sections(layout.know),
-    emptyLine: layout.emptyLine ?? "lane", foot: layout.foot ?? "", main: layout.main ?? null };
+    emptyLine: layout.emptyLine ?? "lane", foot: layout.foot ?? "", main: layout.main ?? null, stops: layout.stops ?? "lanes" };
 }
 
 function questionRows(ctx, owner) {
@@ -1239,10 +1263,40 @@ function togetherRows(ctx, person) {
   const lastRow = last ? [{ id: last.note.id, title: "Last Together", depth: 0,
     detail: `${shortTitle(last.note, last.meeting)} · ${dayText(last.meeting.day, { today: localDay(now) })}` }] : [];
   const month = meetings ? meetingsThisMonth(tree, meetings, person.id, now) : 0;
-  const archived = archivedCount(ctx, person);
+  const archived = referencedIn(ctx, person).filter((row) => row.archived);
+  // Unfolded (the line's Enter, ctx.revealed), the archived list follows it, as the Archived section lists it.
+  const unfolded = ctx.revealed ? archived.map((row) => ({ ...row, muted: true, actions: [] })) : [];
   return [...hubs, ...lastRow,
     { id: person.id, title: "Meetings This Month", depth: 0, detail: String(month), inert: true },
-    { id: person.id, title: `Archived ${archived}`, depth: 0, muted: true, reveal: true }];
+    { id: person.id, title: `Archived ${archived.length}`, depth: 0, muted: true, reveal: true }, ...unfolded];
+}
+
+/**
+ * A person's Tasks (spec 088): open tasks delegated to them ("They owe") and those I owe them
+ * ("I owe"), each once, by due day within a group (Follow Up by follow-up day). Each row has
+ * the title to itself, then a chip saying which way it goes, its follow-up or due chip, the hub
+ * and where it is placed on the calendar; no date column.
+ */
+function personTaskRows(ctx, person) {
+  const seen = new Set();
+  const entries = [...waitingOn(ctx.tree, ctx.tasks, person.id), ...owedTo(ctx.tree, ctx.tasks, person.id)]
+    .filter((entry) => !seen.has(entry.task.id) && seen.add(entry.task.id))
+    .sort((a, b) => (a.task.due || "9999-12-31").localeCompare(b.task.due || "9999-12-31"));
+  return groupedTaskRows(ctx, person, entries, (entry) => [personTaskRow(ctx, entry)])
+    .map((row) => (row.subheading === undefined ? { ...row, date: "" } : row));
+}
+
+function personTaskRow(ctx, entry) {
+  const { task, note, hub } = entry;
+  const today = localDay(ctx.today ?? new Date());
+  const theirs = task.delegate_id !== null && task.delegate_id !== undefined;
+  return {
+    id: note.id, title: task.title || "(no text)", depth: 0, task: task.id, done: false, late: false,
+    chips: [{ text: theirs ? "They owe" : "I owe", tone: "neutral" },
+      ...(theirs ? followChips(task.follow_up, today) : dueChips(task.due, today))],
+    detail: [hub?.title ?? "", placedText(ctx, task.id)].filter(Boolean).join(" · "),
+    actions: [DONE, EDIT, theirs ? TAKE_BACK : DELEGATE],
+  };
 }
 
 /** A row of Waiting on (a person's page, Home): the task, where it is, when to chase it. */

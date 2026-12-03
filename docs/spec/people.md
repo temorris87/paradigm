@@ -31,9 +31,9 @@ How the app behaves. Kept up to date by each feature that changes it.
   Meeting "1:1 First" with them), then what they owe me (Waiting on), what I owe them (my
   tasks for them: `tasks.for_person_id`, set by capture by key's "I owe {First}", `:t`, or
   Edit…'s For), To Raise Next 1:1 (topics: + Topic, or an "@Name ?" line in any note; Raised, x; then
-  the open questions they are on). Enter on a They Owe Me or I Owe row opens that task's own
-  page (tasks.md), not its note (2026-11-26). The page and the People page as drawn now:
-  the next bullet.
+  the open questions they are on). Enter on a task row opens that task's own page (tasks.md),
+  not its note (2026-11-26). The page and the People page as drawn now: the next bullet
+  (since feature 088 both task lists are one Tasks card on the main window's page).
 - The person page and the People page as in Figma (2026-11-27; Figma wins where it and the
   old behaviour differ, Tyson, 2026-11-27):
   - Still to come: a meeting counts until it has ended (its day and end time, else its time,
@@ -48,51 +48,72 @@ How the app behaves. Kept up to date by each feature that changes it.
     week, and the primary Start 1:1 Notes. The old card under the head ("Person · email · Org
     · Role ✎") is gone from the main window; the note menu's Edit Details… opens the same
     person details dialog (Tyson, 2026-11-27).
-  - Three equal cards in one row, tops and first rows aligned: They Owe Me n (+ Delegate: a
-    new task on their note, delegated to them, with an optional follow-up), I Owe {first
-    name} n (+ Task: a new task of mine for them, optional due day), To Raise Next 1:1 n
-    (+ Topic). Rows are separated by a hairline and show their detail whether selected or
-    not, a long title wrapping (Tyson, 2026-11-27): They Owe Me ☐ title, a "Follow up Mon" /
-    "Follow up · 4 d late" chip (info), the hub and "not placed" / "45 min placed Mon"; I Owe
-    ☐ title, "Overdue 1 d" (danger) or "Due Mon" (caution), the hub and placement; To Raise Next 1:1
-    ○ topic, "added by hand" or "from {meeting}". Empty lines: "Delegate any task with d; it
-    lands here.", "Nothing owed.", "Nothing to raise. a adds a topic." They Owe Me keeps its
-    line as a quiet caption at its foot when it has rows too (feature 078).
-  - Under them, Backlinks front and centre (wide, unfolded; Tyson, 2026-11-28, feature 055,
-    Figma `64:3083`): "Backlinks n", a row per note that @mentions or [[links]] to them,
-    newest first by the day shown (a meeting's own day, else the note's last change), archived
-    ones last and muted. Each row: its title (a link), a meta line ("Meeting · Customer
-    portal v2 · Wed 25 Nov": kind, hub, day, "archived" if so) and one context line, the
-    plain text of the line around the first mention or link, trimmed to about 160 characters
-    at word ends with "…". A link's line comes from the note's text, fetched on demand
-    (`GET /api/note`, once per change); until it arrives, or if the line can't be found, it
-    reads "Links to {name}". Foot: "Every note that links or @mentions {first}, newest first
-    · Enter opens", ending "· Archived n in Together" while they are on archived hubs (n > 0;
-    feature 078); none: "No notes link here yet.". Enter opens the row's note.
-  - Beside it (narrow), Notes on top (the person's text rendered; Edit ↗ or Enter writes it
-    in the note window; none: "No notes. Edit ↗ to add some.") over Together, two cards each
-    with its own border and the lanes' gap between them (feature 078, Figma `91:3070`; one card
-    with a rule between before), Together (+ Add to a
-    hub): a row per live hub they are on ("{kind} · {role}"; Role… r, Remove x), Last
-    Together ("{title} · Tue 24 Nov", the last meeting that has ended), Meetings This Month
-    (this calendar month's, cancelled left out), and a quiet "Archived n" line that Enter or
-    a click unfolds into that list under it (it read "Backlinks n · Archived n" before
-    feature 055). From 1100 px the page fits the window (feature 077, Figma `91:3070`): the
-    three cards share one height (168 px), each scrolling inside, Backlinks and Together take
-    the rest (hubs.md "Dashboards fit the window"). Under 1100 px everything stacks into one
-    column (feature 054). A person in the note
-    window keeps its own section order.
-  - Person keys (`static/js/hubs/hub-keys.js`, rows with page: "person"): j k move in a
-    card; Tab / Shift+Tab the next / previous card, then Backlinks, Notes, Together (past the last
-    or first, Tab leaves the panel as usual; Tab is taken only on the person page); `h` `l`
-    (and ← →) move across the columns as they sit on screen: the cards, then Backlinks and the
-    right column (Notes, Together) under them (2026-11-28; feature 039, navigation.md's
-    Columns; `l` from a Backlinks row goes to Notes, feature 055); Space done; d delegate; a add a topic from any card; r mark the topic
-    raised (on a hub row in Together, Role…); n Start 1:1 Notes; o and Enter open the row's
-    task page or note; ? all keys. Bar: j k move, h l columns, Tab next column, Space done, d delegate,
-    a add topic, r raised, n 1:1 notes, o open, f follow, ? all keys. Elsewhere a and r keep their
-    old meanings (the section's add button, the row's other button), and n on a project is
-    its new task (feature 026).
+  - Layout since feature 088 (Tyson, 2026-12-03: one tabbed list as the main card, the rest
+    tabbed on the right; Figma `104:3402`): under the head, a **Tasks** card two-thirds wide
+    on the left, filling the height; on the right To Raise Next 1:1 over one tabbed card of
+    Backlinks · Notes · Together. It replaced the three equal cards in a row (They Owe Me, I
+    Owe {first name}, To Raise, 168 px tall, so a person with 4 tasks showed about one) with
+    Backlinks wide under them and Notes over Together beside it (features 055, 077, 078). The
+    note window keeps its own sections (They Owe Me, I Owe, ...).
+  - Tasks: "Tasks", "n open", then **+ Delegate** (a new task on their note, delegated to
+    them, with an optional follow-up; `a` too) and **+ Task** (a new task of mine for them,
+    optional due day), side by side at the right of the heading. It holds the open tasks
+    delegated to them (they owe me) and the ones I owe them (`tasks.for_person_id`), a task
+    that is both once. Tabs under the heading: **All** first, then the five group tabs of every
+    task list (tasks.md Task tabs), each an icon with its count badge; All's icon is a list and
+    its badge counts every open task (0 shows no badge). The page opens on All, which shows
+    every open task with no subheadings, in the groups' order (late, follow-up, this week,
+    later, no due date) and by due day within a group (Tyson, 2026-12-03). A group tab shows
+    only its group ("Nothing here" when empty); a delegated task with a follow-up falls in
+    Follow Up. The chosen tab is remembered per person (hub folds store), as on other task
+    lists; All exists on this card only. None open: "No tasks.". Rows are separated by a
+    hairline and show their detail whether selected or not, a long title wrapping (Tyson,
+    2026-11-27): ☐ title on the first line, the full width to itself; under it a neutral
+    "They owe" or "I owe" chip, then "Follow up Mon" / "Follow up · 4 d late" (info) for theirs
+    or "Overdue 1 d" (danger) / "Due Mon" (caution) for mine, then the hub and "not placed" /
+    "45 min placed Mon". No date column.
+  - To Raise Next 1:1 n (+ Topic): ○ topic, "added by hand" or "from {meeting}"; empty: "Nothing
+    to raise. a adds a topic.". Its height follows its rows up to `--card-cap`, then it scrolls
+    inside.
+  - The tabbed card under it fills the rest of the right column, with the tab look of a
+    dashboard's tabbed cards (hubs.md, feature 078): **Backlinks** (a chain icon, a count badge),
+    **Notes** and **Together** (no badges).
+    - Backlinks (Tyson, 2026-11-28, feature 055, Figma `64:3083`: front and centre then, a tab
+      since 088): a row per note that @mentions or [[links]] to them, newest first by the day
+      shown (a meeting's own day, else the note's last change), archived ones last and muted.
+      Each row: its title (a link), a meta line ("Meeting · Customer portal v2 · Wed 25 Nov":
+      kind, hub, day, "archived" if so) and one context line, the plain text of the line around
+      the first mention or link, trimmed to about 160 characters at word ends with "…". A
+      link's line comes from the note's text, fetched on demand (`GET /api/note`, once per
+      change); until it arrives, or if the line can't be found, it reads "Links to {name}".
+      Foot: "Every note that links or @mentions {first}, newest first · Enter opens", ending
+      "· Archived n in Together" while they are on archived hubs (n > 0; feature 078); none:
+      "No notes link here yet.". Enter opens the row's note.
+    - Notes: the person's text rendered; Edit ↗ or Enter writes it in the note window; none:
+      "No notes. Edit ↗ to add some.".
+    - Together (+ Add to a hub): a row per live hub they are on ("{kind} · {role}"; Role… r,
+      Remove x), Last Together ("{title} · Tue 24 Nov", the last meeting that has ended),
+      Meetings This Month (this calendar month's, cancelled left out), and a quiet "Archived n"
+      line that Enter or a click unfolds into the archived list under it, inside the same tab
+      (it read "Backlinks n · Archived n" before feature 055).
+  - From 1100 px the page fits the window and doesn't scroll at 1536×730, even with 12 tasks:
+    Tasks scrolls inside (hubs.md "Dashboards fit the window"). Under 1100 px the lanes stack
+    into one column, each card at most 20rem tall (feature 054).
+  - Person keys (`static/js/hubs/hub-keys.js`, rows with page: "person"; since feature 088
+    Tasks' keys are a project's, default approved by Tyson, 2026-12-03): `j` `k` move in a card;
+    `<` `>` change Tasks' tab (All included) or the tabbed card's, wrapping; Tab / Shift+Tab
+    the next / previous card: Tasks, To Raise, then the tabbed card (past the last or first,
+    Tab leaves the panel as usual; Tab is taken only on the person page); `h` `l` (and ← →) move
+    across the two columns (2026-11-28; feature 039, navigation.md's Columns); Space ticks a
+    task done, the cursor going to the next open task; `d` delegate; `e` edit; `z` snoozes the
+    task to tomorrow (off Today's Up Next; on a heading, z folds the card as elsewhere); `a` is
+    the card's add button on Tasks (+ Delegate) and To Raise (a topic), nothing on the tabbed
+    card (it added a topic from any card before 088); `r` marks the topic raised (on a hub row
+    in Together, Role…); `n` Start 1:1 Notes; `o` and Enter open the row's task page or note;
+    `?` all keys. Bar: j k move, < > tabs, h l columns, Tab next card, Space done, d delegate,
+    e edit, z snooze, a add, r raised, n 1:1 notes, o open, f follow, ? all keys. Elsewhere a, r and z
+    keep their old meanings (the section's add button, the row's other button, fold), and n on
+    a project is its new task (feature 026).
   - People page bar: "People", pills "Something Open · n" (the default: anyone with
     something in They Owe Me, I Owe Them or To Raise) / "Everyone · n", then one-line dropdowns
     "Hub: any ▾" (live projects and areas), "Organisation: any ▾", "Sort: most overdue ▾"

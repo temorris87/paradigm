@@ -11,7 +11,7 @@
 //     onExpand: z (or a click on its ▸) on a row that opens in place (row.expanded set)
 //   panel.draw(sections)            one lane (the note window); h l cross its sections where
 //                                   they sit side by side (a phase's Tasks and Milestones)
-//   panel.draw({ wide, cards, act, know, emptyLine, foot, page })  two lanes side by side (the main
+//   panel.draw({ wide, cards, act, know, emptyLine, foot, page, stops })  two lanes side by side (the main
 //                                   window's dashboard), under the wide sections (full width)
 //                                   and the cards (a row of equal columns, each a lane of its
 //                                   own: a person's); emptyLine "foot": both lanes' empty
@@ -19,10 +19,10 @@
 //                                   its own empty line, none on a Nothing yet line (a project's,
 //                                   an area's and a phase's, spec 078); foot: a line of words under
 //                                   everything (the Templates area's); page: the owner's kind, for
-//                                   its page-specific keys (hub-keys.js). With cards, every
-//                                   section draws its own empty line, and Tab / Shift+Tab move
-//                                   across the columns and down a column's sections (a
-//                                   person's: Backlinks, then Notes, then Together).
+//                                   its page-specific keys (hub-keys.js). With cards, or stops
+//                                   "sections", every section draws its own empty line, and Tab /
+//                                   Shift+Tab move across the columns and down a column's sections
+//                                   (a person's: Tasks, then To Raise, then the tabbed card).
 //     each section: { key, label, detail, folded, rows, empty, add, addPlain, menu, main?, columns?, footer?,
 //       caption?, reveal? }
 //     main: the lane's main list card (hub__section--main): it takes the height the lane's
@@ -35,7 +35,8 @@
 //     add: the button's label or null (addPlain: without the "+"); menu: the label of a
 //     "···" button after it (onMenu opens the menu under it) or null;
 //     columns: a table's column names (its rows carry cells)
-//     tabs: { chosen, counts } a grouped task list's tabs (tasks/task-tabs.js) under its heading:
+//     tabs: { chosen, counts, tabs? } a grouped task list's tabs (tasks/task-tabs.js) under its heading
+//     (tabs: the list of them when not TASK_TABS: a person's, All first):
 //     a click or < > runs onTab(section, key), then the cursor goes to the first row shown; a
 //     section with tabs keeps its place when the chosen group has no rows (its empty line)
 //     tools: [{ label, title, action }] more buttons in its heading, after its add button
@@ -116,7 +117,8 @@ export class HubPanel {
     const scrolled = this.fresh ? new Map() : saveRowScrolls(this.list, SCROLL_BOXES, rowsKey);
     this.fresh = false;
     const cards = Array.isArray(layout) ? [] : layout.cards ?? [];
-    const whole = cards.length > 0;
+    // Each section a Tab stop of its own: with cards, or asked for (a person's page).
+    const whole = cards.length > 0 || (!Array.isArray(layout) && layout.stops === "sections");
     this.page = Array.isArray(layout) ? null : layout.page ?? null;
     const lanes = Array.isArray(layout) ? [{ key: "page", label: "Sections", sections: layout }]
       : [...(layout.wide?.length ? [{ key: "wide", label: "Overview", sections: layout.wide }] : []),
@@ -126,7 +128,7 @@ export class HubPanel {
     this.options = [];
     this.stop = -1; // the Tab stop being drawn: a lane, or with cards each section
     this.list.classList.toggle("hub__list--lanes", lanes.length > 1);
-    this.list.classList.toggle("hub__list--cards", whole);
+    this.list.classList.toggle("hub__list--cards", cards.length > 0);
     // At the foot: the lanes' empty sections share one line under them all.
     this.footEmpties = !Array.isArray(layout) && layout.emptyLine === "foot";
     // Each section its own empty line (a project's, an area's, a phase's).
@@ -194,9 +196,9 @@ export class HubPanel {
     return node;
   }
 
-  /** The add button's tooltip: on a person's page a always adds a topic, so only To raise names it. */
+  /** The add button's tooltip, naming a where it presses it: on a person's page only Tasks' and To Raise's. */
   addTitle(section) {
-    return this.page === "person" && section.key !== "raise" ? section.add : `${section.add} (a)`;
+    return this.page === "person" && !personAdds(section) ? section.add : `${section.add} (a)`;
   }
 
   /** The key a row's button names: on a person's page a topic's Raised is r, as the hint bar says. */
@@ -477,8 +479,10 @@ export class HubPanel {
       case "openRow": return this.activate(option);
       case "nextColumn": return this.moveTo(this.columnTarget(1));
       case "previousColumn": return this.moveTo(this.columnTarget(-1));
-      case "addTopic":
       case "oneOnOne": return this.handlers.onCommand?.(action);
+      // z on a person's task: snoozed to tomorrow; anywhere else there, z as everywhere.
+      case "snooze": return option?.type === "row" && option.row.task !== undefined
+        ? this.handlers.onRowAction(option.section, option.row, "snooze") : this.fold(option);
       // r on the person page: a topic is raised; any other row's second button (a hub's Role…).
       case "raised": return option?.row?.topic !== undefined ? this.rowAction(option, ["done"])
         : this.rowAction(option, ["role", "answer"]);
@@ -488,12 +492,14 @@ export class HubPanel {
         if (!option || option.section.folded) return undefined;
         const step = action === "nextTab" ? 1 : -1;
         // Task tabs first (a Tasks section); else a tabbed card's tabs.
-        if (option.section.tabs) return this.chooseTab(option.section, stepTab(option.section.tabs.chosen, step));
+        if (option.section.tabs) return this.chooseTab(option.section, stepTab(option.section.tabs.chosen, step, option.section.tabs.tabs));
         const { card } = option.section;
         return card ? this.chooseTab(option.section, stepTab(card.chosen, step, card.tabs)) : undefined;
       }
       case "fold": return this.fold(option);
-      case "add": return option?.section.add ? this.handlers.onAdd(option.section) : undefined;
+      // On a person's page: + Delegate on Tasks, a topic on To Raise, nothing on the tabbed card.
+      case "add": return option?.section.add && (this.page !== "person" || personAdds(option.section))
+        ? this.handlers.onAdd(option.section) : undefined;
       case "menu": return this.openMenu(option);
       case "remove": return this.rowAction(option, ["remove"]);
       case "second": return this.rowAction(option, ["role", "answer"]);
@@ -663,6 +669,11 @@ function subheading(row) {
   node.setAttribute("role", "presentation");
   node.append(element("span", "hub__subheading-label", row.title), element("span", "hub__subheading-count", String(row.count ?? "")));
   return node;
+}
+
+/** Whether a adds on this section of a person's page (spec 088): Tasks and To Raise. */
+function personAdds(section) {
+  return !section.card && (section.key === "personTasks" || section.key === "raise");
 }
 
 function button(className, text, title, action) {

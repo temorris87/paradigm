@@ -1,5 +1,6 @@
 // 055: a person's Backlinks front and centre (static/js/notes/backlink-context.js, the
-// personBacklinks section of static/js/hubs/hub-sections.js), Notes over Together beside it.
+// personBacklinks section of static/js/hubs/hub-sections.js); since 088 the first tab of the
+// right column's tabbed card, beside Notes and Together.
 import { HubPage } from "../../static/js/hubs/hub-page.js";
 import { DASHBOARD_LAYOUT, HUB_SECTIONS, dashboardFor } from "../../static/js/hubs/hub-sections.js";
 import { contextLine, kindLabel, linkLine } from "../../static/js/notes/backlink-context.js";
@@ -72,11 +73,12 @@ test("person backlinks: one row per note, newest first; kind · hub · day; the 
   assertTrue(!section("personBacklinks").folded, "unfolded");
 });
 
-test("person backlinks: the layout; the note window keeps its order", () => {
-  assertEqual(DASHBOARD_LAYOUT.person.act.join(), "personBacklinks");
-  assertEqual(DASHBOARD_LAYOUT.person.know.join(), "personNotes,together,togetherArchived");
-  assertTrue(!HUB_SECTIONS.some((each) => each.key === "togetherBacklinks"), "no Backlinks under Together");
-  assertEqual(dashboardFor({ kind: "person" }).act.map((each) => each.key).join(), "personBacklinks");
+test("person backlinks: the layout (088): the tabbed card's first tab, under To Raise", () => {
+  assertEqual(DASHBOARD_LAYOUT.person.act.join(), "personTasks");
+  const [raise, card] = dashboardFor({ kind: "person" }).know;
+  assertEqual(raise.key, "raise");
+  assertEqual(card.tabs.map((each) => each.key).join(), "personBacklinks,personNotes,together");
+  assertTrue(!HUB_SECTIONS.some((each) => each.key === "togetherBacklinks" || each.key === "togetherArchived"), "no Backlinks or Archived under Together");
 });
 
 test("backlink context: a link's line, trimmed around it; none without the text", () => {
@@ -141,48 +143,41 @@ function withPage(body) {
   }
 }
 
-const activeText = (node) => node.querySelector("[aria-selected=true]")?.textContent ?? "";
+const activeText = (node) => node.querySelector("[role=option][aria-selected=true]")?.textContent ?? "";
 
-test("person page: Backlinks n in the wide column, its rows and foot; Together says Archived n", () => withPage(({ section: node }) => {
-  const backlinks = node.querySelector(".hub__lane--act .hub__section--personBacklinks");
-  assertTrue(backlinks, "Backlinks in the act lane");
-  assertEqual(backlinks.querySelector(".hub__heading").textContent, "▾Backlinks3");
+test("person page: Backlinks, the tabbed card's first tab: its count, rows and foot; Together says Archived n", () => withPage(({ section: node }) => {
+  const backlinks = node.querySelector(".hub__lane--know .hub__section--personCard.hub__section--personBacklinks");
+  assertTrue(backlinks, "Backlinks in the right column's tabbed card, chosen");
+  assertEqual([...backlinks.querySelectorAll(".hub__heading [role=tab]")].map((tab) => tab.title).join(), "Backlinks · 3,Notes,Together");
   const first = backlinks.querySelector(".hub__row");
   assertEqual(first.querySelector(".hub__title").textContent, "Design review");
   assertEqual(first.querySelector(".hub__meta").textContent, "Meeting · Customer portal v2 · Wed 25 Nov");
   assertEqual(first.querySelector(".hub__context").textContent, "Launch plan with @AdaPark");
   assertEqual(backlinks.querySelector(".hub__caption").textContent, "Every note that links or @mentions Ada, newest first · Enter opens");
   assertTrue(!backlinks.querySelector(".hub__caption").hasAttribute("role"), "the foot is never selected");
-  const know = [...node.querySelectorAll(".hub__lane--know .hub__label")].map((label) => label.textContent).join();
-  assertEqual(know, "Notes,Together", "Notes over Together");
+  backlinks.querySelector("[data-tab=together]").click();
   const quiet = [...node.querySelectorAll(".hub__section--together .hub__row")].pop().textContent;
   assertEqual(quiet, "Archived 0");
 }));
 
-test("person page: Tab goes cards, Backlinks, Notes, Together; Enter opens; l to Notes", () => withPage(({ section: node, hub, opened }) => {
+test("person page: Tab goes Tasks, To Raise, the tabbed card; Enter on a backlink opens it; h to Tasks", () => withPage(({ section: node, hub, opened }) => {
   hub.focus();
   const list = node.querySelector(".hub__list");
-  // person-cards.css's columns at 1400 px and wider (the test page loads no CSS).
-  Object.assign(list.style, { display: "grid", gridTemplateColumns: "100px 100px 100px", alignItems: "start" });
-  list.querySelector(".hub__lane--act").style.gridColumn = "span 2";
+  // person-cards.css's columns from 1100 px (the test page loads no CSS).
+  Object.assign(list.style, { display: "grid", gridTemplateColumns: "200px 100px", alignItems: "start" });
   const tab = () => list.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab", bubbles: true, cancelable: true }));
+  assertTrue(node.querySelector(".hub__section--personTasks [role=option][aria-selected=true]"), `Tasks first: ${activeText(node)}`);
   tab();
-  tab();
+  assertTrue(node.querySelector(".hub__section--raise [role=option][aria-selected=true]"), "Tab: To Raise");
   tab();
   assertTrue(activeText(node).startsWith("Design review"), `Backlinks' first row: ${activeText(node)}`);
   press("Enter");
   assertEqual(opened.pop(), "21@0", "the note, at the mention");
-  press("l");
-  assertTrue(node.querySelector(".hub__section--personNotes [aria-selected=true]"), `l: Notes, got ${activeText(node)}`);
   press("h");
-  assertTrue(node.querySelector(".hub__section--personBacklinks [aria-selected=true]"), "h back to Backlinks");
-  tab();
-  assertTrue(node.querySelector(".hub__section--personNotes [aria-selected=true]"), "Tab: Notes");
-  tab();
-  assertTrue(node.querySelector(".hub__section--together [aria-selected=true]"), "Tab: Together");
+  assertTrue(node.querySelector(".hub__section--personTasks [role=option][aria-selected=true]"), "h: Tasks");
 }));
 
-test("person backlinks: the caption names what is archived in Together; They Owe Me keeps its hint with rows too (spec 078)", () => {
+test("person backlinks: the caption names what is archived in Together", () => {
   const notes = [...NOTES, { id: 30, parent_id: null, title: "Old pilot", kind: "project", archived_at: at(10), updated_at: at(10) },
     { id: 31, parent_id: null, title: "Older pilot", kind: "project", archived_at: at(11), updated_at: at(11) }];
   const people = new People([{ id: 10, hubs: [{ hub_id: 1, role: "" }, { hub_id: 30, role: "" }, { hub_id: 31, role: "Lead" }] }]);
@@ -191,10 +186,12 @@ test("person backlinks: the caption names what is archived in Together; They Owe
   assertEqual(section("personBacklinks").caption(person, c),
     "Every note that links or @mentions Ada, newest first · Enter opens · Archived 2 in Together");
   assertEqual(section("together").rows(c, person).at(-1).title, "Archived 2", "the same count as Together's line");
-  assertEqual(section("waiting").caption(person), "Delegate any task with d; it lands here.");
+  const open = section("together").rows({ ...c, revealed: true }, person);
+  assertEqual(open.slice(-2).map((row) => row.title).join(), "Old pilot,Older pilot", "unfolded: the archived list under the line");
+  assertTrue(open.slice(-2).every((row) => row.muted), "muted");
 });
 
-test("person dashboard: Notes and Together are two cards in the right column; captions only on the dashboard", () => {
+test("person dashboard: To Raise over one tabbed card in the right column; captions only on the dashboard", () => {
   const page = document.createElement("main");
   const host = document.createElement("section");
   page.append(host);
@@ -203,7 +200,7 @@ test("person dashboard: Notes and Together are two cards in the right column; ca
     const hub = new HubPage({ page, line: document.createElement("div"), section: host, onOpen() {}, onLeave() {}, dashboard: true });
     hub.show(ctx(), 10);
     const know = host.querySelector(".hub__lane--know");
-    assertEqual([...know.children].map((node) => node.className.split(" ")[1]).join(), "hub__section--personNotes,hub__section--together");
+    assertEqual([...know.children].map((node) => node.className.split(" ")[1]).join(), "hub__section--raise,hub__section--personBacklinks");
     assertTrue(host.querySelector(".hub__section--personBacklinks .hub__caption").textContent.endsWith("Enter opens"), "nothing archived: no count");
   } finally {
     page.remove();

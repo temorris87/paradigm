@@ -111,7 +111,7 @@ How the app behaves. Kept up to date by each feature that changes it.
   Templates area's too), a phase's and a person's dashboard, and Today, never scroll the page
   down; at 1536×730 (1080p at 125%) they fit. The head (name, status line, facts, the card, a
   project's Phases strip) keeps its natural height at the top; the lanes fill the rest.
-  - In a lane the main list card (Tasks on a project, area or phase; Backlinks on a person; Up
+  - In a lane the main list card (Tasks on a project, area, phase or person; Up
     Next on Today) takes the height the others leave, never less than about half a tall lane;
     the others keep their own height up to about 3 rows (14rem) and scroll past it. A lane with
     no main card shares its height among its cards. A card gives way only down to a floor: one
@@ -131,9 +131,11 @@ How the app behaves. Kept up to date by each feature that changes it.
     (no more Show More / Show Less fold); on a short window it gives way to the lanes, down to
     a few lines. An area's Projects card over the lanes keeps a set height (`--card-cap`), its
     rows scrolling under its tab row and columns (feature 078).
-  - A person: the top row of cards (They Owe Me, I Owe, To Raise) shares one height (168 px),
-    each scrolling inside; Backlinks takes the rest; Notes keeps its height (capped); Together,
-    its own card under it since feature 078 (people.md), takes the rest of the right column.
+  - A person (feature 088, people.md): Tasks, two-thirds wide, takes the whole height of its
+    lane and scrolls inside (no page scroll at 1536×730 with 12 tasks); on the right To Raise
+    keeps its own height up to `--card-cap`, and the tabbed card of Backlinks, Notes and
+    Together under it takes the rest. It replaced the top row of three cards 168 px tall
+    (They Owe Me, I Owe, To Raise) with Backlinks the main card under them.
   - Today: each column fills the height; the day's timeline, Up Next's rows (under its heading
     and tabs), Projects and the Inbox scroll inside their parts.
   - Keys: `j`/`k` onto a row out of view scroll its card (and the lane, when it scrolls),
@@ -148,14 +150,17 @@ How the app behaves. Kept up to date by each feature that changes it.
   sections behind a row of tabs, only the chosen one drawn. A project's right lane (Meetings ·
   Questions · Decisions · People · Notes · Files), an area's right lane (Meetings · Status ·
   Questions · Decisions · People · Notes · Files) and its wide card (Projects · Portfolio), and
-  a phase's right lane (Meetings · Decisions · Questions · Files) are each one tabbed card.
+  a phase's right lane (Meetings · Decisions · Questions · Files) are each one tabbed card,
+  and since feature 088 a person's right lane under To Raise (Backlinks · Notes · Together;
+  people.md).
   - Heading: the tab row (`role="tablist"`) where a card's label and count sit, then the chosen
     tab's add button, its `···` menu (Files) and its tools on the right. Each tab is an icon
     with a count badge, as 074's task tabs (Tyson, 2026-11-29): neutral, Questions info (blue);
     a tab with 0 is faint with no badge and can still be chosen; Status and Portfolio have no
     count (icon only, never faint). Tooltip and `aria-label` "Meetings · 7" (no count:
     "Status"). Icons in `ui/icons.js`: meeting, decision, question, people, notes, files,
-    projects, portfolio, status.
+    projects, portfolio, status; backlinks (two chain links) and all (a list, the person
+    page's All task tab), feature 088.
   - The add button and `a`, the `···` menu and `m`, the rows, the empty line ("No decisions
     yet") and the footer follow the chosen tab. The card is always drawn, even with every tab
     empty, and there is no "Nothing yet:" line on a project's, an area's or a phase's

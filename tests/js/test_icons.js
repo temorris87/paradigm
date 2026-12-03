@@ -4,7 +4,7 @@ import { ICONS, icon } from "../../static/js/ui/icons.js";
 import { assertEqual, assertTrue, test } from "./harness.js";
 
 test("icons: the named icons, each a whole svg in the top bar's style", () => {
-  assertEqual(Object.keys(ICONS).join(), "late,follow,week,later,undated,question,meeting,decision,people,notes,files,projects,portfolio,status");
+  assertEqual(Object.keys(ICONS).join(), "late,follow,week,later,undated,question,meeting,decision,people,notes,files,projects,portfolio,status,all,backlinks");
   for (const [name, text] of Object.entries(ICONS)) {
     assertTrue(text.startsWith("<svg") && text.endsWith("</svg>"), name);
     for (const part of ['viewBox="0 0 24 24"', 'fill="none"', 'stroke="currentColor"', 'stroke-width="2"',

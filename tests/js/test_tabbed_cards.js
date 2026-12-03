@@ -108,7 +108,11 @@ test("tabbed cards: the layout table resolves a card entry to its sections, in t
   assertEqual(area.know[0].tabs.map((tab) => tab.tabLabel ?? tab.label).join(), "Meetings,Status,Questions,Decisions,People,Notes,Files");
   assertEqual(dashboardFor({ kind: "phase" }).know[0].tabs.map((tab) => tab.tabLabel ?? tab.label).join(), "Meetings,Decisions,Questions,Files");
   assertTrue(!HUB_SECTIONS.some((each) => each.key === "projectAnswered"), "Answered Questions went: Questions' footer opens History");
-  assertTrue(DASHBOARD_LAYOUT.person.know.every((key) => typeof key === "string"), "a person's lanes have no tabbed card");
+  const person = dashboardFor({ kind: "person" }).know[1];
+  assertTrue(person.card && person.key === "personCard", "a person's tabbed card (spec 088)");
+  assertEqual(person.tabs.map((tab) => tab.tabLabel ?? tab.label).join(), "Backlinks,Notes,Together");
+  assertEqual(person.tabs.map((tab) => tab.icon).join(), "backlinks,notes,people");
+  assertTrue(DASHBOARD_LAYOUT.project.know.every((key) => typeof key === "object"), "the project's card");
 });
 
 test("tabbed cards: each tab's icon, tone and count; Status and Portfolio have no count", () => {

@@ -15,9 +15,9 @@ How the app behaves. Kept up to date by each feature that changes it.
   page; while one is open, its hub stands for it.
 - Wider pages (Tyson, 2026-11-28: wider, capped, centred; feature 054): every main-window page
   fills the window up to `--page-max` (90rem, 1440 px), centred, `--page-pad` (2rem) from its
-  sides; columns keep their proportions (a dashboard's lanes, a person's cards, Today's three
+  sides; columns keep their proportions (a dashboard's lanes, a person's two lanes, Today's three
   columns, the Week's tray and grid, the task page's main and side). Under 1100 px
-  (`--page-stack`) the columns stack: dashboards, person cards, Today, the Week's Plan (the To
+  (`--page-stack`) the columns stack: dashboards, a person's lanes, Today, the Week's Plan (the To
   Plan tray above the day grid, at most 16rem tall, its list scrolling), the Timesheet, On
   call, the task page and the plan template page. No page caps itself at 60rem any more.
   `static/css/tokens.css`.

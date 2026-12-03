@@ -1,71 +1,70 @@
-/* A person's dashboard cards: They owe me, I owe and To raise in a row, Backlinks and, beside
-   it, Notes over Together (two cards) under them (hub-sections.js DASHBOARD_LAYOUT person,
-   drawn by hub-panel.js). */
+/* A person's dashboard (spec 088, Figma 104:3402): their Tasks, the main card, two-thirds wide;
+   beside it To Raise over one tabbed card of Backlinks, Notes and Together (hub-sections.js
+   DASHBOARD_LAYOUT person, drawn by hub-panel.js). How tall each card is: dashboard.css. One
+   column under 1100 px. Only the main window's dashboard draws lanes, so .hub__list--lanes
+   keeps these off the note window's sections. */
 
-/* A person's three cards (They owe me, I owe, To raise) in one row of equal widths, then
-   Backlinks (two of those widths) and Notes over Together (one) under them; one column under
-   1100 px. Each card
-   is a lane of its own (hub-panel.js), so a card's rows never push another's. */
-[data-role="main"] .hub__list--cards {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  row-gap: var(--sp-4);
-  column-gap: var(--sp-4);
+[data-page="person"] .hub__list--lanes {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
 }
 
-[data-role="main"] .hub__list--cards .hub__lane--act {
-  grid-column: span 2;
+@media (max-width: 1099.98px) {
+  [data-page="person"] .hub__list--lanes {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
-.hub__list--cards .hub__lane {
+/* Each a card of its own, as a project's. */
+[data-page="person"] .hub__list--lanes .hub__lane > .hub__section {
   padding: var(--sp-2) var(--sp-3) var(--sp-3);
   border: 1px solid var(--border-divider);
   border-radius: var(--radius-md);
   background: var(--surface-raised);
 }
 
-/* One heading height in every card, so the first rows line up across the row. */
-.hub__list--cards .hub__heading {
+/* One heading height in every card. */
+[data-page="person"] .hub__list--lanes .hub__heading {
   white-space: nowrap;
 }
 
-.hub__list--cards .hub__label {
+[data-page="person"] .hub__list--lanes .hub__label {
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.hub__list--cards .hub__row + .hub__row {
+[data-page="person"] .hub__list--lanes :is(.hub__section--personTasks, .hub__section--raise) .hub__row + .hub__row {
   border-top: 1px solid var(--border-divider);
 }
 
-.hub__list--cards .hub__row {
+[data-page="person"] .hub__list--lanes :is(.hub__section--personTasks, .hub__section--raise) .hub__row {
   padding-top: var(--sp-1);
   padding-bottom: var(--sp-1);
 }
 
-/* They owe me, I owe and To raise: the title has the first line to itself and wraps rather than being
-   cut; the chip, the hub and where it is placed go on a line of their own under it, selected
-   or not, wrapping too instead of shrinking to nothing. The title's basis is what is left
-   after the ▸ and the box (less a hair for rounding), so the chip can never share its line;
-   a topic has only its ○ before the title, so its lead is shorter.
+/* Tasks and To Raise: the title has the first line to itself and wraps rather than being cut;
+   "They owe" / "I owe", the follow-up or due chip, the hub and where it is placed go on a line
+   of their own under it, selected or not, wrapping too instead of shrinking to nothing. The
+   title's basis is what is left after the ▸ and the box (less a hair for rounding), so a chip
+   can never share its line; a topic has only its ○ before the title, so its lead is shorter.
    The line rule ties with hub.css's selected-row one and wins by coming later. */
-.hub__list--cards :is(.hub__section--waiting, .hub__section--owe, .hub__section--raise) .hub__row .hub__line {
+[data-page="person"] .hub__list--lanes :is(.hub__section--personTasks, .hub__section--raise) .hub__row .hub__line {
   --card-lead: calc(0.8rem + var(--task-box, 1em) + 2 * var(--sp-3));
   flex-wrap: wrap;
   justify-content: flex-start;
   row-gap: var(--sp-0);
 }
 
-.hub__list--cards .hub__section--raise .hub__row .hub__line {
+[data-page="person"] .hub__list--lanes .hub__section--raise .hub__row .hub__line {
   --card-lead: calc(var(--task-box, 1em) + var(--sp-3));
 }
 
 /* The ○ one box wide, so the source under the title starts where the title does. */
-.hub__list--cards .hub__section--raise .hub__bullet {
+[data-page="person"] .hub__list--lanes .hub__section--raise .hub__bullet {
   flex: none;
   width: var(--task-box, 1em);
 }
 
-.hub__list--cards :is(.hub__section--waiting, .hub__section--owe, .hub__section--raise) .hub__title {
+[data-page="person"] .hub__list--lanes :is(.hub__section--personTasks, .hub__section--raise) .hub__title {
   flex: 1 1 calc(100% - var(--card-lead) - 2px);
   min-width: 0;
   overflow: visible;
@@ -73,75 +72,36 @@
   overflow-wrap: anywhere;
 }
 
-.hub__list--cards :is(.hub__section--waiting, .hub__section--owe, .hub__section--raise) .hub__title + :is(.hub__chips, .hub__detail) {
+[data-page="person"] .hub__list--lanes :is(.hub__section--personTasks, .hub__section--raise) .hub__title + :is(.hub__chips, .hub__detail) {
   margin-left: var(--card-lead);
 }
 
-/* A small basis keeps the detail beside its chip; it grows into the rest of the line and
+/* A small basis keeps the detail beside its chips; it grows into the rest of the line and
    wraps its own words when they need more. */
-.hub__list--cards :is(.hub__section--waiting, .hub__section--owe, .hub__section--raise) .hub__detail {
+[data-page="person"] .hub__list--lanes :is(.hub__section--personTasks, .hub__section--raise) .hub__detail {
   flex: 1 1 6rem;
   min-width: 0;
   overflow: visible;
   white-space: normal;
 }
 
-.hub__list--cards :is(.hub__section--waiting, .hub__section--owe, .hub__section--raise) .hub__date:empty {
+[data-page="person"] .hub__list--lanes :is(.hub__section--personTasks, .hub__section--raise) .hub__date:empty {
   display: none;
 }
 
-.hub__list--cards :is(.hub__section--waiting, .hub__section--owe, .hub__section--raise) .hub__row-actions {
+[data-page="person"] .hub__list--lanes :is(.hub__section--personTasks, .hub__section--raise) .hub__row-actions {
   margin-left: auto;
 }
 
 /* Backlinks: each note's title reads as the link it is, over its meta and context lines. */
-.hub__list--cards .hub__section--personBacklinks .hub__title {
+[data-page="person"] .hub__list--lanes .hub__section--personBacklinks .hub__title {
   color: var(--link);
 }
 
-.hub__list--cards .hub__section--personBacklinks .hub__row--muted .hub__title {
+[data-page="person"] .hub__list--lanes .hub__section--personBacklinks .hub__row--muted .hub__title {
   color: var(--text-faint);
 }
 
-.hub__list--cards .hub__section--personBacklinks .hub__detail:empty,
-.hub__list--cards .hub__section--personBacklinks .hub__date:empty {
+[data-page="person"] .hub__list--lanes .hub__section--personBacklinks :is(.hub__detail, .hub__date):empty {
   display: none;
-}
-
-/* Notes over Together in the right column: two cards, each with its own border, the lanes' gap
-   between them (spec 078, Figma 91:3070). Archived, unfolded under Together, is inside
-   Together's card. */
-.hub__list--cards .hub__lane--know {
-  padding: 0;
-  border: none;
-  background: none;
-}
-
-.hub__list--cards .hub__lane--know > .hub__section {
-  padding: var(--sp-2) var(--sp-3) var(--sp-3);
-  border: 1px solid var(--border-divider);
-  border-radius: var(--radius-md);
-  background: var(--surface-raised);
-}
-
-.hub__list--cards .hub__lane--know > .hub__section--together:has(+ .hub__section--togetherArchived) {
-  padding-bottom: 0;
-  border-bottom: none;
-  border-radius: var(--radius-md) var(--radius-md) 0 0;
-}
-
-.hub__list--cards .hub__lane--know > .hub__section--together + .hub__section--togetherArchived {
-  margin-top: calc(-1 * var(--sp-4));
-  border-top: none;
-  border-radius: 0 0 var(--radius-md) var(--radius-md);
-}
-
-@media (max-width: 1099.98px) {
-  [data-role="main"] .hub__list--cards {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  [data-role="main"] .hub__list--cards .hub__lane--act {
-    grid-column: auto;
-  }
 }

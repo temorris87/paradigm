@@ -253,8 +253,8 @@ test("note keys: the note window's bar, as Figma has it: the capture leader, the
 test("view keys: a person's page has its own bar; People shows n, not a", () => {
   const bar = (view, options) => viewHints(view, "plan", options).map(({ cap, words }) => `${cap} ${words}`).join(",");
   assertEqual(bar(null, { person: true }),
-    "j k move,h l columns,Tab next column,Space done,d delegate,a add topic,r raised,n 1:1 notes,o open,f follow,? all keys",
-    "h l columns after move, as on every other dashboard; Tab still the next card");
+    "j k move,< > tabs,h l columns,Tab next card,Space done,d delegate,e edit,z snooze,a add,r raised,n 1:1 notes,o open,f follow,? all keys",
+    "h l columns after move, as on every other dashboard; Tab still the next card; Tasks' keys as a project's (spec 088)");
   assertEqual(bar("people"), "j k move,Enter open,/ filter by name,o open items / everyone,n new person,f follow,? all keys");
   assertEqual(bar("meetings"), "j k move,Enter open,/ search,a new,f follow,? all keys", "Meetings has no o or n");
   const helps = (...args) => viewKeyGroups(...args).flatMap((group) => group.rows.map((row) => row.keys.join()));
@@ -262,7 +262,7 @@ test("view keys: a person's page has its own bar; People shows n, not a", () => 
   assertTrue(helps("people").includes("n") && helps("people").includes("o"));
   assertTrue(!helps("meetings").includes("n"));
   const person = helps(null, "plan", { person: true });
-  for (const key of ["Tab", "Shift-Tab", "a", "r", "n", "o", "d", "Space"]) assertTrue(person.includes(key), `person ? lists ${key}`);
+  for (const key of ["Tab", "Shift-Tab", "a", "r", "n", "o", "d", "e", "z", "<", ">", "Space"]) assertTrue(person.includes(key), `person ? lists ${key}`);
   assertTrue(!person.includes("S"), "a person logs no status");
   assertTrue(!helps(null).includes("Tab"), "no Tab on other dashboards");
   assertEqual(viewTable(null, "plan", { person: true }).name, "Person");

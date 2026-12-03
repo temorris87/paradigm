@@ -7,8 +7,8 @@ import { HUB_SECTIONS } from "../../static/js/hubs/hub-sections.js";
 import { HubPanel, doneRows } from "../../static/js/hubs/hub-panel.js";
 import { sectionSummary } from "../../static/js/hubs/section-summary.js";
 import { NoteTree } from "../../static/js/notes/tree-model.js";
-import { TASK_GROUPS, dueText, followText, groupOf, groupTasks, wasDueText, weekSunday }
-  from "../../static/js/tasks/task-groups.js";
+import { PERSON_TASK_TABS, TASK_GROUPS, TASK_TABS, allRows, dueText, followText, groupOf, groupTasks, openingTab, stepTab, wasDueText,
+  weekSunday, withAllCount } from "../../static/js/tasks/task-groups.js";
 import { Tasks } from "../../static/js/tasks/tasks-model.js";
 import { UP_NEXT_GROUPS } from "../../static/js/today/today-model.js";
 import { survivorIndex } from "../../static/js/ui/reselect.js";
@@ -259,4 +259,31 @@ test("task groups: doneRows marks a done task's row and the rows under it, nothi
     opt({ task: 5, depth: 0, done: false }),
   ];
   assertEqual([...doneRows(options)].join(), "3,4,5");
+});
+
+// ---- 088: a person's Tasks: an All tab first ---------------------------------------------------
+
+test("task groups (088): All's rows: every open group's in order, no subheadings, no Done", () => {
+  const head = (key, count) => ({ subheading: key, title: key, count });
+  const rows = [head("late", 1), { title: "a" }, head("follow", 2), { title: "b" }, { title: "c" }, head("undated", 1), { title: "d" },
+    head("done", 1), { title: "e" }];
+  assertEqual(allRows(rows).map((row) => row.title).join(), "a,b,c,d");
+  assertEqual(allRows([]).length, 0);
+});
+
+test("task groups (088): All counts every group's tasks; it is the person's first tab and the one it opens on", () => {
+  const counts = withAllCount({ late: 1, follow: 2, week: 0, later: 3, undated: 0 });
+  assertEqual(counts.all, 6);
+  assertEqual(withAllCount({ late: 0, follow: 0, week: 0, later: 0, undated: 0 }).all, 0);
+  assertEqual(PERSON_TASK_TABS.map((tab) => tab.key).join(), "all,late,follow,week,later,undated");
+  assertEqual(PERSON_TASK_TABS[0].label, "All");
+  assertEqual(openingTab(null, counts, PERSON_TASK_TABS), "all");
+  assertEqual(openingTab(null, withAllCount({}), PERSON_TASK_TABS), "all", "no tasks: All still");
+  assertEqual(openingTab("later", counts, PERSON_TASK_TABS), "later", "a remembered tab");
+  assertEqual(stepTab("all", 1, PERSON_TASK_TABS), "late");
+  assertEqual(stepTab("all", -1, PERSON_TASK_TABS), "undated", "wraps round");
+  // Every other task list keeps its tabs without All (spec 074).
+  assertTrue(!TASK_TABS.some((tab) => tab.key === "all"), "no All on a project's, an area's or Today's");
+  assertEqual(openingTab("all", counts), "late", "a stored all is no tab there");
+  assertEqual(HUB_SECTIONS.filter((section) => section.allTab).map((section) => section.key).join(), "personTasks", "All on a person's Tasks alone");
 });
