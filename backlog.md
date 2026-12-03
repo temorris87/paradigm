@@ -449,3 +449,6 @@ Features in build order. "build feature" takes the first unchecked item.
   leave focus on the page body.
 - [ ] Together archived rows: archived rows in a person's Together keep their row buttons when
   unfolded.
+- [ ] No card toggles: card headings (Tasks and the rest) lose their ▾/▸ twisty and no longer
+  fold, by click or z. Sections that started folded (Answered Questions, Past Meetings, a
+  person's Archived) are drawn open, and the folds the browser remembered are dropped.
