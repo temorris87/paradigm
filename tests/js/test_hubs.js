@@ -73,7 +73,7 @@ test("hub sections: Notes lists the whole subtree in tree order with depths", ()
   assertEqual(rows.map((r) => `${r.title}:${r.depth}`).join(), "Budget:0,Kickoff:0,Minutes:1");
   assertEqual(rows[0].date, "21 Nov", "the day it changed, in the date column");
   assertEqual(rows[0].detail, "");
-  assertEqual(section("notes").empty(t.get(1)), "No notes in this area yet");
+  assertEqual(section("notes").empty(t.get(1)), "No notes.");
   assertEqual(dayOf(""), "");
   assertEqual(dayOf("nonsense"), "");
 });
@@ -450,7 +450,7 @@ test("dashboard: two lanes; arrows cross between them; split sections act as the
     assertEqual(tabs().find((tab) => tab.getAttribute("aria-selected") === "true").dataset.tab, "latestDecisions",
       "no open question: Decisions");
     assertTrue(!section.querySelector(".hub__empties"), "no Nothing yet line");
-    assertEqual(section.querySelector(".hub__section--projectCard .hub__empty").textContent, "No decisions yet");
+    assertEqual(section.querySelector(".hub__section--projectCard .hub__empty").textContent, "No decisions yet.");
     hub.focus();
     assertEqual(active(section), "Draft the plan");
     press("e");

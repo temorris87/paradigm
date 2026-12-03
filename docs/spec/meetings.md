@@ -64,8 +64,8 @@ How the app behaves. Kept up to date by each feature that changes it.
   - The meeting page (and the Live page showing a meeting) has **Agreed in This Meeting n**
     beside Agenda and Notes (about 2fr / 1fr; stacked below 1400 px): a row per capture, a kind
     chip and the title, and a detail line ("Ben Ortiz · follow up Mon 30 Nov", "I owe Chloe ·
-    due Fri 4 Dec", "open · in Customer portal v2"); "Everyone sees what was agreed as you
-    capture it."; Enter opens a row. It updates live. The meeting's sections are Agreed, its own
+    due Fri 4 Dec", "open · in Customer portal v2"); none: "Nothing captured yet.", and no
+    hint line at its foot (feature 087); Enter opens a row. It updates live. The meeting's sections are Agreed, its own
     Tasks (not those captured from it) and Files. Rendered notes there show the capture's chip
     after its line ("Task → Ben · Mon", "Question", "Decision"), from the captures, not from
     `T:`.

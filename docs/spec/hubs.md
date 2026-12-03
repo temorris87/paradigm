@@ -156,7 +156,7 @@ How the app behaves. Kept up to date by each feature that changes it.
     "Meetings · 7". Icons in `ui/icons.js`: meeting, decision, question, people, notes, files,
     projects.
   - The add button and `a`, the `···` menu and `m`, the rows, the empty line ("No decisions
-    yet") and the footer follow the chosen tab. The card is always drawn, even with every tab
+    yet.") and the footer follow the chosen tab. The card is always drawn, even with every tab
     empty, and there is no "Nothing yet:" line on a project's or an area's
     dashboard: each card shows its own empty line (Tyson, 2026-11-29).
   - Opening tab: a remembered one wins; else a card with Questions and Decisions opens on

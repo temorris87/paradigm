@@ -12,7 +12,7 @@ export const FIELDS = {
   person: { main: { label: "Notes", hint: "anything worth remembering about them" } },
   meeting: {
     agenda: { label: "Agenda", hint: "what to cover" },
-    main: { label: "Notes", hint: "lines starting T: D: Q: become a task, decision or question on save · @name assigns · !wed sets due" },
+    main: { label: "Notes", hint: "\\t \\q \\d on a line make it a task, question or decision · @name assigns · !wed sets due" },
   },
   template: { main: { label: "Template", hint: "{{date}}, {{time}}, {{title}} are filled in; {{cursor}} is where the cursor goes; - [ ] lines become tasks" } },
   decision: { main: { label: "Why", hint: "why it was decided, and what else was weighed" } },

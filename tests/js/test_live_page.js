@@ -239,7 +239,7 @@ test("live page: an old T: line is plain text; a meeting shows Agreed in this me
   assertEqual(card.querySelector(".live-agreed__head").textContent, "Agreed in This Meeting 2");
   assertEqual([...card.querySelectorAll(".live-agreed__row")].map((row) => row.textContent).join(" / "),
     "TaskCheck the numbersBen Ortiz · follow up Mon 30 Nov / QuestionWho owns it?open · in Customer portal v2");
-  assertEqual(card.querySelector(".live-agreed__foot").textContent, "Everyone sees what was agreed as you capture it.");
+  assertEqual(card.querySelector(".live-agreed__foot"), null, "no hint line (spec 087)");
   card.querySelectorAll(".live-agreed__row")[0].click();
   card.querySelectorAll(".live-agreed__row")[1].click();
   assertEqual(`${shown.join()}|${app.opened.join()}`, "41|9", "a task's page; a question's note");

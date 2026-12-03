@@ -345,6 +345,14 @@ How the app behaves. Kept up to date by each feature that changes it.
   literal key ("History", not "History g h"): keys show in the
   hint surfaces above, in tooltips ("History (g h)") and in prose hints. `tests/python/test_ui_labels.py` fails on a key cap drawn outside the hint surfaces, and
   `tests/js/test_ui_labels.js` checks the label tables' Title Case.
+- No hint captions (Tyson, 2026-12-03; feature 087): no card has a caption line under its rows,
+  and an empty card says what is empty and nothing more, as a sentence with a full stop: no
+  keys, no how-to ("Nothing delegated.", "Nothing to raise.", "No notes.", "No files yet.",
+  "No decisions yet.", "No open questions.", "Nothing captured yet."). History and Live carry
+  no hint line under their lists. Kept: the On Call paste instructions and the field hints over
+  text boxes (`hubs/fields.js`), which explain a form. Still there, outside 087: "No status yet
+  · S to log" in a dashboard head, Today's "press s on an item to fill" and "or press i to pick
+  it", and the task head's "None · s finds …".
 - Key-hint bar (Tyson, 2026-11-27): a 35 px bar at the foot of the page shows the main keys of
   the view on screen, each as a key cap and a word or two, and changes with the view (Today,
   each Week tab, People, Meetings, a dashboard, a task page, a folder, Live,
@@ -482,9 +490,8 @@ How the app behaves. Kept up to date by each feature that changes it.
   first with their headings inside, then "Agreed in This Meeting". The heading the note
   window's cursor is under is marked (selected fill, accent bar, 600 weight) and follows the
   typing; a click on one scrolls Live to it, and the next caret move scrolls back as before. A
-  note with no headings (or empty, or trashed) has no ON THIS NOTE list. At its foot, dim,
-  only while that list shows: "The marked heading follows the caret in the note window."
-  Below 1000 px the column folds away and the note takes the width. Leaving Live (any page,
+  note with no headings (or empty, or trashed) has no ON THIS NOTE list. No hint line at
+  its foot (feature 087). Below 1000 px the column folds away and the note takes the width. Leaving Live (any page,
   or the note window closing) brings back the full top bar and the hint bar,
   if it is switched on. Only on Live, not on
   dashboards (Tyson, 2026-11-28).

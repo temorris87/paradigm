@@ -151,7 +151,7 @@ test("task page: breadcrumb, head, Notes the main column, the side column's card
   assertEqual(section.querySelectorAll(".task-sub__row .md-doc").length, 0, "no Subtask | Notes table: a subtask's notes are on its page");
   assertTrue(rows[3].classList.contains("task-sub__row--done"), "a done one stays in place, struck through");
   assertTrue(section.querySelector("[data-action=addDirect]"), "+ Subtask");
-  assertEqual(section.querySelector(".task-card--files .task-card__hint").textContent, "Add File… opens the file picker in the project's OneDrive folder");
+  assertEqual(section.querySelector(".task-card--files .task-card__hint").textContent, "No files yet.");
   section.querySelector(".task-page__crumbs button").click();
   assertEqual(app.calls.at(-1), ["open", 1], "the hub opens its dashboard");
   section.querySelector(".task-page__fact--hub button").click();
@@ -246,7 +246,7 @@ test("task page: the move waits for its call", async () => {
 
 test("task page: no notes, no subtasks; archived is read-only; gone", () => {
   withPage(({ section }) => {
-    assertEqual(section.querySelector(".task-page__no-notes").textContent, "No notes yet. e to write them.");
+    assertEqual(section.querySelector(".task-page__no-notes").textContent, "No notes yet.");
     assertEqual(section.querySelectorAll(".task-sub__row").length, 0);
     assertTrue(section.querySelector("[data-action=addDirect]"));
   }, { taskId: 20 });

@@ -5,7 +5,6 @@
 //   const column = new ContextColumn(aside, { onPick(entry) })
 //   column.show(context, currentKey)   context: liveContext(); currentKey: the marked entry
 //   column.clear()                     nothing (no note in the note window)
-export const FOOT_TEXT = "The marked heading follows the caret in the note window.";
 
 export class ContextColumn {
   constructor(root, { onPick = () => {} } = {}) {
@@ -20,10 +19,7 @@ export class ContextColumn {
     this.toc = element("ul", "live-context__toc");
     this.tocHead.id = "live-context-toc";
     this.toc.setAttribute("aria-labelledby", this.tocHead.id);
-    // Only under a list: with no headings there is no mark to follow the caret (check 5).
-    this.foot = element("p", "live-context__foot", FOOT_TEXT);
-    this.foot.hidden = true;
-    this.root.replaceChildren(this.kind, this.title, this.hub, this.facts, this.tocHead, this.toc, this.foot);
+    this.root.replaceChildren(this.kind, this.title, this.hub, this.facts, this.tocHead, this.toc);
     this.drawn = "";
     this.buttons = new Map(); // entry key -> its button
   }
@@ -45,7 +41,6 @@ export class ContextColumn {
     this.drawn = "";
     this.buttons.clear();
     for (const node of [this.kind, this.title, this.hub, this.facts, this.toc]) node.replaceChildren();
-    this.foot.hidden = true;
   }
 
   draw(context) {
@@ -63,7 +58,6 @@ export class ContextColumn {
     const entries = context.toc;
     this.tocHead.hidden = !entries.length;
     this.toc.hidden = !entries.length;
-    this.foot.hidden = !entries.length;
     this.buttons.clear();
     this.toc.replaceChildren(...entries.map((entry) => {
       const item = element("li", "live-context__item");

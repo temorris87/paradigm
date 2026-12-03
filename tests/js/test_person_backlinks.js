@@ -66,7 +66,7 @@ test("person backlinks: one row per note, newest first; kind · hub · day; the 
   assertEqual(JSON.stringify(rows[0].at), '{"field":"agenda","line":0}', "Enter opens it at the mention");
   assertEqual(rows[2].at.line, 2, "a note's first mention");
   assertEqual(rows[1].at, undefined, "a link opens the note");
-  assertEqual(section("personBacklinks").caption(person, ctx()), "Every note that links or @mentions Ada, newest first · Enter opens");
+  assertEqual(section("personBacklinks").caption, undefined, "no caption (spec 087)");
   assertEqual(section("personBacklinks").empty(person), "No notes link here yet.");
   assertEqual(section("personBacklinks").rows(ctx({ mentions: [], links: new Links() }), person).length, 0);
   assertTrue(!section("personBacklinks").folded, "unfolded");
@@ -143,7 +143,7 @@ function withPage(body) {
 
 const activeText = (node) => node.querySelector("[aria-selected=true]")?.textContent ?? "";
 
-test("person page: Backlinks n in the wide column, its rows and foot; Together says Archived n", () => withPage(({ section: node }) => {
+test("person page: Backlinks n in the wide column, its rows and no caption; Together says Archived n", () => withPage(({ section: node }) => {
   const backlinks = node.querySelector(".hub__lane--act .hub__section--personBacklinks");
   assertTrue(backlinks, "Backlinks in the act lane");
   assertEqual(backlinks.querySelector(".hub__heading").textContent, "▾Backlinks3");
@@ -151,8 +151,7 @@ test("person page: Backlinks n in the wide column, its rows and foot; Together s
   assertEqual(first.querySelector(".hub__title").textContent, "Design review");
   assertEqual(first.querySelector(".hub__meta").textContent, "Meeting · Customer portal v2 · Wed 25 Nov");
   assertEqual(first.querySelector(".hub__context").textContent, "Launch plan with @AdaPark");
-  assertEqual(backlinks.querySelector(".hub__caption").textContent, "Every note that links or @mentions Ada, newest first · Enter opens");
-  assertTrue(!backlinks.querySelector(".hub__caption").hasAttribute("role"), "the foot is never selected");
+  assertEqual(backlinks.querySelector(".hub__caption"), null, "no caption line under its rows (spec 087)");
   const know = [...node.querySelectorAll(".hub__lane--know .hub__label")].map((label) => label.textContent).join();
   assertEqual(know, "Notes,Together", "Notes over Together");
   const quiet = [...node.querySelectorAll(".hub__section--together .hub__row")].pop().textContent;
@@ -182,19 +181,19 @@ test("person page: Tab goes cards, Backlinks, Notes, Together; Enter opens; l to
   assertTrue(node.querySelector(".hub__section--together [aria-selected=true]"), "Tab: Together");
 }));
 
-test("person backlinks: the caption names what is archived in Together; They Owe Me keeps its hint with rows too (spec 078)", () => {
+test("person backlinks: no captions; Together still counts what is archived (spec 087)", () => {
   const notes = [...NOTES, { id: 30, parent_id: null, title: "Old pilot", kind: "project", archived_at: at(10), updated_at: at(10) },
     { id: 31, parent_id: null, title: "Older pilot", kind: "project", archived_at: at(11), updated_at: at(11) }];
   const people = new People([{ id: 10, hubs: [{ hub_id: 1, role: "" }, { hub_id: 30, role: "" }, { hub_id: 31, role: "Lead" }] }]);
   const c = ctx({ tree: new NoteTree(notes), people });
   const person = c.tree.get(10);
-  assertEqual(section("personBacklinks").caption(person, c),
-    "Every note that links or @mentions Ada, newest first · Enter opens · Archived 2 in Together");
-  assertEqual(section("together").rows(c, person).at(-1).title, "Archived 2", "the same count as Together's line");
-  assertEqual(section("waiting").caption(person), "Delegate any task with d; it lands here.");
+  assertEqual(section("together").rows(c, person).at(-1).title, "Archived 2", "Together's line keeps the count");
+  assertEqual(section("personBacklinks").caption, undefined);
+  assertEqual(section("waiting").caption, undefined);
+  assertEqual(section("waiting").empty(person), "Nothing delegated.");
 });
 
-test("person dashboard: Notes and Together are two cards in the right column; captions only on the dashboard", () => {
+test("person dashboard: Notes and Together are two cards in the right column; no caption on the dashboard either", () => {
   const page = document.createElement("main");
   const host = document.createElement("section");
   page.append(host);
@@ -204,7 +203,7 @@ test("person dashboard: Notes and Together are two cards in the right column; ca
     hub.show(ctx(), 10);
     const know = host.querySelector(".hub__lane--know");
     assertEqual([...know.children].map((node) => node.className.split(" ")[1]).join(), "hub__section--personNotes,hub__section--together");
-    assertTrue(host.querySelector(".hub__section--personBacklinks .hub__caption").textContent.endsWith("Enter opens"), "nothing archived: no count");
+    assertEqual(host.querySelector(".hub__caption"), null, "no card shows a caption line (spec 087)");
   } finally {
     page.remove();
   }

@@ -44,7 +44,7 @@ export function subtasksCard({ ctx, subs, option, box, readOnly = false, today =
   const add = readOnly ? null : actionButton("+ Subtask", "addDirect", "A subtask of this task (a adds one under the selected row)");
   const node = card("subtasks", "Subtasks", subs.length ? subtaskCount(subs.map((row) => row.task)) : "", add);
   if (!subs.length) {
-    node.append(element("p", "task-card__hint", readOnly ? "No subtasks" : "No subtasks yet. a adds one."));
+    node.append(element("p", "task-card__hint", readOnly ? "No subtasks" : "No subtasks yet."));
     return node;
   }
   for (const { task, depth } of subs) {

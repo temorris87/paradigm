@@ -84,8 +84,6 @@
 // avatar: initials before the title. Its Outcome is a line in its head (dash-head.js, spec 075;
 // e edits it)
 //   section.reveal             shown only once its lane's reveal row is opened
-//   section.caption(owner, ctx) a quiet line under its rows on the dashboard (a person's
-//                              Backlinks, They Owe Me), or none
 //   section.icon, section.tone, section.tabLabel, section.count(rows, ctx, owner)   as a tab of a
 //                              tabbed card: its icon (ui/icons.js), its badge's tone (Questions:
 //                              info), its name there when not its label ("Questions"), its count
@@ -215,8 +213,8 @@ export const HUB_SECTIONS = [
     rows: (ctx, owner) => questionRows(ctx, owner),
     detail: (rows) => counted(rows.filter((row) => !row.muted).length, "open"),
     empty: (owner) => owner.kind === "meeting"
-      ? "No questions from this meeting yet. Select text in the notes and right-click to add one."
-      : "No questions yet. Select text in a note and right-click to add one.",
+      ? "No questions from this meeting yet."
+      : "No questions yet.",
     add: { label: "New Question" },
     icon: "question",
     tone: "info",
@@ -228,7 +226,7 @@ export const HUB_SECTIONS = [
     base: "questions",
     rows: (ctx, owner) => questionRows(ctx, owner).filter((row) => row.open),
     detail: (rows) => String(rows.length),
-    empty: () => "No open questions. Select text in a note and right-click to add one.",
+    empty: () => "No open questions.",
     add: { label: "New Question" },
   },
   {
@@ -237,7 +235,7 @@ export const HUB_SECTIONS = [
     base: "questions",
     rows: (ctx, owner) => questionRows(ctx, owner).filter((row) => !row.open),
     detail: (rows) => String(rows.length),
-    empty: () => "No answered questions yet",
+    empty: () => "Nothing answered yet.",
     add: null,
     folded: true,
   },
@@ -247,7 +245,7 @@ export const HUB_SECTIONS = [
     // The tasks, questions and decisions captured from it (\t \q \d), in the order made.
     rows: (ctx, owner) => agreedRows(ctx.captures?.source === owner.id ? ctx.captures.list : [], ctx.today ?? new Date()),
     detail: (rows) => String(rows.length),
-    empty: () => "Nothing captured yet: \\t \\q \\d on a line of the notes",
+    empty: () => "Nothing captured yet.",
     add: null,
   },
   {
@@ -291,7 +289,7 @@ export const HUB_SECTIONS = [
       actions: item.topic !== undefined ? [RAISED, REMOVE] : [],
     })),
     detail: (rows) => String(rows.length),
-    empty: () => "Nothing to raise. a adds a topic.",
+    empty: () => "Nothing to raise.",
     add: { label: "Topic" },
   },
   {
@@ -304,9 +302,7 @@ export const HUB_SECTIONS = [
         detail: [entry.hub?.title, placedText(ctx, entry.task.id)].filter(Boolean).join(" · "), late: false };
     }),
     detail: (rows) => String(rows.length),
-    empty: () => "Delegate any task with d; it lands here.",
-    // With rows too, as a quiet line at its foot (Figma 91:3070).
-    caption: () => "Delegate any task with d; it lands here.",
+    empty: () => "Nothing delegated.",
     add: { label: "Delegate" },
   },
   {
@@ -315,7 +311,7 @@ export const HUB_SECTIONS = [
     // The person's own text, rendered; Edit ↗ (or Enter) writes it in the note window.
     rows: (ctx, person) => (personNotes(ctx, person).trim() ? [{ id: person.id, title: "Notes", depth: 0, doc: personNotes(ctx, person) }] : []),
     detail: () => "",
-    empty: () => "No notes. Edit ↗ to add some.",
+    empty: () => "No notes.",
     add: { label: "Edit ↗", plain: true },
   },
   {
@@ -337,7 +333,7 @@ export const HUB_SECTIONS = [
     // in the Add file picker.
     rows: (ctx, owner) => [...folderRows(ctx.files ?? new Files(), owner), ...fileRows(ctx, owner)],
     detail: (rows) => String(rows.filter((row) => row.folder === undefined).length),
-    empty: () => "No files yet. Link a OneDrive folder, then add its files here.",
+    empty: () => "No files yet.",
     add: { label: "Add File" },
     // Search linked files…, Link a folder…, Unlink a folder…
     menu: { label: "More file actions" },
@@ -354,7 +350,7 @@ export const HUB_SECTIONS = [
       under: { text: ctx.templateLines?.get(note.id) ?? "", mono: true },
     })),
     detail: (rows) => String(rows.length),
-    empty: () => "No text templates yet. + Text template makes one to write.",
+    empty: () => "No text templates yet.",
     add: { label: "Text Template" },
   },
   {
@@ -371,8 +367,8 @@ export const HUB_SECTIONS = [
     })),
     detail: (rows) => String(rows.length),
     empty: (owner) => owner.kind === "meeting"
-      ? "No decisions from this meeting yet. Select text in the notes and right-click to add one."
-      : "No decisions yet. Select text in a note and right-click to add one.",
+      ? "No decisions from this meeting yet."
+      : "No decisions yet.",
     add: { label: "New Decision" },
     icon: "decision",
   },
@@ -388,7 +384,7 @@ export const HUB_SECTIONS = [
       date: changedDay(note.updated_at),
     })),
     detail: (rows) => String(rows.length),
-    empty: (hub) => `No notes in this ${hub.kind} yet`,
+    empty: () => "No notes.",
     add: { label: "New Note" },
     icon: "notes",
   },
@@ -455,7 +451,7 @@ export const HUB_SECTIONS = [
     base: "questions",
     rows: (ctx, owner) => openQuestionRows(ctx, owner),
     detail: (rows) => String(rows.length),
-    empty: () => "No open questions",
+    empty: () => "No open questions.",
     add: { label: "Question" },
     footer: (ctx, owner) => historyFooter(ctx, owner, "answered", (n) => `${n} answered`),
     icon: "question",
@@ -487,7 +483,7 @@ export const HUB_SECTIONS = [
         chip: { text: dayChip(entry.record.day, ctx), tone: "neutral", lead: true },
       })),
     detail: (rows) => String(rows.length),
-    empty: () => "No decisions yet",
+    empty: () => "No decisions yet.",
     add: { label: "Decision" },
     footer: (ctx, owner) => historyFooter(ctx, owner, "decisions", (n) => `${n} in all`),
     icon: "decision",
@@ -550,7 +546,7 @@ export const HUB_SECTIONS = [
     // Notes that @mention them (with the lines around it) or [[link]] to their note.
     rows: (ctx, person) => backlinks(ctx, person),
     detail: (rows) => String(rows.length),
-    empty: (person) => `No note mentions ${person.title} yet. Write @${person.title.replace(/\s+/g, "")} in any note.`,
+    empty: (person) => `No note mentions ${person.title} yet.`,
     add: null,
   },
 ];
@@ -565,9 +561,6 @@ HUB_SECTIONS.push(
     // newest first, each with its kind, hub and day and the line around the mention.
     rows: (ctx, person) => personBacklinks(ctx, person),
     detail: (rows) => String(rows.length),
-    // "· Archived 2 in Together" while they are on archived hubs, meetings or records.
-    caption: (person, ctx) => [`Every note that links or @mentions ${firstName(person)}, newest first`, "Enter opens",
-      ...(ctx && archivedCount(ctx, person) ? [`Archived ${archivedCount(ctx, person)} in Together`] : [])].join(" · "),
     empty: () => "No notes link here yet.",
     add: null,
     folded: false,

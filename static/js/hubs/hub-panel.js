@@ -23,11 +23,10 @@
 //                                   across the columns and down a column's sections (a
 //                                   person's: Backlinks, then Notes, then Together).
 //     each section: { key, label, detail, folded, rows, empty, add, addPlain, menu, main?, columns?, footer?,
-//       caption?, reveal? }
+//       reveal? }
 //     main: the lane's main list card (hub__section--main): it takes the height the lane's
 //     other cards leave (dashboard.css)
-//     caption: a quiet line under its rows, never selected (a person's Backlinks); reveal: drawn
-//     only once a row unfolds it, so with cards it is no Tab stop of its own
+//     reveal: drawn only once a row unfolds it, so with cards it is no Tab stop of its own
 //     footer: { text, tab } a line under its rows with History ↗ (onHistory(tab)); a section
 //     with no rows but a footer keeps its place for it; history: the tab its item on the empty
 //     line opens (onHistory), for a section that has no rows of its own
@@ -269,7 +268,6 @@ export class HubPanel {
       for (const row of section.rows) rows.append(row.subheading !== undefined ? subheading(row) : this.row(section, row));
       group.append(rows);
     }
-    if (section.caption && section.rows.length) group.append(element("div", "hub__caption", section.caption));
     if (section.footer) {
       const foot = this.option(element("div", "hub__footer"), { type: "footer", section });
       const link = element("span", "hub__footer-link", "History ↗");

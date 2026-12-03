@@ -175,8 +175,6 @@ export class HubPage {
       columns: section.columns ?? null,
       detail: section.detail ? section.detail(rows, this.ctx, hub) : String(rows.length),
       footer: footerOf(section, rows, this.ctx, hub),
-      // Captions are the dashboard's (a person's Backlinks and They Owe Me).
-      caption: this.dashboard && section.caption && rows.length ? section.caption(hub, this.ctx) : "",
       reveal: Boolean(section.reveal),
       history: section.history ?? null,
       folded: isFolded(this.folds, hub.kind, section),
