@@ -29,7 +29,7 @@ import { TaskNotesLive } from "./task-notes-live.js";
 import { drawFacts, drawHead } from "./task-head.js";
 import { TaskFiles } from "./task-files.js";
 import { TaskHistory, drawSource } from "./task-history.js";
-import { NOTES_EMPTY, noSlotText, placedText, sourceOf } from "./task-page-model.js";
+import { NOTES_EMPTY, noSlotText, placedText, sourceAt, sourceOf } from "./task-page-model.js";
 import { taskPageAction } from "./task-page-keys.js";
 import { TaskEmails } from "./task-emails.js";
 import { card, drawSide, element, subtasksCard } from "./task-side.js";
@@ -38,6 +38,9 @@ import { moveTarget, taskTree } from "./tasks-model.js";
 // The notes closed in the note window: read again now, and once more after this long, for a
 // save sent as that window closed (keepalive) that lands after the first read.
 const RELOAD_AGAIN_MS = 1000;
+// From waits this long for its note's text read at the key, then uses the text read as the
+// page drew: the note window has to open close to the key press.
+const FRESH_SOURCE_MS = 300;
 
 // s on this page says where it went in the page's own words.
 const SCHEDULE_WORDS = { placed: placedText, none: noSlotText };
@@ -134,6 +137,7 @@ export class TaskPage {
     const now = ctx.today ?? new Date();
     const subs = taskTree(ctx.tasks, task.id);
     const source = sourceOf(ctx, task);
+    if (source?.quote) this.fetchSource(ctx.tree.get(source.noteId));
     this.emails.first = 1 + subs.length;
     this.rows = [{ task, depth: 0, head: true }, ...subs, ...this.emails.rows(), ...this.files.rows(),
       ...(source ? [{ source }] : []), ...this.history.rows(now)];
@@ -324,14 +328,52 @@ export class TaskPage {
     return this.performChange(action, row, button);
   }
 
+  /** From: the source note at the line the task was captured from (its quote), else at the
+   * top. */
+  async openSource(source) {
+    const app = this.app();
+    const at = sourceAt(source, await this.sourceTexts(source.noteId));
+    return at ? app.openFromHub(source.noteId, at) : app.open(source.noteId);
+  }
+
+  /** The source's text at the key press: fetched again, as the note window may have changed it
+   * since the page drew. If that is slow (the window must open close to the key, or the browser
+   * blocks it) or fails, the text fetched as the page drew. */
+  async sourceTexts(id) {
+    const api = this.app().api;
+    const fresh = api?.get ? Promise.resolve().then(() => api.get(id))
+      .then((loaded) => ({ body: loaded?.body ?? "" }), () => null) : Promise.resolve(null);
+    const late = new Promise((resolve) => { setTimeout(() => resolve(null), FRESH_SOURCE_MS); });
+    const texts = await Promise.race([fresh, late]);
+    if (texts) return texts;
+    const held = this.sourceText?.id === id ? this.sourceText : null;
+    return held?.texts ?? (held?.loading ? await held.loading : null);
+  }
+
+  /** The source note's text, fetched once per change (its updated_at); no redraw follows. A
+   * failed fetch is forgotten, so the next draw asks again. */
+  fetchSource(note) {
+    const get = this.app().api?.get;
+    const stamp = String(note?.updated_at ?? "");
+    if (!note || !get || (this.sourceText?.id === note.id && this.sourceText.stamp === stamp)) return;
+    const held = { id: note.id, stamp, texts: null };
+    held.loading = Promise.resolve().then(() => get.call(this.app().api, note.id))
+      .then((loaded) => (held.texts = { body: loaded?.body ?? "" }), () => {
+        if (this.sourceText === held) this.sourceText = null;
+        return null;
+      });
+    this.sourceText = held;
+  }
+
   /** What only reads (so works on an archived task too): opening a row. null: not one of them. */
   performReading(action, row) {
     const app = this.app();
     // x and r change an email or a file: performChange's, after the read-only check.
     if (row.email && ["open", "openEmail"].includes(action)) return this.run(this.emails.perform(action, row.email));
     if (row.file && ["open", "openEmail", "openFile"].includes(action)) return this.run(this.files.perform(action, row.file));
-    if ((row.source || row.event) && ["open", "openNote"].includes(action)) {
-      const id = row.source?.noteId ?? row.event.noteId;
+    if (row.source && ["open", "openNote"].includes(action)) return this.run(this.openSource(row.source));
+    if (row.event && ["open", "openNote"].includes(action)) {
+      const id = row.event.noteId;
       return id === null || id === undefined ? undefined : this.run(app.open(id));
     }
     if (action === "open") return row.task && !row.head ? this.run(app.showTask(row.task.id)) : undefined;

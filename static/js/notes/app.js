@@ -175,8 +175,10 @@ export class NotesApp {
     this.tree = new NoteTree();
     // Each save sends the note's [[wiki links]] along, for the Linked from tabs.
     this.linkIndex = new LinkIndex({ api: linksApi, onChange: () => this.redraw() });
-    // A person's dashboard Backlinks show the line around each link: its note's text.
+    // A person's Backlinks show the line around each link and open at it: its note's text.
     this.linkTexts = new LinkTexts({ get: (id) => api?.get?.(id), onLoad: () => this.redraw() });
+    // The note a dashboard's backlink just put in the note window: Live stays down for it.
+    this.quietLiveId = null;
     // A meeting's index holds its agenda's links and mentions too: each save sends both.
     this.session = new NoteSession({
       api: { ...api, save: this.announcing(this.capturing(this.linkIndex.saver(api.save,
@@ -534,14 +536,25 @@ export class NotesApp {
   }
 
   /** The main window: a note in the note window (placed by the screen, see note-window.js). */
-  openInNoteWindow(id, at = null) {
+  openInNoteWindow(id, at = null, { live = true } = {}) {
     if (!openNoteWindow(id, { at, changes: this.changes })) {
       throw new Error("E: the browser blocked the note window: allow popups for this address");
     }
     this.say(`"${this.tree.get(id)?.title ?? ""}" is open in the note window`);
-    // Any note opened in the note window shows on the Live page here (live/live-page.js).
-    if (this.views.pages.live) this.showView("live", "push");
+    // Any note opened in the note window shows on the Live page here (live/live-page.js),
+    // unless the caller keeps the main window where it is (a backlink to a dashboard's line):
+    // then the note window's "live" message for it must not bring Live up either.
+    this.quietLiveId = live ? null : id;
+    if (live && this.views.pages.live) this.showView("live", "push");
     return true;
+  }
+
+  /** The Live page heard that the note window opened another note: Live comes up here, unless
+   * this window just opened that note asking to stay where it is (openInNoteWindow, live: false). */
+  noteWindowOpened(id) {
+    const quiet = this.quietLiveId === id;
+    this.quietLiveId = null;
+    if (!quiet) this.showView("live", "push");
   }
 
   async refreshTree() {
@@ -706,7 +719,8 @@ export class NotesApp {
       // Esc goes back to the note, not the crumb: a key typed next must reach the editor.
       (button) => openNoteMenu(this, button, { back: () => this.focusNote() }));
     if (this.taskNotes?.active) this.taskNotes.drawCrumbs(this.crumbs);
-    if (this.role === "main" && !this.views.shown && isPerson(this.tree, id)) {
+    // A person shown (the main window's dashboard, or the note window's Backlinks section).
+    if ((this.role === "note" || !this.views.shown) && isPerson(this.tree, id)) {
       this.linkTexts.want(linksInto(this.tree, this.linkIndex.links, this.tree.get(id)).map((entry) => entry.note));
     }
     const ctx = { tree: this.tree, people: this.people, meetings: this.meetings, records: this.records, linkTexts: this.linkTexts,
@@ -959,9 +973,13 @@ export class NotesApp {
     this.say(`"${note.title}"${moved} is now ${group.asWhat}`);
   }
 
-  /** Opens a note from a section row; at: { field, line } puts the cursor there (a mention). */
+  /** Opens a note from a section row; at: { field, line } puts the cursor there (a backlink's
+   * mention or link). In the main window a dashboard opens as itself, but with a line it opens
+   * in the note window at that line (as Edit ↗ does), the main window staying where it is. */
   async openFromHub(id, at = null) {
     if (this.role === "main" && !this.isDashboard(id)) return this.openInNoteWindow(id, at);
+    // Spec 089: a dashboard's line opens in the note window and the main window stays put.
+    if (this.role === "main" && at) return this.openInNoteWindow(id, at, { live: false });
     const opened = await this.open(id);
     if (!opened) return;
     const box = at?.field === "agenda" && this.agendaEditor && this.agenda.id === id ? this.agendaEditor : this.editor;

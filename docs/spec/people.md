@@ -87,7 +87,16 @@ How the app behaves. Kept up to date by each feature that changes it.
       link's line comes from the note's text, fetched on demand (`GET /api/note`, once per
       change); until it arrives, or if the line can't be found, it reads "Links to {name}".
       No caption at its foot (feature 087, Tyson, 2026-12-03; the archived count shows in
-      Together); none: "No notes link here yet.". Enter opens the row's note.
+      Together); none: "No notes link here yet.". Enter opens the row's note in the note
+      window at the line that made the link (Tyson, 2026-12-03, feature 089): an @mention's or a
+      `[[link]]`'s, the first when there are several (the one its context line shows), in the
+      agenda editor for a meeting's agenda, the cursor at the line's start and scrolled into
+      view; a line past the end (the note shortened since) opens at its last line. The note
+      window's own Backlinks section, on a person note, does the same. A source that is a
+      project, area or person also opens in the note window at that line, as Edit ↗ does, and
+      the main window stays on the person's page (no Live page). Until a link's note text has
+      loaded, its row opens at the top; the row keeps its place (and the cursor) as the line
+      arrives.
     - Notes: the person's text rendered; Edit ↗ or Enter writes it in the note window; none:
       "No notes.".
     - Together (+ Add to a hub): a row per live hub they are on ("{kind} · {role}"; Role… r,

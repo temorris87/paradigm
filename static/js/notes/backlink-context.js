@@ -6,9 +6,11 @@
 //                       quote and heading marks off, [[links]], **bold** and `code` unwrapped,
 //                       spaces collapsed; longer than max, cut to a window around the needle
 //                       (case ignored) with "…" where it was cut
-//   linkLine({ body, agenda }, targets)   the context line of the first line (agenda, then
-//                       body) holding a [[link]] to one of targets (its link texts), trimmed
-//                       around that link; "" when none does (or the text is not loaded)
+//   linkLine({ body, agenda }, targets)   { field, line, text } of the first line (agenda,
+//                       then body) holding a [[link]] to one of targets (its link texts): its
+//                       field ("agenda" | "body"), its 0-based line there (where opening the
+//                       backlink puts the cursor) and its context line, trimmed around that
+//                       link; null when none does (or the text is not loaded)
 //   kindLabel(note)     "Meeting", "Decision", "Project"...; "Note" for a plain note
 const LEADS = [
   /^#{1,6}\s+/, // a heading
@@ -34,14 +36,15 @@ export function contextLine(text, { needle = "@", max = 160 } = {}) {
 
 export function linkLine(texts, targets) {
   const wanted = (targets ?? []).map((target) => String(target).toLowerCase()).filter(Boolean);
-  for (const text of [texts?.agenda, texts?.body]) {
-    for (const line of String(text ?? "").split("\n")) {
-      const target = linkTargetsOn(line).find((each) => wanted.includes(each.toLowerCase()));
+  for (const field of ["agenda", "body"]) {
+    const lines = String(texts?.[field] ?? "").split("\n");
+    for (const [line, words] of lines.entries()) {
+      const target = linkTargetsOn(words).find((each) => wanted.includes(each.toLowerCase()));
       // Its words, as the line reads once [[links]] are unwrapped.
-      if (target !== undefined) return contextLine(line, { needle: target });
+      if (target !== undefined) return { field, line, text: contextLine(words, { needle: target }) };
     }
   }
-  return "";
+  return null;
 }
 
 /** The [[link]] texts on one line as links.js stores them: no "#heading", no "|label". */

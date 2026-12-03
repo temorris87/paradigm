@@ -5,6 +5,7 @@ import { HubPage } from "../../static/js/hubs/hub-page.js";
 import { DASHBOARD_LAYOUT, HUB_SECTIONS, dashboardFor } from "../../static/js/hubs/hub-sections.js";
 import { contextLine, kindLabel, linkLine } from "../../static/js/notes/backlink-context.js";
 import { LinkTexts } from "../../static/js/notes/link-texts.js";
+import { NotesApp } from "../../static/js/notes/app.js";
 import { Links } from "../../static/js/notes/links.js";
 import { NoteTree } from "../../static/js/notes/tree-model.js";
 import { People } from "../../static/js/people/people-model.js";
@@ -28,6 +29,8 @@ const MENTIONS = [
   { id: 21, field: "agenda", line: 0, name: "AdaPark", context: "1. [[Launch plan]] with @AdaPark" },
 ];
 const LINKS = new Links([{ id: 22, targets: ["Ada Park"] }]);
+// Objects and arrays compared by their JSON (the harness's assertEqual is Object.is).
+const same = (actual, expected, message) => assertEqual(JSON.stringify(actual), JSON.stringify(expected), message);
 const section = (key) => HUB_SECTIONS.find((each) => each.key === key);
 const ctx = (more = {}) => ({ tree: new NoteTree(NOTES), people: new People([]), meetings: new Meetings([]), records: new Records(),
   links: LINKS, mentions: MENTIONS, today: new Date(2026, 10, 26), ...more });
@@ -66,7 +69,7 @@ test("person backlinks: one row per note, newest first; kind · hub · day; the 
   assertEqual(rows.map((row) => row.context).join(" / "), "Launch plan with @AdaPark / Links to Ada Park / @Ada owns the rollout dates");
   assertEqual(JSON.stringify(rows[0].at), '{"field":"agenda","line":0}', "Enter opens it at the mention");
   assertEqual(rows[2].at.line, 2, "a note's first mention");
-  assertEqual(rows[1].at, undefined, "a link opens the note");
+  assertEqual(rows[1].at, undefined, "a link whose text is not in yet opens the note at the top");
   assertEqual(section("personBacklinks").caption, undefined, "no caption (spec 087)");
   assertEqual(section("personBacklinks").empty(person), "No notes link here yet.");
   assertEqual(section("personBacklinks").rows(ctx({ mentions: [], links: new Links() }), person).length, 0);
@@ -81,12 +84,15 @@ test("person backlinks: the layout (088): the tabbed card's first tab, under To 
   assertTrue(!HUB_SECTIONS.some((each) => each.key === "togetherBacklinks" || each.key === "togetherArchived"), "no Backlinks or Archived under Together");
 });
 
-test("backlink context: a link's line, trimmed around it; none without the text", () => {
+test("backlink context: a link's field, line and words, trimmed around it; none without the text", () => {
   const body = "# Vendors\n- see [[Bob Smith]]\n- Ask [[Ada Park#Topics|Ada]] about the **pricing** tiers";
-  assertEqual(linkLine({ body }, ["Ada Park"]), "Ask Ada about the pricing tiers");
-  assertEqual(linkLine({ body: "nothing here", agenda: "1. [[ada park]] first" }, ["Ada Park"]), "ada park first", "the agenda, case ignored");
-  assertEqual(linkLine({ body }, ["Carol"]), "");
-  assertEqual(linkLine(undefined, ["Ada Park"]), "");
+  same(linkLine({ body }, ["Ada Park"]), { field: "body", line: 2, text: "Ask Ada about the pricing tiers" });
+  same(linkLine({ body: "nothing here", agenda: "x\n1. [[ada park]] first" }, ["Ada Park"]),
+    { field: "agenda", line: 1, text: "ada park first" }, "the agenda, case ignored");
+  same(linkLine({ body: "a\n[[Ada Park]] once\n[[Ada Park]] twice" }, ["Ada Park"]),
+    { field: "body", line: 1, text: "Ada Park once" }, "several lines: the first");
+  same(linkLine({ body }, ["Carol"]), null);
+  same(linkLine(undefined, ["Ada Park"]), null);
 });
 
 test("person backlinks: a link's row shows the line around it once its text is in", () => {
@@ -94,6 +100,64 @@ test("person backlinks: a link's row shows the line around it once its text is i
   const linkTexts = { of: (id) => (id === 22 ? { body: "Ask [[Ada Park]] about the pricing tiers before Friday.", agenda: "" } : undefined) };
   const rows = section("personBacklinks").rows(ctx({ linkTexts }), person);
   assertEqual(rows.find((row) => row.id === 22).context, "Ask Ada Park about the pricing tiers before Friday.");
+  same(rows.find((row) => row.id === 22).at, { field: "body", line: 0 }, "Enter opens it at the link's line");
+});
+
+test("person backlinks: a link row carries its line, a meeting's agenda link its field; the note window's section too", () => {
+  const person = new NoteTree(NOTES).get(10);
+  const links = new Links([{ id: 22, targets: ["Ada Park"] }, { id: 1, targets: ["Ada Park"] }]);
+  const texts = { 22: { body: "intro\n\n- [[Ada Park]] owns it", agenda: "" }, 1: { body: "", agenda: "1. Pricing\n2. [[Ada Park]] on tiers" } };
+  const linkTexts = { of: (id) => texts[id] };
+  const rows = section("personBacklinks").rows(ctx({ links, linkTexts, mentions: [] }), person);
+  same(rows.find((row) => row.id === 22).at, { field: "body", line: 2 });
+  same(rows.find((row) => row.id === 1).at, { field: "agenda", line: 1 }, "a dashboard source carries its line too");
+  const side = section("backlinks").rows(ctx({ links, linkTexts, mentions: [] }), person);
+  same(side.find((row) => row.id === 22).at, { field: "body", line: 2 }, "the note window's Backlinks");
+  same(side.find((row) => row.id === 1).at, { field: "agenda", line: 1 });
+  const unloaded = section("backlinks").rows(ctx({ links, mentions: [] }), person);
+  assertEqual(unloaded.find((row) => row.id === 22).at, undefined, "no text yet: the top");
+});
+
+test("open from a backlink: a dashboard source with a line opens in the note window there; without, the dashboard", async () => {
+  const calls = [];
+  const app = { role: "main", isDashboard: (id) => id === 1,
+    openInNoteWindow: (id, at, options) => calls.push(["window", id, at, options]), open: async (id) => { calls.push(["open", id]); return false; } };
+  await NotesApp.prototype.openFromHub.call(app, 1, { field: "body", line: 3 });
+  same(calls.at(-1), ["window", 1, { field: "body", line: 3 }, { live: false }], "the main window stays where it is");
+  await NotesApp.prototype.openFromHub.call(app, 22, { field: "agenda", line: 1 });
+  same(calls.at(-1), ["window", 22, { field: "agenda", line: 1 }, undefined], "a plain note: as before");
+  await NotesApp.prototype.openFromHub.call(app, 1, null);
+  same(calls.at(-1), ["open", 1], "no line: the dashboard, as before");
+});
+
+test("open from a backlink: the note window's live message for a dashboard's line leaves the main window where it was", () => {
+  const shown = [];
+  const sent = [];
+  const app = { quietLiveId: null, say() {}, tree: new NoteTree(NOTES), changes: { send: (message) => sent.push(message) },
+    views: { pages: { live: {} } }, showView: (view) => shown.push(view) };
+  // The note window already open: the main window sends it { type: "open" }.
+  const opened = window.open;
+  window.open = () => ({ focus() {}, location: { href: "http://127.0.0.1/note.html" } });
+  try {
+    NotesApp.prototype.openInNoteWindow.call(app, 1, { field: "body", line: 3 }, { live: false });
+  } finally {
+    window.open = opened;
+  }
+  same(sent.map((message) => [message.type, message.id]), [["open", 1]]);
+  same(shown, [], "openInNoteWindow itself leaves the main window alone");
+  NotesApp.prototype.noteWindowOpened.call(app, 1);
+  same(shown, [], "Live stays down for the backlink's note");
+  NotesApp.prototype.noteWindowOpened.call(app, 22);
+  same(shown, ["live"], "a note opened in the note window afterwards brings Live up, as before");
+});
+
+test("open from a backlink: in the note window, the cursor goes to the line in its field (clamped by goToLine)", async () => {
+  const went = [];
+  const box = (name) => ({ goToLine: (line) => went.push([name, line]), focus() {} });
+  const app = { role: "note", isDashboard: () => false, open: async () => true, editor: box("body"), agendaEditor: box("agenda"), agenda: { id: 20 } };
+  await NotesApp.prototype.openFromHub.call(app, 20, { field: "agenda", line: 4 });
+  await NotesApp.prototype.openFromHub.call(app, 20, { field: "body", line: 12 });
+  same(went, [["agenda", 4], ["body", 12]]);
 });
 
 test("person backlinks: a meeting's meta line and order go by its own day, not its last change", () => {
@@ -121,6 +185,50 @@ test("link texts: fetched once per change, then held; a failure is not asked aga
   texts.want([{ id: 1, updated_at: "b" }]);
   await new Promise((resolve) => setTimeout(resolve, 0));
   assertEqual(asked.join(), "1,2,1", "changed: fetched again");
+});
+
+test("link texts: a changed note keeps its last texts until the new ones arrive", async () => {
+  let body = "old";
+  let release = () => {};
+  const texts = new LinkTexts({ get: (id) => new Promise((resolve) => { release = () => resolve({ id, body }); }) });
+  texts.want([{ id: 1, updated_at: "a" }]);
+  release();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  body = "new";
+  texts.want([{ id: 1, updated_at: "b" }]);
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assertEqual(texts.of(1).body, "old", "while the change is fetched");
+  release();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assertEqual(texts.of(1).body, "new");
+});
+
+test("person page: the cursor stays on a link row when its line arrives", () => {
+  const page = document.createElement("main");
+  page.dataset.role = "main";
+  const host = document.createElement("section");
+  page.append(document.createElement("div"), host);
+  document.body.append(page);
+  const opened = [];
+  try {
+    const hub = new HubPage({ page, line: document.createElement("div"), section: host,
+      onOpen: (id, where) => opened.push(`${id}${where ? `@${where.line}` : ""}`), onLeave() {}, dashboard: true });
+    hub.show(ctx(), 10);
+    hub.focus();
+    const list = host.querySelector(".hub__list");
+    const tab = () => list.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab", bubbles: true, cancelable: true }));
+    while (!host.querySelector(".hub__section--personBacklinks [role=option][aria-selected=true]")) tab();
+    press("j");
+    assertTrue(activeText(host).startsWith("Launch plan"), `the link row: ${activeText(host)}`);
+    const linkTexts = { of: (id) => (id === 22 ? { body: "# Plan\n- ask [[Ada Park]] for dates" } : undefined) };
+    hub.show(ctx({ linkTexts }), 10);
+    assertTrue(activeText(host).startsWith("Launch plan"), `still the link row: ${activeText(host)}`);
+    press("Enter");
+    assertEqual(opened.pop(), "22@1", "at the link's line");
+  } finally {
+    page.remove();
+    localStorage.removeItem("paradigm.hub.folds");
+  }
 });
 
 function withPage(body) {

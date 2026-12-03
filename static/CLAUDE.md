@@ -107,7 +107,8 @@ static/
                          line and the lines indented under it; which person a name reaches;
                          who mentions a person; rewriting a renamed person's; pure),
                          backlink-context.js (a person's dashboard Backlinks row: the one
-                         plain line around the mention or link, trimmed; the kind word; pure),
+                         plain line around the mention or link, trimmed, with the link's
+                         field and line, where Enter opens it; the kind word; pure),
                          link-texts.js (the texts of the notes linking to the person shown,
                          fetched once per change for those link lines),
                          capture.js (:t's words: a name first delegates, a name later is who I

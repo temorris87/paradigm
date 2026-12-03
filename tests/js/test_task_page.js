@@ -11,8 +11,9 @@ import { TASK_PAGE_KEYS, taskPageAction } from "../../static/js/tasks/task-page-
 import { TaskPage, goneReason } from "../../static/js/tasks/task-page.js";
 import { MAX_TASK_DEPTH, Tasks, moveTarget, taskTree } from "../../static/js/tasks/tasks-model.js";
 import { SIDE_CARDS, dueChip, fileDetail, freeSlotFor, headChips, historyRows, nextBlockText, noSlotText, placedText,
-  shortDay, sourceOf, subtaskCount, taskFacts, toAnswerText } from "../../static/js/tasks/task-page-model.js";
+  shortDay, sourceAt, sourceOf, subtaskCount, taskFacts, toAnswerText } from "../../static/js/tasks/task-page-model.js";
 import { Meetings } from "../../static/js/meetings/meetings-model.js";
+import { quoteLine } from "../../static/js/notes/capture-model.js";
 import { countingReveals } from "./reveals.js";
 import { assertEqual as same, assertTrue, test } from "./harness.js";
 
@@ -470,7 +471,7 @@ function fakeTaskApi(calls, { files = [], events = [] } = {}) {
   };
 }
 
-async function withFullPage(body, { files = [], events = [], list = TASKS, taskId = 10, sessions = [] } = {}) {
+async function withFullPage(body, { files = [], events = [], list = TASKS, taskId = 10, sessions = [], api = null } = {}) {
   const section = document.createElement("section");
   document.body.append(section);
   const notes = new NoteTree([...NOTES, { id: 7, parent_id: 1, title: "2026-11-25 Portal review", kind: "meeting" }]);
@@ -480,6 +481,10 @@ async function withFullPage(body, { files = [], events = [], list = TASKS, taskI
   Object.assign(app.tasksApi, fakeTaskApi(app.calls, { files, events }));
   Object.assign(app, { today: () => TODAY_AT, meetings: ctx.meetings, sessions, timeSettings: SETTINGS,
     filesApi: { open: async (id) => app.calls.push(["openFile", id]) } });
+  if (api) {
+    app.api = { get: async (id) => { app.calls.push(["get", id]); return api.get ? api.get(id) : { id, body: api.body }; } };
+    app.openFromHub = async (id, at) => app.calls.push(["openFromHub", id, at]);
+  }
   const page = new TaskPage(section, { app: () => app, onLeave() {} });
   try {
     page.show(ctx);
@@ -538,6 +543,77 @@ test("task page: From a meeting and History; Enter on them opens the note", () =
   await tick();
   assertEqual(app.calls.at(-1), ["open", 7], "the source's row");
 }, { events: EVENTS, list: TASKS.map((each) => (each.id === 10 ? { ...each, source_id: 7, quote: "T: book the van" } : each)) }));
+
+test("task page model: From's line, found by the task's quote as the capture marks are", () => {
+  assertEqual(quoteLine("- T: book the van", ["# Notes", "- T: book the van and more", "  - T: book the van  ", "- T: book the van"]), 2,
+    "a whole line (trimmed) wins, the first of them");
+  assertEqual(quoteLine("the van", ["# Notes", "- book the van", "the van later"]), 1, "else the first that holds it");
+  assertEqual(quoteLine("gone", ["a"]), null);
+  assertEqual(sourceAt({ quote: "book the van" }, { body: "a\nb\n- book the van" }), { field: "body", line: 2 });
+  assertEqual(sourceAt({ quote: "book the van" }, { body: "a\nb" }), null, "the line deleted: the top");
+  assertEqual(sourceAt({ quote: "" }, { body: "a" }), null, "no quote: the top");
+  assertEqual(sourceAt({ quote: "a" }, null), null, "no text: the top");
+});
+
+test("task page: From opens the source at the line it was captured from; gone from the note, at the top", async () => {
+  const list = TASKS.map((each) => (each.id === 10 ? { ...each, source_id: 7, quote: "T: book the van" } : each));
+  for (const [body, expected] of [["# Review\n\n- T: book the van\n- more", ["openFromHub", 7, { field: "body", line: 2 }]],
+    ["# Review\n- more", ["open", 7]]]) {
+    await withFullPage(async ({ section, app }) => {
+      press(section, "G");
+      press(section, "k");
+      press(section, "k");
+      assertTrue(section.querySelector("[aria-selected=true] .task-source__title, [aria-selected=true].task-source__title")
+        || section.querySelector(".task-card--source [aria-selected=true]"), "the From row");
+      press(section, "Enter");
+      await tick();
+      await tick();
+      assertEqual(app.calls.at(-1), expected);
+      assertEqual(app.calls.filter(([kind]) => kind === "get"), [["get", 7], ["get", 7]], "as the page drew, and again at the key");
+    }, { events: EVENTS, list, api: { body } });
+  }
+});
+
+function pressFrom(section) {
+  press(section, "G");
+  press(section, "k");
+  press(section, "k");
+  press(section, "Enter");
+}
+
+test("task page: From reads the note again at the key, for a line deleted in the note window since the page drew", async () => {
+  const list = TASKS.map((each) => (each.id === 10 ? { ...each, source_id: 7, quote: "T: book the van" } : each));
+  const note = { body: "# Review\n- T: book the van" };
+  await withFullPage(async ({ section, app }) => {
+    await tick();
+    note.body = "# Review\n- more";
+    pressFrom(section);
+    await tick();
+    await tick();
+    assertEqual(app.calls.at(-1), ["open", 7], "the line is gone now: the top");
+  }, { events: EVENTS, list, api: { get: (id) => ({ id, body: note.body }) } });
+});
+
+test("task page: From falls back on the text read as the page drew; a failed read there is asked again", async () => {
+  const list = TASKS.map((each) => (each.id === 10 ? { ...each, source_id: 7, quote: "T: book the van" } : each));
+  let fails = 1;
+  let failAll = false;
+  await withFullPage(async ({ section, app, page, ctx }) => {
+    await tick();
+    assertEqual(page.sourceText, null, "the failed read is forgotten");
+    page.show(ctx);
+    await tick();
+    assertEqual(page.sourceText.texts, { body: "# Review\n- T: book the van" }, "read again at the next draw");
+    failAll = true;
+    pressFrom(section);
+    await tick();
+    await tick();
+    assertEqual(app.calls.at(-1), ["openFromHub", 7, { field: "body", line: 1 }], "the read at the key failed: the drawn text");
+  }, { events: EVENTS, list, api: { get: (id) => {
+    if (failAll || fails-- > 0) throw new Error("busy");
+    return { id, body: "# Review\n- T: book the van" };
+  } } });
+});
 
 test("task page: s puts a block in the first free slot and says where", () => withFullPage(async ({ section, app }) => {
   press(section, "s");
