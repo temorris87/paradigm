@@ -71,14 +71,14 @@ const PROJECT_ONLY = HUB_KEYS.filter((entry) => entry.only === "project").map((e
 // A project's page: its bar as Figma draws it (projectHint:).
 const PROJECT_DASHBOARD = { name: "Project", table: keysFor("project"), field: "projectHint" };
 const DASHBOARD = { name: "Dashboard", table: keysFor(null), without: PROJECT_ONLY };
-// A person's page: its own keys (Tab, a, r, n, o) and its own bar; h l after j k, as on the
-// other dashboards.
+// A person's page: its own keys (Tab, z, r, n, o) and its own bar; h l after j k, as on the
+// other dashboards; Tasks' keys as a project's (spec 088).
 const PERSON = {
   name: "Person",
   table: keysFor("person"),
   without: PROJECT_ONLY,
-  bar: { next: "move", previousLane: "columns", nextColumn: "next column", toggle: "done", delegate: "delegate", addTopic: "add topic",
-    raised: "raised", oneOnOne: "1:1 notes", openRow: "open" },
+  bar: { next: "move", previousTab: "tabs", previousLane: "columns", nextColumn: "next card", toggle: "done", delegate: "delegate",
+    edit: "edit", snooze: "snooze", add: "add", raised: "raised", oneOnOne: "1:1 notes", openRow: "open" },
 };
 
 // Entries of a scoped table the bar shows: the list's, not the search box's.

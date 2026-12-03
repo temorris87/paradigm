@@ -10,6 +10,7 @@ import { peoplePage } from "../../static/js/people/people-page.js";
 import { delegateNewDialog, oweNewDialog, taskHubOptions } from "../../static/js/people/topic-commands.js";
 import { Meetings } from "../../static/js/meetings/meetings-model.js";
 import { Records } from "../../static/js/records/records-model.js";
+import { Tasks } from "../../static/js/tasks/tasks-model.js";
 import { assertEqual, assertTrue, test } from "./harness.js";
 
 const T = "2026-11-21T12:00:00.000Z";
@@ -576,40 +577,80 @@ function withPersonPage(body, ctxMore = {}) {
   });
 }
 
-const activeText = (section) => section.querySelector("[aria-selected=true]")?.textContent ?? "";
+const activeText = (section) => section.querySelector("[role=option][aria-selected=true]")?.textContent ?? "";
 
 test("person page: the main window draws no card line; its head shows the details", () => withPersonPage(({ line }) => {
   assertTrue(line.hidden, "no Person · email · Org · Role ✎ line under the head");
   assertEqual(line.textContent, "");
 }));
 
-test("person page: three cards, then Backlinks, and Notes over Together; chips and empty lines", () => withPersonPage(({ section }) => {
+test("person page (088): Tasks on the left, To Raise over one tabbed card; chips and empty lines", () => withPersonPage(({ section }) => {
   const list = section.querySelector(".hub__list");
-  assertTrue(list.classList.contains("hub__list--cards"));
-  const lanes = [...list.children].map((lane) => [...lane.querySelectorAll(".hub__label")].map((l) => l.textContent).join("+"));
-  assertEqual(lanes.join(" | "), "They Owe Me | I Owe Ada | To Raise Next 1:1 | Backlinks | Notes+Together");
+  assertTrue(list.classList.contains("hub__list--lanes") && !list.classList.contains("hub__list--cards"), "two lanes, no row of cards");
+  const lanes = [...list.children].map((lane) => [...lane.children].map((node) => node.className.split(" ")[1]).join("+"));
+  assertEqual(lanes.join(" | "), "hub__section--personTasks | hub__section--raise+hub__section--personBacklinks");
   const card = (key) => section.querySelector(`.hub__section--${key}`);
-  assertEqual([...card("waiting").querySelectorAll(".chip")].map((c) => c.textContent).join(), "Follow up Mon");
-  assertEqual(card("waiting").querySelector(".hub__detail").textContent, "Rollout · not placed");
-  assertEqual([...card("owe").querySelectorAll(".chip")].map((c) => c.textContent).join(), "Overdue 1 d");
-  assertTrue(card("owe").querySelector(".chip").classList.contains("chip--danger"));
-  assertEqual(card("owe").querySelector(".hub__detail").textContent, "Rollout · not placed");
+  const tasks = card("personTasks");
+  assertEqual(tasks.querySelector(".hub__label").textContent, "Tasks");
+  assertEqual(tasks.querySelector(".hub__count").textContent, "2 open");
+  assertEqual([...tasks.querySelectorAll(".hub__heading button")].map((b) => `${b.textContent}/${b.title}`).join(),
+    "+ Delegate/Delegate (a),+ Task/A task I owe them");
+  // All first, chosen; then the groups' tabs.
+  const tabs = [...tasks.querySelectorAll(".task-tabs [role=tab]")];
+  assertEqual(tabs.map((tab) => tab.title).join(), "All · 2,Late Tasks · 1,Follow Up · 1,Due This Week · 0,Later · 0,No Due Date · 0");
+  assertEqual(tabs[0].getAttribute("aria-selected"), "true", "opens on All");
+  assertTrue(!tasks.querySelector(".hub__subheading"), "All has no subheadings");
+  // Late first (I owe, overdue), then the follow-up (they owe).
+  const rows = [...tasks.querySelectorAll(".hub__row")];
+  assertEqual(rows.map((row) => row.querySelector(".hub__title").textContent).join(), "Review her draft,Send the figures");
+  assertEqual(rows.map((row) => [...row.querySelectorAll(".chip")].map((c) => c.textContent).join("+")).join(),
+    "I owe+Overdue 1 d,They owe+Follow up Mon");
+  assertTrue(rows[0].querySelector(".chip").classList.contains("chip--neutral"), "the way it goes: a neutral chip");
+  assertEqual(rows.map((row) => row.querySelector(".hub__detail").textContent).join(), "Rollout · not placed,Rollout · not placed");
+  assertEqual(rows.map((row) => row.querySelector(".hub__date").textContent).join(), ",", "no date column: the chips say it");
   assertEqual(card("raise").querySelector(".hub__empty").textContent, "Nothing to raise.");
-  assertEqual(card("personNotes").querySelector(".hub__empty").textContent, "No notes.");
+  assertEqual([...card("raise").querySelectorAll("[data-action=add]")].map((b) => `${b.textContent}/${b.title}`).join(), "+ Topic/Topic (a)");
+  // The tabbed card: Backlinks (its count), Notes and Together (none).
+  const cardTabs = [...section.querySelectorAll(".hub__section--personCard .hub__heading [role=tab]")];
+  assertEqual(cardTabs.map((tab) => tab.title).join(), "Backlinks · 0,Notes,Together");
   assertEqual(card("personBacklinks").querySelector(".hub__empty").textContent, "No notes link here yet.");
-  assertEqual(card("personBacklinks").querySelector(".hub__count").textContent, "0");
   assertTrue(!card("personBacklinks").querySelector(".hub__caption"), "no foot line without rows");
-  const together = [...card("together").querySelectorAll(".hub__row")].map((r) => r.textContent);
-  assertEqual(together.join(" / "), "RolloutProject · LeadRole…Remove / Last Together1:1 Ada · Thu 26 Nov / Meetings This Month3 / Archived 0");
-  assertEqual([...card("waiting").querySelectorAll("[data-action=add]")].map((b) => b.textContent).join(), "+ Delegate");
-  assertEqual([...card("owe").querySelectorAll("[data-action=add]")].map((b) => b.textContent).join(), "+ Task");
-  assertEqual([...card("raise").querySelectorAll("[data-action=add]")].map((b) => b.textContent).join(), "+ Topic");
-  // a always adds a topic here, so only To Raise's button names the key.
-  assertEqual([...section.querySelectorAll("button[data-action=add]")].map((b) => b.title).join(),
-    "Delegate,Task,Topic (a),Edit ↗,Add to a Hub");
+  assertTrue(!section.querySelector(".hub__section--waiting, .hub__section--owe"), "no They Owe Me or I Owe cards");
 }));
 
-test("person page: Tab and Shift+Tab cross the columns; a, r, n, o, Space and d", () => withPersonPage(({ section, hub, calls }) => {
+test("person page (088): the tabs: > to Late Tasks, < back to All; the choice kept per person", () => withPersonPage(({ section, hub, ctx }) => {
+  hub.focus();
+  const tasks = () => section.querySelector(".hub__section--personTasks");
+  const chosen = () => tasks().querySelector(".task-tabs [aria-selected=true]").dataset.tab;
+  const titles = () => [...tasks().querySelectorAll(".hub__row .hub__title")].map((t) => t.textContent).join();
+  press(">");
+  assertEqual(chosen(), "late");
+  assertEqual(titles(), "Review her draft", "only the overdue task");
+  press("<");
+  assertEqual(chosen(), "all");
+  press("<");
+  assertEqual(chosen(), "undated", "wraps round");
+  assertEqual(tasks().querySelector(".hub__empty").textContent, "Nothing here");
+  hub.show(ctx, 11);
+  assertEqual(chosen(), "all", "another person opens on All");
+  hub.show(ctx, 10);
+  assertEqual(chosen(), "undated", "Ada's tab remembered");
+}));
+
+test("person page (088): no open tasks: No tasks., All's count 0", () => withPersonPage(({ section }) => {
+  const tasks = section.querySelector(".hub__section--personTasks");
+  assertEqual(tasks.querySelector(".hub__empty").textContent, "No tasks.");
+  assertEqual(tasks.querySelector(".task-tabs [role=tab]").title, "All · 0");
+  assertEqual(tasks.querySelector(".hub__count").textContent, "0 open");
+}, { tasks: new Tasks([]) }));
+
+test("person page (088): a task delegated to them and for them shows once", () => withPersonPage(({ section }) => {
+  const rows = [...section.querySelectorAll(".hub__section--personTasks .hub__row")];
+  assertEqual(rows.map((row) => row.querySelector(".hub__title").textContent).join(), "Both ways");
+  assertEqual(rows[0].querySelector(".chip").textContent, "They owe");
+}, { tasks: new Tasks([adaTask(5, "Both ways", { delegate_id: 10, for_person_id: 10 })]) }));
+
+test("person page (088): Tab: Tasks, To Raise, the tabbed card; a, z, Space, d, e, n, o", () => withPersonPage(({ section, hub, calls }) => {
   hub.focus();
   const list = section.querySelector(".hub__list");
   const tab = (shiftKey = false) => {
@@ -617,37 +658,46 @@ test("person page: Tab and Shift+Tab cross the columns; a, r, n, o, Space and d"
     list.dispatchEvent(event);
     return event.defaultPrevented;
   };
-  assertTrue(activeText(section).includes("Send the figures"), `starts on the first task: ${activeText(section)}`);
-  assertTrue(tab());
-  assertTrue(activeText(section).includes("Review her draft"), "I owe");
+  assertTrue(activeText(section).includes("Review her draft"), `starts on the first task: ${activeText(section)}`);
   press("Enter");
   press("o");
-  assertEqual(calls.splice(0).join("|"), "openTask owe 2|openTask owe 2");
+  assertEqual(calls.splice(0).join("|"), "openTask personTasks 2|openTask personTasks 2");
   press(" ");
   press("d");
-  assertEqual(calls.splice(0).join("|"), "done owe 2|delegate owe 2");
+  press("e");
+  press("z");
+  assertEqual(calls.splice(0).join("|"), "done personTasks 2|delegate personTasks 2|edit personTasks 2|snooze personTasks 2");
+  press("j");
+  assertTrue(activeText(section).includes("Send the figures"));
+  press("d");
+  assertEqual(calls.splice(0).join("|"), "takeBack personTasks 1", "d on a task they owe: take it back");
+  press("a");
+  press("n");
+  assertEqual(calls.splice(0).join("|"), "add personTasks 10|oneOnOne 10", "a on Tasks: + Delegate");
   assertTrue(tab());
   assertTrue(activeText(section).includes("To Raise"), "an empty card: its heading");
   press("a");
-  press("n");
-  assertEqual(calls.splice(0).join("|"), "addTopic 10|oneOnOne 10");
+  assertEqual(calls.splice(0).join("|"), "add raise 10", "a on To Raise: a topic");
   assertTrue(tab());
-  assertTrue(activeText(section).includes("Backlinks"), "Backlinks: its heading, with none");
-  assertTrue(tab());
-  assertTrue(activeText(section).includes("Notes"));
-  assertTrue(tab());
-  assertTrue(activeText(section).startsWith("Rollout"), "Together's first row");
+  assertTrue(section.querySelector(".hub__section--personCard > .hub__heading[aria-selected=true]"), "the tabbed card: its heading, with no backlinks");
+  press("a");
+  assertEqual(calls.splice(0).join("|"), "", "a does nothing on the tabbed card");
+  press(">");
+  assertTrue(section.querySelector(".hub__section--personNotes"), "> to Notes");
+  press(">");
+  assertTrue(activeText(section).startsWith("Rollout"), `Together's first row: ${activeText(section)}`);
   press("r");
   assertEqual(calls.splice(0).join("|"), "role active 2", "r on a hub row: its Role…");
-  assertTrue(!tab(), "past the last column, Tab leaves");
+  assertTrue(!tab(), "past the last card, Tab leaves");
   assertTrue(tab(true));
-  assertTrue(activeText(section).includes("Notes"), "Shift+Tab goes back");
+  assertTrue(activeText(section).includes("To Raise"), "Shift+Tab goes back");
+  section.querySelector(".hub__section--personTasks [data-action=oweTask]").click();
+  assertEqual(calls.splice(0).join("|"), "oweTask 10", "+ Task: one I owe them");
 }));
 
-test("person page: r marks a topic raised; Archived n unfolds the archived list", () => withPersonPage(({ section, hub, calls }) => {
+test("person page: r marks a topic raised; Archived n unfolds the archived list inside Together", () => withPersonPage(({ section, hub, calls }) => {
   hub.focus();
   const list = section.querySelector(".hub__list");
-  list.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab", bubbles: true, cancelable: true }));
   list.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab", bubbles: true, cancelable: true }));
   assertTrue(activeText(section).startsWith("○Bring the plan"), activeText(section));
   // Each button names the key the hint bar gives it on this page.
@@ -655,13 +705,18 @@ test("person page: r marks a topic raised; Archived n unfolds the archived list"
     "Raised (r),Remove (x)");
   press("r");
   assertEqual(calls.splice(0).join("|"), "done raise 7");
-  assertTrue(!section.querySelector(".hub__section--togetherArchived"), "folded until asked");
+  [...section.querySelectorAll(".hub__section--personCard [role=tab]")].find((t) => t.dataset.tab === "together").click();
+  const rows = () => [...section.querySelectorAll(".hub__section--together .hub__row")].map((row) => row.textContent);
+  assertEqual(rows().length, 4, "folded until asked");
   [...section.querySelectorAll(".hub__row")].find((row) => row.textContent.startsWith("Archived")).click();
-  assertTrue(section.querySelector(".hub__section--togetherArchived"), "Archived shown");
+  assertEqual(rows().length, 5, "Archived shown");
+  assertTrue(rows()[4].startsWith("Old project"), rows()[4]);
   assertTrue(activeText(section).startsWith("Archived"), "the cursor stays on the line");
   press("Enter");
-  assertTrue(!section.querySelector(".hub__section--togetherArchived"), "Enter folds it again");
-}, { topics: [{ id: 7, person_id: 10, text: "Bring the plan", source_note_id: null, raised_at: "" }], body: { id: 10, text: "Likes **short** updates" } }));
+  assertEqual(rows().length, 4, "Enter folds it again");
+}, { topics: [{ id: 7, person_id: 10, text: "Bring the plan", source_note_id: null, raised_at: "" }], body: { id: 10, text: "Likes **short** updates" },
+  tree: new NoteTree([...ADA_NOTES, { id: 40, parent_id: null, title: "Old project", kind: "project", archived_at: T, updated_at: T }]),
+  people: new People(ADA_PEOPLE.map((p) => (p.id === 10 ? { ...p, hubs: [...p.hubs, { hub_id: 40, role: "" }] } : p))) }));
 
 // Drawn with the real stylesheets in a shadow root (their rules never touch the test page), in a
 // box as wide as one card at a 1400 px window.
@@ -711,12 +766,13 @@ test("person page: a To raise row wraps its topic and shows its source in full, 
   }
 });
 
-test("person page: They owe me rows name the hub and where the task is placed", () => withPersonPage(({ section }) => {
-  const detail = section.querySelector(".hub__section--waiting .hub__detail").textContent;
-  assertTrue(detail.startsWith("Rollout · 45 min placed "), detail);
+test("person page: a task's row names the hub and where it is placed", () => withPersonPage(({ section }) => {
+  const detail = [...section.querySelectorAll(".hub__section--personTasks .hub__detail")].map((d) => d.textContent);
+  assertTrue(detail.some((text) => text.startsWith("Rollout · 45 min placed ")), detail.join());
 }, { sessions: [{ id: 1, task_id: 1, day: "2026-11-30", start: "09:00", end: "09:45" }] }));
 
-test("person page: the Notes card renders the text; Enter edits it", () => withPersonPage(({ section, hub, calls }) => {
+test("person page: the Notes tab renders the text; Enter edits it", () => withPersonPage(({ section, calls }) => {
+  [...section.querySelectorAll(".hub__section--personCard [role=tab]")].find((t) => t.dataset.tab === "personNotes").click();
   const notes = section.querySelector(".hub__section--personNotes");
   assertEqual(notes.querySelector(".hub__doc").innerHTML, "<p>Likes updates</p>");
   notes.querySelector(".hub__row").click();

@@ -15,9 +15,9 @@ static/
   css/                   dashboard.css (the main window's dashboard: sections in lanes that
                          fit the window from 1100 px, each card's rows scrolling under
                          its heading: spec 077),
-                         person-cards.css (a person's dashboard: the three cards in a
-                         row, Backlinks and, beside it, Notes over Together (two cards)
-                         under them, stacked under 1100 px),
+                         person-cards.css (a person's dashboard: Tasks two-thirds wide,
+                         To Raise over one tabbed card of Backlinks, Notes and Together
+                         beside it, stacked under 1100 px; the rows' two lines),
                          history.css (a project's History page: its bar, tabs, week
                          groups), import-panel.css (the Week Plan's
                          Import panel over the greyed grid), folder-page.css, task-page.css (a
@@ -193,15 +193,17 @@ static/
                          area's dashboard (DASHBOARD_LAYOUT.templates, by ctx.templatesAreaId):
                          Text Templates across both lanes, a foot line; a meeting's Agreed in This Meeting (its captures, in place of
                          its Questions and Decisions); a plain note's Tasks and Files; a
-                         person's They Owe Me, I Owe, To Raise (three cards in a row on the
-                         dashboard), Backlinks (wide, with each note's context line), Notes
-                         and Together beside it (Archived unfolds under Together); pure), dashboard.js (the main window: a hub's text
+                         person's dashboard (spec 088): Tasks (They owe and I owe, All
+                         first, then the groups' tabs), To Raise, one tabbed card of
+                         Backlinks (each note's context line), Notes and Together (Archived
+                         unfolds inside it); the note window's They Owe Me, I Owe; pure), dashboard.js (the main window: a hub's text
                          rendered with Edit ↗),
                          project-facts.js (status, due, next meeting texts; a project's
                          head: due in n days, its On Hold chip, its Outcome, initials; pure),
                          hub-areas.js (project <-> area; pure), hub-folds.js (folded
                          sections, remembered per kind), hub-keys.js (THE sections key table;
-                         page: "person" rows work only on a person's page: Tab, a, r, n, o)
+                         page: "person" rows work only on a person's page: Tab, z (snooze),
+                         r, n, o; a there adds on Tasks and To Raise only)
   js/history/            a project's History page (&history=ID, g h): history-model.js (every
                          dated thing it has as rows by week, tabs, counts, search, pages of 4
                          weeks, historyCounts: the counts a project page's footers say; pure),
@@ -378,7 +380,8 @@ static/
                          Follow Up, Due This Week, Later, No Due Date; the rows' "was due
                          Tue" / "due Thu" / "Name · Fri"; the tabs' counts, filter,
                          opening tab and wrap; pure),
-                         task-tabs.js (the Late Tasks · Follow Up · ... tab row, no All:
+                         task-tabs.js (the Late Tasks · Follow Up · ... tab row, All only
+                         on a person's Tasks (task-groups.js PERSON_TASK_TABS):
                          an icon (ui/icons.js) with a count badge each, the tooltip naming
                          it, over a page's Tasks, Up Next (+ Questions) and the Week tray;
                          any list of tabs, so a tabbed card's too: a null count no badge),

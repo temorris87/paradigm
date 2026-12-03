@@ -105,7 +105,9 @@ test("hub keys: one table, Tab bound only on a person, modifiers left to the bro
   assertEqual(hubAction({ key: "Tab" }), null, "Tab moves the focus on");
   assertEqual(hubAction({ key: "Tab" }, "person"), "nextColumn");
   assertEqual(hubAction({ key: "Tab", shiftKey: true }, "person"), "previousColumn");
-  assertEqual(hubAction({ key: "a" }, "person"), "addTopic");
+  assertEqual(hubAction({ key: "a" }, "person"), "add", "a person's a: the section's add, on Tasks and To Raise (spec 088)");
+  assertEqual(hubAction({ key: "z" }, "person"), "snooze", "z on a person's task snoozes it");
+  assertEqual(hubAction({ key: "z" }), "fold");
   assertEqual(hubAction({ key: "a" }), "add");
   assertEqual(hubAction({ key: "r" }, "person"), "raised");
   assertEqual(hubAction({ key: "n" }, "person"), "oneOnOne");
@@ -359,7 +361,7 @@ test("hub card: its buttons call the controls with the hub", () => {
 
 test("hub sections: add buttons; link rows can be changed", () => {
   const withAdd = HUB_SECTIONS.filter((each) => each.add).map((each) => each.key).join();
-  assertEqual(withAdd, "projects,questions,openQuestions,tasks,owe,raise,waiting,personNotes,together,files,textTemplates,decisions,notes,meetings,areaMeetings,upcomingMeetings,openTasks,projectQuestions,nextMeetings,latestDecisions,projectPeople,people,active");
+  assertEqual(withAdd, "projects,questions,openQuestions,tasks,owe,personTasks,raise,waiting,personNotes,together,files,textTemplates,decisions,notes,meetings,areaMeetings,upcomingMeetings,openTasks,projectQuestions,nextMeetings,latestDecisions,projectPeople,people,active");
   const projectRows = section("projects").rows({ tree: tree(), today: TODAY }, tree().get(1));
   assertEqual(projectRows.map((row) => row.actions.map((action) => action.key).join("+")).join(), "remove,remove");
 });
@@ -406,9 +408,11 @@ test("dashboard: every lane's section is in the table; a project's and an area's
   assertEqual(dashboardFor({ kind: "area" }).emptyLine, "none");
   assertEqual(lanes("area"), "projects | tasks | areaCard[areaMeetings,questions,decisions,people,notes,files]",
     "an area's Projects come first, across both lanes, a plain card (no Portfolio, no Status tab: spec 086)");
-  const cards = dashboardFor({ kind: "person" });
-  assertEqual(["wide", "cards", "act", "know"].map((lane) => cards[lane].map((each) => each.key).join()).join(" | "),
-    " | waiting,owe,raise | personBacklinks | personNotes,together,togetherArchived");
+  assertEqual(lanes("person"), " | personTasks | raise,personCard[personBacklinks,personNotes,together]",
+    "a person (spec 088): Tasks, then To Raise over one tabbed card");
+  assertEqual(dashboardFor({ kind: "person" }).cards.length, 0, "no row of cards any more");
+  assertEqual(dashboardFor({ kind: "person" }).stops, "sections", "Tab stops at each card");
+  assertEqual(dashboardFor({ kind: "project" }).stops, "lanes");
   assertEqual(dashboardFor({ kind: "meeting" }), null, "the note window's single list for the rest");
   assertEqual(DASHBOARD_LAYOUT.phase, undefined, "no phase dashboard");
 });

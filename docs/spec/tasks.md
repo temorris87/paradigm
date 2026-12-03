@@ -156,8 +156,9 @@ How the app behaves. Kept up to date by each feature that changes it.
   (today to this week's Sunday), **Later**, **No Due Date**. Each subheading shows its count.
   It applies to a project's, an area's and a plain note's Tasks (subtasks stay
   nested under their parent, not grouped; a note's done tasks come last under **Done**), the
-  Week's To Plan tray (week.md) and Today's Up Next (navigation.md); not the person page's
-  cards or a task page's subtasks. Rows say what their group asks: a late one a quiet "was due
+  Week's To Plan tray (week.md), Today's Up Next (navigation.md) and, since feature 088, a
+  person page's Tasks (people.md; the note window's They Owe Me and I Owe stay ungrouped); not
+  a task page's subtasks. Rows say what their group asks: a late one a quiet "was due
   Tue" ("was due 20 Nov" over 6 days ago; no red dot, though the note window's bar still
   counts it in "1 late"), a follow-up "Ben Ortiz · Fri", the others "due Thu". `j`/`k` move
   over the rows and pass the subheadings; `{` `}` still go section to section (no Show All
@@ -168,7 +169,9 @@ How the app behaves. Kept up to date by each feature that changes it.
   Due This Week · Later · No Due Date**, on a project's, an area's, a resource's, a
   meeting's and a plain note's Tasks (both windows), Today's Up Next and the Week tray's To Plan
   (the row wraps onto two lines there; To Plan / To File above it stay). There is no All tab on
-  any task list: it overloaded the UI (Tyson, 2026-11-29; feature 074). A group's tab shows
+  any task list: it overloaded the UI (Tyson, 2026-11-29; feature 074). The one exception is a
+  person page's Tasks, which has **All** first and opens on it (Tyson, 2026-12-03; feature 088,
+  people.md); its tabs show even with no tasks, All's badge 0. A group's tab shows
   only its rows, under no subheading (a long one scrolls inside its card, feature 077); the
   Done tasks are on the page's History link. Each tab is an icon with its count badge, not a
   text label (feature 074, Figma 96:3340; icons from `static/js/ui/icons.js`, the top bar's

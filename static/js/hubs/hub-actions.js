@@ -26,7 +26,7 @@ import { openMenu } from "../ui/menu.js";
 import { pickFrom } from "../ui/picker.js";
 import { areaOf, projectsIn } from "./hub-areas.js";
 import { addTopicDialog, delegateNewDialog, oweNewDialog, raiseTopic, removeTopic, startOneOnOne } from "../people/topic-commands.js";
-import { addTask, delegateDialog, editTaskDialog, newTaskDialog, removeTaskDialog, setTaskDone, takeBack } from "../tasks/task-commands.js";
+import { addTask, delegateDialog, editTaskDialog, newTaskDialog, removeTaskDialog, setTaskDone, snoozeTask, takeBack } from "../tasks/task-commands.js";
 import { addFileDialog, detachFile, linkFolderDialog, openFile, pickFolderToUnlink, searchFilesDialog,
   unlinkFolderDialog } from "../files/file-commands.js";
 import { foldersOf } from "../files/files-model.js";
@@ -243,6 +243,8 @@ export function hubTabActions(app) {
     raise: (person) => addTopicDialog(app, person),
     waiting: (person) => delegateNewDialog(app, person),
     owe: (person) => oweNewDialog(app, person),
+    // A person's Tasks (spec 088): + Delegate (and a); + Task is its tool, oweTask.
+    personTasks: (person) => delegateNewDialog(app, person),
     personNotes: (person) => app.openInNoteWindow(person.id),
     notes: (owner) => newNoteDialog(app, owner.id, { heading: `New Note in "${owner.title}"` }),
     people: (hub) => addPersonTo(app, hub),
@@ -291,12 +293,12 @@ export function hubTabActions(app) {
     // A section heading's "···" button (anchor): its menu; toList() puts the focus back on the list.
     menu: (tabKey, owner, anchor, toList) => menus[tabKey]?.(owner, anchor, toList),
     // Keys about the page's owner: n and gh (a project's), e on the Outcome; on a person,
-    // a (add topic) and n (Start 1:1 notes); tab: the History tab a section's History ↗ opens on.
+    // n (Start 1:1 notes) and Tasks' + Task (oweTask); tab: the History tab a section's History ↗ opens on.
     command: (action, owner, tab) => {
       if (action === "newTask" && owner?.kind === "project") return app.guard(newTaskDialog(app, owner));
       if (action === "editOutcome" && owner) return app.guard(add.outcome(owner));
       if (action === "projectHistory") return app.guard(app.showHistory(owner?.id, tab));
-      if (action === "addTopic" && owner?.kind === "person") return app.guard(addTopicDialog(app, owner));
+      if (action === "oweTask" && owner?.kind === "person") return app.guard(oweNewDialog(app, owner));
       if (action === "oneOnOne" && owner?.kind === "person") return app.guard(startOneOnOne(app, owner));
       return undefined;
     },
@@ -308,6 +310,7 @@ export function hubTabActions(app) {
       if (key === "edit") return app.guard(editTaskDialog(app, row.task));
       if (key === "delegate") return app.guard(delegateDialog(app, row.task));
       if (key === "takeBack") return app.guard(takeBack(app, row.task));
+      if (key === "snooze") return app.guard(snoozeTask(app, row.task));
       if (key === "addSubtask") return app.guard(newTaskDialog(app, owner, app.tasks.get(row.addSubtask)));
       if (key === "openFile") return app.guard(openFile(app, row.file));
       if (key === "openFolder") return app.guard(searchFilesDialog(app, owner, { folderId: row.folder }));

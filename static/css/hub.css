@@ -299,8 +299,9 @@
   margin-left: auto;
 }
 
-/* A heading's "···" menu sits right after its add button (the Files section's). */
-.hub__heading .hub__add + .hub__menu,
+/* A heading's "···" menu (the Files section's) or tool (a person's + Task) sits right after its
+   add button: only the first takes the auto margin, so the buttons stay together on the right. */
+.hub__heading .hub__add + :is(.hub__menu, .hub__tool),
 .hub__empty-add + .hub__empty-add {
   margin-left: var(--sp-1);
 }

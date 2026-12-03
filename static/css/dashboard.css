@@ -185,7 +185,8 @@
    1100 px wide the page never scrolls down: the head (dash-head, the card, the area's text)
    keeps its height at the top and the lanes fill the rest of the main
    scroller's height, as the People list does (list-page.css). In a lane the main list card
-   (hub__section--main: Tasks, a person's Backlinks) takes the height its other cards leave;
+   (hub__section--main: Tasks, a tabbed card) takes the height its other cards leave (a
+   person's To Raise its own height up to --card-cap, the tabbed card under it the rest);
    they keep theirs up to --card-cap. A lane with no main card shares its height equally. In
    every card the heading, the tabs, the columns and the footer stay put and only its rows
    (.hub__rows) scroll. Under 1100 px the lanes stack, the page scrolls and each card is
@@ -272,12 +273,6 @@
     min-height: 0;
   }
 
-  /* A person's: the three cards one shared height (Figma 91:3070), Backlinks and the right
-     column the rest. */
-  :where([data-role="main"]) .app__note:not([data-view])[data-page="person"] .hub__list--cards {
-    grid-template-rows: 10.5rem minmax(0, 1fr);
-  }
-
   :where([data-role="main"]) .app__note:not([data-view]):is([data-page="project"], [data-page="area"], [data-page="person"]) .hub__lane:not(.hub__lane--wide) {
     min-height: 0;
     /* Only if even the cards' floors don't fit: never the page. */
@@ -345,12 +340,6 @@
   /* Its rows fill the main card, so its footer sits at the card's foot. */
   :where([data-role="main"]) .app__note:not([data-view]):is([data-page="project"], [data-page="area"], [data-page="person"]) .hub__section--main > .hub__rows {
     flex: 1 1 auto;
-  }
-
-  /* A person's right column: Notes keeps its height (capped), Together takes the rest. */
-  :where([data-role="main"]) .app__note:not([data-view])[data-page="person"] .hub__lane.hub__lane--know > .hub__section:is(.hub__section--personNotes, .hub__section--togetherArchived) {
-    flex: 0 1 auto;
-    max-height: var(--card-cap);
   }
 
   /* A folded card is its heading alone, wherever it sits. */

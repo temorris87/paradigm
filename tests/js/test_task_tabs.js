@@ -203,7 +203,7 @@ test("task tabs: an area's Tasks keep a tab of their own, apart from its project
     tabsOf(section)[1].click();
     hub.show(ctx, 1);
     assertEqual(chosenOf(section), "late", "the area: its own default");
-    assertTrue(HUB_SECTIONS.filter((each) => each.tabs).map((each) => each.key).join() === "tasks,openTasks");
+    assertTrue(HUB_SECTIONS.filter((each) => each.tabs).map((each) => each.key).join() === "tasks,personTasks,openTasks");
     hub.show(ctx, 2);
     assertEqual(chosenOf(section), "follow", "the project's kept");
   });

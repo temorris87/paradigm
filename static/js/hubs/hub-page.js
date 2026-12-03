@@ -20,9 +20,9 @@
 //             row(key, sectionKey, owner, row), command(action, owner) }
 //             (hub-actions.js); menu: a heading's "···" button (back() refocuses the list); command:
 //             "newTask", "editOutcome", "projectHistory" (with the History tab to open on),
-//             and on a person "addTopic" and "oneOnOne";
+//             and on a person "oweTask" (+ Task) and "oneOnOne";
 //             row keys besides the row's buttons: "addSubtask", "openFile", "openFolder",
-//             "openTask"
+//             "openTask", "snooze" (z on a person's task)
 //     at: { field, line } when a row points into the text (a mention)
 //     sheet: the note window's .sheet around the sections (section-sheet.js): they slide up
 //             over the text from a bar of counts; closed whenever another note opens
@@ -35,7 +35,7 @@
 // page carries data-page (project, area, resource, person, meeting, decision, question,
 // note) for the CSS: how tall each text box is.
 import { Tasks } from "../tasks/tasks-model.js";
-import { filterGroup, groupCounts, openingTab } from "../tasks/task-groups.js";
+import { PERSON_TASK_TABS, TASK_TABS, allRows, filterGroup, groupCounts, openingTab, withAllCount } from "../tasks/task-groups.js";
 import { Meetings } from "../meetings/meetings-model.js";
 import { hubOf, isDecisionOrQuestion, isHub, isMeeting, isPerson } from "../notes/hub-groups.js";
 import { Links } from "../notes/links.js";
@@ -126,6 +126,8 @@ export class HubPage {
       this.sheet?.close();
       this.panel.reset();
     }
+    // Read by a person's Together: its archived list under the "Archived n" line.
+    this.ctx.revealed = this.revealed;
     // hub: the page's owner, whose sections these are (any note but a template).
     this.hub = note && note.kind !== "template" ? note : null;
     const shown = (sections) => sections.filter((section) => section && !this.hideSections.has(section.key)
@@ -138,7 +140,7 @@ export class HubPage {
     });
     const lanes = this.dashboard ? dashboardFor(this.hub, this.ctx) : null;
     this.lanes = lanes && { wide: entries(lanes.wide), cards: entries(lanes.cards), act: entries(lanes.act), know: entries(lanes.know),
-      emptyLine: lanes.emptyLine, foot: lanes.foot, main: lanes.main };
+      emptyLine: lanes.emptyLine, foot: lanes.foot, main: lanes.main, stops: lanes.stops };
     // Every section on the page, a tabbed card's tabs each one (their rows give the counts).
     this.sections = this.lanes ? [...this.lanes.wide, ...this.lanes.cards, ...this.lanes.act, ...this.lanes.know]
       .flatMap((entry) => (entry.card ? entry.tabs : [entry])) : shown(sectionsFor(this.hub));
@@ -164,10 +166,14 @@ export class HubPage {
     // subheading, no Done: those are on History; spec 065, 074). With nothing remembered it opens
     // on the first group with tasks. A chosen tab keeps the row even once the list has emptied
     // (its last open task ticked): it stays chosen. Every row is drawn: a long list scrolls inside
-    // its card (spec 077).
-    const stored = section.tabs ? chosenTab(this.folds, hub.id, section) : null;
-    const counts = section.tabs ? groupCounts(rows) : null;
-    const tabs = section.tabs && (rows.length || stored) ? { chosen: openingTab(stored, counts), counts } : null;
+    // its card (spec 077). With an All tab (a person's Tasks, spec 088) the tabs are always there,
+    // All first, and it opens on All: every open task, no subheadings.
+    const list = section.allTab ? PERSON_TASK_TABS : TASK_TABS;
+    const stored = section.tabs ? chosenTab(this.folds, hub.id, section, list) : null;
+    const counts = section.tabs ? (section.allTab ? withAllCount(groupCounts(rows)) : groupCounts(rows)) : null;
+    const tabs = section.tabs && (rows.length || stored || section.allTab)
+      ? { chosen: openingTab(stored, counts, list), counts, ...(section.allTab ? { tabs: list } : {}) } : null;
+    const all = tabs?.chosen === "all";
     return {
       key: section.key,
       base: section.base ?? null,
@@ -178,10 +184,10 @@ export class HubPage {
       reveal: Boolean(section.reveal),
       history: section.history ?? null,
       folded: isFolded(this.folds, hub.kind, section),
-      rows: tabs ? filterGroup(rows, tabs.chosen) : rows,
+      rows: all ? allRows(rows) : tabs ? filterGroup(rows, tabs.chosen) : rows,
       // The lane's main list card takes the height the lane's other cards leave.
       main: this.lanes?.main === section.key,
-      empty: tabs ? "Nothing here" : section.empty(hub),
+      empty: tabs && !all ? "Nothing here" : section.empty(hub),
       tabs,
       // live: nothing is added to an archived owner.
       add: section.live && hub.archived_at ? null : section.add?.label ?? null,
@@ -211,7 +217,8 @@ export class HubPage {
     const drawn = (entries, options) => entries.map((entry) => (entry.card ? this.drawnCard(entry, rows, options)
       : this.drawn(entry, rows.get(entry))));
     this.panel.draw(this.lanes ? { wide: drawn(this.lanes.wide, { wide: true }), cards: drawn(this.lanes.cards), act: drawn(this.lanes.act),
-      know: drawn(this.lanes.know), emptyLine: this.lanes.emptyLine, foot: this.lanes.foot, page: this.hub.kind } : drawn(this.sections));
+      know: drawn(this.lanes.know), emptyLine: this.lanes.emptyLine, foot: this.lanes.foot, page: this.hub.kind, stops: this.lanes.stops }
+      : drawn(this.sections));
     this.sheet?.setSummary(sectionSummary(this.sections.map((section) => ({
       key: section.key, label: typeof section.label === "function" ? section.label(this.hub) : section.label,
       rows: rows.get(section) }))));

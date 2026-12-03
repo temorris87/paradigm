@@ -19,13 +19,17 @@
 //   dueText(day, today)             "due today", "due Thu" (within 6 days), "due 4 Dec"
 //   followText(name, day, today)    "Ben Ortiz · Fri", "Ben Ortiz" (no day)
 // The tabs over a grouped list (spec 065; no All since spec 074): each group, every one shown
-// even when empty.
+// even when empty. A person's Tasks alone (spec 088) has an All tab first.
 //   TASK_TABS                       [{ key, label, icon }]: TASK_GROUPS with their icons (ui/icons.js)
+//   ALL_TAB, PERSON_TASK_TABS       All, and the person page's tabs: All, then TASK_TABS
 //   QUESTIONS_TAB                   Today's Up Next's sixth tab, after No Due Date: open questions
 //   tabCounts(groups)               { late, follow, week, later, undated } from [{ key, count }]
 //                                   (other keys, "done" or "questions", aren't counted)
 //   groupCounts(rows)               tabCounts of a section's subheadings (their count)
 //   filterGroup(rows, key)          the rows under that group's subheading, without it (none: [])
+//   allRows(rows)                   All's rows: every open group's rows in the groups' order, no
+//                                   subheadings, no Done
+//   withAllCount(counts)            counts with all: the sum of the groups'
 //   isTab(key, tabs?)               whether key names one of the tabs (a stored "all" doesn't)
 //   defaultTab(counts, tabs?)       the tab a list opens on with nothing remembered: the first
 //                                   with tasks, in the tabs' order; all empty: Late Tasks
@@ -99,6 +103,10 @@ export const TASK_TABS = Object.freeze(TASK_GROUPS.map((group) => Object.freeze(
 
 export const QUESTIONS_TAB = Object.freeze({ key: "questions", label: "Questions", icon: "question" });
 
+export const ALL_TAB = Object.freeze({ key: "all", label: "All", icon: "all" });
+
+export const PERSON_TASK_TABS = Object.freeze([ALL_TAB, ...TASK_TABS]);
+
 export function tabCounts(groups) {
   const counts = Object.fromEntries(TASK_TABS.map((tab) => [tab.key, 0]));
   for (const { key, count } of groups) {
@@ -119,6 +127,20 @@ export function filterGroup(rows, key) {
     else if (inGroup) out.push(row);
   }
   return out;
+}
+
+export function allRows(rows) {
+  const out = [];
+  let inGroup = false;
+  for (const row of rows) {
+    if (isSubheading(row)) inGroup = row.subheading !== "done";
+    else if (inGroup) out.push(row);
+  }
+  return out;
+}
+
+export function withAllCount(counts) {
+  return { ...counts, all: TASK_TABS.reduce((sum, tab) => sum + (counts[tab.key] ?? 0), 0) };
 }
 
 export function isTab(key, tabs = TASK_TABS) {
