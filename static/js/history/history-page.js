@@ -68,9 +68,7 @@ export class HistoryPage {
     // Nearing the foot draws the next weeks; the rows are all in hand already.
     this.foot = element("div", "history__sentinel");
     this.foot.setAttribute("aria-hidden", "true");
-    this.note = element("p", "history__note",
-      "Older weeks load as you scroll. Every row opens its note; Back returns to the project.");
-    section.replaceChildren(bar, this.list, this.foot, this.note);
+    section.replaceChildren(bar, this.list, this.foot);
     if (typeof IntersectionObserver === "function") {
       this.observer = new IntersectionObserver((entries) => {
         if (entries.some((entry) => entry.isIntersecting) && this.more && !this.section.hidden) this.loadMore();

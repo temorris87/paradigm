@@ -34,8 +34,8 @@ import { firstFreeSlot, hoursText } from "../week/capacity.js";
 import { estimateText } from "./tasks-model.js";
 
 export const SIDE_CARDS = ["subtasks", "emails", "files", "source", "history"];
-export const NOTES_EMPTY = "No notes yet. e to write them.";
-export const FILES_HINT = "Add File… opens the file picker in the project's OneDrive folder";
+export const NOTES_EMPTY = "No notes yet.";
+export const FILES_HINT = "No files yet.";
 
 // A day this many days away or nearer is named by its weekday alone: one a week away would
 // read as today's.

@@ -363,7 +363,7 @@ test("tabbed cards: a phase with nothing in it shows Tasks, Milestones and its c
     "No tasks in this phase yet|No milestones in this phase yet");
   assertEqual(tabsOf(host, "phaseCard").map((tab) => tab.title).join("|"), "Meetings · 0|Decisions · 0|Questions · 0|Files · 0");
   assertEqual(chosenOf(host, "phaseCard"), "phaseDecisions", "no open question: Decisions");
-  assertEqual(host.querySelector(".hub__section--phaseCard .hub__empty").textContent, "No decisions yet");
+  assertEqual(host.querySelector(".hub__section--phaseCard .hub__empty").textContent, "No decisions yet.");
 }));
 
 test("tabbed cards: the note window keeps its sections, with no tabbed card", () => withDashboard(({ host }) => {

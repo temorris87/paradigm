@@ -47,14 +47,15 @@ How the app behaves. Kept up to date by each feature that changes it.
     "—"), NEXT BLOCK (the next block not over: "Mon 30 Nov 10:00–12:00"; else "None · s finds
     Fri 08:00", the slot `s` would take, worked out now; "None" when done, archived or no room).
   - Two columns: Notes, the main one, a card (Notes, Edit (`e`): the notes in the note window,
-    below) with the task's notes rendered (maths, diagrams, note links), or "No notes yet. e
-    to write them." (Tyson, 2026-11-27); and
+    below) with the task's notes rendered (maths, diagrams, note links), or "No notes yet."
+    (Tyson, 2026-11-27; no "e to write them." since feature 087); and
     a side column about 24rem wide of cards, in this order (`task-side.js`):
     Subtasks "1 of 2 done", + Subtask (`a`): each row ☐ and the title, a tree (each box under the
     start of its parent's title), on the right "done Thu 26 Nov", "→ Ben · follow up Mon" or
     "due Fri"; done ones struck through and muted. The Subtask | Notes table is gone: a
     subtask's own notes are on its own page. Emails "n to answer", + Attach (below). Files "n",
-    + Add file… (below). From a meeting, only for a task with a source in `task_sources`: a
+    + Add file… (below). Empty, they read "No subtasks yet.", "No emails yet." and "No files
+    yet." ("No subtasks", "No emails", "No files" when read-only; feature 087). From a meeting, only for a task with a source in `task_sources`: a
     chip "From a meeting" (or "From a note"), the source's title and day as a link, the quote in
     `--font-mono` with a left rule. History: the task's life newest first, each row a day and a
     line: "Captured in {meeting}" or "Created", "Placed 10:00–12:00 (2 h)" per block, "Done",
@@ -135,8 +136,8 @@ How the app behaves. Kept up to date by each feature that changes it.
   sent time) again `E: already on this task`; the others in the drop still go in. Each row:
   ✉ subject, a chip ("Reply needed", caution; "Replied Fri", or "Replied 20 Nov" past six
   days, success; none for No reply), Reply ↗ while a reply is needed, else Open ↗, and under it
-  the sender and the sent date and time, dim. Newest sent first; with none, the hint `Drag an
-  email (.msg) from Outlook onto the task, or :attach` ("No emails" when read-only). A new
+  the sender and the sent date and time, dim. Newest sent first; with none, "No emails yet."
+  (feature 087; it used to teach the drag and `:attach`; "No emails" when read-only). A new
   email starts as Reply needed: the .msg can't say (Tyson, 2026-11-27). Keys on an email row:
   `j`/`k` go through subtasks and emails as one list; `r` Reply needed → Replied (today) → No
   reply; Enter, `o`, or the ↗ link opens the saved .msg in Outlook (this computer's program for

@@ -18,7 +18,7 @@ export const REPLY_CYCLE = ["needed", "replied", "none"];
 // the server answers 413 and closes before reading the body, which a browser can report as a
 // dropped connection rather than the 413.
 export const MAX_EMAIL_BYTES = 30_000_000;
-export const EMAIL_HINT = "Drag an email (.msg) from Outlook onto the task, or :attach";
+export const EMAIL_HINT = "No emails yet.";
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 // A reply this many days back or nearer is named by its weekday; one further back by its date,
 // as a weekday a week ago would read as today's.

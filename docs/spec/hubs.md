@@ -157,7 +157,7 @@ How the app behaves. Kept up to date by each feature that changes it.
     "Status"). Icons in `ui/icons.js`: meeting, decision, question, people, notes, files,
     projects, portfolio, status.
   - The add button and `a`, the `···` menu and `m`, the rows, the empty line ("No decisions
-    yet") and the footer follow the chosen tab. The card is always drawn, even with every tab
+    yet.") and the footer follow the chosen tab. The card is always drawn, even with every tab
     empty, and there is no "Nothing yet:" line on a project's, an area's or a phase's
     dashboard: each card shows its own empty line (Tyson, 2026-11-29).
   - Opening tab: a remembered one wins; else a card with Questions and Decisions opens on
@@ -180,7 +180,7 @@ How the app behaves. Kept up to date by each feature that changes it.
     {project} · n attending", where the title keeps its width and the detail is cut). A
     cancelled meeting never leads: it stays listed and counted, "cancelled", among the others.
   - An area's Status tab: the latest statuses as "Where I Am" listed them (the newest boxed,
-    two older, "History (n)"; none: a quiet "Nothing logged yet"), then a "Weekly Digest"
+    two older, "History (n)"; none: a quiet "Nothing logged yet."), then a "Weekly Digest"
     subheading line and the digest (Enter copies it; Copy Weekly Digest in the head copies the
     same text); `a` logs a status. An area's Questions tab: open ones first, oldest first, then
     answered ones muted; its count the open ones. An area's Meetings, Questions and the phase's

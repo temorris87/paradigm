@@ -594,8 +594,8 @@ test("person page: three cards, then Backlinks, and Notes over Together; chips a
   assertEqual([...card("owe").querySelectorAll(".chip")].map((c) => c.textContent).join(), "Overdue 1 d");
   assertTrue(card("owe").querySelector(".chip").classList.contains("chip--danger"));
   assertEqual(card("owe").querySelector(".hub__detail").textContent, "Rollout · not placed");
-  assertEqual(card("raise").querySelector(".hub__empty").textContent, "Nothing to raise. a adds a topic.");
-  assertEqual(card("personNotes").querySelector(".hub__empty").textContent, "No notes. Edit ↗ to add some.");
+  assertEqual(card("raise").querySelector(".hub__empty").textContent, "Nothing to raise.");
+  assertEqual(card("personNotes").querySelector(".hub__empty").textContent, "No notes.");
   assertEqual(card("personBacklinks").querySelector(".hub__empty").textContent, "No notes link here yet.");
   assertEqual(card("personBacklinks").querySelector(".hub__count").textContent, "0");
   assertTrue(!card("personBacklinks").querySelector(".hub__caption"), "no foot line without rows");

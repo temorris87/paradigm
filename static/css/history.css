@@ -130,8 +130,7 @@
   font-size: var(--fs-sm);
 }
 
-.history__empty,
-.history__note {
+.history__empty {
   margin: 0;
   color: var(--text-faint);
   font-size: var(--fs-sm);

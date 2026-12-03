@@ -55,9 +55,9 @@ How the app behaves. Kept up to date by each feature that changes it.
     not, a long title wrapping (Tyson, 2026-11-27): They Owe Me ☐ title, a "Follow up Mon" /
     "Follow up · 4 d late" chip (info), the hub and "not placed" / "45 min placed Mon"; I Owe
     ☐ title, "Overdue 1 d" (danger) or "Due Mon" (caution), the hub and placement; To Raise Next 1:1
-    ○ topic, "added by hand" or "from {meeting}". Empty lines: "Delegate any task with d; it
-    lands here.", "Nothing owed.", "Nothing to raise. a adds a topic." They Owe Me keeps its
-    line as a quiet caption at its foot when it has rows too (feature 078).
+    ○ topic, "added by hand" or "from {meeting}". Empty lines: "Nothing delegated.",
+    "Nothing owed.", "Nothing to raise." (feature 087; no caption at a card's foot, Tyson,
+    2026-12-03).
   - Under them, Backlinks front and centre (wide, unfolded; Tyson, 2026-11-28, feature 055,
     Figma `64:3083`): "Backlinks n", a row per note that @mentions or [[links]] to them,
     newest first by the day shown (a meeting's own day, else the note's last change), archived
@@ -66,11 +66,10 @@ How the app behaves. Kept up to date by each feature that changes it.
     plain text of the line around the first mention or link, trimmed to about 160 characters
     at word ends with "…". A link's line comes from the note's text, fetched on demand
     (`GET /api/note`, once per change); until it arrives, or if the line can't be found, it
-    reads "Links to {name}". Foot: "Every note that links or @mentions {first}, newest first
-    · Enter opens", ending "· Archived n in Together" while they are on archived hubs (n > 0;
-    feature 078); none: "No notes link here yet.". Enter opens the row's note.
+    reads "Links to {name}". No caption at its foot (feature 087; the archived count shows in
+    Together); none: "No notes link here yet.". Enter opens the row's note.
   - Beside it (narrow), Notes on top (the person's text rendered; Edit ↗ or Enter writes it
-    in the note window; none: "No notes. Edit ↗ to add some.") over Together, two cards each
+    in the note window; none: "No notes.") over Together, two cards each
     with its own border and the lanes' gap between them (feature 078, Figma `91:3070`; one card
     with a rule between before), Together (+ Add to a
     hub): a row per live hub they are on ("{kind} · {role}"; Role… r, Remove x), Last

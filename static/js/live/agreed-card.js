@@ -20,9 +20,8 @@ export class AgreedCard {
     const head = element("h2", "live-agreed__head", "Agreed in This Meeting");
     head.append(" ", this.count);
     this.list = element("ul", "live-agreed__list");
-    this.empty = element("p", "live-agreed__empty", "Nothing captured yet");
-    const foot = element("p", "live-agreed__foot", "Everyone sees what was agreed as you capture it.");
-    this.root.append(head, this.list, this.empty, foot);
+    this.empty = element("p", "live-agreed__empty", "Nothing captured yet.");
+    this.root.append(head, this.list, this.empty);
     this.shown = "";
   }
 

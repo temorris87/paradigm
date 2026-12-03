@@ -409,13 +409,6 @@
   color: var(--text-dim);
 }
 
-/* A quiet line under a section's rows that says what they are; never selected. */
-.hub__caption {
-  padding: var(--sp-1) var(--sp-2) 0;
-  font-size: var(--fs-xs);
-  color: var(--text-faint);
-}
-
 .hub__snippet {
   margin: var(--sp-0) 0 var(--sp-1) var(--sp-4);
   padding-left: var(--sp-3);
