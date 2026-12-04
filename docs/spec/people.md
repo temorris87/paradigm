@@ -103,7 +103,10 @@ How the app behaves. Kept up to date by each feature that changes it.
       Remove x), Last Together ("{title} · Tue 24 Nov", the last meeting that has ended),
       Meetings This Month (this calendar month's, cancelled left out), and a quiet "Archived n"
       line that Enter or a click unfolds into the archived list under it, inside the same tab
-      (it read "Backlinks n · Archived n" before feature 055).
+      (it read "Backlinks n · Archived n" before feature 055). The unfolded rows are muted and
+      keep the buttons they have elsewhere: an archived hub keeps Role… (r) and Remove (x), and
+      a meeting or question has none (feature 092). After Remove the cursor goes to the next
+      archived row, not to Last Together, which opens the same meeting note.
   - From 1100 px the page fits the window and doesn't scroll at 1536×730, even with 12 tasks:
     Tasks scrolls inside (hubs.md "Dashboards fit the window"). Under 1100 px the lanes stack
     into one column, each card at most 20rem tall (feature 054).

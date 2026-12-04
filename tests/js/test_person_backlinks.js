@@ -2,6 +2,7 @@
 // personBacklinks section of static/js/hubs/hub-sections.js); since 088 the first tab of the
 // right column's tabbed card, beside Notes and Together.
 import { HubPage } from "../../static/js/hubs/hub-page.js";
+import { HubPanel } from "../../static/js/hubs/hub-panel.js";
 import { DASHBOARD_LAYOUT, HUB_SECTIONS, dashboardFor } from "../../static/js/hubs/hub-sections.js";
 import { contextLine, kindLabel, linkLine } from "../../static/js/notes/backlink-context.js";
 import { LinkTexts } from "../../static/js/notes/link-texts.js";
@@ -294,9 +295,35 @@ test("person backlinks: no captions; Together still counts what is archived (spe
   const open = section("together").rows({ ...c, revealed: true }, person);
   assertEqual(open.slice(-2).map((row) => row.title).join(), "Old pilot,Older pilot", "unfolded: the archived list under the line");
   assertTrue(open.slice(-2).every((row) => row.muted), "muted");
+  assertEqual(open.slice(-2).map((row) => (row.actions ?? []).map((action) => action.label).join("+")).join(),
+    "Role…+Remove,Role…+Remove", "unfolded hub rows keep Role… and Remove (spec 092)");
   assertEqual(section("personBacklinks").caption, undefined);
   assertEqual(section("waiting").caption, undefined);
   assertEqual(section("waiting").empty(person), "Nothing delegated.");
+});
+
+test("Together: x on an unfolded archived hub leaves the cursor on the next archived row, not Last Together (spec 092)", () => {
+  const root = document.createElement("section");
+  document.body.append(root);
+  try {
+    const panel = new HubPanel(root, { onRow() {}, onToggle() {}, onAdd() {}, onRowAction() {} });
+    // Last Together and the archived meeting under Archived open the same note (6).
+    const rows = (hub) => [{ id: 6, idKey: "last", title: "Last Together", depth: 0 },
+      { id: 10, title: "Meetings This Month", depth: 0, inert: true },
+      { id: 10, title: "Archived 2", depth: 0, muted: true, reveal: true },
+      ...(hub ? [{ id: 30, title: "Old pilot", depth: 0, muted: true }] : []),
+      { id: 6, title: "Acme Sync", depth: 0, muted: true }];
+    const draw = (hub) => panel.draw([{ key: "together", label: "Together", detail: "", folded: false, rows: rows(hub), empty: "", add: null, more: 0 }]);
+    draw(true);
+    const list = root.querySelector(".hub__list");
+    const active = () => list.querySelector("[aria-selected=true]")?.querySelector(".hub__title")?.textContent ?? "";
+    list.focus();
+    while (active() !== "Old pilot") press("j");
+    draw(false);
+    assertEqual(active(), "Acme Sync", "the next archived row");
+  } finally {
+    root.remove();
+  }
 });
 
 test("person dashboard: To Raise over one tabbed card in the right column; no caption on the dashboard either", () => {
