@@ -28,8 +28,9 @@
 //                                       // button do nothing until the fields change ("2 people
 //                                       // match: type more")
 //     danger: false,                    // a red submit button (trash); implies safeFocus
-//     safeFocus: false,                 // opens on Cancel, so a reflex Enter changes nothing
-//                                       // (every red confirm; Tab, a click or Ctrl-Enter confirms)
+//     safeFocus: false,                 // opens on Cancel, so a reflex Enter or Ctrl-Enter changes
+//                                       // nothing (every red confirm; Tab then Enter, or a click,
+//                                       // confirms)
 //     cancel: "Cancel",                 // the safe button's label ("Keep the Meeting")
 //     anchor: null,                     // an element to open under (an On call cell), not centred
 //     extra: { text, title, run },      // a third button, on the left: run()
@@ -48,7 +49,8 @@
 //   await confirmDialog({ title, text, confirm: "Move to Trash", danger: true, run })
 //
 // Escape (ui-keys.js) or Cancel closes it with nothing changed; Enter submits, as on any form,
-// and Ctrl-Enter too (from a text box with several lines).
+// and Ctrl-Enter too (from a text box with several lines). On a button that is not the submit
+// one (Cancel, the extra button) Enter and Ctrl-Enter both press that button instead.
 // Text fields are required unless optional. Afterwards the focus goes back to returnFocus, or
 // where it was; when that element is gone (or was the page itself), fallbackFocus() decides.
 import { element, openModal, restoreFocus, uniqueId } from "./dom.js";
@@ -146,7 +148,9 @@ export function formDialog({ title, text = "", lines = [], fields = [], submit =
       const action = uiAction(event, "dialog");
       if (action === "submit") {
         event.preventDefault();
-        form.requestSubmit();
+        // Ctrl-Enter on Cancel or the extra button means that button, as plain Enter there does.
+        if (event.target === cancel || (other && event.target === other)) event.target.click();
+        else form.requestSubmit();
         return;
       }
       if (action !== "close") return;

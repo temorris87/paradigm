@@ -129,9 +129,12 @@ How the app behaves. Kept up to date by each feature that changes it.
   each one; a new overlay is added to it.
 - A red confirm (Cancel the Meeting, Move to Trash, Clear Rota, Remove a holiday, Unlink
   folder, Remove from the template, Delete task) opens on its safe
-  button, so Enter straight away closes it and changes nothing; Tab then Enter, a click or
-  Ctrl-Enter confirms. Non-red confirms (Make It a Decision) still open
+  button, so Enter or Ctrl-Enter straight away closes it and changes nothing; Tab then Enter,
+  or a click, confirms. Non-red confirms (Make It a Decision) still open
   on OK, and a dialog with fields starts in its first field (Tyson, 2026-11-26).
+- In any dialog, Enter or Ctrl-Enter on Cancel cancels, and on the extra left-hand button
+  presses it; Ctrl-Enter anywhere else, a multi-line box included, still submits. This holds
+  for every form dialog, confirm and Followed up… (Tyson, 2026-12-03; feature 090).
 - Top bar and palette (Tyson, 2026-11-22; rebuilt by feature 054, Tyson, 2026-11-28; Figma
   `63:1142`): the main window's bar is, left to right, "Paradigm", the breadcrumb (it takes the
   room left and truncates first as the window narrows; the icons stay), the magnifying glass

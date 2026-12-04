@@ -251,6 +251,35 @@ test("follow-ups: Close it logs and closes; r asks only the date; c closes with 
   }
 });
 
+test("follow-ups: Ctrl-Enter on Cancel cancels; Enter on a choice still logs", async () => {
+  const posted = [];
+  const app = fakeApp(posted);
+  let done = followUpDialog(app, 12);
+  let dialog = document.querySelector(".follow-up-dialog");
+  try {
+    const cancel = [...dialog.querySelectorAll(".dialog__button")].find((each) => each.textContent === "Cancel");
+    cancel.focus();
+    cancel.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", ctrlKey: true, bubbles: true, cancelable: true }));
+    assertEqual(await done, null);
+    assertTrue(!posted.length, "nothing logged");
+    assertTrue(!dialog.isConnected, "closed");
+  } finally {
+    dialog.remove();
+  }
+  done = followUpDialog(app, 12);
+  dialog = document.querySelector(".follow-up-dialog");
+  try {
+    const closed = dialog.querySelector('[data-value="closed"]');
+    closed.click();
+    closed.focus();
+    key(closed, "Enter");
+    await done;
+    assertEqual(posted.pop()?.outcome, "closed", "Enter on the choice logs it");
+  } finally {
+    dialog.remove();
+  }
+});
+
 test("follow-ups: a redraw that fails after the log only shows its error; the log went once", async () => {
   const posted = [];
   const app = fakeApp(posted);
