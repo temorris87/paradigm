@@ -179,7 +179,7 @@ test("page scroll: no scroller given, no scroll is written in the entries", () =
   assertEqual(tab.entries[0].state.scroll, undefined);
 });
 
-const section = (key, ...titles) => ({ key, label: key, detail: "", folded: false,
+const section = (key, ...titles) => ({ key, label: key, detail: "",
   rows: titles.map((title) => ({ id: `${key}-${title}`, title, actions: [] })),
   empty: "", add: null, addPlain: false, menu: null, more: 0, footer: null, history: null });
 
@@ -188,7 +188,7 @@ test("hub panel: its first draw and a redraw never scroll to the cursor; a key's
   document.body.append(root);
   try {
     countingReveals((reveals) => {
-      const panel = new HubPanel(root, { onRow() {}, onToggle() {}, onAdd() {}, onRowAction() {} });
+      const panel = new HubPanel(root, { onRow() {}, onAdd() {}, onRowAction() {} });
       const layout = [section("notes", "One", "Two", "Three")];
       panel.draw(layout);
       panel.draw(layout);

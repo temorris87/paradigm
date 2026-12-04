@@ -1,10 +1,10 @@
 // The sections under a hub's text: each a heading (label, count, add button) and its rows,
-// folded or not, every row drawn: on a dashboard the rows scroll inside their card, under its
-// heading and tabs and over its footer (.hub__rows, spec 077). Sections with nothing in them
-// share one quiet line at the foot of their lane. It draws what it is given and reports what
+// every row drawn (a heading never folds, spec 093): on a dashboard the rows scroll inside
+// their card, under its heading and tabs and over its footer (.hub__rows, spec 077). Sections
+// with nothing in them share one quiet line at the foot of their lane. It draws what it is given and reports what
 // the user asked for; HubPage decides the rest.
 //
-//   const panel = new HubPanel(sectionElement, { onRow(section, row), onToggle(section),
+//   const panel = new HubPanel(sectionElement, { onRow(section, row),
 //     onExpand(section, row), onAdd(section), onMenu(section, button),
 //     onRowAction(section, row, key), onHistory(tab), onTab(section, key),
 //     onCommand(action), onLeave(), renderSnippet(markdown) -> html });
@@ -22,7 +22,7 @@
 //                                   "sections", every section draws its own empty line, and Tab /
 //                                   Shift+Tab move across the columns and down a column's sections
 //                                   (a person's: Tasks, then To Raise, then the tabbed card).
-//     each section: { key, label, detail, folded, rows, empty, add, addPlain, menu, main?, columns?, footer?,
+//     each section: { key, label, detail, rows, empty, add, addPlain, menu, main?, columns?, footer?,
 //       reveal? }
 //     main: the lane's main list card (hub__section--main): it takes the height the lane's
 //     other cards leave (dashboard.css)
@@ -43,7 +43,7 @@
 //     hub__section--card): its heading is its tab row (no label or count), then the chosen tab's
 //     add, menu and tools; the rest is the chosen tab's section. A click or < > anywhere in it
 //     runs onTab(section, key), wrapping round; the cursor then goes to the tab's first row.
-//     Folded (z on its heading), it does not step. It is always drawn, even with no rows.
+//     It is always drawn, even with no rows.
 //   panel.focus()
 //   panel.reset()                  another note: the next draws start on its first task again,
 //                                  its cards and lanes scrolled to the top
@@ -179,7 +179,7 @@ export class HubPanel {
     node.setAttribute("aria-label", lane.label);
     this.laneIndex = index;
     if (!lane.whole) this.stop += 1;
-    // Empty, folded or not, a section is only a name on the lane's Nothing yet line (a lane
+    // Empty, a section is only a name on the lane's Nothing yet line (a lane
     // drawn whole keeps each section, with its own empty line).
     const empty = lane.whole || this.ownEmpties ? [] : lane.sections.filter(isEmpty);
     node.append(...lane.sections.filter((section) => !empty.includes(section)).map((section) => this.group(section, lane.whole)));
@@ -227,11 +227,9 @@ export class HubPanel {
     const group = element("div", `hub__section hub__section--${section.key}`);
     if (section.card) group.classList.add("hub__section--card", `hub__section--${section.card.key}`);
     if (section.main) group.classList.add("hub__section--main");
-    if (section.folded) group.classList.add("hub__section--folded");
     group.setAttribute("role", "group");
+    // A heading is a stop for j k and { }, and holds its buttons; it does not fold (spec 093).
     const heading = this.option(element("div", "hub__heading"), { type: "heading", section });
-    heading.setAttribute("aria-expanded", String(!section.folded));
-    heading.append(element("span", "hub__twisty", section.folded ? "▸" : "▾"));
     if (section.card) {
       // The tab row stands where a card's label and count sit; each tab carries its count.
       group.setAttribute("aria-label", section.card.tabs.find((tab) => tab.key === section.card.chosen)?.label ?? section.label);
@@ -246,7 +244,6 @@ export class HubPanel {
     }
     this.headingButtons(heading, section);
     group.append(heading);
-    if (section.folded) return group;
     if (section.tabs) {
       group.append(taskTabs({ ...section.tabs, label: `${section.label}: task groups`, onChoose: (key) => this.chooseTab(section, key) }));
     }
@@ -386,7 +383,7 @@ export class HubPanel {
 
   activate(option) {
     if (!option) return undefined;
-    if (option.type === "heading") return this.handlers.onToggle(option.section);
+    if (option.type === "heading") return undefined;
     if (option.type === "empty" && option.section.history) return this.handlers.onHistory?.(option.section.history);
     if (option.type === "empty") return option.section.add ? this.handlers.onAdd(option.section) : undefined;
     if (option.type === "footer") return this.handlers.onHistory?.(option.section.footer.tab);
@@ -417,21 +414,20 @@ export class HubPanel {
       case "oneOnOne": return this.handlers.onCommand?.(action);
       // z on a person's task: snoozed to tomorrow; anywhere else there, z as everywhere.
       case "snooze": return option?.type === "row" && option.row.task !== undefined
-        ? this.handlers.onRowAction(option.section, option.row, "snooze") : this.fold(option);
+        ? this.handlers.onRowAction(option.section, option.row, "snooze") : this.expand(option);
       // r on the person page: a topic is raised; any other row's second button (a hub's Role…).
       case "raised": return option?.row?.topic !== undefined ? this.rowAction(option, ["done"])
         : this.rowAction(option, ["role", "answer"]);
       case "nextTab":
       case "previousTab": {
-        // A folded section draws no rows: a change there would be unseen, yet kept.
-        if (!option || option.section.folded) return undefined;
+        if (!option) return undefined;
         const step = action === "nextTab" ? 1 : -1;
         // Task tabs first (a Tasks section); else a tabbed card's tabs.
         if (option.section.tabs) return this.chooseTab(option.section, stepTab(option.section.tabs.chosen, step, option.section.tabs.tabs));
         const { card } = option.section;
         return card ? this.chooseTab(option.section, stepTab(card.chosen, step, card.tabs)) : undefined;
       }
-      case "fold": return this.fold(option);
+      case "expand": return this.expand(option);
       // On a person's page: + Delegate on Tasks, a topic on To Raise, nothing on the tabbed card.
       case "add": return option?.section.add && (this.page !== "person" || personAdds(option.section))
         ? this.handlers.onAdd(option.section) : undefined;
@@ -469,11 +465,10 @@ export class HubPanel {
     return anchor ? this.handlers.onMenu?.(option.section, anchor) : undefined;
   }
 
-  /** z: a task row that opens in place opens or closes; anywhere else, the section folds. */
-  fold(option) {
-    if (!option || option.type === "empty") return undefined;
-    if (option.type === "row" && option.row.expanded !== undefined) return this.handlers.onExpand?.(option.section, option.row);
-    return this.handlers.onToggle(option.section);
+  /** z: a task row that opens in place opens or closes; anywhere else, nothing. */
+  expand(option) {
+    if (option?.type === "row" && option.row.expanded !== undefined) return this.handlers.onExpand?.(option.section, option.row);
+    return undefined;
   }
 
   editRowOrOutcome(option) {

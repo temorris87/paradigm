@@ -69,7 +69,6 @@
 //   section.add                { label } of its add button (hub-actions.js), or null
 //   section.menu               { label } of its heading's "···" menu button (hub-actions.js
 //                              menu: the Files section's), or none
-//   section.folded             folded until opened (remembered per browser: hub-folds.js)
 //   section.tabs               a grouped task list (groupedTaskRows): tabs over it choose a group
 //                              (tasks/task-tabs.js; the choice remembered in hub-folds.js)
 //   section.allTab             an All tab before the groups' (a person's Tasks alone, spec 088),
@@ -244,7 +243,6 @@ export const HUB_SECTIONS = [
     detail: (rows) => String(rows.length),
     empty: () => "Nothing answered yet.",
     add: null,
-    folded: true,
   },
   {
     key: "agreed",
@@ -454,7 +452,6 @@ export const HUB_SECTIONS = [
     detail: (rows) => String(rows.length),
     empty: () => "No past meetings.",
     add: null,
-    folded: true,
   },
   {
     key: "openTasks",
@@ -563,7 +560,6 @@ export const HUB_SECTIONS = [
     detail: (rows) => String(rows.length),
     empty: (person) => `${person.title} is on nothing archived.`,
     add: null,
-    folded: true,
   },
   {
     key: "backlinks",
@@ -586,7 +582,6 @@ HUB_SECTIONS.push(
     detail: (rows) => String(rows.length),
     empty: () => "No notes link here yet.",
     add: null,
-    folded: false,
     icon: "backlinks",
   },
 );

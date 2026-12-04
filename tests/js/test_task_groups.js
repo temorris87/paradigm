@@ -127,14 +127,14 @@ test("task groups: an area's Tasks are grouped the same way, with done ones unde
 const press = (node, key) => node.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
 
 function drawnTasks(rows) {
-  return [{ key: "tasks", label: "Tasks", detail: "", folded: false, rows, empty: "No tasks yet", add: "New Task", more: 0 }];
+  return [{ key: "tasks", label: "Tasks", detail: "", rows, empty: "No tasks yet", add: "New Task", more: 0 }];
 }
 
 test("task groups: j k move over task rows and skip the subheadings; a regroup keeps the cursor on its task", () => {
   const root = document.createElement("section");
   document.body.append(root);
   try {
-    const panel = new HubPanel(root, { onRow() {}, onToggle() {}, onAdd() {}, onRowAction() {} });
+    const panel = new HubPanel(root, { onRow() {}, onAdd() {}, onRowAction() {} });
     const ctx = ctxOf();
     panel.draw(drawnTasks(section("openTasks").rows(ctx, ctx.tree.get(2))));
     const list = root.querySelector(".hub__list");
@@ -179,7 +179,7 @@ test("task groups: ticking a task in an open-tasks list moves the cursor to the 
   const root = document.createElement("section");
   document.body.append(root);
   try {
-    const panel = new HubPanel(root, { onRow() {}, onToggle() {}, onAdd() {}, onRowAction() {} });
+    const panel = new HubPanel(root, { onRow() {}, onAdd() {}, onRowAction() {} });
     let list = SAMPLE;
     const redraw = () => panel.draw(drawnTasks(section("openTasks").rows(ctxOf(list), ctxOf(list).tree.get(2))));
     const tick = (id) => {
@@ -213,7 +213,7 @@ test("task groups: on an area's Tasks (done ones stay, under Done) a tick moves 
   const root = document.createElement("section");
   document.body.append(root);
   try {
-    const panel = new HubPanel(root, { onRow() {}, onToggle() {}, onAdd() {}, onRowAction() {} });
+    const panel = new HubPanel(root, { onRow() {}, onAdd() {}, onRowAction() {} });
     let list = SAMPLE.map((each) => ({ ...each, note_id: 1 })).concat(task(16, { note_id: 1, title: "Finished", done: true, done_day: "2026-11-20" }));
     const redraw = () => panel.draw(drawnTasks(section("tasks").rows(ctxOf(list), ctxOf(list).tree.get(1))));
     const set = (id, done) => {

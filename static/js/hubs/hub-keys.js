@@ -6,7 +6,7 @@
 //
 // A row with page: "person" works only on a person's page (the main window's dashboard of a
 // person); a row with notOn: ["person"] works everywhere else. So the same key can mean one
-// thing on a person and another elsewhere (z: snooze a task / fold; n: Start 1:1 notes / a
+// thing on a person and another elsewhere (z: snooze a task / open it in place; n: Start 1:1 notes / a
 // project's new task). A person's a is the section's add button too, only on Tasks (+ Delegate)
 // and To Raise (a topic) there (hub-panel.js, spec 088).
 //
@@ -32,11 +32,11 @@ export const HUB_KEYS = [
   { keys: ["h", "ArrowLeft"], action: "previousLane", help: "the column on the left, the row nearest in height",
     hint: "columns", projectHint: "columns", label: "h l" },
   { keys: ["l", "ArrowRight"], action: "nextLane", help: "the column on the right, the row nearest in height" },
-  { keys: ["Enter"], action: "open", help: "open the row's note (a task: its own page; a file: open it); on a heading, fold or unfold it", hint: "open" },
+  { keys: ["Enter"], action: "open", help: "open the row's note (a task: its own page; a file: open it)", hint: "open" },
   { keys: ["o"], action: "openRow", page: "person", help: "person: open the row's task page or note (as Enter)" },
-  { keys: ["z"], action: "fold", notOn: ["person"], help: "fold or unfold the section; on a task, open or close it in place (its notes and subtasks)",
-    hint: "fold" },
-  { keys: ["z"], action: "snooze", page: "person", help: "person: snooze the task to tomorrow (off Today's Up Next); on a heading, fold the card" },
+  { keys: ["z"], action: "expand", notOn: ["person"], help: "on a task, open or close it in place (its notes and subtasks)",
+    hint: "expand" },
+  { keys: ["z"], action: "snooze", page: "person", help: "person: snooze the task to tomorrow (off Today's Up Next)" },
   { keys: ["a"], action: "add", help: "the section's add button: new note, add person, new meeting...; on a person: + Delegate on Tasks, "
     + "a topic on To Raise", hint: "add" },
   { keys: ["m"], action: "menu", help: "the section's \"···\" menu (Files: Search linked files…, Link a folder…, Unlink a folder…)" },

@@ -51,7 +51,7 @@ function showHead(doc) {
 
 const taskRows = (n) => Array.from({ length: n }, (_, i) => ({ id: 2, title: `Task ${i + 1}`, depth: 0, detail: "", task: i + 1 }));
 const plainRows = (n, name) => Array.from({ length: n }, (_, i) => ({ id: 100 + i, title: `${name} ${i + 1}`, depth: 0, detail: "" }));
-const section = (key, label, rows, more = {}) => ({ key, label, detail: String(rows.length), folded: false, rows, empty: "Nothing yet",
+const section = (key, label, rows, more = {}) => ({ key, label, detail: String(rows.length), rows, empty: "Nothing yet",
   add: null, menu: null, ...more });
 
 function projectLayout(tasks) {
@@ -71,7 +71,7 @@ function drawProject(doc, main, tasks) {
   showHead(doc);
   const hub = doc.querySelector(".hub");
   hub.hidden = false;
-  const panel = new HubPanel(hub, { onRow() {}, onToggle() {}, onAdd() {}, onRowAction() {}, onLeave() {} });
+  const panel = new HubPanel(hub, { onRow() {}, onAdd() {}, onRowAction() {}, onLeave() {} });
   panel.draw(projectLayout(tasks));
   return panel;
 }
@@ -99,7 +99,7 @@ test("dashboard fit: the main card carries its class; rows sit in one box under 
   const host = document.createElement("section");
   document.body.append(host);
   try {
-    new HubPanel(host, { onRow() {}, onToggle() {}, onAdd() {}, onRowAction() {}, onLeave() {} }).draw(projectLayout(4));
+    new HubPanel(host, { onRow() {}, onAdd() {}, onRowAction() {}, onLeave() {} }).draw(projectLayout(4));
     const tasks = host.querySelector(".hub__section--openTasks");
     assertTrue(tasks.classList.contains("hub__section--main"), "Tasks is the main card");
     assertTrue(!host.querySelector(".hub__section--projectQuestions").classList.contains("hub__section--main"));
@@ -160,7 +160,7 @@ test("dashboard fit: with 15 open questions, Tasks and Questions both keep rows"
   hub.hidden = false;
   const layout = projectLayout(30);
   layout.act[1] = section("projectQuestions", "Open Questions", plainRows(15, "Question"));
-  new HubPanel(hub, { onRow() {}, onToggle() {}, onAdd() {}, onRowAction() {}, onLeave() {} }).draw(layout);
+  new HubPanel(hub, { onRow() {}, onAdd() {}, onRowAction() {}, onLeave() {} }).draw(layout);
   assertTrue(!overflows(main), `the page: ${main.scrollHeight} in ${main.clientHeight}`);
   const tasks = doc.querySelector(".hub__section--openTasks .hub__rows");
   // A short lane: each card keeps its floor, about two rows (dashboard.css), and the lane fits.
@@ -196,7 +196,7 @@ test("dashboard fit: an area with a long text, 20 projects and full lanes doesn'
   const hub = doc.querySelector(".hub");
   hub.hidden = false;
   const projects = plainRows(20, "Project").map((row) => ({ ...row, cells: ["3 · 1?"] }));
-  new HubPanel(hub, { onRow() {}, onToggle() {}, onAdd() {}, onRowAction() {}, onLeave() {} }).draw({
+  new HubPanel(hub, { onRow() {}, onAdd() {}, onRowAction() {}, onLeave() {} }).draw({
     wide: [section("projects", "Projects", projects, { columns: ["Open"] })],
     act: [section("upcomingMeetings", "Upcoming Meetings", plainRows(20, "Meeting")), section("tasks", "Tasks", taskRows(30), { main: true }),
       section("openQuestions", "Open Questions", plainRows(9, "Question"))],
@@ -234,7 +234,7 @@ test("dashboard fit: when an area's Act lane can't hold every card's floor, it s
   const hub = doc.querySelector(".hub");
   hub.hidden = false;
   const projects = plainRows(12, "Project").map((row) => ({ ...row, cells: ["3 · 1?"] }));
-  const panel = new HubPanel(hub, { onRow() {}, onToggle() {}, onAdd() {}, onRowAction() {}, onLeave() {} });
+  const panel = new HubPanel(hub, { onRow() {}, onAdd() {}, onRowAction() {}, onLeave() {} });
   panel.draw({
     wide: [section("projects", "Projects", projects, { columns: ["Open"] })],
     act: [section("upcomingMeetings", "Upcoming Meetings", plainRows(12, "Meeting")), section("tasks", "Tasks", taskRows(30), { main: true, tabs: { chosen: "all", counts: { all: 30 } } }),
@@ -267,7 +267,7 @@ test("dashboard fit: a person's Tasks take the left two-thirds; To Raise keeps i
   hub.hidden = false;
   const card = { card: { key: "personCard", chosen: "personBacklinks", tabs: [{ key: "personBacklinks", label: "Backlinks", icon: "backlinks", count: 40 },
     { key: "personNotes", label: "Notes", icon: "notes", count: null }, { key: "together", label: "Together", icon: "people", count: null }] } };
-  new HubPanel(hub, { onRow() {}, onToggle() {}, onAdd() {}, onRowAction() {}, onLeave() {} }).draw({
+  new HubPanel(hub, { onRow() {}, onAdd() {}, onRowAction() {}, onLeave() {} }).draw({
     act: [section("personTasks", "Tasks", taskRows(30), { main: true })],
     know: [section("raise", "To Raise", plainRows(2, "Topic")), section("personBacklinks", "Backlinks", plainRows(40, "Note"), { main: true, ...card })],
     emptyLine: "none",
@@ -329,7 +329,7 @@ function drawArea(doc, main, projectCount) {
   const hub = doc.querySelector(".hub");
   hub.hidden = false;
   const projects = plainRows(projectCount, "Project").map((row) => ({ ...row, cells: ["3 · 1?"] }));
-  new HubPanel(hub, { onRow() {}, onToggle() {}, onAdd() {}, onRowAction() {}, onLeave() {} }).draw({
+  new HubPanel(hub, { onRow() {}, onAdd() {}, onRowAction() {}, onLeave() {} }).draw({
     wide: [section("projects", "Projects", projects, { columns: ["Open"] })],
     act: [section("upcomingMeetings", "Upcoming Meetings", plainRows(12, "Meeting")), section("tasks", "Tasks", taskRows(30), { main: true, tabs: { chosen: "all", counts: { all: 30 } } }),
       section("openQuestions", "Open Questions", plainRows(8, "Question"))],
@@ -367,7 +367,7 @@ test("dashboard fit: a short Know lane keeps each card's rows, never one drawn o
     section("nextMeetings", "Meetings", plainRows(1, "Meeting"), { footer: { text: "0 earlier", tab: "meetings" } }),
     section("latestDecisions", "Decisions", plainRows(1, "Decision"), { footer: { text: "Latest 3 shown", tab: "decisions" } }),
     section("projectPeople", "People", plainRows(3, "Person"))];
-  new HubPanel(hub, { onRow() {}, onToggle() {}, onAdd() {}, onRowAction() {}, onLeave() {} }).draw(layout);
+  new HubPanel(hub, { onRow() {}, onAdd() {}, onRowAction() {}, onLeave() {} }).draw(layout);
   assertTrue(!overflows(main), `the page: ${main.scrollHeight} in ${main.clientHeight}`);
   const cards = [...doc.querySelectorAll(".hub__lane--know > .hub__section")];
   for (const card of cards) {
@@ -386,7 +386,7 @@ test("dashboard fit: k back up to the Tasks card's first row scrolls its rows to
   showHead(doc);
   const hub = doc.querySelector(".hub");
   hub.hidden = false;
-  const panel = new HubPanel(hub, { onRow() {}, onToggle() {}, onAdd() {}, onRowAction() {}, onLeave() {} });
+  const panel = new HubPanel(hub, { onRow() {}, onAdd() {}, onRowAction() {}, onLeave() {} });
   const layout = projectLayout(30);
   layout.act[0].rows.unshift({ subheading: "late", title: "Late Tasks", count: 30 });
   panel.draw(layout);
@@ -410,7 +410,7 @@ test("dashboard fit: the Templates area at 1536×730 doesn't scroll the page; it
   showHead(doc);
   const hub = doc.querySelector(".hub");
   hub.hidden = false;
-  new HubPanel(hub, { onRow() {}, onToggle() {}, onAdd() {}, onRowAction() {}, onLeave() {} }).draw({
+  new HubPanel(hub, { onRow() {}, onAdd() {}, onRowAction() {}, onLeave() {} }).draw({
     act: [section("textTemplates", "Text Templates", plainRows(30, "Text"))],
     know: [],
     emptyLine: "lane",

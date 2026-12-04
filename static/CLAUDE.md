@@ -184,7 +184,7 @@ static/
                          answerDialog, newMeetingDialog, newRecordDialog), fields.js (THE field
                          table: the label over each text box per kind: Outcome, Purpose,
                          Agenda + Notes, Why, Answer, Notes), hub-panel.js (the sections: one
-                         focus stop, headings fold, rows in a .hub__rows box, the main card
+                         focus stop, headings never fold, rows in a .hub__rows box, the main card
                          marked, a new note's cards at the top), section-sheet.js (the note
                          window's sheet: the bar of counts, open / close, its focus rules),
                          section-summary.js (the bar's counts: "Tasks 3 (1 late)"; pure),
@@ -201,10 +201,10 @@ static/
                          rendered with Edit ↗),
                          project-facts.js (status, due, next meeting texts; a project's
                          head: due in n days, its On Hold chip, its Outcome, initials; pure),
-                         hub-areas.js (project <-> area; pure), hub-folds.js (folded
-                         sections, remembered per kind), hub-keys.js (THE sections key table;
-                         page: "person" rows work only on a person's page: Tab, z (snooze),
-                         r, n, o; a there adds on Tasks and To Raise only)
+                         hub-areas.js (project <-> area; pure), hub-folds.js (the tab chosen
+                         per hub and section; old folds dropped), hub-keys.js (THE sections
+                         key table; page: "person" rows work only on a person's page: Tab,
+                         z (snooze), r, n, o; a there adds on Tasks and To Raise only)
   js/history/            a project's History page (&history=ID, g h): history-model.js (every
                          dated thing it has as rows by week, tabs, counts, search, pages of 4
                          weeks, historyCounts: the counts a project page's footers say; pure),

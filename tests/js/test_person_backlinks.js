@@ -73,7 +73,7 @@ test("person backlinks: one row per note, newest first; kind · hub · day; the 
   assertEqual(section("personBacklinks").caption, undefined, "no caption (spec 087)");
   assertEqual(section("personBacklinks").empty(person), "No notes link here yet.");
   assertEqual(section("personBacklinks").rows(ctx({ mentions: [], links: new Links() }), person).length, 0);
-  assertTrue(!section("personBacklinks").folded, "unfolded");
+  assertTrue(!("folded" in section("personBacklinks")), "no fold flag (spec 093)");
 });
 
 test("person backlinks: the layout (088): the tabbed card's first tab, under To Raise", () => {

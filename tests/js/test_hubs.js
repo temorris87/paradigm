@@ -3,6 +3,7 @@ import { archivedProjectsIn, areaOf, projectsIn } from "../../static/js/hubs/hub
 import { HubPage } from "../../static/js/hubs/hub-page.js";
 import { DASHBOARD_LAYOUT, HUB_SECTIONS, dashboardFor, dayOf, sectionsFor } from "../../static/js/hubs/hub-sections.js";
 import { fieldsFor } from "../../static/js/hubs/fields.js";
+import { chosenTab, loadTabChoices, rememberTab } from "../../static/js/hubs/hub-folds.js";
 import { showHubLine } from "../../static/js/hubs/hub-line.js";
 import { dueText, isOverdue, statusText } from "../../static/js/hubs/project-facts.js";
 import { NOTE_COMMANDS, runNoteCommand } from "../../static/js/notes/commands.js";
@@ -107,7 +108,7 @@ test("hub keys: one table, Tab bound only on a person, modifiers left to the bro
   assertEqual(hubAction({ key: "Tab", shiftKey: true }, "person"), "previousColumn");
   assertEqual(hubAction({ key: "a" }, "person"), "add", "a person's a: the section's add, on Tasks and To Raise (spec 088)");
   assertEqual(hubAction({ key: "z" }, "person"), "snooze", "z on a person's task snoozes it");
-  assertEqual(hubAction({ key: "z" }), "fold");
+  assertEqual(hubAction({ key: "z" }), "expand", "z elsewhere: a task opens in place (spec 093)");
   assertEqual(hubAction({ key: "a" }), "add");
   assertEqual(hubAction({ key: "r" }, "person"), "raised");
   assertEqual(hubAction({ key: "n" }, "person"), "oneOnOne");
@@ -120,7 +121,6 @@ test("hub keys: one table, Tab bound only on a person, modifiers left to the bro
     for (const key of ["t", "S", "c", "[", "]"]) assertEqual(hubAction({ key, shiftKey: key === "S" }, page), null, `${key} on ${page}: nothing (spec 086)`);
   }
   assertEqual(hubAction({ key: "}" }), "nextSection");
-  assertEqual(hubAction({ key: "z" }), "fold");
   assertEqual(hubAction({ key: "j", ctrlKey: true }), null);
   assertEqual(hubAction({ key: "x" }), "remove");
   assertEqual(hubAction({ key: "r" }), "second");
@@ -165,8 +165,7 @@ function withPage(body, { tabActions, hideSections = ["files"] } = {}) {
 
 const press = (key) => document.activeElement.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
 const rowTitles = (section) => [...section.querySelectorAll(".hub__title")].map((n) => n.textContent).join(",");
-const headings = (section) => [...section.querySelectorAll(".hub__heading")]
-  .map((n) => `${n.querySelector(".hub__label").textContent}${n.getAttribute("aria-expanded") === "false" ? "+" : ""}`).join(",");
+const headings = (section) => [...section.querySelectorAll(".hub__heading")].map((n) => n.querySelector(".hub__label").textContent).join(",");
 const empties = (section) => [...section.querySelectorAll(".hub__empty-label")].map((n) => n.textContent).join(",");
 const active = (section) => {
   const node = section.querySelector("[role=option][aria-selected=true]");
@@ -252,25 +251,45 @@ test("hub page: j k gg G move over headings and rows, Enter opens, Escape leaves
   assertEqual(left(), 1);
 }));
 
-test("hub page: Enter or z on a heading folds it; folds are remembered per kind", () => withPage(({ section, hub }) => {
+test("hub page: a heading has no twisty and Enter, z or a click on it change nothing (spec 093)", () => withPage(({ section, hub, opened }) => {
   hub.show({ tree: tree() }, 2);
   hub.focus();
+  const heading = section.querySelector(".hub__heading");
+  assertEqual(heading.querySelector(".hub__twisty"), null, "no ▾/▸");
+  assertTrue(!heading.hasAttribute("aria-expanded"), "no aria-expanded");
   press("Enter");
-  assertEqual(headings(section), "Notes+");
-  assertEqual(rowTitles(section), "", "a folded section shows no rows");
-  assertEqual(active(section), "Notes", "the heading stays active");
-  assertEqual(JSON.parse(localStorage.getItem("paradigm.hub.folds"))["project:notes"], true);
-  hub.show({ tree: tree() }, 9);
-  assertEqual(headings(section), "", "another project's Notes, empty: on the Nothing yet line, folded or not");
-  hub.show({ tree: tree() }, 2);
-  assertEqual(headings(section), "Notes+", "the fold is remembered per kind");
-  hub.focus();
-  press("g");
-  press("g");
   press("z");
+  heading.dispatchEvent(new MouseEvent("click", { bubbles: true }));
   assertEqual(headings(section), "Notes");
-  assertEqual(JSON.parse(localStorage.getItem("paradigm.hub.folds"))["project:notes"], false);
+  assertTrue(rowTitles(section).length > 0, "its rows still drawn");
+  assertEqual(section.querySelectorAll(".hub__section--folded").length, 0);
+  assertEqual(active(section), "Notes", "the heading stays active");
+  assertEqual(opened.join(), "", "nothing opened");
+  assertEqual(localStorage.getItem("paradigm.hub.folds"), null, "nothing remembered");
 }));
+
+test("hub page: a fold the browser remembered is dropped; tab choices are kept (spec 093)", () => withPage(({ section, hub }) => {
+  localStorage.setItem("paradigm.hub.folds", JSON.stringify({ "project:notes": true, "project:tasks": true, "tab:2:tasks": "later" }));
+  assertEqual(JSON.stringify(loadTabChoices()), JSON.stringify({ "tab:2:tasks": "later" }), "only the tab choices load");
+  assertEqual(chosenTab(loadTabChoices(), 2, { key: "tasks" }), "later");
+  hub.show({ tree: tree() }, 2);
+  assertEqual(headings(section), "Notes", "Notes drawn open");
+  assertTrue(rowTitles(section).length > 0, "with its rows");
+  rememberTab("tab:2:questions", "open");
+  assertEqual(JSON.stringify(JSON.parse(localStorage.getItem("paradigm.hub.folds"))),
+    JSON.stringify({ "tab:2:tasks": "later", "tab:2:questions": "open" }), "the old folds pruned at the next write");
+}));
+
+test("hub folds: a store that is not an object loads as no choices", () => {
+  try {
+    localStorage.setItem("paradigm.hub.folds", "[1,2]");
+    assertEqual(JSON.stringify(loadTabChoices()), "{}");
+    localStorage.setItem("paradigm.hub.folds", "not json");
+    assertEqual(JSON.stringify(loadTabChoices()), "{}");
+  } finally {
+    localStorage.removeItem("paradigm.hub.folds");
+  }
+});
 
 test("hub page: a Files section draws every folder and file, folders first, no Show All (spec 077)", () => withPage(({ section, hub }) => {
   const folders = [1, 2, 3].map((id) => ({ id, note_id: 1, path: `/od/F${id}`, name: `F${id}` }));
