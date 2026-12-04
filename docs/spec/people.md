@@ -118,13 +118,13 @@ How the app behaves. Kept up to date by each feature that changes it.
     hubs.md "Tab stays in the cards"); `h` `l` (and ← →) move
     across the two columns (2026-11-28; feature 039, navigation.md's Columns); Space ticks a
     task done, the cursor going to the next open task; `d` delegate; `e` edit; `z` snoozes the
-    task to tomorrow (off Today's Up Next; on a heading, z folds the card as elsewhere); `a` is
+    task to tomorrow (off Today's Up Next; on any other row it does nothing); `a` is
     the card's add button on Tasks (+ Delegate) and To Raise (a topic), nothing on the tabbed
     card (it added a topic from any card before 088); `r` marks the topic raised (on a hub row
     in Together, Role…); `n` Start 1:1 Notes; `o` and Enter open the row's task page or note;
     `?` all keys. Bar: j k move, < > tabs, h l columns, Tab next card, Space done, d delegate,
     e edit, z snooze, a add, r raised, n 1:1 notes, o open, f follow, ? all keys. Elsewhere a, r and z
-    keep their old meanings (the section's add button, the row's other button, fold), and n on
+    keep their old meanings (the section's add button, the row's other button, open a task in place), and n on
     a project is its new task (feature 026).
   - People page bar: "People", pills "Something Open · n" (the default: anyone with
     something in They Owe Me, I Owe Them or To Raise) / "Everyone · n", then one-line dropdowns

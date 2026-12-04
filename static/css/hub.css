@@ -157,7 +157,8 @@
   min-width: 0;
 }
 
-/* A section heading carries a thin rule under it; no box around the section. */
+/* A section heading carries a thin rule under it; no box around the section. It does not fold
+   (spec 093): no pointer and no hover tint, only its buttons are clicked. */
 .hub__heading {
   display: flex;
   align-items: baseline;
@@ -167,7 +168,6 @@
   border-radius: 3px 3px 0 0;
   margin-bottom: var(--sp-1);
   font-size: var(--fs-sm);
-  cursor: pointer;
 }
 
 /* A task group's subheading inside a Tasks section ("Late Tasks 2"): a quiet line, not a row
@@ -290,7 +290,7 @@
   color: var(--text-strong);
 }
 
-.hub__twisty,
+.hub__twisty--task,
 .hub__count {
   color: var(--text-faint);
 }
@@ -326,8 +326,7 @@
   min-width: 0;
 }
 
-.hub__row:hover,
-.hub__heading:hover {
+.hub__row:hover {
   background: var(--surface-row-hover);
 }
 

@@ -279,19 +279,22 @@ test("tabbed cards: a trashed decision leaves its tab and its count; restored, i
   assertEqual(decisions(), "Decisions · 2", "restored");
 }));
 
-test("tabbed cards: z on the heading folds the whole card, remembered per kind; a folded card doesn't step", () => withDashboard(({ host, make }) => {
+test("tabbed cards: z on the heading does not fold the card; an old fold is dropped (spec 093)", () => withDashboard(({ host, make }) => {
+  localStorage.setItem(FOLDS_KEY, JSON.stringify({ "project:projectCard": true }));
   const hub = make();
   hub.show(ctx(), 2);
   hub.focus();
+  const card = () => host.querySelector(".hub__section--projectCard");
+  assertTrue(!card().classList.contains("hub__section--folded"), "the remembered fold is ignored");
+  assertTrue(card().querySelectorAll(".hub__title").length > 0, "its rows drawn");
   // From Tasks across to the card.
   press("l");
   press("z");
-  assertEqual(JSON.parse(localStorage.getItem(FOLDS_KEY))["project:projectCard"], true);
-  assertTrue(host.querySelector(".hub__section--projectCard").classList.contains("hub__section--folded"));
+  assertTrue(!card().classList.contains("hub__section--folded"), "z folds nothing");
+  assertEqual(card().querySelector(".hub__twisty"), null, "no ▾/▸ on the card");
+  assertEqual(JSON.parse(localStorage.getItem(FOLDS_KEY))["project:projectCard"], true, "z writes nothing");
   press(">");
-  assertEqual(chosenOf(host, "projectCard"), "projectQuestions", "folded: < > do nothing");
-  press("z");
-  assertTrue(!host.querySelector(".hub__section--projectCard").classList.contains("hub__section--folded"));
+  assertEqual(chosenOf(host, "projectCard"), "latestDecisions", "< > still step");
 }));
 
 test("tabbed cards: selectNote finds only the chosen tab's rows", () => withDashboard(({ make }) => {

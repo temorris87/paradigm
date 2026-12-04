@@ -216,7 +216,7 @@ test("task tabs: < and > are in the sections' key table, so ? lists them", () =>
   assertEqual(entry(">").help, "the next tab of the card or task list the cursor is in");
 });
 
-// ---- review fixes: an emptied list, folded sections, two windows, the chosen tab's look --------
+// ---- review fixes: an emptied list, an old fold, two windows, the chosen tab's look --------
 
 test("task tabs: a project's open Tasks emptied with Late Tasks chosen keep the tabs and Nothing here", () => {
   withPage(({ section, make }) => {
@@ -253,20 +253,25 @@ test("task tabs: a stored All from before opens on the first group with tasks; n
   });
 });
 
-test("task tabs: < and > on a folded section change nothing", () => {
+test("task tabs: a Tasks fold the browser remembered is dropped; > on its heading steps the tab (spec 093)", () => {
   withPage(({ section, make }) => {
     localStorage.setItem(FOLDS_KEY, JSON.stringify({ "project:tasks": true }));
     const hub = make();
     hub.show({ tree: new NoteTree(NOTES), tasks: new Tasks(TASKS), today: TODAY }, 2);
+    assertTrue(tasksSection(section).querySelectorAll("[role=tab]").length > 0, "Tasks drawn open, its tabs shown");
     const list = section.querySelector(".hub__list");
     hub.focus();
     const heading = tasksSection(section).querySelector(".hub__heading");
+    // The cursor starts on Tasks' first row: k up to its heading.
     for (let step = 0; step < 20 && section.querySelector("[aria-selected=true][role=option]") !== heading; step += 1) {
-      list.dispatchEvent(new KeyboardEvent("keydown", { key: "j", bubbles: true, cancelable: true }));
+      list.dispatchEvent(new KeyboardEvent("keydown", { key: "k", bubbles: true, cancelable: true }));
     }
-    assertTrue(section.querySelector("[aria-selected=true][role=option]") === heading, "the cursor on the folded heading");
+    assertTrue(section.querySelector("[aria-selected=true][role=option]") === heading, "the cursor on the heading");
+    const before = chosenOf(section);
     list.dispatchEvent(new KeyboardEvent("keydown", { key: ">", bubbles: true, cancelable: true }));
-    assertEqual(JSON.parse(localStorage.getItem(FOLDS_KEY))["tab:2:tasks"], undefined, "no tab saved");
+    const saved = JSON.parse(localStorage.getItem(FOLDS_KEY));
+    assertTrue(saved["tab:2:tasks"] !== undefined && saved["tab:2:tasks"] !== before, "the next tab chosen and saved");
+    assertEqual(saved["project:tasks"], undefined, "the old fold pruned");
   });
 });
 

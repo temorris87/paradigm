@@ -74,7 +74,7 @@ test("person backlinks: one row per note, newest first; kind · hub · day; the 
   assertEqual(section("personBacklinks").caption, undefined, "no caption (spec 087)");
   assertEqual(section("personBacklinks").empty(person), "No notes link here yet.");
   assertEqual(section("personBacklinks").rows(ctx({ mentions: [], links: new Links() }), person).length, 0);
-  assertTrue(!section("personBacklinks").folded, "unfolded");
+  assertTrue(!("folded" in section("personBacklinks")), "no fold flag (spec 093)");
 });
 
 test("person backlinks: the layout (088): the tabbed card's first tab, under To Raise", () => {
@@ -313,14 +313,14 @@ test("Together: x on an unfolded archived hub leaves the cursor on the next arch
   const root = document.createElement("section");
   document.body.append(root);
   try {
-    const panel = new HubPanel(root, { onRow() {}, onToggle() {}, onAdd() {}, onRowAction() {} });
+    const panel = new HubPanel(root, { onRow() {}, onAdd() {}, onRowAction() {} });
     // Last Together and the archived meeting under Archived open the same note (6).
     const rows = (hub) => [{ id: 6, idKey: "last", title: "Last Together", depth: 0 },
       { id: 10, title: "Meetings This Month", depth: 0, inert: true },
       { id: 10, title: "Archived 2", depth: 0, muted: true, reveal: true },
       ...(hub ? [{ id: 30, title: "Old pilot", depth: 0, muted: true }] : []),
       { id: 6, title: "Acme Sync", depth: 0, muted: true }];
-    const draw = (hub) => panel.draw([{ key: "together", label: "Together", detail: "", folded: false, rows: rows(hub), empty: "", add: null, more: 0 }]);
+    const draw = (hub) => panel.draw([{ key: "together", label: "Together", detail: "", rows: rows(hub), empty: "", add: null, more: 0 }]);
     draw(true);
     const list = root.querySelector(".hub__list");
     const active = () => list.querySelector("[aria-selected=true]")?.querySelector(".hub__title")?.textContent ?? "";

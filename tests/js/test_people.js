@@ -140,7 +140,7 @@ test("people sections: People on a hub; Active and Archived on a person", () => 
   assertEqual(live[0].actions.map((a) => a.key).join(), "role,remove");
   const gone = tab("archived").rows(c, c.tree.get(10));
   assertEqual(gone.map((r) => `${r.title}${r.muted ? "~" : ""}`).join(), "Old plan~");
-  assertTrue(tab("archived").folded, "Archived starts folded");
+  assertTrue(!("folded" in tab("archived")), "Archived is drawn open (spec 093)");
   assertEqual(tab("active").empty(c.tree.get(13)), "Cy Young is on nothing live yet.");
 });
 
@@ -366,7 +366,7 @@ test("person page: the card and the Active, Archived and Backlinks sections", ()
     const hub = new HubPage({ page, line, section, onOpen: () => {}, onLeave: () => {} });
     hub.show(ctx(), 10);
     assertEqual(line.textContent, "Person·jane@example.com·Northwind·Data engineer✎", "the note window keeps the card line");
-    // Sections with rows (and folded ones) first; the empty ones share the Nothing yet line.
+    // Sections with rows first; the empty ones share the Nothing yet line.
     assertEqual([...section.querySelectorAll(".hub__label, .hub__empty-label")].map((t) => t.textContent).join(), "Active,Archived,They Owe Me,I Owe Jane,To Raise Next 1:1,Backlinks");
     hub.show(ctx(), 13);
     assertEqual(line.textContent, "Person·Add Details");

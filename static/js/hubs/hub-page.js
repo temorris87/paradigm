@@ -42,7 +42,7 @@ import { Links } from "../notes/links.js";
 import { People } from "../people/people-model.js";
 import { Records } from "../records/records-model.js";
 import { fieldsFor } from "./fields.js";
-import { chosenTab, foldKey, isFolded, loadFolds, rememberFold, tabKey } from "./hub-folds.js";
+import { chosenTab, loadTabChoices, rememberTab, tabKey } from "./hub-folds.js";
 import { showHubLine } from "./hub-line.js";
 import { NO_CONTROLS } from "./hub-line-controls.js";
 import { HubPanel } from "./hub-panel.js";
@@ -72,11 +72,10 @@ export class HubPage {
       tasks: new Tasks(), sessions: [] };
     this.hub = null;
     this.sections = [];
-    this.folds = loadFolds();
+    this.tabChoices = loadTabChoices();
     this.revealed = false; // a person's Archived, unfolded under Together
     this.panel = new HubPanel(section, {
       onRow: (sectionDef, row) => this.onRow(sectionDef, row),
-      onToggle: (sectionDef) => this.toggle(sectionDef),
       onTab: (sectionDef, key) => this.chooseTab(sectionDef, key),
       onExpand: (sectionDef, row) => this.expand(row),
       // A split section ("openQuestions") adds and acts as the section it is cut from.
@@ -169,7 +168,7 @@ export class HubPage {
     // its card (spec 077). With an All tab (a person's Tasks, spec 088) the tabs are always there,
     // All first, and it opens on All: every open task, no subheadings.
     const list = section.allTab ? PERSON_TASK_TABS : TASK_TABS;
-    const stored = section.tabs ? chosenTab(this.folds, hub.id, section, list) : null;
+    const stored = section.tabs ? chosenTab(this.tabChoices, hub.id, section, list) : null;
     const counts = section.tabs ? (section.allTab ? withAllCount(groupCounts(rows)) : groupCounts(rows)) : null;
     const tabs = section.tabs && (rows.length || stored || section.allTab)
       ? { chosen: openingTab(stored, counts, list), counts, ...(section.allTab ? { tabs: list } : {}) } : null;
@@ -183,7 +182,6 @@ export class HubPage {
       footer: footerOf(section, rows, this.ctx, hub),
       reveal: Boolean(section.reveal),
       history: section.history ?? null,
-      folded: isFolded(this.folds, hub.kind, section),
       rows: all ? allRows(rows) : tabs ? filterGroup(rows, tabs.chosen) : rows,
       // The lane's main list card takes the height the lane's other cards leave.
       main: this.lanes?.main === section.key,
@@ -205,9 +203,9 @@ export class HubPage {
   drawnCard(entry, rows, { wide = false } = {}) {
     const hub = this.hub;
     const tabs = cardTabs(entry.tabs, (section) => rows.get(section), this.ctx, hub);
-    const chosen = openingCardTab(chosenTab(this.folds, hub.id, entry, tabs), tabs);
+    const chosen = openingCardTab(chosenTab(this.tabChoices, hub.id, entry, tabs), tabs);
     const section = entry.tabs.find((each) => each.key === chosen);
-    return { ...this.drawn(section, rows.get(section)), folded: isFolded(this.folds, hub.kind, entry), main: !wide,
+    return { ...this.drawn(section, rows.get(section)), main: !wide,
       card: { key: entry.key, chosen, tabs: tabs.map(({ kind, ...tab }) => tab) } };
   }
 
@@ -247,15 +245,6 @@ export class HubPage {
     this.redraw();
   }
 
-  toggle(sectionDef) {
-    // A tabbed card folds whole, under its own key ("project:projectCard").
-    const section = sectionDef.card ? this.cardEntry(sectionDef.card.key) : this.sections.find((each) => each.key === sectionDef.key);
-    if (!section) return;
-    this.folds = loadFolds();
-    this.folds = rememberFold(foldKey(this.hub.kind, section), !isFolded(this.folds, this.hub.kind, section));
-    this.redraw();
-  }
-
   /** A tabbed card of the lanes, by its key. */
   cardEntry(key) {
     if (!this.lanes) return null;
@@ -268,13 +257,13 @@ export class HubPage {
     if (sectionDef.card) {
       const entry = this.cardEntry(sectionDef.card.key);
       if (!entry?.tabs.some((tab) => tab.key === key)) return;
-      this.folds = rememberFold(tabKey(this.hub.id, entry), key);
+      this.tabChoices = rememberTab(tabKey(this.hub.id, entry), key);
       this.redraw();
       return;
     }
     const section = this.sections.find((each) => each.key === sectionDef.key);
     if (!section?.tabs) return;
-    this.folds = rememberFold(tabKey(this.hub.id, section), key);
+    this.tabChoices = rememberTab(tabKey(this.hub.id, section), key);
     this.redraw();
   }
 

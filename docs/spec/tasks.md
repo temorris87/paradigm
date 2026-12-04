@@ -184,14 +184,14 @@ How the app behaves. Kept up to date by each feature that changes it.
   its icon in the strong text colour. Hovering a tab shows its name and count ("Follow Up · 1",
   the `title`), which is also its accessible name. The chosen tab is remembered per list, and a
   tab gone empty stays chosen: per hub and section in the hub folds store
-  (`paradigm.hub.folds`, `tab:<hub id>:<section>`; each choice or fold is set on the store as it
+  (`paradigm.hub.folds`, `tab:<hub id>:<section>`; each choice is set on the store as it
   is then, so the two windows don't undo each other's), `paradigm.today.upNextTab` for Today,
   `paradigm.week.trayTab` for the tray. With none remembered, or a stored `"all"` from before
   074, a list opens on the first group with tasks in the order above; all empty, Late Tasks. A
   page's Tasks shows its tabs while it has rows or a tab is remembered; with neither, it shows
   its empty line ("No open tasks") with no tabs. `>` chooses the next tab and `<` the previous
   one, wrapping round (No Due Date back to Late Tasks), of the list the cursor is in (on Today,
-  Up Next; on the Week's Plan tab, the tray); in a folded section they do nothing. A click
+  Up Next; on the Week's Plan tab, the tray). A click
   chooses a tab too; either way the cursor goes to the first row shown. The tabs are no focus
   stop: `j`/`k` pass them. The chosen tab is never drawn as the list's cursor row, and keeps its
   underline while the list has the focus. `role="tablist"`, each tab `role="tab"` with

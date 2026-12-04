@@ -80,19 +80,28 @@ How the app behaves. Kept up to date by each feature that changes it.
   Under the text, a hub, person or meeting has sections (`hub-sections.js`, each kind's
   order in SECTION_ORDER; a project: Questions, Decisions, Notes, Meetings, People; an area:
   Projects first; a meeting: Questions, Decisions; a person:
-  Active, Archived (folded), Backlinks). In the note window (Tyson, 2026-11-23) the text
+  Active, Archived, Backlinks). In the note window (Tyson, 2026-11-23) the text
   fills the window down to a one-line bar naming every section with its count ("Tasks 3
   (1 late) · Files 2"; empty ones muted; none: no bar); the sections slide up from it over
   the lower half of the text: a click on the bar, Tab out of the text onto it, or `:hub`.
   Escape, the bar, its ✕ or the focus back in the text close it; it stays open under its
   dialogs, menus and pickers; another note opens with it closed. The main window's dashboard
-  is unchanged. Tab or `:hub` reaches the sections: one focus stop, headings fold (Enter or `z`, remembered per kind); every
+  is unchanged. Tab or `:hub` reaches the sections: one focus stop; headings don't fold (feature 093, below); every
   section shows all its rows (no "Show All" since feature 077: a long one scrolls inside its
   card, below); its keys live in `static/js/hubs/hub-keys.js`. Each
   section that can grow has an add button (`add` in its row, and the `a` key); rows that are
   links have Role… / Remove (`r`, `x`); an open question has Answer… (`r`). New record types
   become new rows in `hub-sections.js`. `:inarea {area}` puts a project in an area; a note
   that stops being a project or area loses the link.
+- No card toggles (Tyson, 2026-12-03; feature 093): a card's or section's heading (Tasks and
+  the rest) has no ▾/▸ and never folds. It is still a `j`/`k` stop and `{`/`}` still jump
+  between headings, but Enter and a click on it do nothing, and it has no pointer cursor or
+  hover tint; its +, ··· and other buttons work as before. `z` opens or closes a task row in
+  place (on a person's page it snoozes a task) and does nothing on any other row or heading.
+  Answered Questions, Past Meetings and a person's Archived (note window) are always drawn
+  open. Folds this browser remembered in `paradigm.hub.folds` are dropped on load and gone at
+  the next write; the remembered tabs (`tab:` keys) there are kept. Together's "Archived n"
+  line, a task row's ▸ and the hub list's folded groups are not card toggles and stay.
 - Card controls: what the card shows can be changed there: a hub's kind (▾), a project's
   status (▾) and due date (✎; red once overdue) and area (✎, a picker) and people (+ Add
   Person), a person's details (✎), a meeting's date and time and attendees, a record's date,
@@ -115,8 +124,7 @@ How the app behaves. Kept up to date by each feature that changes it.
     Next on Today) takes the height the others leave, never less than about half a tall lane;
     the others keep their own height up to about 3 rows (14rem) and scroll past it. A lane with
     no main card shares its height among its cards. A card gives way only down to a floor: one
-    of a row or two keeps its height, a longer one (or one tall block of text) keeps its heading, tabs, footer and about two rows. A folded card is
-    its heading alone.
+    of a row or two keeps its height, a longer one (or one tall block of text) keeps its heading, tabs, footer and about two rows.
   - Inside a card the heading, the task tabs, the columns and the footer stay put; only the
     rows scroll, as the People list and the Week tray do. A scrollbar shows only where a card
     overflows: a project with 2 tasks shows none. Show All is gone: every card shows all its
@@ -183,8 +191,8 @@ How the app behaves. Kept up to date by each feature that changes it.
     `paradigm.hub.folds` as `tab:<hub id>:<card>` (`"tab:13:projectCard": "latestDecisions"`).
   - Keys: `<` `>` anywhere in the card (heading or a row) step its tabs, wrapping round (in
     Tasks they step the task tabs as before); the cursor goes to the chosen tab's first row, or
-    the heading when it has none; a click on a tab does the same; a folded card does not step.
-    `z` (or Enter) on the heading folds the whole card (`"project:projectCard"`). `j`/`k`, `{`
+    the heading when it has none; a click on a tab does the same.
+    `z` and Enter on the heading do nothing (feature 093). `j`/`k`, `{`
     `}`, `h`/`l` as before; `selectNote` finds only the chosen tab's rows. `?` reads "the
     previous / next tab of the card or task list the cursor is in".
   - Size: in a lane it takes the lane's height, only its rows scrolling; the area's wide card

@@ -341,12 +341,6 @@
   :where([data-role="main"]) .app__note:not([data-view]):is([data-page="project"], [data-page="area"], [data-page="person"]) .hub__section--main > .hub__rows {
     flex: 1 1 auto;
   }
-
-  /* A folded card is its heading alone, wherever it sits. */
-  :where([data-role="main"]) .app__note:not([data-view]):is([data-page="project"], [data-page="area"], [data-page="person"]) .hub__lane:not(.hub__lane--wide) > .hub__section.hub__section--folded {
-    flex: none;
-    min-height: 0;
-  }
 }
 
 @media (max-width: 1099.98px) {

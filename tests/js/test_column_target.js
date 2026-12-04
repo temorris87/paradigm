@@ -59,8 +59,8 @@ test("column target: on a person's page (088) h and l cross between Tasks and th
   const root = document.createElement("section");
   document.body.append(root);
   try {
-    const panel = new HubPanel(root, { onRow() {}, onToggle() {}, onAdd() {}, onRowAction() {} });
-    const card = (key, title) => ({ key, label: key, detail: "", folded: false, rows: [{ id: key, title, actions: [] }],
+    const panel = new HubPanel(root, { onRow() {}, onAdd() {}, onRowAction() {} });
+    const card = (key, title) => ({ key, label: key, detail: "", rows: [{ id: key, title, actions: [] }],
       empty: "", add: null, addPlain: false, menu: null, more: 0, footer: null, history: null });
     panel.draw({ wide: [], act: [card("personTasks", "T")], know: [card("raise", "R"), card("personBacklinks", "B")], stops: "sections", page: "person" });
     // The grid of person-cards.css, which the test page does not load.
@@ -87,14 +87,14 @@ test("column target: on a person's page (088) h and l cross between Tasks and th
 
 // The panel without the app's CSS (the test page loads none): each test lays its lanes out
 // as dashboard.css, person-cards.css or hub.css does at that width.
-const card = (key, ...titles) => ({ key, label: key, detail: "", folded: false, rows: titles.map((title) => ({ id: `${key}-${title}`, title, actions: [] })),
+const card = (key, ...titles) => ({ key, label: key, detail: "", rows: titles.map((title) => ({ id: `${key}-${title}`, title, actions: [] })),
   empty: "", add: null, addPlain: false, menu: null, more: 0, footer: null, history: null });
 
 function withPanel(layout, style, body) {
   const root = document.createElement("section");
   document.body.append(root);
   try {
-    const panel = new HubPanel(root, { onRow() {}, onToggle() {}, onAdd() {}, onRowAction() {} });
+    const panel = new HubPanel(root, { onRow() {}, onAdd() {}, onRowAction() {} });
     panel.draw(layout);
     style(root);
     const title = () => {

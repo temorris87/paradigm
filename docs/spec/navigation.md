@@ -435,7 +435,7 @@ How the app behaves. Kept up to date by each feature that changes it.
   Forward). Back (`H`, the browser's Back) returns to the scroll that page was left at (Tyson,
   2026-11-28); a page that scrolls in its own box (a list page such as People, Meetings, Trash)
   gets its list's scroll and cursor back too, and the Timesheet's box opens at its top. A redraw
-  of the page shown (data changed, a save from the note window, a fold) keeps its scroll. A
+  of the page shown (data changed, a save from the note window, a tab chosen) keeps its scroll. A
   page's first draw or a redraw never scrolls to its cursor's row (dashboards, Today, list pages,
   the task page); only a move by a key, a click or a filter brings it into view.
   Inner boxes keep their own ways: the Week grid still opens at the working hours and Settings'

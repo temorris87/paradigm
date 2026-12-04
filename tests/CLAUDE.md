@@ -55,7 +55,7 @@ tests/js/                index.html runner, harness.js, fakes.js, editor-helpers
                          with tasks), the icon tab row, its badges, faint empty tabs and
                          "Follow Up · 1" tooltips, a project's Tasks (a click, a reload,
                          < > wrapping, j k past the row, a tab gone empty kept chosen, an
-                         area's own tab, a folded section unchanged, the other window's
+                         area's own tab, an old Tasks fold dropped, the other window's
                          save), the chosen tab not drawn as the cursor's row;
                          test_icons.js: ui/icons.js's twelve icons in the top bar's style,
                          icon() sized and hidden from screen readers, unknown: null;
@@ -122,7 +122,7 @@ tests/js/                index.html runner, harness.js, fakes.js, editor-helpers
                          (remembered, stale key, Questions while open, else Decisions),
                          Next / Last meetings (cancelled ones never lead), an area's
                          plain Projects card, < > wrapping, a and m following the tab, a click
-                         remembered, the cursor kept in the card, z folding it, trashed
+                         remembered, the cursor kept in the card, z not folding it, trashed
                          rows, selectNote, an area's, the note window;
                          markdown-sample.html: dev-only page rendering every Markdown construct
 ```

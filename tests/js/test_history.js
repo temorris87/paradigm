@@ -201,9 +201,9 @@ test("now and next: open tasks only, grouped, with no estimate; the footer count
 test("now and next: a section with no rows keeps its footer while History has some; an item on the foot line opens History", () => {
   const root = document.createElement("section");
   const asked = [];
-  const panel = new HubPanel(root, { onRow() {}, onToggle() {}, onAdd: (s) => asked.push(`add ${s.key}`), onRowAction() {},
+  const panel = new HubPanel(root, { onRow() {}, onAdd: (s) => asked.push(`add ${s.key}`), onRowAction() {},
     onHistory: (tab) => asked.push(`history ${tab}`) });
-  const drawn = (key, label, more = {}) => ({ key, label, detail: "", folded: false, rows: [], empty: `No ${label}`, add: null,
+  const drawn = (key, label, more = {}) => ({ key, label, detail: "", rows: [], empty: `No ${label}`, add: null,
     addPlain: false, menu: null, more: 0, footer: null, history: null, ...more });
   panel.draw({ wide: [], emptyLine: "foot",
     act: [drawn("openTasks", "Tasks", { add: "Task", footer: { text: "Open and upcoming only · 5 done", tab: "tasks", count: 5 } })],
