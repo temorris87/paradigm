@@ -443,12 +443,12 @@ Features in build order. "build feature" takes the first unchecked item.
   (Figma first) (done 2026-12-03)
 - [x] Backlinks go to the source: opening a backlink, on a person's page or anywhere else, opens
   the note at the line that made the link, not at the top of the note. (done 2026-12-03)
-- [ ] Dialog Enter on Cancel: in a dialog, Enter on the Cancel button cancels instead of
-  submitting.
-- [ ] Tab stays in the cards: Tab and Shift+Tab on a dashboard cycle through its cards and never
-  leave focus on the page body.
-- [ ] Together archived rows: archived rows in a person's Together keep their row buttons when
-  unfolded.
-- [ ] No card toggles: card headings (Tasks and the rest) lose their ▾/▸ twisty and no longer
+- [x] Dialog Enter on Cancel: in a dialog, Enter on the Cancel button cancels instead of
+  submitting. (done 2026-12-04)
+- [x] Tab stays in the cards: Tab and Shift+Tab on a dashboard cycle through its cards and never
+  leave focus on the page body. (done 2026-12-04)
+- [x] Together archived rows: archived rows in a person's Together keep their row buttons when
+  unfolded. (done 2026-12-04)
+- [x] No card toggles: card headings (Tasks and the rest) lose their ▾/▸ twisty and no longer
   fold, by click or z. Sections that started folded (Answered Questions, Past Meetings, a
-  person's Archived) are drawn open, and the folds the browser remembered are dropped.
+  person's Archived) are drawn open, and the folds the browser remembered are dropped. (done 2026-12-04)

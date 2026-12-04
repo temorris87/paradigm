@@ -98,8 +98,8 @@ How the app behaves. Kept up to date by each feature that changes it.
   between headings, but Enter and a click on it do nothing, and it has no pointer cursor or
   hover tint; its +, ··· and other buttons work as before. `z` opens or closes a task row in
   place (on a person's page it snoozes a task) and does nothing on any other row or heading.
-  Answered Questions, Past Meetings and a person's Archived (note window) are always drawn
-  open. Folds this browser remembered in `paradigm.hub.folds` are dropped on load and gone at
+  Answered questions and past meetings show open inside the Questions and Meetings cards, and
+  a person's Archived (note window) is always drawn open. Folds this browser remembered in `paradigm.hub.folds` are dropped on load and gone at
   the next write; the remembered tabs (`tab:` keys) there are kept. Together's "Archived n"
   line, a task row's ▸ and the hub list's folded groups are not card toggles and stay.
 - Card controls: what the card shows can be changed there: a hub's kind (▾), a project's
