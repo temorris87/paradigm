@@ -1,6 +1,7 @@
 // THE key table for the sections on a hub's page. The panel's key handling and any help
 // listing both read it; nothing else binds keys there. Keys with Ctrl, Alt or Cmd held are
-// left to the browser, and Tab moves the focus on, as everywhere but a person's page.
+// left to the browser. On a dashboard Tab and Shift+Tab step through its cards, wrapping round,
+// and never let the focus leave them (spec 091); in the note window's sections they move it on.
 // hint: the words in a dashboard's key-hint bar; projectHint: in a project's (its bar follows
 // Figma's). only: "project" marks the rows that work on a project's page only.
 //
@@ -26,8 +27,10 @@ export const HUB_KEYS = [
   // Date; a dashboard's tabbed card's (spec 078): Meetings, Questions, Decisions, … Both wrap round.
   { keys: ["<"], action: "previousTab", help: "the previous tab of the card or task list the cursor is in", label: "< >" },
   { keys: [">"], action: "nextTab", help: "the next tab of the card or task list the cursor is in" },
-  { keys: ["Tab"], action: "nextColumn", page: "person", help: "person: the next card: Tasks, To Raise, then Backlinks · Notes · Together" },
-  { keys: ["S-Tab"], action: "previousColumn", page: "person", help: "person: the card before" },
+  // Every dashboard's cards, one stop each (a person's: Tasks, To Raise, then Backlinks · Notes ·
+  // Together); past the last, the first, and back the other way (spec 091).
+  { keys: ["Tab"], action: "nextColumn", help: "the next card; from the last, the first" },
+  { keys: ["S-Tab"], action: "previousColumn", help: "the card before; from the first, the last" },
   // From the leftmost column (or with one column), h does nothing (spec 054).
   { keys: ["h", "ArrowLeft"], action: "previousLane", help: "the column on the left, the row nearest in height",
     hint: "columns", projectHint: "columns", label: "h l" },

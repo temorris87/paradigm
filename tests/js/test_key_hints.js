@@ -262,7 +262,7 @@ test("view keys: a person's page has its own bar; People shows n, not a", () => 
   const person = helps(null, "plan", { person: true });
   for (const key of ["Tab", "Shift-Tab", "a", "r", "n", "o", "d", "e", "z", "<", ">", "Space"]) assertTrue(person.includes(key), `person ? lists ${key}`);
   assertTrue(!person.includes("S"), "a person logs no status");
-  assertTrue(!helps(null).includes("Tab"), "no Tab on other dashboards");
+  assertTrue(helps(null).includes("Tab") && helps(null).includes("Shift-Tab"), "Tab on every dashboard's ? list (spec 091)");
   assertEqual(viewTable(null, "plan", { person: true }).name, "Person");
   const { table } = viewTable(null, "plan", { person: true });
   const bound = new Set(table.flatMap((entry) => entry.keys));

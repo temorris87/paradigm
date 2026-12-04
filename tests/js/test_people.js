@@ -650,7 +650,7 @@ test("person page (088): a task delegated to them and for them shows once", () =
   assertEqual(rows[0].querySelector(".chip").textContent, "They owe");
 }, { tasks: new Tasks([adaTask(5, "Both ways", { delegate_id: 10, for_person_id: 10 })]) }));
 
-test("person page (088): Tab: Tasks, To Raise, the tabbed card; a, z, Space, d, e, n, o", () => withPersonPage(({ section, hub, calls }) => {
+test("person page (088): Tab: Tasks, To Raise, the tabbed card and round; a, z, Space, d, e, n, o", () => withPersonPage(({ section, hub, calls }) => {
   hub.focus();
   const list = section.querySelector(".hub__list");
   const tab = (shiftKey = false) => {
@@ -688,9 +688,11 @@ test("person page (088): Tab: Tasks, To Raise, the tabbed card; a, z, Space, d, 
   assertTrue(activeText(section).startsWith("Rollout"), `Together's first row: ${activeText(section)}`);
   press("r");
   assertEqual(calls.splice(0).join("|"), "role active 2", "r on a hub row: its Role…");
-  assertTrue(!tab(), "past the last card, Tab leaves");
+  assertTrue(tab(), "past the last card, Tab is taken (spec 091)");
+  assertTrue(activeText(section).includes("Review her draft"), `and goes round to Tasks: ${activeText(section)}`);
   assertTrue(tab(true));
-  assertTrue(activeText(section).includes("To Raise"), "Shift+Tab goes back");
+  assertTrue(tab(true));
+  assertTrue(activeText(section).includes("To Raise"), "Shift+Tab goes back, round past the first card");
   section.querySelector(".hub__section--personTasks [data-action=oweTask]").click();
   assertEqual(calls.splice(0).join("|"), "oweTask 10", "+ Task: one I owe them");
 }));

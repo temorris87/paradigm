@@ -203,8 +203,9 @@ static/
                          head: due in n days, its On Hold chip, its Outcome, initials; pure),
                          hub-areas.js (project <-> area; pure), hub-folds.js (folded
                          sections, remembered per kind), hub-keys.js (THE sections key table;
-                         page: "person" rows work only on a person's page: Tab, z (snooze),
-                         r, n, o; a there adds on Tasks and To Raise only)
+                         page: "person" rows work only on a person's page: z (snooze),
+                         r, n, o; a there adds on Tasks and To Raise only; Tab / Shift+Tab
+                         cycle every dashboard's cards, wrapping, spec 091)
   js/history/            a project's History page (&history=ID, g h): history-model.js (every
                          dated thing it has as rows by week, tabs, counts, search, pages of 4
                          weeks, historyCounts: the counts a project page's footers say; pure),

@@ -267,7 +267,7 @@ test("person page: Backlinks, the tabbed card's first tab: its count, its rows a
   assertEqual(quiet, "Archived 0");
 }));
 
-test("person page: Tab goes Tasks, To Raise, the tabbed card; Enter on a backlink opens it; h to Tasks", () => withPage(({ section: node, hub, opened }) => {
+test("person page: Tab goes Tasks, To Raise, the tabbed card and round (spec 091); Enter on a backlink opens it; h to Tasks", () => withPage(({ section: node, hub, opened }) => {
   hub.focus();
   const list = node.querySelector(".hub__list");
   // person-cards.css's columns from 1100 px (the test page loads no CSS).
@@ -278,6 +278,13 @@ test("person page: Tab goes Tasks, To Raise, the tabbed card; Enter on a backlin
   assertTrue(node.querySelector(".hub__section--raise [role=option][aria-selected=true]"), "Tab: To Raise");
   tab();
   assertTrue(activeText(node).startsWith("Design review"), `Backlinks' first row: ${activeText(node)}`);
+  assertTrue(!tab(), "Tab is taken past the last card, not left to the browser");
+  assertTrue(node.querySelector(".hub__section--personTasks [role=option][aria-selected=true]"), "Tab from the last card: Tasks again");
+  list.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab", shiftKey: true, bubbles: true, cancelable: true }));
+  assertTrue(node.querySelector(".hub__section--personCard [role=option][aria-selected=true]"), "Shift+Tab from Tasks: the tabbed card");
+  tab();
+  tab();
+  tab();
   press("Enter");
   assertEqual(opened.pop(), "21@0", "the note, at the mention");
   press("h");

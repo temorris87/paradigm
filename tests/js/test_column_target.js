@@ -217,3 +217,66 @@ test("column target: on a dashboard h from the left lane does nothing (spec 054)
     assertEqual(document.activeElement, panel.list, "and the focus too");
   });
 });
+
+// Tab and Shift+Tab on a dashboard (spec 091): one stop per card, wrapping round, always taken.
+const tabKey = (panel, shiftKey = false) => {
+  const event = new KeyboardEvent("keydown", { key: "Tab", shiftKey, bubbles: true, cancelable: true });
+  panel.list.dispatchEvent(event);
+  return event;
+};
+
+test("dashboard Tab: a project's cards in order, then back to the first; Shift+Tab from the first to the last", () => {
+  const empty = (key) => ({ ...card(key), rows: [], empty: `No ${key}` });
+  const layout = { act: [card("openTasks", "T1", "T2")], know: [card("notes", "K1"), empty("files")], emptyLine: "none", page: "project" };
+  withPanel(layout, lanesGrid("300px 200px"), ({ panel, title, at }) => {
+    panel.focus();
+    panel.moveTo(at("T2"));
+    const seen = [];
+    for (let step = 0; step < 4; step += 1) {
+      assertTrue(tabKey(panel).defaultPrevented, `Tab ${step} is taken`);
+      seen.push(title());
+      assertEqual(document.activeElement, panel.list, "the focus stays on the cards");
+    }
+    assertEqual(seen.join(), "K1,files,T1,K1", "the next card's first row, an empty card's heading, then round");
+    panel.moveTo(at("T1"));
+    assertTrue(tabKey(panel, true).defaultPrevented);
+    assertEqual(title(), "files", "Shift+Tab from the first card: the last");
+    tabKey(panel, true);
+    assertEqual(title(), "K1");
+  });
+});
+
+test("dashboard Tab: every kind's cards, the Templates area's one card too; a redraw keeps the stops", () => {
+  for (const page of ["area", "person", null]) {
+    const layout = { wide: page === "area" ? [card("projects", "P1")] : [], act: [card("tasks", "A1")], know: [card("notes", "K1")],
+      emptyLine: "none", page, ...(page === "person" ? { stops: "sections" } : {}) };
+    withPanel(layout, lanesGrid("300px 200px"), ({ panel, title, at }) => {
+      panel.moveTo(at("A1"));
+      tabKey(panel);
+      assertEqual(title(), "K1", `${page}: Tab to the next card`);
+      tabKey(panel);
+      assertEqual(title(), page === "area" ? "P1" : "A1", `${page}: from the last card, the first`);
+      panel.draw(layout);
+      panel.moveTo(at("K1"));
+      tabKey(panel, true);
+      assertEqual(title(), "A1", `${page}: after a redraw Shift+Tab still moves within the cards`);
+    });
+  }
+  // The Templates area: one card, its empty line its own; Tab stays on it.
+  const templates = { act: [{ ...card("textTemplates"), rows: [], empty: "No templates" }], know: [], page: "area", foot: "words" };
+  withPanel(templates, lanesGrid("300px 200px"), ({ panel }) => {
+    const before = panel.active;
+    assertTrue(tabKey(panel).defaultPrevented, "one card: Tab is still taken");
+    assertTrue(tabKey(panel, true).defaultPrevented);
+    assertEqual(panel.active, before, "and stays on it");
+  });
+});
+
+test("dashboard Tab: the note window's sections are no dashboard: Tab moves the focus on", () => {
+  withPanel([card("tasks", "A1"), card("files", "F1")], () => {}, ({ panel, title, at }) => {
+    panel.moveTo(at("A1"));
+    assertTrue(!tabKey(panel).defaultPrevented, "Tab left to the browser");
+    assertTrue(!tabKey(panel, true).defaultPrevented, "Shift+Tab too");
+    assertEqual(title(), "A1");
+  });
+});

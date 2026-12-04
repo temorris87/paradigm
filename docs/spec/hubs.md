@@ -143,6 +143,17 @@ How the app behaves. Kept up to date by each feature that changes it.
   - Under 1100 px the lanes stack and the page scrolls; each card is capped (20rem) and
     scrolls inside. `static/css/dashboard.css`, `static/css/today.css`,
     `static/js/ui/rows-scroll.js`.
+- Tab stays in the cards (Tyson, 2026-12-03; feature 091): on every dashboard (a project's, an
+  area's, a person's and the Templates area's) Tab moves the cursor to the next card and
+  Shift+Tab to the one before, across the lanes and down each lane's cards (the area's Projects
+  card first). Past the last card Tab wraps to the first, and Shift+Tab from the first to the
+  last. The key is always taken, so focus never leaves the cards for the page body, the top bar
+  or the browser bar. A tabbed card is one stop; a "Nothing yet:" line is a stop of its own. The
+  cursor lands on the card's first row, or its heading when the card is empty. A redraw keeps
+  it working. `?` lists Tab and Shift-Tab on every dashboard ("the next card; from the last,
+  the first"); only the person page's key-hint bar names it ("Tab next card"). Ctrl+Tab stays
+  the browser's. Today, the other list pages and the note window's sections are unchanged: there
+  Tab moves the focus on. `static/js/hubs/hub-keys.js`, `hub-panel.js` (`columnTarget`).
 - Tabbed cards (Tyson, 2026-11-29; feature 078, Figma Fit row `88:2868`, `90:2964`, `92:3133`;
   main window only, the note window's sections are unchanged): one card holding several
   sections behind a row of tabs, only the chosen one drawn. A project's right lane (Meetings ·
