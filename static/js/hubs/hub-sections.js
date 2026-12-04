@@ -63,6 +63,8 @@
 //                              "edit", "delegate", "takeBack" (hub-actions.js runs
 //                              them); snippet: Markdown shown under the row (a mention's
 //                              context, a task's notes); at: { field, line } to open it at
+//                              idKey: told apart in the cursor's id from a row opening the same
+//                              note (Last Together, spec 092)
 //   section.label              its name, or (owner) -> name ("Waiting on Priya")
 //   section.detail(rows, ctx, owner)   beside the heading ("3 open")
 //   section.empty(note)        what it says when it has no rows
@@ -997,12 +999,13 @@ function togetherRows(ctx, person) {
     actions: [ROLE, REMOVE],
   }));
   const last = meetings ? lastTogether(tree, meetings, person.id, now) : null;
-  const lastRow = last ? [{ id: last.note.id, title: "Last Together", depth: 0,
+  const lastRow = last ? [{ id: last.note.id, idKey: "last", title: "Last Together", depth: 0,
     detail: `${shortTitle(last.note, last.meeting)} · ${dayText(last.meeting.day, { today: localDay(now) })}` }] : [];
   const month = meetings ? meetingsThisMonth(tree, meetings, person.id, now) : 0;
   const archived = referencedIn(ctx, person).filter((row) => row.archived);
-  // Unfolded (the line's Enter, ctx.revealed), the archived list follows it, as the Archived section lists it.
-  const unfolded = ctx.revealed ? archived.map((row) => ({ ...row, muted: true, actions: [] })) : [];
+  // Unfolded (the line's Enter, ctx.revealed), the archived list follows it, as the Archived section lists it:
+  // muted, with the row buttons it has there (a hub's Role… and Remove, spec 092).
+  const unfolded = ctx.revealed ? archived.map((row) => ({ ...row, muted: true })) : [];
   return [...hubs, ...lastRow,
     { id: person.id, title: "Meetings This Month", depth: 0, detail: String(month), inert: true },
     { id: person.id, title: `Archived ${archived.length}`, depth: 0, muted: true, reveal: true }, ...unfolded];

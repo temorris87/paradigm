@@ -360,7 +360,9 @@ export class HubPanel {
     const index = this.options.length;
     // A link row (byLink) is one per note and gains its line only once the note's text is in:
     // its line stays out of the id, or the cursor would leave it as the text arrives.
-    const rowId = option.row ? `${option.row.id}:${option.row.byLink ? "" : option.row.at?.line ?? ""}:${option.row.task ?? option.row.file ?? (option.row.folder !== undefined ? `folder${option.row.folder}` : undefined) ?? option.row.template ?? option.row.addSubtask ?? ""}${option.row.reveal ? ":reveal" : ""}${option.row.inert ? ":inert" : ""}` : "";
+    // idKey parts two rows that open the same note (Together's Last Together and that meeting
+    // unfolded under Archived), or the cursor would land on the first after a redraw.
+    const rowId = option.row ? `${option.row.id}:${option.row.byLink ? "" : option.row.at?.line ?? ""}:${option.row.task ?? option.row.file ?? (option.row.folder !== undefined ? `folder${option.row.folder}` : undefined) ?? option.row.template ?? option.row.addSubtask ?? ""}${option.row.idKey ? `:${option.row.idKey}` : ""}${option.row.reveal ? ":reveal" : ""}${option.row.inert ? ":inert" : ""}` : "";
     this.options.push({ ...option, lane: this.laneIndex ?? 0, stop: Math.max(0, this.stop ?? 0), id: `${option.type}:${option.section.key}:${rowId}` });
     node.id = `hub-option-${index}`;
     node.dataset.index = String(index);
