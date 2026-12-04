@@ -110,8 +110,9 @@ How the app behaves. Kept up to date by each feature that changes it.
   - Person keys (`static/js/hubs/hub-keys.js`, rows with page: "person"; since feature 088
     Tasks' keys are a project's, default approved by Tyson, 2026-12-03): `j` `k` move in a card;
     `<` `>` change Tasks' tab (All included) or the tabbed card's, wrapping; Tab / Shift+Tab
-    the next / previous card: Tasks, To Raise, then the tabbed card (past the last or first,
-    Tab leaves the panel as usual; Tab is taken only on the person page); `h` `l` (and ← →) move
+    the next / previous card: Tasks, To Raise, then the tabbed card, wrapping round past the
+    last or first and never leaving the cards (since feature 091, as on every dashboard,
+    hubs.md "Tab stays in the cards"); `h` `l` (and ← →) move
     across the two columns (2026-11-28; feature 039, navigation.md's Columns); Space ticks a
     task done, the cursor going to the next open task; `d` delegate; `e` edit; `z` snoozes the
     task to tomorrow (off Today's Up Next; on a heading, z folds the card as elsewhere); `a` is

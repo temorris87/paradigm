@@ -95,14 +95,16 @@ test("project facts: status and due texts", () => {
   assertEqual(dueText({ due: "" }, TODAY), "");
 });
 
-test("hub keys: one table, Tab bound only on a person, modifiers left to the browser", () => {
+test("hub keys: one table, Tab bound on every dashboard (spec 091), modifiers left to the browser", () => {
   for (const page of [null, "project", "person"]) {
     const all = keysFor(page).flatMap((entry) => entry.keys);
     assertEqual(new Set(all).size, all.length, `no key bound twice on ${page}`);
   }
-  assertTrue(!keysFor("project").flatMap((entry) => entry.keys).includes("Tab"));
-  assertTrue(HUB_KEYS.filter((entry) => entry.keys.includes("Tab")).every((entry) => entry.page === "person"));
-  assertEqual(hubAction({ key: "Tab" }), null, "Tab moves the focus on");
+  assertTrue(keysFor("project").flatMap((entry) => entry.keys).includes("Tab"));
+  assertTrue(HUB_KEYS.filter((entry) => entry.keys.includes("Tab")).every((entry) => entry.page === undefined));
+  assertEqual(hubAction({ key: "Tab" }), "nextColumn", "the panel leaves it to the browser off a dashboard");
+  assertEqual(hubAction({ key: "Tab", shiftKey: true }, "area"), "previousColumn");
+  assertEqual(hubAction({ key: "Tab", ctrlKey: true }, "project"), null, "Ctrl+Tab is the browser's");
   assertEqual(hubAction({ key: "Tab" }, "person"), "nextColumn");
   assertEqual(hubAction({ key: "Tab", shiftKey: true }, "person"), "previousColumn");
   assertEqual(hubAction({ key: "a" }, "person"), "add", "a person's a: the section's add, on Tasks and To Raise (spec 088)");

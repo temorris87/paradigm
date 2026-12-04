@@ -19,9 +19,11 @@
 //                                   and an area's, spec 078); foot: a line of words under
 //                                   everything (the Templates area's); page: the owner's kind, for
 //                                   its page-specific keys (hub-keys.js). With cards, or stops
-//                                   "sections", every section draws its own empty line, and Tab /
-//                                   Shift+Tab move across the columns and down a column's sections
-//                                   (a person's: Tasks, then To Raise, then the tabbed card).
+//                                   "sections", every section draws its own empty line. On any
+//                                   dashboard each card is a Tab stop: Tab / Shift+Tab move across
+//                                   the columns and down a column's cards (a person's: Tasks, then
+//                                   To Raise, then the tabbed card), wrapping round, and are always
+//                                   taken, so the focus never leaves the cards (spec 091).
 //     each section: { key, label, detail, folded, rows, empty, add, addPlain, menu, main?, columns?, footer?,
 //       reveal? }
 //     main: the lane's main list card (hub__section--main): it takes the height the lane's
@@ -48,7 +50,8 @@
 //   panel.reset()                  another note: the next draws start on its first task again,
 //                                  its cards and lanes scrolled to the top
 //
-// The whole panel is one focus stop (Tab passes through it once): a listbox whose options are
+// The whole panel is one focus stop (in the note window Tab passes through it once; on a
+// dashboard Tab moves among its cards instead): a listbox whose options are
 // the headings and the rows, the active one shown with
 // aria-activedescendant. The buttons are for the mouse (tabIndex -1); the keys do the same
 // (hub-keys.js). A task group's subheading (a row with subheading set: "Late Tasks 2") is a
@@ -88,11 +91,12 @@ export class HubPanel {
     this.list.id = "hub-list";
     section.replaceChildren(this.list);
     this.page = null;
+    this.dashboard = false;
     this.list.addEventListener("keydown", (event) => {
       const action = hubAction(event, this.page);
       if (!action) return;
-      // Tab past the first or last column leaves the panel, as Tab does anywhere.
-      if ((action === "nextColumn" || action === "previousColumn") && this.columnTarget(action === "nextColumn" ? 1 : -1) < 0) return;
+      // Off a dashboard (the note window's sections) Tab moves the focus on, as anywhere.
+      if ((action === "nextColumn" || action === "previousColumn") && !this.dashboard) return;
       event.preventDefault();
       event.stopPropagation();
       this.perform(action);
@@ -108,16 +112,18 @@ export class HubPanel {
     const scrolled = this.fresh ? new Map() : saveRowScrolls(this.list, SCROLL_BOXES, rowsKey);
     this.fresh = false;
     const cards = Array.isArray(layout) ? [] : layout.cards ?? [];
-    // Each section a Tab stop of its own: with cards, or asked for (a person's page).
+    // Each section drawn whole, its own empty line kept: with cards, or asked for (a person's page).
     const whole = cards.length > 0 || (!Array.isArray(layout) && layout.stops === "sections");
     this.page = Array.isArray(layout) ? null : layout.page ?? null;
+    // A dashboard: each card its own Tab stop, whatever its lanes draw (spec 091).
+    this.dashboard = !Array.isArray(layout);
     const lanes = Array.isArray(layout) ? [{ key: "page", label: "Sections", sections: layout }]
       : [...(layout.wide?.length ? [{ key: "wide", label: "Overview", sections: layout.wide }] : []),
         ...cards.map((section) => ({ key: "card", label: section.label, sections: [section], whole })),
         { key: "act", label: "To act on", sections: layout.act, whole }, { key: "know", label: "To look up", sections: layout.know, whole }];
     this.sections = lanes.flatMap((lane) => lane.sections);
     this.options = [];
-    this.stop = -1; // the Tab stop being drawn: a lane, or with cards each section
+    this.stop = -1; // the Tab stop being drawn: in the note window its one lane, on a dashboard each card
     this.list.classList.toggle("hub__list--lanes", lanes.length > 1);
     this.list.classList.toggle("hub__list--cards", cards.length > 0);
     // At the foot: the lanes' empty sections share one line under them all.
@@ -178,11 +184,11 @@ export class HubPanel {
     node.setAttribute("role", "group");
     node.setAttribute("aria-label", lane.label);
     this.laneIndex = index;
-    if (!lane.whole) this.stop += 1;
+    if (!this.dashboard) this.stop += 1;
     // Empty, folded or not, a section is only a name on the lane's Nothing yet line (a lane
     // drawn whole keeps each section, with its own empty line).
     const empty = lane.whole || this.ownEmpties ? [] : lane.sections.filter(isEmpty);
-    node.append(...lane.sections.filter((section) => !empty.includes(section)).map((section) => this.group(section, lane.whole)));
+    node.append(...lane.sections.filter((section) => !empty.includes(section)).map((section) => this.group(section)));
     if (empty.length && !this.footEmpties) node.append(this.empties(empty));
     return node;
   }
@@ -199,6 +205,8 @@ export class HubPanel {
 
   /** "Nothing yet: Open questions + · Files + · Past meetings": the lane's empty sections on one line. */
   empties(sections) {
+    // On a dashboard the line is a Tab stop of its own, as a card is.
+    if (this.dashboard) this.stop += 1;
     const line = element("div", "hub__empties");
     line.append(element("span", "hub__empties-label", "Nothing yet:"));
     sections.forEach((section, index) => {
@@ -221,9 +229,9 @@ export class HubPanel {
     return line;
   }
 
-  group(section, whole = false) {
-    // With cards, each section is a Tab stop; one a row unfolds goes with the row's.
-    if (whole && !(section.reveal && this.stop >= 0)) this.stop += 1;
+  group(section) {
+    // On a dashboard each section is a Tab stop; one a row unfolds goes with the row's.
+    if (this.dashboard && !(section.reveal && this.stop >= 0)) this.stop += 1;
     const group = element("div", `hub__section hub__section--${section.key}`);
     if (section.card) group.classList.add("hub__section--card", `hub__section--${section.card.key}`);
     if (section.main) group.classList.add("hub__section--main");
@@ -494,12 +502,13 @@ export class HubPanel {
     return headings.filter((index) => index < this.active).pop() ?? this.active;
   }
 
-  /** Tab: the first row of the next (1) or previous (-1) stop, a lane or with cards a section
-   * (its heading when it has none); -1 past the first or last. */
+  /** Tab: the first row of the next (1) or previous (-1) card (its heading when it has none),
+   * wrapping round past the last or first; -1 with no options. */
   columnTarget(direction) {
     const from = this.options[this.active];
     if (!from) return -1;
-    const stop = from.stop + direction;
+    const stops = [...new Set(this.options.map((option) => option.stop))].sort((a, b) => a - b);
+    const stop = stops[(stops.indexOf(from.stop) + direction + stops.length) % stops.length];
     const row = this.options.findIndex((option) => option.stop === stop && option.type === "row");
     return row >= 0 ? row : this.options.findIndex((option) => option.stop === stop);
   }

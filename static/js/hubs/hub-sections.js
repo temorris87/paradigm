@@ -149,6 +149,8 @@ export const SECTION_ORDER = {
 // emptyLine "none": every section and card shows its own empty line (no "Nothing yet:" line).
 // main: the lane's main list card, which takes the height its lane's other cards leave (spec
 // 077: the dashboard fits the window; every card's rows scroll inside it).
+// Every card on every dashboard is a Tab stop, wrapping round (hub-panel.js, spec 091).
+// stops "sections": each section drawn whole, its own empty line kept, even outside a card.
 export const DASHBOARD_LAYOUT = {
   // Now and next (Figma 88:2868): its Outcome is in the head, its history on its History page.
   project: {
@@ -175,7 +177,7 @@ export const DASHBOARD_LAYOUT = {
   },
   // A person as 1:1 prep (spec 088, Figma 104:3402): their Tasks, both ways, the main card
   // two-thirds wide; beside it To Raise over one tabbed card of Backlinks, Notes and Together
-  // (person-cards.css). Archived unfolds inside Together. Tab stops at each of the three.
+  // (person-cards.css). Archived unfolds inside Together.
   person: {
     act: ["personTasks"],
     know: ["raise", { card: "personCard", tabs: ["personBacklinks", "personNotes", "together"] }],
