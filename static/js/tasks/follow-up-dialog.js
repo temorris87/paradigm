@@ -113,7 +113,9 @@ export function followUpDialog(app, taskId, { dateOnly = false } = {}) {
       const action = uiAction(event, "dialog");
       if (action === "submit") {
         event.preventDefault();
-        form.requestSubmit();
+        // Ctrl-Enter on Cancel cancels, as plain Enter there does; anywhere else it logs.
+        if (event.target === cancel) finish(null);
+        else form.requestSubmit();
       } else if (action === "close") {
         event.preventDefault();
         event.stopPropagation();

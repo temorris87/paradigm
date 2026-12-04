@@ -204,13 +204,54 @@ test("confirm dialog: a red confirm opens on Cancel without safeFocus", async ()
   assertTrue(!dialog.isConnected);
 });
 
-test("confirm dialog: a red confirm still confirms with Ctrl-Enter", async () => {
+const ctrlEnter = (target) => target.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", ctrlKey: true, bubbles: true, cancelable: true }));
+
+test("confirm dialog: a red confirm cancels on Ctrl-Enter at once; Tab to it, then Enter, confirms", async () => {
   let ran = false;
-  const result = confirmDialog({ title: "Trash?", text: "Really", confirm: "Move to Trash", danger: true,
+  const cancelled = confirmDialog({ title: "Trash?", text: "Really", confirm: "Move to Trash", danger: true,
     run: async () => { ran = true; } });
-  document.activeElement.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", ctrlKey: true, bubbles: true, cancelable: true }));
-  assertEqual(await result, true);
+  assertEqual(document.activeElement?.textContent, "Cancel");
+  ctrlEnter(document.activeElement);
+  assertEqual(await cancelled, null);
+  assertTrue(!ran, "Ctrl-Enter on Cancel changes nothing");
+  assertTrue(!document.querySelector("dialog.dialog"), "closed");
+  const confirmed = confirmDialog({ title: "Trash?", text: "Really", confirm: "Move to Trash", danger: true,
+    run: async () => { ran = true; } });
+  // Tab's move is the browser's: the red button focused stands for it, and Enter on a submit
+  // button submits the form.
+  const red = document.querySelector(".dialog__button--ok");
+  red.focus();
+  ctrlEnter(red);
+  assertEqual(await confirmed, true);
   assertTrue(ran);
+});
+
+test("form dialog: Ctrl-Enter on Cancel cancels; in a text box, the multi-line one too, it submits", async () => {
+  const made = [];
+  const fields = [{ key: "title", label: "Title", value: "Draft" }, { key: "body", label: "Body", type: "textarea", value: "x" }];
+  const cancelled = formDialog({ title: "New Task", fields, submit: "Create", run: async (values) => { made.push(values); } });
+  const cancel = [...document.querySelectorAll("dialog.dialog .dialog__button")].find((each) => each.textContent === "Cancel");
+  cancel.focus();
+  ctrlEnter(cancel);
+  assertEqual(await cancelled, null);
+  assertEqual(made.length, 0, "nothing made");
+  for (const selector of ["input.dialog__input", "textarea"]) {
+    const result = formDialog({ title: "New Task", fields, submit: "Create", run: async (values) => { made.push(values); } });
+    const box = document.querySelector(`dialog.dialog ${selector}`);
+    box.focus();
+    ctrlEnter(box);
+    assertEqual(await result, true, selector);
+  }
+  assertEqual(made.length, 2, "both text boxes submitted");
+});
+
+test("form dialog: Ctrl-Enter on the extra button does what clicking it does", async () => {
+  const result = formDialog({ title: "Edit", fields: [{ key: "title", label: "Title", value: "One" }], submit: "Save",
+    run: async () => "saved", extra: { text: "Delete", run: async () => "deleted" } });
+  const extra = document.querySelector("dialog.dialog .dialog__button--extra");
+  extra.focus();
+  ctrlEnter(extra);
+  assertEqual(await result, "deleted");
 });
 
 test("confirm dialog: the safe button takes a label; a plain confirm opens on OK", async () => {
