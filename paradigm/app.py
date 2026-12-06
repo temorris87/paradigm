@@ -158,7 +158,8 @@ def install_apis(server: ParadigmServer, config: Config, presence: Presence) -> 
         templates_area = TemplatesArea(db)
         templates_area.ensure()
         empty_trash(trash)
-        sweep_images(images, notes)
+        tasks = TaskRepository(db, emails_dir=config.emails_dir)
+        sweep_images(images, notes, tasks)
         # Whichever sweep deleted the images, this one or the one at the last stop (which
         # doesn't vacuum, so closing the last tab stays quick), the file shrinks here.
         if db.vacuum_if_worth_it():
@@ -174,7 +175,7 @@ def install_apis(server: ParadigmServer, config: Config, presence: Presence) -> 
     def tidy_at_stop() -> None:
         if presence.tab_count == 0:
             empty_trash(trash)
-            sweep_images(images, notes)
+            sweep_images(images, notes, tasks)
 
     server.on_close.insert(0, tidy_at_stop)
     SessionApi(presence, config.keepalive_seconds, config.max_streams).register(server.router)
@@ -187,7 +188,6 @@ def install_apis(server: ParadigmServer, config: Config, presence: Presence) -> 
     ImagesApi(images).register(server.router)
     LinksApi(LinkRepository(db)).register(server.router)
     TrashApi(trash, notes).register(server.router)
-    tasks = TaskRepository(db, emails_dir=config.emails_dir)
     TasksApi(tasks, TaskHistory(db), FollowUpRepository(db)).register(server.router)
     CaptureApi(CaptureRepository(db, tasks, notes)).register(server.router)
     EmailsApi(EmailRepository(db, config.emails_dir)).register(server.router)
@@ -215,10 +215,11 @@ def empty_trash(trash: TrashRepository) -> int:
     return removed
 
 
-def sweep_images(images: ImageRepository, notes: NoteRepository) -> int:
-    """Deletes images no note links to. A failure is logged, never fatal: it only costs space."""
+def sweep_images(images: ImageRepository, notes: NoteRepository, tasks: TaskRepository) -> int:
+    """Deletes images no note, agenda or task's notes link to. A failure is logged, never
+    fatal: it only costs space."""
     try:
-        removed = images.sweep_unused(notes.all_bodies)
+        removed = images.sweep_unused(lambda: notes.all_bodies() + tasks.all_notes())
     except Exception:
         log.exception("could not remove unused images")
         return 0

@@ -63,6 +63,12 @@ class TaskRepository:
                 _TASK_COLUMNS + _LIVE_TASK + " ORDER BY tasks.note_id, tasks.position, tasks.id").fetchall()
         return [_task(row) for row in rows]
 
+    def all_notes(self) -> List[str]:
+        """Every task's notes text, deleted tasks and tasks on trashed notes too: the image
+        sweep must keep their images, so a task brought back finds them."""
+        with self._db.reading() as conn:
+            return [row[0] for row in conn.execute("SELECT notes FROM tasks").fetchall()]
+
     def get(self, task_id: int) -> Dict:
         with self._db.reading() as conn:
             return _task(_task_row(conn, task_id))

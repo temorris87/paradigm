@@ -245,7 +245,7 @@ function noteWindow({ api = fakeTasksApi(), noteDirty = false } = {}) {
     guard: () => {},
     get currentId() { return this.session.note?.id ?? null; },
   };
-  for (const name of ["openTask", "switchTo", "saveBeforeSwitching", "saveTaskNotesBeforeClosing", "saveCommand"]) app[name] = NotesApp.prototype[name];
+  for (const name of ["openTask", "switchTo", "saveBeforeSwitching", "saveTaskNotesBeforeClosing", "saveCommand", "lockArchivedTask"]) app[name] = NotesApp.prototype[name];
   app.taskNotes = new TaskNotesMode(app, { api, timers: new FakeTimers() });
   return { app, channel, editor, said, pushed, noteSaves, api };
 }
@@ -264,6 +264,22 @@ test("task notes: the note window opens a task's notes, saving the note first, a
   assertEqual(said.at(-1), "\"Book van\" notes saved");
   assertEqual(JSON.stringify(channel.sent.at(-1)), JSON.stringify({ type: "changed", what: ["tasks"] }), "the main window reads them again");
   assertTrue(!editor.modified);
+});
+
+test("task notes: a task on an archived note opens read-only, and editable again once restored", async () => {
+  const { app, editor, said } = noteWindow();
+  app.tree = new NoteTree([{ id: 1, parent_id: null, title: "Acme", kind: "project", archived_at: "2026-12-01" },
+    { id: 2, parent_id: 1, title: "Kickoff" }]);
+  assertTrue(await app.openTask(7));
+  assertEqual(editor.value, "Ask *twice*", "its notes still show");
+  assertTrue(editor.readOnly, "no typing, paste or drop");
+  assertEqual(said.at(-1), "\"Book van\" is on an archived note: read-only");
+  const before = said.length;
+  app.lockArchivedTask();
+  assertEqual(said.length, before, "said once, not on every change");
+  app.tree = TREE();
+  app.lockArchivedTask();
+  assertTrue(!editor.readOnly, "restored in the main window: editable");
 });
 
 test("task notes: opening a note from them saves them and closes them", async () => {

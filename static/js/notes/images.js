@@ -1,24 +1,35 @@
-// Images pasted or dropped into the open note: shrink, upload, then add their Markdown links.
-// The editor only reports the files ("files" event); this decides what they become here.
+// Images pasted or dropped into the open note, or a task's notes: shrink, upload, then add their
+// Markdown links. The editor only reports the files ("files" event); this decides what they
+// become here. An image from a task's notes is stored under the task's note (the server's part).
 //
-//   const images = new NoteImages({ editor, api: imagesApi, currentId: () => app.currentId });
+//   const images = new NoteImages({ editor, api: imagesApi, target: () => ({ note: id }) });
+//     target() -> { note: id }, { task: id }, or null when neither is open
 //   images.add({ files, how, line });   // from the editor's "files" event
+//   sameTarget(a, b)                     whether two targets are the same note or task (pure)
 import { ACCEPTED_TYPES, downscale } from "../images/downscale.js";
 
 // The server refuses request bodies above this (paradigm/web/handler.py, MAX_BODY_BYTES).
 export const MAX_UPLOAD_BYTES = 8_000_000;
 
 export class NoteImages {
-  constructor({ editor, api, currentId, shrink = downscale }) {
+  constructor({ editor, api, target, shrink = downscale }) {
     this.editor = editor;
     this.api = api;
-    this.currentId = currentId;
+    this.target = target;
     this.shrink = shrink;
   }
 
   async add({ files, how, line = null }) {
-    const noteId = this.currentId();
-    if (noteId === null) return;
+    const target = this.target();
+    if (!target) {
+      this.fail("no note or task is open");
+      return;
+    }
+    // A drop comes in any mode, read-only too: refused before anything is uploaded.
+    if (this.editor.readOnly) {
+      this.fail("the text is read-only");
+      return;
+    }
     const images = files.filter((file) => ACCEPTED_TYPES.has(file.type));
     const skipped = files.length - images.length;
     if (images.length === 0) {
@@ -28,14 +39,14 @@ export class NoteImages {
     this.editor.showMessage(images.length === 1 ? "Uploading image…" : `Uploading ${images.length} images…`);
     const added = [];
     try {
-      for (const file of images) added.push(await this.upload(noteId, file, how));
+      for (const file of images) added.push(await this.upload(target, file, how));
     } catch (error) {
       this.fail(error?.message ?? String(error));
       return;
     }
-    // The upload took a moment; the link must never land in a different note.
-    if (this.currentId() !== noteId) {
-      this.fail("another note was opened while the image uploaded, so its link was not added");
+    // The upload took a moment; the link must never land in a different note or task.
+    if (!sameTarget(this.target(), target)) {
+      this.fail("another note or task was opened while the image uploaded, so its link was not added");
       return;
     }
     const links = added.map((image) => image.link).join("\n");
@@ -44,10 +55,10 @@ export class NoteImages {
     this.editor.showMessage(addedText(added) + (skipped ? `, ${skippedText(skipped)}` : ""));
   }
 
-  async upload(noteId, file, how) {
+  async upload(target, file, how) {
     const { blob } = await this.shrink(file);
     if (blob.size > MAX_UPLOAD_BYTES) throw new Error(`image too large (max ${MAX_UPLOAD_BYTES / 1e6} MB): ${file.name}`);
-    const stored = await this.api.upload(noteId, blob);
+    const stored = await this.api.upload(target, blob);
     const alt = how === "drop" ? altText(file.name) : "image";
     return { ...stored, link: `![${alt}](${stored.url})` };
   }
@@ -55,6 +66,12 @@ export class NoteImages {
   fail(text) {
     this.editor.showMessage(`E: ${text}`, { error: true });
   }
+}
+
+/** Whether two upload targets ({note}, {task} or null) name the same note or task. */
+export function sameTarget(a, b) {
+  if (!a || !b) return false;
+  return (a.note ?? null) === (b.note ?? null) && (a.task ?? null) === (b.task ?? null);
 }
 
 /** A file name as alt text: no extension, nothing that would end the brackets early. */

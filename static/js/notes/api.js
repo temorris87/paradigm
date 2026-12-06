@@ -55,9 +55,14 @@ export const notesApi = {
   remove: (id, recursive = false) => call("/api/note/delete", { payload: { id, recursive } }),
 };
 
+function uploadQuery(target) {
+  if (target?.task != null) return `task=${encodeURIComponent(target.task)}`;
+  return `note=${encodeURIComponent(target?.note)}`;
+}
+
 export const imagesApi = {
-  // -> { id, url, mime, width, height, size }
-  upload: (noteId, blob) => call(`/api/image/upload?note=${encodeURIComponent(noteId)}`, { blob }),
+  // target: { note: id } or { task: id } (stored under the task's note) -> { id, url, mime, width, height, size }
+  upload: (target, blob) => call(`/api/image/upload?${uploadQuery(target)}`, { blob }),
 };
 
 export const linksApi = {

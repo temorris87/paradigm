@@ -562,3 +562,8 @@ span.task-page__box {
   outline-offset: -2px;
   border-radius: var(--radius-md);
 }
+
+/* A click on an image in the notes opens it in the viewer. */
+.task-page__notes img {
+  cursor: zoom-in;
+}

@@ -131,7 +131,8 @@ paradigm/                Python package
                          trashed with it (same deleted_at); restore; purge deletes for good
                          what was trashed over Config.trash_days (7) ago, at start and stop),
                          images_repo.py (image bytes in SQLite, deduped per note by sha256;
-                         sweep_unused deletes images no note links to, at start and stop only),
+                         add_for_task stores under the task's note; sweep_unused deletes
+                         images no note, agenda or task's notes link to, at start and stop),
                          tasks_repo.py (tasks and subtasks 5 levels in all, delegation,
                          sessions; done closes the subtree, remove takes it; a task
                          with logged time is only marked removed),

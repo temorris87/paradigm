@@ -151,6 +151,11 @@
 
 .pd-status__error {
   color: var(--state-danger-fg);
+  /* An error must be read whole, even in the narrow note window: it wraps, and the
+     text above shrinks a row (the ResizeObserver on the text measures again). */
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  text-overflow: clip;
 }
 
 .pd-status__right {

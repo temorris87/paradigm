@@ -523,8 +523,9 @@ How the app behaves. Kept up to date by each feature that changes it.
   window empties and takes no typing until a note opens. With no note open in the main window
   (every hub trashed), `:trash` says "E: no note is open". A trashed note restored and opened
   again shows on the Live page as usual.
-- An image is deleted from the database once no note (trashed ones included) links to it any
-  more, but only when Paradigm starts or stops: while a tab is open, `u` or `p` can bring a
+- An image is deleted from the database once no note (trashed ones included), agenda or task's
+  notes (deleted tasks included; feature 094, tasks.md) links to it any more, but only when
+  Paradigm starts or stops: while a tab is open, `u` or `p` can bring a
   deleted link back.
 - Paradigm stops by itself once no tab is open. Close the last tab and it stops 10 s later,
   when the tab's closing beacon got out (Chrome, Edge). With no beacon (Safari closing a tab,

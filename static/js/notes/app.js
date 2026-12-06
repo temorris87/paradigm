@@ -245,7 +245,7 @@ export class NotesApp {
     goTo?.addEventListener("click", () => this.guard(openPalette(this)));
     buttons.palette?.addEventListener("click", () => this.guard(openPalette(this)));
     buttons.dashboard?.addEventListener("click", () => this.dashboardCommand());
-    this.images = new NoteImages({ editor, api: imagesApi, currentId: () => this.currentId });
+    this.images = new NoteImages({ editor, api: imagesApi, target: () => this.imageTarget() });
     // \t \q \d \u in the note window's editor, the captured lines' marks, the strip under it.
     this.captures = role === "note" && capturesApi && capture.sheet
       ? new NoteCaptures(this, { api: capturesApi, sheet: capture.sheet, strip: capture.strip ?? null }) : null;
@@ -262,6 +262,12 @@ export class NotesApp {
 
   get currentId() {
     return this.session.note?.id ?? null;
+  }
+
+  /** Where a pasted or dropped image goes: the task whose notes are open, else the open note. */
+  imageTarget() {
+    if (this.taskNotes?.active) return { task: this.taskNotes.taskId };
+    return this.currentId === null ? null : { note: this.currentId };
   }
 
   /** The note on screen, which the note commands act on (screen-note.js): in the main window
@@ -362,7 +368,20 @@ export class NotesApp {
     } else if (message.type === "changed") {
       await this.refreshTree();
       await this.reloadIfChanged();
+      // Archived or restored in the main window while its task's notes are open here.
+      if (this.taskNotes?.active) this.lockArchivedTask();
     }
+  }
+
+  /** A task on an archived note is read-only, as on its page in the main window: reached here by
+   * its address or Back, its notes show but take no typing, paste or drop. Restored: editable. */
+  lockArchivedTask() {
+    const task = this.taskNotes?.current();
+    if (!task) return;
+    const archived = isArchived(this.tree, task.note_id);
+    const was = this.editor.readOnly;
+    this.editor.readOnly = archived;
+    if (archived && !was) this.say(`"${task.title}" is on an archived note: read-only`);
   }
 
   /** The open note was changed in another window (a box ticked there): show the new text
@@ -480,6 +499,7 @@ export class NotesApp {
     this.taskNotes.open(task);
     this.editor.readOnly = false;
     this.editor.value = task.notes ?? "";
+    this.lockArchivedTask();
     if (history === "push") this.history.pushState({}, "", taskNotesUrl(taskId));
     if (history === "replace") this.history.replaceState({}, "", taskNotesUrl(taskId));
     this.redraw();

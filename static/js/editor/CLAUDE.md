@@ -63,6 +63,9 @@ Paths from the repo root. Update this layout when the structure here changes.
 - The dock: a host's child with `slot="dock"` shows between the text and the status line; it
   pushes the text up (the view measures again) and never covers it. A right-click there is the
   host's own.
+- The status line: an error (`.pd-status__error`) wraps onto more rows instead of ending in an
+  ellipsis, so a long one reads in full in the narrow note window; the text area loses those
+  rows (the view measures again). Other messages and the mode label stay on one line.
 - Tables (Tyson, 2026-11-23; worknotes' behaviour): a table row is a line starting and ending
   with `|`, outside a code fence. In insert mode on one, Tab / Shift-Tab go to the next /
   previous cell and Enter / Shift-Enter the same cell a row down / up (past the last row: a new

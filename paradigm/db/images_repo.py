@@ -1,11 +1,13 @@
 """Every read and write of images. The only code that knows the images table."""
 import hashlib
 import re
+import sqlite3
 from typing import Callable, Dict, Iterable, NamedTuple, Set
 
 from paradigm.db.connection import Database
 from paradigm.db.notes_repo import Clock, NotFound, utc_now
-from paradigm.images.formats import BadImage, identify
+from paradigm.db.tasks_repo import live_task
+from paradigm.images.formats import BadImage, ImageInfo, identify
 
 __all__ = ["ImageRepository", "StoredImage", "BadImage", "NotFound", "image_url", "linked_image_ids"]
 
@@ -34,7 +36,7 @@ class ImageRepository:
         self._clock = clock
 
     def sweep_unused(self, bodies: Callable[[], Iterable[str]]) -> int:
-        """Deletes every image no note links to any more; returns how many went.
+        """Deletes every image no note or task links to any more; returns how many went.
 
         Runs only when no tab is open (at start and stop): while a note is open, an undo or a
         put can bring a deleted link back, and its image must still be there.
@@ -49,25 +51,36 @@ class ImageRepository:
     def add(self, note_id: int, data: bytes) -> Dict:
         """Stores the image under a live note; the same bytes again return the first row."""
         info = identify(data)
-        digest = hashlib.sha256(data).hexdigest()
         with self._db.transaction() as conn:
             note = conn.execute("SELECT id FROM notes WHERE id = ? AND deleted_at IS NULL",
                                 (note_id,)).fetchone()
             if note is None:
                 raise NotFound("No such note: {}".format(note_id))
-            row = conn.execute("SELECT id FROM images WHERE note_id = ? AND sha256 = ?",
-                               (note_id, digest)).fetchone()
-            if row is None:
-                cursor = conn.execute(
-                    "INSERT INTO images (note_id, mime, width, height, size, sha256, data, created_at) "
-                    "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-                    (note_id, info.mime, info.width, info.height, len(data), digest, data, self._clock()),
-                )
-                image_id = cursor.lastrowid
-            else:
-                image_id = row["id"]
-        return {"id": image_id, "url": image_url(image_id), "mime": info.mime,
-                "width": info.width, "height": info.height, "size": len(data)}
+            image_id = self._store(conn, note_id, data, info)
+        return _added(image_id, info, data)
+
+    def add_for_task(self, task_id: int, data: bytes) -> Dict:
+        """Stores the image under a live task's own note: images.note_id stays required, and
+        the task's note is where its image would be looked for."""
+        info = identify(data)
+        with self._db.transaction() as conn:
+            note_id = live_task(conn, task_id)["note_id"]
+            image_id = self._store(conn, note_id, data, info)
+        return _added(image_id, info, data)
+
+    def _store(self, conn: sqlite3.Connection, note_id: int, data: bytes, info: ImageInfo) -> int:
+        """Inside the caller's transaction: the row for these bytes in this note, new or not."""
+        digest = hashlib.sha256(data).hexdigest()
+        row = conn.execute("SELECT id FROM images WHERE note_id = ? AND sha256 = ?",
+                           (note_id, digest)).fetchone()
+        if row is not None:
+            return row["id"]
+        cursor = conn.execute(
+            "INSERT INTO images (note_id, mime, width, height, size, sha256, data, created_at) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            (note_id, info.mime, info.width, info.height, len(data), digest, data, self._clock()),
+        )
+        return cursor.lastrowid
 
     def get(self, image_id: int) -> StoredImage:
         with self._db.reading() as conn:
@@ -75,3 +88,8 @@ class ImageRepository:
         if row is None:
             raise NotFound("No such image: {}".format(image_id))
         return StoredImage(row["mime"], bytes(row["data"]))
+
+
+def _added(image_id: int, info: ImageInfo, data: bytes) -> Dict:
+    return {"id": image_id, "url": image_url(image_id), "mime": info.mime,
+            "width": info.width, "height": info.height, "size": len(data)}

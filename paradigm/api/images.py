@@ -1,6 +1,7 @@
 """Endpoints for images.
 
 POST /api/image/upload?note=N   the raw image bytes as the body -> {id, url, mime, width, height, size}
+POST /api/image/upload?task=N   the same, stored under the task's own note (a task's notes)
 GET  /api/image?id=N            the image, cached for good: an id's bytes never change
 """
 from http.server import BaseHTTPRequestHandler
@@ -25,10 +26,16 @@ class ImagesApi:
 
     def upload(self, req: BaseHTTPRequestHandler) -> None:
         try:
-            note_id = _id_param(req, "note")
+            has_note, has_task = "note" in req.query, "task" in req.query
+            if has_note == has_task:
+                raise BadRequest("give note or task, not both")
+            if has_note:
+                owner_id, add = _id_param(req, "note"), self._images.add
+            else:
+                owner_id, add = _id_param(req, "task"), self._images.add_for_task
             if not req.body:
                 raise BadRequest("the body must be the image")
-            send_json(req, 200, self._images.add(note_id, req.body))
+            send_json(req, 200, add(owner_id, req.body))
         except NotFound as error:
             send_error_json(req, 404, str(error))
         except (BadImage, BadRequest) as error:

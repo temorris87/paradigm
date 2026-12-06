@@ -109,7 +109,8 @@ const app = boot({
       onMove: (days) => week.moveWeek(days) });
     week.hold(calendar, time, onCall);
     const folder = new FolderPage($(".folder-view"), { app, onLeave: () => app().leaveView() });
-    const task = new TaskPage($(".task-view"), { app, onLeave: () => app().leaveView(), emailsApi, changes });
+    const task = new TaskPage($(".task-view"), { app, onLeave: () => app().leaveView(), emailsApi, changes,
+      viewer: $("pd-image-viewer") });
     const historyPage = new HistoryPage($(".history-view"), { app, onLeave: () => app().leaveView() });
     // A note newly opened in the note window, any way, brings the Live page up here (but not a
     // dashboard's backlink line, which keeps the main window where it is: app.noteWindowOpened).

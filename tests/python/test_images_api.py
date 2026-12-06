@@ -67,6 +67,68 @@ class ImagesApiTest(unittest.TestCase):
         self.assertEqual(self.running.request("POST", "/api/image?id=1", {}, b"")[0], 405)
 
 
+class TaskImagesApiTest(unittest.TestCase):
+    """POST /api/image/upload?task=N: a task's notes upload, stored under the task's note."""
+
+    def setUp(self) -> None:
+        self.running = RunningServer()
+        status, note = self.running.post_json("/api/note/create", {"title": "Acme rollout"})
+        self.assertEqual(status, 200, note)
+        self.note_id = note["id"]
+        self.task_id = self.make_task(self.note_id, "Send the Acme report")
+
+    def tearDown(self) -> None:
+        self.running.close()
+
+    def make_task(self, note_id: int, title: str) -> int:
+        status, task = self.running.post_json("/api/task/create", {"note_id": note_id, "title": title})
+        self.assertEqual(status, 200, task)
+        return task["id"]
+
+    def upload(self, query: str, data: bytes):
+        status, _, body = self.running.request("POST", "/api/image/upload?" + query,
+                                               {"Content-Type": "image/png"}, data)
+        return status, json.loads(body.decode("utf-8"))
+
+    def test_upload_for_a_task_then_fetch(self) -> None:
+        data = png(6, 4)
+        status, added = self.upload("task={}".format(self.task_id), data)
+        self.assertEqual(status, 200, added)
+        self.assertEqual(set(added), {"id", "url", "mime", "width", "height", "size"})
+        self.assertEqual((added["width"], added["height"], added["size"]), (6, 4, len(data)))
+        self.assertEqual(self.running.request("GET", added["url"])[2], data)
+        # Stored under the task's note: the same bytes from the note give the same row.
+        status, again = self.upload("note={}".format(self.note_id), data)
+        self.assertEqual((status, again["id"]), (200, added["id"]))
+
+    def test_a_task_that_is_not_live_is_404(self) -> None:
+        gone = self.make_task(self.note_id, "Gone")
+        self.assertEqual(self.running.post_json("/api/task/remove", {"id": gone})[0], 200)
+        _, other = self.running.post_json("/api/note/create", {"title": "Northwind"})
+        on_trashed = self.make_task(other["id"], "On a trashed note")
+        self.assertEqual(self.running.post_json("/api/note/delete", {"id": other["id"]})[0], 200)
+        for task_id in (999, gone, on_trashed):
+            with self.subTest(task_id=task_id):
+                status, payload = self.upload("task={}".format(task_id), png(2, 2))
+                self.assertEqual((status, payload["error"]), (404, "No such task: {}".format(task_id)))
+
+    def test_note_or_task_not_both(self) -> None:
+        both = "note={}&task={}".format(self.note_id, self.task_id)
+        for query in (both, "", "other=1"):
+            with self.subTest(query=query):
+                status, payload = self.upload(query, png(2, 2))
+                self.assertEqual((status, payload["error"]), (400, "give note or task, not both"))
+
+    def test_bad_task_uploads_are_400(self) -> None:
+        for query, data in (("task=x", png(2, 2)), ("task=-1", png(2, 2)),
+                            ("task={}".format(self.task_id), b""),
+                            ("task={}".format(self.task_id), b"<svg></svg>")):
+            with self.subTest(query=query, data=data[:6]):
+                status, payload = self.upload(query, data)
+                self.assertEqual(status, 400)
+                self.assertIn("error", payload)
+
+
 class UnusedImagesTest(unittest.TestCase):
     """Images with no link left go when the server stops (no tab open) or starts."""
 
@@ -99,6 +161,26 @@ class UnusedImagesTest(unittest.TestCase):
         self.restart()
         self.assertEqual(self.running.request("GET", kept[0])[0], 200)
         self.assertEqual(self.running.request("GET", dropped[0])[0], 404)
+
+    def test_an_image_linked_from_a_tasks_notes_survives_a_restart(self) -> None:
+        _, note = self.running.post_json("/api/note/create", {"title": "Acme rollout"})
+        urls = {}
+        for name in ("kept", "deleted_task", "dropped"):
+            _, task = self.running.post_json("/api/task/create", {"note_id": note["id"], "title": name})
+            size = 2 + len(urls)
+            _, _, body = self.running.request("POST", "/api/image/upload?task={}".format(task["id"]), {},
+                                              png(size, size))
+            urls[name] = json.loads(body.decode("utf-8"))["url"]
+            if name != "dropped":
+                status, _ = self.running.post_json("/api/task/update", {
+                    "id": task["id"], "notes": "![shot]({})".format(urls[name])})
+                self.assertEqual(status, 200)
+            if name == "deleted_task":
+                self.assertEqual(self.running.post_json("/api/task/remove", {"id": task["id"]})[0], 200)
+        self.restart()
+        self.assertEqual(self.running.request("GET", urls["kept"])[0], 200)
+        self.assertEqual(self.running.request("GET", urls["deleted_task"])[0], 200)
+        self.assertEqual(self.running.request("GET", urls["dropped"])[0], 404)
 
     def test_deleted_at_stop_then_the_file_shrinks_at_the_next_start(self) -> None:
         _, payload = self.running.get_json("/api/notes")

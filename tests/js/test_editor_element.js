@@ -118,6 +118,27 @@ test("element: the status line shows the mode and messages", () => withEditor("f
   assertTrue(status().includes("1:1"));
 }));
 
+test("element: a long error wraps in a narrow editor, never cut off", async () => {
+  const editor = makeEditor("foo");
+  editor.style.cssText = "display: block; width: 320px; height: 240px";
+  try {
+    editor.showMessage("another note or task was opened while the image uploaded, so its link was not added", { error: true });
+    // editor.css loads into the shadow root by a <link>; wait for it to apply. The status
+    // line is drawn again on a measure, so the span is looked up each time.
+    const left = () => editor.shadowRoot.querySelector(".pd-status__left");
+    for (let tries = 0; tries < 50 && getComputedStyle(left()).whiteSpace !== "pre-wrap"; tries += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    }
+    const shown = left();
+    assertEqual(getComputedStyle(shown).whiteSpace, "pre-wrap");
+    assertTrue(shown.scrollWidth <= shown.clientWidth + 1, `${shown.scrollWidth} > ${shown.clientWidth}`);
+    assertTrue(shown.scrollHeight <= shown.clientHeight + 1, "all its rows show");
+    assertTrue(shown.getBoundingClientRect().height > 30, "it takes more than one row");
+  } finally {
+    editor.remove();
+  }
+});
+
 test("element: the cursor is drawn, as a bar in insert mode", () => withEditor("foo", (editor) => {
   const root = editor.shadowRoot;
   assertEqual(root.querySelector(".pd-cursor").textContent, "f");

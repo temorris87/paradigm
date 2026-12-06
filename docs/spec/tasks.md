@@ -117,6 +117,23 @@ How the app behaves. Kept up to date by each feature that changes it.
   once. When the note window closes or opens something else the chip goes and the card reads
   the saved notes again (once more a second later, for a save sent as the window closed). A
   task's notes never switch the main window to its Live page.
+  A task on an archived note is read-only there too (feature 094): reached by its address or
+  Back, its notes show but take no typing, paste or drop, and the status line says `"{title}" is
+  on an archived note: read-only` once; archiving or restoring it in the main window locks or
+  unlocks it at once.
+- Images in a task's notes (2026-12-06, feature 094; `static/js/notes/images.js`): in the note
+  window, pasting an image in insert mode, or dropping one on the text in any mode, works as in
+  a note: "Uploading image…", downscaled above 1600 px, `![image](/api/image?id=N)` typed (a
+  drop: `![file name](…)` on its own line below the line it was dropped on), then "Image added
+  (W×H, size)". The image is stored under the task's note (`POST /api/image/upload?task=N`).
+  Opening another note or task before the upload ends adds the link to neither and says `E:
+  another note or task was opened while the image uploaded, so its link was not added`; with
+  nothing open, `E: no note or task is open`. Paste stays insert-mode only (default, approved by
+  Tyson, 2026-12-06). The task page's Notes card draws the image as on Live, saved and as typed,
+  and a click on one not inside a link opens the image viewer (default, approved by Tyson,
+  2026-12-06); no new keys, dashboards unchanged. An image linked from any task's notes, deleted
+  tasks and tasks on trashed notes included, is never swept away (default, approved by Tyson,
+  2026-12-06).
 - Files on tasks (2026-11-27; `static/js/tasks/task-files.js`, `paradigm/api/task_files.py`,
   `task_files`, migration 031): + Add file… on the task page's Files card opens 020's native
   picker starting in the task's hub's linked folder (without tkinter, the folder browser), and

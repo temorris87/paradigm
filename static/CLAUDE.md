@@ -157,7 +157,8 @@ static/
                          headings.js, note-menu.js (THE note menu on the open note's crumb:
                          which items show for which note; pure), note-actions.js (what the
                          menu, its dialogs and the Go to picker do: NotesApp methods),
-                         images.js (editor "files" event -> shrink, upload, insert links)
+                         images.js (editor "files" event -> shrink, upload to the note or
+                         task, insert links)
   js/hubs/               prep.js (a meeting's Prep box); the page around the open note (a hub, person or meeting gets the card,
                          labels and sections; a decision or question the card and label; any
                          other note its label): hub-page.js (wiring; data-page on .app__note),

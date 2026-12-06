@@ -452,3 +452,15 @@ Features in build order. "build feature" takes the first unchecked item.
 - [x] No card toggles: card headings (Tasks and the rest) lose their ▾/▸ twisty and no longer
   fold, by click or z. Sections that started folded (Answered Questions, Past Meetings, a
   person's Archived) are drawn open, and the folds the browser remembered are dropped. (done 2026-12-04)
+- [x] Images in task notes: pasting (insert mode) or dropping an image into a task's notes in
+  the note window uploads it and adds its link, as in a note. The task's page in the main window
+  draws it (a click opens the image viewer), and an image linked only from a task's notes is
+  never swept away. (done 2026-12-06)
+- [ ] Security review: the security-reviewer threat-models the whole app (local server,
+  Host/Origin checks, CSP, uploads and images, linked folders and files, the .msg and .ics
+  imports, the vendored KaTeX and Mermaid) and writes a report in docs/security/. Each finding
+  is suggested as its own backlog item.
+- [ ] Performance testing: a generator for big sample data (about 5,000 notes, 20,000 tasks,
+  2,000 images, 2 years of meetings) in a temporary --data folder. Time startup, dashboards,
+  Today, the Week, the palette's search, saving and typing on Live against written budgets. A
+  report in docs/ says what is slow, and each problem is suggested as its own backlog item.

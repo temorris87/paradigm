@@ -7,6 +7,7 @@ from paradigm.db.connection import Database
 from paradigm.db.images_repo import BadImage, ImageRepository, NotFound, linked_image_ids
 from paradigm.db.migrate import migrate
 from paradigm.db.notes_repo import NoteRepository
+from paradigm.db.tasks_repo import TaskRepository
 
 
 class ImageRepositoryTest(unittest.TestCase):
@@ -123,6 +124,96 @@ class ImageRepositoryTest(unittest.TestCase):
     def test_unknown_image(self) -> None:
         with self.assertRaises(NotFound):
             self.images.get(12345)
+
+
+class TaskImagesTest(unittest.TestCase):
+    """Images pasted into a task's notes: stored under the task's note, kept while any task's
+    notes link to them, deleted tasks and tasks on trashed notes included."""
+
+    def setUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory()
+        self.db = Database.in_folder(Path(self.tmp.name))
+        migrate(self.db)
+        self.notes = NoteRepository(self.db)
+        self.tasks = TaskRepository(self.db)
+        self.images = ImageRepository(self.db, clock=lambda: "2026-01-01T00:00:00Z")
+        self.note = self.notes.create(None, "Acme")
+        self.task = self.tasks.create(self.note["id"], "Send the Acme report")
+
+    def tearDown(self) -> None:
+        self.db.close()
+        self.tmp.cleanup()
+
+    def note_id_of(self, image) -> int:
+        with self.db.reading() as conn:
+            return conn.execute("SELECT note_id FROM images WHERE id = ?", (image["id"],)).fetchone()[0]
+
+    def sweep(self) -> int:
+        return self.images.sweep_unused(lambda: self.notes.all_bodies() + self.tasks.all_notes())
+
+    def link_from_task(self, task, image) -> None:
+        self.tasks.update(task["id"], {"notes": "see ![shot]({})".format(image["url"])})
+
+    def test_stored_under_the_tasks_note(self) -> None:
+        added = self.images.add_for_task(self.task["id"], png(4, 3))
+        self.assertEqual((added["mime"], added["width"], added["height"]), ("image/png", 4, 3))
+        self.assertEqual(added["url"], "/api/image?id={}".format(added["id"]))
+        self.assertEqual(self.note_id_of(added), self.note["id"])
+
+    def test_the_same_bytes_return_the_notes_row(self) -> None:
+        from_note = self.images.add(self.note["id"], png(4, 3))
+        from_task = self.images.add_for_task(self.task["id"], png(4, 3))
+        self.assertEqual(from_note["id"], from_task["id"])
+
+    def test_the_task_must_be_live(self) -> None:
+        with self.assertRaisesRegex(NotFound, "No such task: 999"):
+            self.images.add_for_task(999, png(1, 1))
+        gone = self.tasks.create(self.note["id"], "Gone")
+        self.tasks.remove(gone["id"])
+        with self.assertRaisesRegex(NotFound, "No such task"):
+            self.images.add_for_task(gone["id"], png(1, 1))
+        other = self.notes.create(None, "Northwind")
+        on_trashed = self.tasks.create(other["id"], "On a trashed note")
+        self.notes.delete(other["id"])
+        with self.assertRaisesRegex(NotFound, "No such task"):
+            self.images.add_for_task(on_trashed["id"], png(1, 1))
+
+    def test_bad_bytes_are_refused(self) -> None:
+        with self.assertRaises(BadImage):
+            self.images.add_for_task(self.task["id"], b"<svg></svg>")
+
+    def test_all_notes_includes_deleted_tasks_and_trashed_notes(self) -> None:
+        self.tasks.update(self.task["id"], {"notes": "live"})
+        gone = self.tasks.create(self.note["id"], "Gone")
+        self.tasks.update(gone["id"], {"notes": "deleted"})
+        self.tasks.remove(gone["id"])
+        other = self.notes.create(None, "Northwind")
+        trashed = self.tasks.create(other["id"], "Trashed")
+        self.tasks.update(trashed["id"], {"notes": "on a trashed note"})
+        self.notes.delete(other["id"])
+        self.assertEqual(sorted(self.tasks.all_notes()), ["deleted", "live", "on a trashed note"])
+
+    def test_a_link_in_a_tasks_notes_keeps_the_image(self) -> None:
+        image = self.images.add_for_task(self.task["id"], png(2, 2))
+        self.link_from_task(self.task, image)
+        self.assertEqual(self.sweep(), 0)
+        self.tasks.update(self.task["id"], {"notes": "no link now"})
+        self.assertEqual(self.sweep(), 1)
+
+    def test_a_deleted_tasks_link_keeps_the_image(self) -> None:
+        image = self.images.add_for_task(self.task["id"], png(2, 2))
+        self.link_from_task(self.task, image)
+        self.tasks.remove(self.task["id"])
+        self.assertEqual(self.sweep(), 0)
+        self.assertEqual(self.images.get(image["id"]).mime, "image/png")
+
+    def test_a_task_on_a_trashed_note_keeps_the_image(self) -> None:
+        other = self.notes.create(None, "Northwind")
+        task = self.tasks.create(other["id"], "Trashed with its note")
+        image = self.images.add_for_task(task["id"], png(2, 2))
+        self.link_from_task(task, image)
+        self.notes.delete(other["id"])
+        self.assertEqual(self.sweep(), 0)
 
 
 if __name__ == "__main__":

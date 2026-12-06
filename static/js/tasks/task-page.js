@@ -7,10 +7,12 @@
 // One focus stop: a listbox whose first row is the head, then the side column's rows, top to
 // bottom; h l (and ← →) cross between the head and the side column. Its keys: task-page-keys.js. The notes are written in the note window (the Notes
 // card's Edit, e): while they are open there, the card shows them as typed (task-notes-live.js).
-// An archived note's task is read-only.
+// An archived note's task is read-only. A click on an image in the notes (not inside a link)
+// opens it in the image viewer, as on Live.
 //
-//   const page = new TaskPage(section, { app: () => notesApp, onLeave(), emailsApi?, changes? });
+//   const page = new TaskPage(section, { app: () => notesApp, onLeave(), emailsApi?, changes?, viewer? });
 //     changes: the windows' channel (connection/changes.js), for the notes typed in the note window
+//     viewer: <pd-image-viewer>, which a click on an image in the notes opens
 //   page.attach()       :attach: the file picker for .msg files (throws when read-only)
 //   page.show(ctx)      ctx.tree, ctx.tasks, ctx.trash, ctx.taskId, ctx.taskNoteId, ctx.today
 //                       (now), ctx.sessions, ctx.meetings, ctx.timeSettings
@@ -55,8 +57,9 @@ function rowKey(row) {
 }
 
 export class TaskPage {
-  constructor(section, { app, onLeave, emailsApi = null, changes = null }) {
+  constructor(section, { app, onLeave, emailsApi = null, changes = null, viewer = null }) {
     this.section = section;
+    this.viewer = viewer;
     this.app = app;
     this.onLeave = onLeave;
     this.task = null;
@@ -283,6 +286,7 @@ export class TaskPage {
   }
 
   onClick(event) {
+    if (this.openImage(event)) return undefined;
     const node = event.target.closest?.("[role=option]");
     if (node) {
       this.select(Number(node.dataset.index));
@@ -294,6 +298,15 @@ export class TaskPage {
     if (!button) return undefined;
     if (!node) this.focus();
     return this.perform(button.dataset.action, button);
+  }
+
+  /** An image in the notes, not inside a link: the viewer opens it. Whether it did. */
+  openImage(event) {
+    const image = event.target.closest?.(".task-page__notes img");
+    if (!image || image.closest("a") || !this.viewer) return false;
+    event.preventDefault();
+    this.viewer.open({ src: image.src, alt: image.alt });
+    return true;
   }
 
   onKey(event) {

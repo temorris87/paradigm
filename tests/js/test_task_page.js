@@ -107,13 +107,13 @@ function fakeApp(state) {
   };
 }
 
-function withPage(body, { taskId = 10, list = TASKS } = {}) {
+function withPage(body, { taskId = 10, list = TASKS, viewer = null } = {}) {
   const section = document.createElement("section");
   document.body.append(section);
   const ctx = { tree: tree(), tasks: new Tasks(list), trash: { entries: [] }, taskId, today: TODAY };
   const app = fakeApp(ctx);
   let left = 0;
-  const page = new TaskPage(section, { app: () => app, onLeave: () => { left += 1; } });
+  const page = new TaskPage(section, { app: () => app, onLeave: () => { left += 1; }, viewer });
   try {
     page.show(ctx);
     return body({ page, section, app, ctx, left: () => left });
@@ -646,3 +646,22 @@ test("task page: its first draw and a redraw never scroll to the cursor; j does"
     same(reveals(), 1, "j: the row comes into view");
   });
 }));
+
+test("task page: a click on an image in the notes opens the viewer, one inside a link does not", () => {
+  const opened = [];
+  const viewer = { open: (image) => opened.push(image) };
+  const list = TASKS.map((one) => (one.id === 10
+    ? { ...one, notes: "![shot](/api/image?id=5)\n\n[![linked](/api/image?id=6)](https://acme.example/)" } : one));
+  withPage(({ section }) => {
+    const [plain, linked] = section.querySelectorAll(".task-page__notes img");
+    const click = (node) => node.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+    assertTrue(!click(plain), "the click is the viewer's");
+    assertEqual(opened.length, 1);
+    assertEqual(opened[0].alt, "shot");
+    assertTrue(opened[0].src.endsWith("/api/image?id=5"));
+    // Keep the test page where it is: the link's own click is not followed here.
+    linked.closest("a").addEventListener("click", (event) => event.preventDefault(), { once: true });
+    click(linked);
+    assertEqual(opened.length, 1, "an image inside a link follows the link");
+  }, { list, viewer });
+});

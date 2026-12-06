@@ -2,7 +2,7 @@
 // "files" event, and the notes side that uploads and adds the links.
 import "../../static/js/editor/pd-editor.js";
 import { canResize, targetSize } from "../../static/js/images/downscale.js";
-import { altText, formatSize, NoteImages } from "../../static/js/notes/images.js";
+import { altText, formatSize, NoteImages, sameTarget } from "../../static/js/notes/images.js";
 import { assertEqual, assertTrue, test } from "./harness.js";
 import { show, type, vimAt } from "./editor-helpers.js";
 
@@ -152,25 +152,25 @@ function fakeEditor() {
   };
 }
 
-function noteImages({ current = () => 7, upload } = {}) {
+function noteImages({ current = () => ({ note: 7 }), upload } = {}) {
   const editor = fakeEditor();
   const calls = [];
   let next = 1;
   const api = {
-    upload: upload ?? (async (noteId, blob) => {
-      calls.push({ noteId, size: blob.size });
+    upload: upload ?? (async (target, blob) => {
+      calls.push({ target, size: blob.size });
       const id = next++;
       return { id, url: `/api/image?id=${id}`, width: 10, height: 5, size: 2048 };
     }),
   };
-  const images = new NoteImages({ editor, api, currentId: current, shrink: async (file) => ({ blob: file }) });
+  const images = new NoteImages({ editor, api, target: current, shrink: async (file) => ({ blob: file }) });
   return { images, editor, calls };
 }
 
 test("note images: a paste adds one link at the cursor", async () => {
   const { images, editor, calls } = noteImages();
   await images.add({ files: [png()], how: "paste" });
-  assertEqual(calls[0].noteId, 7);
+  assertEqual(JSON.stringify(calls[0].target), JSON.stringify({ note: 7 }));
   assertEqual(JSON.stringify(editor.inserted), JSON.stringify([{ text: "![image](/api/image?id=1)" }]));
   assertEqual(editor.messages.at(-1).text, "Image added (10×5, 2 KB)");
 });
@@ -198,8 +198,8 @@ test("note images: nothing usable, a failed upload, or another note leave the te
   assertEqual(failing.editor.inserted.length, 0);
   assertEqual(failing.editor.messages.at(-1).text, "E: Paradigm is not answering");
 
-  let id = 7;
-  const moved = noteImages({ current: () => id, upload: async () => { id = 8; return { id: 1, url: "/api/image?id=1" }; } });
+  let target = { note: 7 };
+  const moved = noteImages({ current: () => target, upload: async () => { target = { note: 8 }; return { id: 1, url: "/api/image?id=1" }; } });
   await moved.images.add({ files: [png()], how: "paste" });
   assertEqual(moved.editor.inserted.length, 0);
   assertTrue(moved.editor.messages.at(-1).error);
@@ -211,4 +211,54 @@ test("note images: too big after shrinking is refused before uploading", async (
   await images.add({ files: [png()], how: "paste" });
   assertEqual(calls.length, 0);
   assertTrue(editor.messages.at(-1).text.includes("too large"));
+});
+
+test("note images: a task's notes upload against the task", async () => {
+  const { images, editor, calls } = noteImages({ current: () => ({ task: 12 }) });
+  await images.add({ files: [png()], how: "drop", line: 1 });
+  assertEqual(JSON.stringify(calls[0].target), JSON.stringify({ task: 12 }));
+  assertEqual(editor.inserted[0].text, "![shot](/api/image?id=1)");
+  assertEqual(editor.inserted[0].line, 1);
+});
+
+test("note images: the guard compares targets, a note and a task with one id included", async () => {
+  for (const after of [{ task: 7 }, { task: 8 }, null]) {
+    let target = { note: 7 };
+    const moved = noteImages({ current: () => target,
+      upload: async () => { target = after; return { id: 1, url: "/api/image?id=1" }; } });
+    await moved.images.add({ files: [png()], how: "paste" });
+    assertEqual(moved.editor.inserted.length, 0);
+    assertEqual(moved.editor.messages.at(-1).text,
+      "E: another note or task was opened while the image uploaded, so its link was not added");
+  }
+  let target = { task: 3 };
+  const same = noteImages({ current: () => target, upload: async () => { target = { task: 3 }; return { id: 1, url: "/api/image?id=1" }; } });
+  await same.images.add({ files: [png()], how: "paste" });
+  assertEqual(same.editor.inserted.length, 1, "the same task read again is still that task");
+});
+
+test("note images: a read-only editor (a task on an archived note) uploads nothing", async () => {
+  const { images, editor, calls } = noteImages({ current: () => ({ task: 12 }) });
+  editor.readOnly = true;
+  await images.add({ files: [png()], how: "drop", line: 0 });
+  assertEqual(calls.length, 0);
+  assertEqual(editor.inserted.length, 0);
+  assertEqual(editor.messages.at(-1).text, "E: the text is read-only");
+});
+
+test("note images: with nothing open a paste says so and uploads nothing", async () => {
+  const { images, editor, calls } = noteImages({ current: () => null });
+  await images.add({ files: [png()], how: "paste" });
+  assertEqual(calls.length, 0);
+  assertEqual(editor.inserted.length, 0);
+  assertEqual(JSON.stringify(editor.messages), JSON.stringify([{ text: "E: no note or task is open", error: true }]));
+});
+
+test("note images: sameTarget", () => {
+  assertTrue(sameTarget({ note: 1 }, { note: 1 }));
+  assertTrue(sameTarget({ task: 2 }, { task: 2 }));
+  assertTrue(!sameTarget({ note: 1 }, { task: 1 }));
+  assertTrue(!sameTarget({ note: 1 }, { note: 2 }));
+  assertTrue(!sameTarget(null, null));
+  assertTrue(!sameTarget({ note: 1 }, null));
 });
