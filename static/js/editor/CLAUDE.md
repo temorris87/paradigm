@@ -36,6 +36,8 @@ Paths from the repo root. Update this layout when the structure here changes.
                          alignment (pure); table-paste.js (Excel / Word cells -> a table;
                          pure), table-copy.js (HTML + Tab text for the clipboard; pure),
                          table-edit.js (cell moves, realign, :table :tsort :talign :tcopy)
+    list-items.js        Markdown list items as lines: marker, number, task box, the next
+                         item's prefix, nesting a level in / out (pure; insert.js uses it)
 ```
 
 ## Keys
@@ -57,6 +59,15 @@ Paths from the repo root. Update this layout when the structure here changes.
 - **Tab / Shift-Tab: in insert mode they indent (spaces to the next shiftwidth stop) and
   unindent. In every other mode they leave the editor and move focus like on any web page**,
   so they are never bound there (Tyson's choice, 2026-11-21).
+- Lists (Tyson, 2026-12-07): in insert mode on a list item (`-`, `*`, `+`, `1.`, `1)`, with or
+  without a `[ ]` box), outside a code fence and with the cursor past the marker: Enter starts the
+  next item (the next number; a done box comes back open), carrying the text after the cursor;
+  Enter on an empty item ends the list (a nested one steps out a level first, a top one loses
+  its marker). Shift-Enter: a line under the item's text with no marker. Tab / Shift-Tab move the
+  whole item a level in / out: in, to the text column of the item above at its depth (2 spaces
+  under `- `, 3 under `1. `, which CommonMark needs for the Live page to nest it; with no item
+  above, one shiftwidth); out, to its parent's column. A numbered item takes the number after
+  its new sibling, else 1. Here the editor parts from Vim on purpose.
 - The leader `\` (Tyson, 2026-11-27; 028): in normal mode `\t` `\q` `\d` send "capture"
   {kind: task | question | decision, line, text} for the cursor's line, and `\u` sends
   "uncapture" {line, text}; in visual mode `\t` `\q` `\d` send the selection's text joined to one

@@ -107,7 +107,7 @@ test("insert: gi goes back to where insert stopped", () => {
 });
 
 test("insert: Enter keeps the indent, and an unused indent is dropped", () => {
-  assertEqual(run("  - |item", "A<CR><Esc>"), "  - item\n|");
+  assertEqual(run("  |item", "A<CR><Esc>"), "  item\n|");
   assertEqual(run("  |foo", "A<CR>bar<Esc>"), "  foo\n  ba|r");
 });
 

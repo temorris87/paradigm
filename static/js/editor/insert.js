@@ -8,11 +8,12 @@
 import { findBlank, nextBlank } from "./blanks.js";
 import { findKey, INSERT_KEYS } from "./keys.js";
 import { isTextKey } from "./key-names.js";
+import { childIndent, continuePrefix, listItem, shiftItem } from "./list-items.js";
 import { openLine } from "./lines.js";
 import { endAfter, leadingWhitespace, pos } from "./position.js";
 import { moveCell, putTable, realignAt, tableMayGoHere } from "./table-edit.js";
 import { pasteAsTable } from "./table-paste.js";
-import { isTableLine } from "./tables.js";
+import { inFence, isTableLine } from "./tables.js";
 
 export function insertKey(vim, key) {
   const session = vim.insert;
@@ -90,13 +91,68 @@ function newline(vim, session) {
     moveCell(vim, "down");
     return;
   }
+  if (continueList(vim, session)) return;
   // The indent is taken before an unused one is dropped, so it carries on to the next line.
   const indent = vim.options.autoindent ? leadingWhitespace(vim.buf.line(vim.cursor.line)) : "";
+  splitLine(vim, session, indent);
+}
+
+function splitLine(vim, session, indent) {
   dropUnusedIndent(vim);
   const { line, col } = vim.cursor;
   vim.edit(pos(line, col), pos(line, col), `\n${indent}`);
   vim.setCursor(pos(line + 1, indent.length));
   session.pendingIndent = indent ? line + 1 : null;
+}
+
+// The list item the cursor is on, in insert mode, outside a code fence; null elsewhere.
+function cursorItem(vim) {
+  if (vim.mode !== "insert") return null;
+  const { line } = vim.cursor;
+  const item = listItem(vim.buf.line(line));
+  return item && !inFence(vim.buf.lines, line) ? item : null;
+}
+
+// Enter on a list item: the next item, the text after the cursor moving into it. On an empty
+// item it ends the list instead: a nested one steps out a level, a top one loses its marker.
+function continueList(vim, session) {
+  const item = cursorItem(vim);
+  const { line, col } = vim.cursor;
+  if (!item || col < item.prefixEnd) return false;
+  if (!item.text.trim()) {
+    if (!shiftListItem(vim, -1)) {
+      vim.edit(pos(line, 0), pos(line, vim.buf.lineLength(line)), "");
+      vim.setCursor(pos(line, 0));
+    }
+    return true;
+  }
+  const prefix = continuePrefix(item);
+  const text = vim.buf.line(line);
+  // Spaces at the split go, so neither item keeps a stray one.
+  let from = col;
+  while (from > item.prefixEnd && text[from - 1] === " ") from -= 1;
+  vim.edit(pos(line, from), pos(line, text.length), `\n${prefix}${text.slice(col).trimStart()}`);
+  vim.setCursor(pos(line + 1, prefix.length));
+  session.pendingIndent = null;
+  return true;
+}
+
+// Shift-Enter on a list item: a line of the same item, under its text, with no marker.
+function itemLine(vim, session) {
+  const item = cursorItem(vim);
+  if (!item || vim.cursor.col < item.prefixEnd) return false;
+  splitLine(vim, session, " ".repeat(childIndent(item)));
+  return true;
+}
+
+// Tab / Shift-Tab on a list item: the whole item a level in or out (list-items.js).
+function shiftListItem(vim, direction) {
+  const { line, col } = vim.cursor;
+  const shifted = shiftItem(vim.buf.lines, line, direction, vim.options.shiftwidth);
+  if (!shifted) return false;
+  vim.edit(pos(line, 0), pos(line, vim.buf.lineLength(line)), shifted.line);
+  vim.setCursor(pos(line, Math.max(0, col + shifted.shift)));
+  return true;
 }
 
 // Vim removes an automatic indent that nothing was typed after, on <CR> or <Esc>.
@@ -152,6 +208,10 @@ function tab(vim, session) {
   if (takeNextBlank(vim, session)) return;
   if (inTable(vim)) {
     moveCell(vim, "next");
+    return;
+  }
+  if (cursorItem(vim)) {
+    shiftListItem(vim, 1);
     return;
   }
   const width = vim.options.shiftwidth;
@@ -226,6 +286,10 @@ export function takeBlankIn(vim, from, to = vim.cursor) {
 function unindent(vim) {
   if (inTable(vim)) {
     moveCell(vim, "prev");
+    return;
+  }
+  if (cursorItem(vim)) {
+    shiftListItem(vim, -1);
     return;
   }
   const { line, col } = vim.cursor;
@@ -350,8 +414,11 @@ function finishBlock(vim, session) {
 const HANDLERS = {
   leave: leaveInsert,
   newline,
-  // Shift-Enter: the cell above on a table row, else a new line like Enter.
-  lineUp: (vim, session) => (inTable(vim) ? moveCell(vim, "up") : newline(vim, session)),
+  // Shift-Enter: the cell above on a table row, a marker-less line on a list item, else Enter.
+  lineUp: (vim, session) => {
+    if (inTable(vim)) moveCell(vim, "up");
+    else if (!itemLine(vim, session)) newline(vim, session);
+  },
   tab,
   unindent,
   backspace,

@@ -2,7 +2,8 @@
 // Each row: start text, keys, expected text; "|" marks the cursor.
 // Left out on purpose: undo after several commands (Vim's scripted input does not split undo
 // steps, so it cannot check them; test_editor_engine.js covers undo), Vim regex syntax
-// (patterns here are JavaScript regexes), octal numbers, and "ß" upper-casing.
+// (patterns here are JavaScript regexes), octal numbers, "ß" upper-casing, and Enter, Tab and
+// Shift-Tab on a Markdown list item, which continue and nest lists (test_editor_lists.js).
 import { assertEqual, test } from "./harness.js";
 import { run } from "./editor-helpers.js";
 
@@ -358,7 +359,6 @@ table("more editing", [
   ["|a(b(c)d)e", "f(%", "a(b(c)d|)e"],
   ["|abc", "$i<CR><Esc>", "ab\n|c"],
   ["|  ab", "A<CR>x<Esc>", "  ab\n  |x"],
-  ["|  - item", "A<CR>x<Esc>", "  - item\n  |x"],
   ["|foo", "R<CR>x<Esc>", "\n|xoo"],
   ["|foo bar", "Rx<Esc>.", "|xoo bar"],
   ["|foo", "3Ax<Esc>", "fooxx|x"],
