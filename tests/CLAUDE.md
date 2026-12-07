@@ -148,3 +148,12 @@ tests/js/                index.html runner, harness.js, fakes.js, editor-helpers
    (`run_js_tests.py`; CI runs Chrome and Firefox).
 4. Report what was tested and what wasn't, such as Windows-specific behaviour Tyson must check
    at work.
+
+## Performance (by hand, not in CI)
+`python tools/perf_data.py DIR [--scale 1.0] [--seed 1]` fills a new data folder with a big
+made-up set through the repositories (5,000 notes, 20,000 tasks, 2,000 images, two years of
+meetings at 1.0; it refuses a folder holding a paradigm.db and ~/paradigm-notes).
+`python tools/perf_run.py [--data DIR] [--runs 5] [--json <temp>/out.json] [--only ...]` starts its own
+Paradigm and headless Chrome (never browser_drive's session), times each step against its
+`BUDGETS` and exits 1 on a miss. `tests/python/test_perf_data.py` runs the generator at scale
+0.01. How to read the results, and the last run's: `docs/performance.md`.

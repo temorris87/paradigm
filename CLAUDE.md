@@ -106,5 +106,8 @@ changes. How the app behaves, by area, is in `docs/spec/`: read the area's file 
 - `docs/features/`: one build spec per feature, written by the pipeline; `batch-<date>.md`, one
   merge report per batch.
 - `docs/pipeline.md`: how the pipeline's tools, hooks and ledgers fit together, batches included.
-- `docs/security/`: vendor-audit.md (KaTeX + Mermaid go/no-go, conditions for use) and one
-  .sha256 manifest per audited vendor version.
+- `docs/performance.md`: the big-data timings (`tools/perf_data.py`, `tools/perf_run.py`), the
+  budgets, the last run's table, and the cause and suggested fix of each miss.
+- `docs/security/`: vendor-audit.md (KaTeX + Mermaid go/no-go, conditions for use), one
+  .sha256 manifest per audited vendor version, and app-review-<date>.md (whole-app threat model,
+  probes and findings).
