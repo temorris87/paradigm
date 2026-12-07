@@ -9,7 +9,12 @@
 //   links.set(id, targets)            a note was saved with these links
 //   linksInto(tree, links, owner)     [{ note, reached: [notes], archived }]: the notes
 //                                     outside owner linking to it or to a note under it
+//   resolvedLinks(tree, links, id)    [{ text, targetId }]: where note id's links go
 // Most recently changed first; those in archived hubs last.
+//
+// Both read indexes kept on the Links: where each source's links go and, reversed, which
+// sources reach each note. A new tree or a new Links builds them again in full, the first time
+// they're asked for; a set re-resolves just that source.
 import { renderMarkdown } from "../markdown/index.js";
 import { isArchived } from "./hub-groups.js";
 import { resolveLink } from "./resolve.js";
@@ -31,10 +36,16 @@ export function wikiTargets(body) {
 export class Links {
   constructor(list = []) {
     this.byId = new Map(list.map(({ id, targets }) => [id, targets]));
+    // Bumped by every set: what was read from this index before may be out of date.
+    this.version = 0;
+    this.changed = new Set(); // sources set since the resolved index last caught up
+    this.resolved = null; // ResolvedLinks for one tree, built when first asked
   }
 
   set(id, targets) {
     this.byId.set(id, targets);
+    this.version += 1;
+    this.changed.add(id);
   }
 
   targetsOf(id) {
@@ -44,21 +55,96 @@ export class Links {
   ids() {
     return [...this.byId.keys()];
   }
+
+  /** Where every link goes in this tree (a ResolvedLinks), kept until the tree changes. */
+  resolvedIn(tree) {
+    if (this.resolved?.tree !== tree) {
+      // "Nearest wins": a new tree (a rename, a move, a note made) can retarget any link.
+      this.resolved = new ResolvedLinks(tree, this);
+      this.changed.clear();
+    } else if (this.changed.size) {
+      for (const id of this.changed) this.resolved.patch(id);
+      this.changed.clear();
+    }
+    this.resolved.sync(this.version);
+    return this.resolved;
+  }
 }
 
-export function linksInto(tree, links, owner) {
-  if (!tree.has(owner.id)) return [];
-  const inOwner = (id) => tree.path(id).some((note) => note.id === owner.id);
-  const entries = [];
-  for (const id of links.ids()) {
-    if (!tree.has(id) || inOwner(id)) continue;
-    const reached = new Map();
-    for (const text of links.targetsOf(id)) {
-      const note = resolveLink(tree, id, text).note;
-      if (note && inOwner(note.id)) reached.set(note.id, note);
-    }
-    if (reached.size) entries.push({ note: tree.get(id), reached: [...reached.values()], archived: isArchived(tree, id) });
+// The resolved index (source -> [{ text, targetId }]) and the reverse one (target -> sources)
+// for one tree and one Links, with linksInto's answers memoised per owner until either changes.
+class ResolvedLinks {
+  constructor(tree, links) {
+    this.tree = tree;
+    this.links = links;
+    this.bySource = new Map();
+    this.byTarget = new Map();
+    this.order = new Map(); // source -> its place in links.ids(), the order ties keep
+    this.version = links.version;
+    this.into = new Map();
+    for (const id of links.byId.keys()) this.patch(id);
   }
-  return entries.sort((a, b) => Number(a.archived) - Number(b.archived)
-    || String(b.note.updated_at ?? "").localeCompare(String(a.note.updated_at ?? "")));
+
+  sync(version) {
+    if (version === this.version) return;
+    this.version = version;
+    this.into.clear();
+  }
+
+  patch(id) {
+    if (!this.order.has(id)) this.order.set(id, this.order.size);
+    for (const { targetId } of this.bySource.get(id) ?? []) this.byTarget.get(targetId)?.delete(id);
+    this.bySource.delete(id);
+    if (!this.tree.has(id)) return;
+    const resolved = this.links.targetsOf(id).map((text) => ({ text, targetId: resolveLink(this.tree, id, text).note?.id ?? null }));
+    this.bySource.set(id, resolved);
+    for (const { targetId } of resolved) {
+      if (targetId === null) continue;
+      if (!this.byTarget.has(targetId)) this.byTarget.set(targetId, new Set());
+      this.byTarget.get(targetId).add(id);
+    }
+  }
+
+  from(id) {
+    return this.bySource.get(id) ?? [];
+  }
+
+  linksInto(owner) {
+    if (!this.into.has(owner.id)) this.into.set(owner.id, this.findInto(owner.id));
+    return this.into.get(owner.id);
+  }
+
+  findInto(ownerId) {
+    const tree = this.tree;
+    if (!tree.has(ownerId)) return [];
+    const inOwner = subtree(tree, ownerId);
+    const sources = new Set();
+    for (const id of inOwner) for (const source of this.byTarget.get(id) ?? []) if (!inOwner.has(source)) sources.add(source);
+    const entries = [...sources].sort((a, b) => this.order.get(a) - this.order.get(b)).map((id) => {
+      const reached = new Map();
+      for (const { targetId } of this.from(id)) if (inOwner.has(targetId)) reached.set(targetId, tree.get(targetId));
+      return { note: tree.get(id), reached: [...reached.values()], archived: isArchived(tree, id) };
+    });
+    return entries.sort((a, b) => Number(a.archived) - Number(b.archived)
+      || String(b.note.updated_at ?? "").localeCompare(String(a.note.updated_at ?? "")));
+  }
+}
+
+/** A note and every note under it. */
+function subtree(tree, id) {
+  const found = new Set([id]);
+  for (const at of found) for (const child of tree.children(at)) found.add(child.id);
+  return found;
+}
+
+/** The notes outside owner linking to it or to a note under it (memoised per tree, links
+ * version and owner: don't change what it returns). */
+export function linksInto(tree, links, owner) {
+  return links.resolvedIn(tree).linksInto(owner);
+}
+
+/** Note id's link texts with the note each reaches in this tree: [{ text, targetId }]
+ * (targetId null when it reaches none). */
+export function resolvedLinks(tree, links, id) {
+  return links.resolvedIn(tree).from(id);
 }

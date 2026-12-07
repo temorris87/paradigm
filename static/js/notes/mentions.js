@@ -85,9 +85,20 @@ export function mentionName(person) {
   return String(person.title ?? "").replace(/\s+/g, "");
 }
 
+// Trees never change once built: each one's answers are kept per name (WeakMap), since a
+// person's Backlinks ask for every mention in every note on each draw.
+const reachedByTree = new WeakMap();
+
 export function personForMention(tree, name) {
   const wanted = squash(name);
   if (!wanted) return null;
+  if (!reachedByTree.has(tree)) reachedByTree.set(tree, new Map());
+  const reached = reachedByTree.get(tree);
+  if (!reached.has(wanted)) reached.set(wanted, findPerson(tree, wanted));
+  return reached.get(wanted);
+}
+
+function findPerson(tree, wanted) {
   const people = tree.children(null).filter((note) => isPerson(tree, note.id));
   const full = people.filter((person) => squash(person.title) === wanted);
   if (full.length === 1) return full[0];

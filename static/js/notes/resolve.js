@@ -13,9 +13,9 @@
 // create says where a note made from this link goes: beside the current note for "Name",
 // under A for "A/B" (when A exists), at the top for "/Name". It is null when the link is
 // ambiguous or more than its last part is missing.
-import { isArchived, isRecordKind } from "./hub-groups.js";
-import { NoteTree } from "./tree-model.js";
-import { normalTitle, titleKey } from "./titles.js";
+import { isRecordKind } from "./hub-groups.js";
+import { titleIndex } from "./title-index.js";
+import { normalTitle } from "./titles.js";
 
 export function resolveLink(tree, fromId, text) {
   const raw = String(text ?? "").trim();
@@ -24,52 +24,55 @@ export function resolveLink(tree, fromId, text) {
   if (absolute) parts.shift();
   if (parts.length === 0 || parts.some((part) => part === "")) return missing("bad", null);
 
+  const titles = titleIndex(tree);
   const [first, ...rest] = parts;
   let note;
   if (absolute) {
-    note = NoteTree.pick(tree.children(null), first);
+    note = pick(titles.under(null, first), first);
     if (!note) return missing("none", rest.length ? null : { parentId: null, title: first });
   } else {
-    const found = nearest(tree, fromId, first);
+    const found = nearest(tree, titles, fromId, first);
     if (found.ambiguous) return missing("ambiguous", null);
     note = found.note;
     const besideHere = tree.has(fromId) ? tree.parentId(fromId) : null;
     if (!note) return missing("none", rest.length ? null : { parentId: besideHere, title: first });
   }
   for (const [index, title] of rest.entries()) {
-    const child = NoteTree.pick(tree.children(note.id), title);
+    const child = pick(titles.under(note.id, title), title);
     if (!child) return missing("none", index === rest.length - 1 ? { parentId: note.id, title } : null);
     note = child;
   }
   return { note };
 }
 
-function nearest(tree, fromId, title) {
+function nearest(tree, titles, fromId, title) {
   if (tree.has(fromId)) {
-    const scopes = [tree.children(fromId), tree.siblings(fromId), ...tree.ancestors(fromId).map((id) => tree.siblings(id))];
-    for (const scope of scopes) {
-      const note = pickShared(scope, title);
+    // The scopes in turn: its children, its siblings, then each ancestor's siblings.
+    const parents = [fromId, tree.parentId(fromId), ...tree.ancestors(fromId).map((id) => tree.parentId(id))];
+    for (const parent of parents) {
+      const note = pickShared(titles.under(parent, title), title);
       if (note) return { note };
     }
   } else {
-    const note = NoteTree.pick(tree.children(null), title);
+    const note = pick(titles.under(null, title), title);
     if (note) return { note };
   }
-  const key = titleKey(title);
-  const all = [...tree.notes.values()].filter((note) => titleKey(note.title) === key);
   // An archived note with the same title as a live one doesn't make the link ambiguous.
-  const live = all.filter((note) => !isArchived(tree, note.id));
-  const anywhere = live.length ? live : all;
+  const { live, archived } = titles.anywhere(title);
+  const anywhere = live.length ? live : archived;
   if (anywhere.length > 1) return { note: null, ambiguous: true };
   return { note: anywhere[0] ?? null };
 }
 
-function pickShared(notes, title) {
-  const key = titleKey(title);
-  const matches = notes.filter((note) => titleKey(note.title) === key);
-  if (matches.length < 2) return NoteTree.pick(notes, title);
+/** Among notes sharing a title (titleKey): exact case first, as NoteTree.pick. */
+function pick(matches, title) {
+  return matches.find((note) => note.title === title) ?? matches[0] ?? null;
+}
+
+function pickShared(matches, title) {
+  if (matches.length < 2) return pick(matches, title);
   const plain = matches.filter((note) => !isRecordKind(note.kind));
-  if (plain.length) return NoteTree.pick(plain, title);
+  if (plain.length) return pick(plain, title);
   return matches.reduce((last, note) => (note.id > last.id ? note : last));
 }
 
