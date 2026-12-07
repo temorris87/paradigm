@@ -1,11 +1,12 @@
 // The note window's \ menu: which lines it shows for a note and the cursor's place, and what a
 // key in it means. Pure: leader-menu-view.js draws it, capture-actions.js wires it.
 //
-//   leaderMenu({ commands, tree, id, mode, place, lineCaptured })
+//   leaderMenu({ commands, tree, id, mode, place, lineCaptured, taskNotes })
 //     commands      NOTE_COMMANDS (commands.js): those with a menu field
 //     mode          the editor's ("normal" | "visual"): visual has only the capture lines' keys
 //     place         { inTable, inFence } at the cursor (the editor's table and fence test)
 //     lineCaptured  the cursor's line has a capture (\u)
+//     taskNotes     the editor holds a task's notes: no captures, nothing onNote or notTaskNotes
 //   -> [{ id, label, lines: [{ key, words, command, leader? | name? }] }]   groups with lines
 //      only; leader: the editor's own key after \ (leaderKey); name: a note command's
 //   menuLines(groups)          every line, in order (j k move through them)
@@ -33,15 +34,18 @@ const SHOWN_WHEN = {
   notTable: ({ place }) => !place.inTable && !place.inFence,
 };
 
-export function leaderMenu({ commands, tree, id, mode = "normal", place = {}, lineCaptured = false }) {
-  const here = { tree, id, place, hasNote: id !== null && id !== undefined && Boolean(tree?.has(id)) };
+export function leaderMenu({ commands, tree, id, mode = "normal", place = {}, lineCaptured = false, taskNotes = false }) {
+  const hasNote = !taskNotes && id !== null && id !== undefined && Boolean(tree?.has(id));
+  const here = { tree, id, place, hasNote };
   const shown = (command) => command.menu && (!command.onNote || here.hasNote)
+    && !(taskNotes && (command.onNote || command.notTaskNotes))
     && (!command.menu.when || Boolean(SHOWN_WHEN[command.menu.when]?.(here)));
   const usable = commands.filter(shown);
   const groups = LEADER_GROUPS.map((group) => ({
     id: group.id,
     label: group.label,
-    lines: group.id === "capture" ? captureLines(mode, lineCaptured) : commandLines(usable, group),
+    // A task's notes capture nothing: captures are a note's (108).
+    lines: group.id !== "capture" ? commandLines(usable, group) : taskNotes ? [] : captureLines(mode, lineCaptured),
   }));
   return groups.filter((group) => group.lines.length > 0);
 }

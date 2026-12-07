@@ -1,8 +1,10 @@
 // The note window's \ menu on screen: its groups of lines (leader-menu.js) just under the
 // cursor's line, left-aligned near the cursor, and its keys while it is open.
 //
-//   const menu = openLeaderMenu(groups, rect, { choose(line), close() })
+//   const menu = openLeaderMenu(groups, rect, { choose(line), close(), stray?(key) })
 //   menu.close()        closes it with nothing done (close() is called)
+//   stray               a host's say on a plain key with no line: it closes the menu and is
+//                       called in place of close() (a task's notes' \t \q \d \u, 108)
 //
 // The focus stays in the editor (its cursor stays drawn): the menu takes the keys before
 // anyone else, on the window in the capture phase. A line's key runs it at once (choose); j k
@@ -20,9 +22,9 @@ const EDGE = 4;
 
 let current = null;
 
-export function openLeaderMenu(groups, rect, { choose, close }) {
+export function openLeaderMenu(groups, rect, { choose, close, stray = null }) {
   current?.close();
-  current = new LeaderMenuView(groups, rect, { choose, close });
+  current = new LeaderMenuView(groups, rect, { choose, close, stray });
   return current;
 }
 
@@ -32,11 +34,12 @@ export function openedLeaderMenu() {
 }
 
 class LeaderMenuView {
-  constructor(groups, rect, { choose, close }) {
+  constructor(groups, rect, { choose, close, stray }) {
     this.groups = groups;
     this.lines = menuLines(groups);
     this.onChoose = choose;
     this.onClose = close;
+    this.onStray = stray;
     this.active = 0;
     this.rows = [];
     this.node = this.draw();
@@ -136,12 +139,17 @@ class LeaderMenuView {
     event.preventDefault();
     const line = lineForKey(this.groups, event.key);
     if (line) return this.choose(line);
-    switch (uiAction(event, "leader")) {
+    const action = uiAction(event, "leader");
+    switch (action) {
       case "next": return this.move(1);
       case "previous": return this.move(-1);
       case "choose": return this.choose(this.lines[this.active]);
-      default: return this.close();
+      default: return action || !this.onStray || event.key.length !== 1 ? this.close() : this.strayKey(event.key);
     }
+  }
+
+  strayKey(key) {
+    if (this.end()) this.onStray(key);
   }
 
   move(step) {

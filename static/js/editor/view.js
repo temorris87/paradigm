@@ -3,10 +3,10 @@
 // the scroll commands can be tested without a page.
 //
 // The screen starts at line view.top. Scrolling moves in steps of one line, as Vim does,
-// however many rows a long line wraps to (text-layout.js says how many). Scrolloff and H/M/L
-// count lines too.
+// however many rows a long line wraps to (text-layout.js says how many, cut at word breaks).
+// Scrolloff and H/M/L count lines too.
 import { clamp } from "./position.js";
-import { textRows } from "./text-layout.js";
+import { lineRows, rowIndexOf, textRows } from "./text-layout.js";
 
 /** Rows a line takes on screen. */
 export function rowsOf(vim, line) {
@@ -150,7 +150,7 @@ export function placeCursorLine(vim, where) {
   else vim.view.top = lineAbove(vim, line, height - rows);
 }
 
-/** The screen row of each column chunk, for gj / gk. */
-export function screenRowOf(vim, col) {
-  return vim.options.wrap ? Math.floor(col / Math.max(1, vim.view.width)) : 0;
+/** The screen row (within its line) column `col` of line `line` is drawn on. */
+export function screenRowOf(vim, col, line = vim.cursor.line) {
+  return vim.options.wrap ? rowIndexOf(lineRows(vim, line), col) : 0;
 }

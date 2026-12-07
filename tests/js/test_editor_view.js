@@ -104,6 +104,28 @@ test("view: gj and gk move by screen rows", () => {
   assertEqual(`${vim.cursor.line}:${vim.cursor.col}`, "0:23");
 });
 
+test("view: gj and gk follow rows cut at word breaks, keeping the screen column; $ and 0 are the line's", () => {
+  const vim = screen(0, "one two three four\nab"); // rows "one two " and "three four"
+  type(vim, "lgj");
+  assertEqual(`${vim.cursor.line}:${vim.cursor.col}`, "0:9", "the second row's start is col 8");
+  type(vim, "gj");
+  assertEqual(`${vim.cursor.line}:${vim.cursor.col}`, "1:1");
+  type(vim, "gk");
+  assertEqual(`${vim.cursor.line}:${vim.cursor.col}`, "0:9", "up to the last row of the line above");
+  type(vim, "gk");
+  assertEqual(`${vim.cursor.line}:${vim.cursor.col}`, "0:1");
+  type(vim, "5|gj");
+  assertEqual(vim.cursor.col, 12, "column 4 of the row below");
+  type(vim, "02gj");
+  assertEqual(`${vim.cursor.line}:${vim.cursor.col}`, "1:0", "a count: two rows down");
+  type(vim, "k$");
+  assertEqual(vim.cursor.col, 17, "$ is the line's end, not the row's");
+  type(vim, "0");
+  assertEqual(vim.cursor.col, 0);
+  const short = type(screen(0, "ab cdefghijk"), "$gk"); // rows "ab " and "cdefghijk"
+  assertEqual(short.cursor.col, 2, "past a short row's end: its last character");
+});
+
 test("view: without wrap the screen scrolls sideways", () => {
   const vim = screen(0, "a".repeat(25));
   type(vim, ":set nowrap<CR>$");

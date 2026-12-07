@@ -45,7 +45,9 @@ How the app behaves. Kept up to date by each feature that changes it.
   - Facts row, small caps labels over values: PROJECT (AREA or PERSON on those hubs; a link to
     the hub), FOR (I owe it to them, or "—"), DELEGATED TO ("Ben Ortiz · follow up Mon", or
     "—"), NEXT BLOCK (the next block not over: "Mon 30 Nov 10:00–12:00"; else "None · s finds
-    Fri 08:00", the slot `s` would take, worked out now; "None" when done, archived or no room).
+    Fri 08:00", the slot `s` would take, worked out now; "None" when archived or no room). A
+    done task has no NEXT BLOCK fact at all; its blocks stay on the Week, and Reopen brings the
+    fact back (default, approved by Tyson, 2026-12-07; feature 108).
   - Two columns: Notes, the main one, a card (Notes, Edit (`e`): the notes in the note window,
     below) with the task's notes rendered (maths, diagrams, note links), or "No notes yet."
     (Tyson, 2026-11-27; no "e to write them." since feature 087); and

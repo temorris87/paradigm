@@ -93,6 +93,10 @@ How the app behaves. Kept up to date by each feature that changes it.
     j k Enter · Esc closes".
   - The lines come from the note commands' `menu` fields (`notes/commands.js`) and the editor's
     leader table, so `:`, the palette and `\` agree. Not in the main window (Tyson, 2026-11-28).
+  - In a task's notes (`note.html?task=ID`; 2026-12-07, feature 108) there is no note to capture
+    from: the menu leaves out CAPTURE (no empty heading) and Template…, and keeps Diagram…, Table…
+    and Timestamp (feature 105). `\t` `\q` `\d` `\u` typed there say `E: captures are a note's,
+    not a task's` instead of doing nothing. On a note nothing changes.
 - Timestamp (feature 105; `notes/timestamp.js`): `\ n` or `:now` (min 3) puts a dated heading
   for a work log, such as `## 2026-12-08 Tue 14:30` (the ISO day as `{{date}}`, the weekday in
   short English whatever the browser's language, the local time 24 h `HH:MM` as `{{time}}`), below

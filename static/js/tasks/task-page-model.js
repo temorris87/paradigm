@@ -9,7 +9,7 @@
 //   headChips(ctx, task, now)         [{ text, tone }]: due,
 //                                     "2 h estimate", one "placed" per block
 //   taskFacts(ctx, task, now)         [{ key, label, text, noteId? }]: Project, For, Delegated
-//                                     to, Next block
+//                                     to, Next block (none once done: its blocks stay on the Week)
 //   nextSession(sessions, taskId, now)  the task's next block not over yet, or null
 //   freeSlotFor(ctx, task, now)       { slot, length, until }: where s would put it (slot null:
 //                                     no room), from now, before its due day
@@ -125,7 +125,8 @@ export function taskFacts(ctx, task, now) {
     { key: "hub", label: HUB_LABELS[hub?.kind] ?? "Project", text: hub?.title ?? "—", noteId: hub?.id },
     { key: "for", label: "For", text: forPerson?.title ?? "—" },
     { key: "delegate", label: "Delegated To", text: delegate ? `${delegate.title}${follow}` : "—" },
-    { key: "next", label: "Next Block", text: nextBlockText(ctx, task, now) },
+    // A done task needs no next block (108); reopening it brings the line back.
+    ...(task.done ? [] : [{ key: "next", label: "Next Block", text: nextBlockText(ctx, task, now) }]),
   ];
 }
 
