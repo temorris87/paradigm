@@ -24,6 +24,7 @@ import { insertTableDialog } from "./selection-menu.js";
 import { insertDiagramDialog } from "../diagrams/insert-diagram.js";
 import { refusalOf, screenNoteId } from "./screen-note.js";
 import { hubLineControls, newMeetingDialog } from "../hubs/hub-actions.js";
+import { timestampLines } from "./timestamp.js";
 
 // :project :area :resource :inbox, typed in full (:res is Vim's :resize, :ar is :args).
 const FILING_COMMANDS = HUB_GROUPS.map((group) => ({
@@ -135,6 +136,9 @@ export const NOTE_COMMANDS = [
   { name: "diagram", label: "Insert Diagram…", noteOnly: true, min: 4, usage: ":diag[ram]", help: "pick a Mermaid diagram type: its block goes in below the cursor, ‹blanks› to fill with Tab",
     menu: { key: "D", group: "insert", words: "Diagram…" },
     run: (app) => insertDiagramDialog(app.editor, () => app.focusNote()) },
+  { name: "now", label: "Timestamp", noteOnly: true, min: 3, usage: ":now", help: "a dated heading below the cursor",
+    menu: { key: "n", group: "insert", words: "Timestamp" },
+    run: (app) => insertTimestamp(app.editor, app.today()) },
   // The editor runs these itself when typed (table-edit.js); the palette runs them here.
   { name: "table", label: "Insert Table…", noteOnly: true, min: 5, usage: ":table [{columns} [{rows}]]", help: "an empty table below the cursor (rows count the header); Tab, Enter move between cells",
     menu: { key: "T", group: "insert", words: "Table…", when: "notTable" },
@@ -168,6 +172,12 @@ export const NOTE_COMMANDS = [
     run: (app) => app.showView("trash", "push") },
   ...LANDING_COMMANDS,
 ];
+
+/** :now: the heading below the cursor's line, insert mode on the empty line after it. */
+function insertTimestamp(editor, now) {
+  const { at, insert, cursor } = timestampLines(editor.value.split("\n"), editor.cursor.line, now);
+  editor.insertLines(insert.join("\n"), { insert: true, line: at, cursorAt: cursor });
+}
 
 export function registerNoteCommands(editor) {
   for (const { name, min } of NOTE_COMMANDS) editor.addExCommand(name, min);

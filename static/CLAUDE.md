@@ -129,6 +129,8 @@ static/
                          cursor's place: capture keys from editor/keys.js, the rest from
                          commands.js menu fields; pure), leader-menu-view.js (drawing it under
                          the cursor's line, its keys: ui-keys.js "leader"),
+                         timestamp.js (:now and \ n: the "## 2026-12-08 Tue 14:30" heading
+                         and where it goes below the cursor's line; pure),
                          mention-actions.js (@ completion, opening a mention, the rename
                          rewrite), selection-menu.js (THE right-click menu in the text: Add
                          Question… / Add Decision… from the selection), link-index.js (the
@@ -145,7 +147,7 @@ static/
                          :resource :inbox :inarea :archive :restore :people :newperson
                          :addperson :dropperson :org :job :email :phone :meetings :meeting :date
                          :attendee :dropattendee :decision :question :answered :reopen :with
-                         :dropwith :task :attach :template :diagram :dashboard :timecode :calendar :time :oncall :hub
+                         :dropwith :task :attach :template :diagram :now :dashboard :timecode :calendar :time :oncall :hub
                          :home :live :export :trash :trashed :find; the landing pages :projects
                          :areas :resources :inboxed :archived; :templates opens the Templates
                          area),

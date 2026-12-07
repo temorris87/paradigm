@@ -16,7 +16,7 @@
 //   editor.insertLines("a\n‹b›", { insert: true })   // and insert mode in them, at their first
 //                                     // ‹blank› (left in the text until typed over), else their
 //                                     // start: one undo step; with cursorAt and no blank, at the
-//                                     // end of that line
+//                                     // end of that line (one past the text: the line after it)
 //   editor.cursor                     // { line, col } (0-based), a copy
 //   editor.replaceLine(4, "- [x] Done")  // one line's text from the host: one undo step, the
 //                                     // cursor stays; resolves false in insert mode (not done)

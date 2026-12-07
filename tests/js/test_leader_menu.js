@@ -21,7 +21,7 @@ const tree = new NoteTree([
 ]);
 const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
 
-/** "CAPTURE t q d | INSERT D T p m | THIS NOTE a e" */
+/** "CAPTURE t q d | INSERT D T p m n | THIS NOTE a e" */
 function shape(groups) {
   return groups.map((group) => `${group.label.toUpperCase()} ${group.lines.map((line) => line.key).join(" ")}`).join(" | ");
 }
@@ -32,31 +32,31 @@ function menuFor(id, { mode = "normal", place = {}, lineCaptured = false } = {})
 
 test("\\ menu: a meeting's lines, outside a table: capture, insert, attendees and export", () => {
   const groups = menuFor(2);
-  assertEqual(shape(groups), "CAPTURE t q d | INSERT D T p m | THIS NOTE a e");
+  assertEqual(shape(groups), "CAPTURE t q d | INSERT D T p m n | THIS NOTE a e");
   const words = menuLines(groups).map((line) => `${line.key} ${line.words} ${line.command}`);
   assertEqual(words.join(", "), "t Task… \\t, q Question… \\q, d Decision… \\d, D Diagram… :diagram, T Table… :table, "
-    + "p Template… :template, m Meeting… :meeting, a Attendees… :attendee, e Export as a Web Page :export");
+    + "p Template… :template, m Meeting… :meeting, n Timestamp :now, a Attendees… :attendee, e Export as a Web Page :export");
 });
 
 test("\\ menu: lines that don't apply are left out, by kind and place", () => {
-  assertEqual(shape(menuFor(2, { place: { inTable: true } })), "CAPTURE t q d | INSERT D p m | THIS NOTE a s c e", "in a table");
-  assertEqual(shape(menuFor(2, { place: { inFence: true } })), "CAPTURE t q d | INSERT D p m | THIS NOTE a e", "in a fence");
-  assertEqual(shape(menuFor(3)), "CAPTURE t q d | INSERT D T p m | THIS NOTE e", "a project: no l, no status log (spec 086)");
-  assertEqual(shape(menuFor(1)), "CAPTURE t q d | INSERT D T p m | THIS NOTE e", "an area neither");
-  assertEqual(shape(menuFor(4)), "CAPTURE t q d | INSERT D T p m | THIS NOTE w e", "a decision in a project");
-  assertEqual(shape(menuFor(5)), "CAPTURE t q d | INSERT D T p | THIS NOTE e", "no hub: no meeting");
-  assertEqual(shape(menuFor(6)), "CAPTURE t q d | INSERT D T p | THIS NOTE e", "a resource is no hub");
-  assertEqual(shape(menuFor(2, { lineCaptured: true })), "CAPTURE t q d u | INSERT D T p m | THIS NOTE a e", "\\u on a captured line");
+  assertEqual(shape(menuFor(2, { place: { inTable: true } })), "CAPTURE t q d | INSERT D p m n | THIS NOTE a s c e", "in a table");
+  assertEqual(shape(menuFor(2, { place: { inFence: true } })), "CAPTURE t q d | INSERT D p m n | THIS NOTE a e", "in a fence");
+  assertEqual(shape(menuFor(3)), "CAPTURE t q d | INSERT D T p m n | THIS NOTE e", "a project: no l, no status log (spec 086)");
+  assertEqual(shape(menuFor(1)), "CAPTURE t q d | INSERT D T p m n | THIS NOTE e", "an area neither");
+  assertEqual(shape(menuFor(4)), "CAPTURE t q d | INSERT D T p m n | THIS NOTE w e", "a decision in a project");
+  assertEqual(shape(menuFor(5)), "CAPTURE t q d | INSERT D T p n | THIS NOTE e", "no hub: no meeting");
+  assertEqual(shape(menuFor(6)), "CAPTURE t q d | INSERT D T p n | THIS NOTE e", "a resource is no hub");
+  assertEqual(shape(menuFor(2, { lineCaptured: true })), "CAPTURE t q d u | INSERT D T p m n | THIS NOTE a e", "\\u on a captured line");
   assertEqual(lineForKey(menuFor(2, { lineCaptured: true }), "u").words, "Take Capture Back");
-  assertEqual(shape(menuFor(2, { mode: "visual", lineCaptured: true })), "CAPTURE t q d | INSERT D T p m | THIS NOTE a e",
+  assertEqual(shape(menuFor(2, { mode: "visual", lineCaptured: true })), "CAPTURE t q d | INSERT D T p m n | THIS NOTE a e",
     "visual mode has no \\u");
-  assertEqual(shape(menuFor(null)), "CAPTURE t q d | INSERT D T p", "no note: only what needs none");
+  assertEqual(shape(menuFor(null)), "CAPTURE t q d | INSERT D T p n", "no note: only what needs none");
 });
 
 test("\\ menu: one source: each line's key once, in its group's order, none of the menu's own keys", () => {
   const menued = NOTE_COMMANDS.filter((command) => command.menu);
   assertEqual(menued.map((command) => command.name).sort().join(),
-    "attendee,diagram,export,meeting,table,tcopy,template,tsort,with");
+    "attendee,diagram,export,meeting,now,table,tcopy,template,tsort,with");
   for (const group of LEADER_GROUPS.filter((each) => each.keys)) {
     const keys = menued.filter((command) => command.menu.group === group.id).map((command) => command.menu.key).sort();
     assertEqual(keys.join(), [...group.keys].sort().join(), group.id);

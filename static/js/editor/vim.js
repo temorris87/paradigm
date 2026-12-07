@@ -118,8 +118,9 @@ export class Vim {
   /**
    * Whole lines from the host below `line` (the cursor's by default), then insert mode in them:
    * at their first ‹blank›, the current one so typing replaces it, else at the end of their line
-   * cursorAt (0-based in the text) when given, else at their start. The lines and what is typed
-   * after them are one undo step, as with "o".
+   * cursorAt (0-based in the text; one past its last line is the line just after them) when
+   * given, else at their start. The lines and what is typed after them are one undo step, as
+   * with "o".
    */
   insertLinesFromOutside(text, line = null, { cursorAt = null } = {}) {
     if (this.mode !== "normal" || this.pending.length > 0) this.feed("<Esc>");
@@ -131,7 +132,7 @@ export class Vim {
       if (at < 0) this.putLinesAtTop(text);
       else this.putLinesBelow(text, at);
       const last = this.cursor.line;
-      const fallback = cursorAt === null ? null : clamp(at + 1 + cursorAt, at + 1, last);
+      const fallback = cursorAt === null ? null : clamp(at + 1 + cursorAt, at + 1, Math.min(last + 1, this.buf.lastLine));
       this.startInsert(fallback === null ? pos(at + 1, 0) : pos(fallback, this.buf.lineLength(fallback)));
       takeBlankIn(this, pos(at + 1, 0), pos(last, this.buf.lineLength(last)));
     } catch (error) {
