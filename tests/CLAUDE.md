@@ -3,7 +3,11 @@
 ## Layout
 ```
 tests/python/            unittest; helpers.py runs a real server on a free port
-                         (test_theme_tokens.py: no --nordN or raw colour outside
+                         (only_onedrive: a temp folder as the only OneDrive root)
+                         (test_safe_file_opening.py: programs and scripts never opened,
+                         links named like documents included; folders linked and browsed
+                         only inside a OneDrive root, older links kept;
+                         test_theme_tokens.py: no --nordN or raw colour outside
                          static/css/themes/, every theme has every _template.css token,
                          every var() defined, every themes.js file exists;
                          test_ui_labels.py: no keyCap( or kbd in static/js outside the

@@ -1,10 +1,13 @@
 """A real Paradigm server on a free port, for tests."""
 import http.client
 import json
+import os
 import tempfile
 import time
+import unittest
 from pathlib import Path
 from typing import Callable, Dict, Optional, Tuple
+from unittest import mock
 
 from paradigm.app import build_server
 from paradigm.config import Config
@@ -59,3 +62,12 @@ def wait_until(condition: Callable[[], bool], timeout: float = 3.0) -> bool:
             return True
         time.sleep(0.02)
     return condition()
+
+
+def only_onedrive(test: unittest.TestCase, folder) -> None:
+    """Makes folder this computer's only OneDrive for the rest of the test, so folders under
+    it can be linked and browsed and the real OneDrive (or home folder) is never walked."""
+    only = {k: v for k, v in os.environ.items() if not k.startswith("OneDrive")}
+    patcher = mock.patch.dict(os.environ, {**only, "OneDrive": str(folder)}, clear=True)
+    patcher.start()
+    test.addCleanup(patcher.stop)

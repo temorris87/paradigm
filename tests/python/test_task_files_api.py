@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from helpers import RunningServer
+from helpers import RunningServer, only_onedrive
 from paradigm.db.connection import Database
 from paradigm.db.files_repo import FileRepository, NotFound, NotLinked
 from paradigm.db.migrate import migrate
@@ -37,6 +37,7 @@ class Ticks:
 class TaskFilesRepoTest(unittest.TestCase):
     def setUp(self) -> None:
         self.tmp = tempfile.TemporaryDirectory()
+        only_onedrive(self, self.tmp.name)
         root = Path(self.tmp.name)
         self.db = Database.in_folder(root / "data")
         migrate(self.db)
@@ -175,6 +176,7 @@ class TaskFilesApiTest(unittest.TestCase):
     def setUp(self) -> None:
         self.running = RunningServer()
         self.tmp = tempfile.TemporaryDirectory()
+        only_onedrive(self, self.tmp.name)
         self.folder = sample_folder(Path(self.tmp.name) / "Customer portal", ["Specs/Request form fields v3.xlsx"])
         self.stray = sample_folder(Path(self.tmp.name) / "Elsewhere", ["Loose.pdf"])
         note = self.post("/api/note/create", {"parent_id": None, "title": "Customer portal v2"})

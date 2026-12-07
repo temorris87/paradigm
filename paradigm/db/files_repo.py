@@ -12,11 +12,12 @@ from typing import Callable, Dict, Iterable, List, Optional
 from paradigm.db.connection import Database
 from paradigm.db.notes_repo import NoteError, NotFound, live_note_row, top_note_row, utc_now
 from paradigm.files import folders as disk
-from paradigm.files.folders import BadFolder, clean_file, clean_folder, inside, list_files
+from paradigm.files.folders import BadFolder, clean_file, clean_folder, inside, list_files, onedrive_roots, openable
 from paradigm.notes.hubs import HUB_KINDS
 
 Clock = Callable[[], str]
 Opener = Callable[[Path], None]
+Roots = Callable[[], List[Path]]
 
 __all__ = ["FileRepository", "NotFound", "BadFolder", "NotAHub", "FolderLinked", "NotLinked", "drop_task_files"]
 
@@ -47,10 +48,13 @@ class NotLinked(NoteError):
 
 
 class FileRepository:
-    def __init__(self, db: Database, clock: Clock = utc_now, opener: Optional[Opener] = None):
+    def __init__(self, db: Database, clock: Clock = utc_now, opener: Optional[Opener] = None,
+                 roots: Roots = onedrive_roots):
         self._db = db
         self._clock = clock
         self._opener = opener
+        # Asked on each link, so a OneDrive that starts syncing later counts.
+        self._roots = roots
 
     def all(self) -> Dict[str, List[Dict]]:
         """Every folder on a live hub (with `trashed`: its files' attachments to notes in the
@@ -76,8 +80,9 @@ class FileRepository:
                           for row in links if row["file_id"] in file_ids]}
 
     def link_folder(self, note_id: int, raw_path: object) -> Dict:
-        """Links a folder on this computer to a hub, and reads it."""
-        path = clean_folder(raw_path)
+        """Links a folder inside OneDrive to a hub, and reads it. Folders linked from elsewhere
+        before that rule keep working: only a new link is checked."""
+        path = clean_folder(raw_path, self._roots())
         with self._db.transaction() as conn:
             _hub_row(conn, note_id)
             taken = conn.execute("SELECT 1 FROM file_folders WHERE note_id = ? AND path = ?", (note_id, str(path))).fetchone()
@@ -224,12 +229,16 @@ class FileRepository:
                 _forget_if_gone(conn, row)
 
     def open(self, file_id: int) -> None:
-        """Opens the file on this computer."""
+        """Opens the file on this computer; never a program or script (BadFolder)."""
         with self._db.reading() as conn:
             row = _file_row(conn, file_id)
             folder = _folder_row(conn, row["folder_id"])
+        path = inside(Path(folder["path"]), row["rel_path"])
+        # Checked here as well as in open_file, so a stand-in opener is held to it too. Given
+        # the unresolved path so a refusal names the file as its row does, not a link's target.
+        openable(Path(folder["path"]) / row["rel_path"])
         # Looked up when used, so a test can stand in for the program that opens it.
-        (self._opener or disk.open_file)(inside(Path(folder["path"]), row["rel_path"]))
+        (self._opener or disk.open_file)(path)
 
     def path_of(self, file_id: int) -> str:
         with self._db.reading() as conn:

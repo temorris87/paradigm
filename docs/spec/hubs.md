@@ -368,6 +368,17 @@ How the app behaves. Kept up to date by each feature that changes it.
   program (`os.startfile`); Remove takes it off that note only. A file gone from the folder
   is flagged, kept while attached (to a note or a task). A project's Files include its notes'. A task's own files are on its page's Files card (tasks.md, Files on tasks); unlinking
   a folder takes its files off tasks too.
+- Safe file opening (Tyson, 2026-12-06; feature 098): Enter never opens a program or script
+  (`.exe .com .bat .cmd .ps1 .vbs .vbe .js .jse .wsf .wsh .hta .msi .msp .scr .pif .cpl .lnk
+  .url .reg .jar .app .command .sh`, trailing dots and spaces ignored, and a link named like a
+  document that points to one): `E: "<name>" is a program or script: Paradigm won't open it`,
+  the name as its row shows it. Everything else, saved `.msg` emails included, opens as before.
+  Only folders inside a OneDrive root are linked or browsed, typed or pasted paths included;
+  any other gives `E: only folders inside OneDrive can be linked`. The roots are the
+  `OneDriveCommercial` / `OneDrive` / `OneDriveConsumer` folders, else macOS's
+  `~/Library/CloudStorage/OneDrive-*`, else the home folder. Folders linked from outside
+  OneDrive before this keep working (Tyson, 2026-12-06); Add file then starts at the OneDrive
+  root instead of such a folder.
 - Add file (Tyson, 2026-11-27): "+ Add file" (`a`) opens the system's own file dialog
   (tkinter, run by the server in a child process, so tk never runs in a server thread),
   titled `Add a file to <hub>`, brought to the front, starting in the hub's oldest linked

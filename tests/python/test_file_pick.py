@@ -11,7 +11,7 @@ from pathlib import Path
 from unittest import mock
 from urllib.parse import quote
 
-from helpers import RunningServer
+from helpers import RunningServer, only_onedrive
 from paradigm.db.connection import Database
 from paradigm.db.files_repo import FileRepository, NotLinked
 from paradigm.db.migrate import migrate
@@ -114,6 +114,7 @@ class FolderListingTest(unittest.TestCase):
 class AttachPathRepoTest(unittest.TestCase):
     def setUp(self) -> None:
         self.tmp = tempfile.TemporaryDirectory()
+        only_onedrive(self, self.tmp.name)
         root = Path(self.tmp.name).resolve()
         self.db = Database.in_folder(root / "data")
         migrate(self.db)

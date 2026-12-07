@@ -8,27 +8,29 @@ GET  /api/folders/browse     -> {roots: [paths], folders: [paths]}  the folders 
                                 OneDrive roots (to pick one to link)
 GET  /api/folders/browse?path=P -> {roots, folders: [paths one level down], path, parent
                                 (None at a root), files: [{name, size, modified}]}  one level,
-                                for the folder browser
-POST /api/folder/link        {note_id, path}    -> {folder, added, missing}
+                                for the folder browser; P must be inside a root (else 400)
+POST /api/folder/link        {note_id, path}    -> {folder, added, missing}  path inside a root
 POST /api/folder/unlink      {id}               -> {}   its files' attachments go, on every
                                                          note (trashed ones too: folder.trashed)
 POST /api/folder/scan        {id}               -> {folder, added, missing}
 POST /api/file/attach        {file_id, note_id} -> file
 POST /api/file/detach        {file_id, note_id} -> {}
 POST /api/file/open          {id}               -> {}   opened with this computer's program for it
+                                                         (400 a program or script)
 POST /api/file/pick          {note_id}          -> {path} (None: cancelled), or {path: None,
                                 fallback: "browser", start}  the native file dialog
 POST /api/file/attach_path   {note_id, path}    -> {file, link}; {file: None, link: None, folder}
                                 when no linked folder holds it (200: an expected answer)
 """
 from http.server import BaseHTTPRequestHandler
+from pathlib import Path
 from typing import Callable, Dict, List, Optional
 from urllib.parse import parse_qs, urlsplit
 
 from paradigm.api.answers import answering
 from paradigm.db.files_repo import BadFolder, FileRepository, FolderLinked, NotAHub, NotFound, NotLinked
 from paradigm.files import native_pick
-from paradigm.files.folders import clean_folder, list_entries, list_folders, onedrive_roots, parent_of
+from paradigm.files.folders import clean_folder, list_entries, list_folders, onedrive_roots, parent_of, within_roots
 from paradigm.web.requests import BadRequest, int_field, read_json
 from paradigm.web.router import Router
 
@@ -61,7 +63,7 @@ class FilesApi:
         roots = self._roots()
         if not _asks_for_path(req):
             return {"roots": [str(root) for root in roots], "folders": [path for root in roots for path in list_folders(root)]}
-        folder = clean_folder(req.query.get("path", ""))
+        folder = clean_folder(req.query.get("path", ""), roots)
         parent = parent_of(folder, roots)
         entries = list_entries(folder)
         return {"roots": [str(root) for root in roots], "folders": entries["folders"], "path": str(folder),
@@ -70,7 +72,10 @@ class FilesApi:
     def pick(self, req: BaseHTTPRequestHandler) -> Dict:
         # Never a path from the request: only the dialog's child process supplies one.
         hub = self._files.pick_start(int_field(read_json(req), "note_id"))
-        start = hub["folder"] or str(self._roots()[0])
+        roots = self._roots()
+        folder = hub["folder"]
+        # A folder linked from outside OneDrive before SEC-004 can't be browsed: start at a root.
+        start = folder if folder and within_roots(Path(folder), roots) else str(roots[0])
         # Looked up when used, so a test can stand in for the dialog.
         result = (self._picker or native_pick.pick)(start, "Add a File to {}".format(hub["title"]))
         if result.fallback:

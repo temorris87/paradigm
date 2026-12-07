@@ -158,10 +158,10 @@ class NetworkPathTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as name:
             root = Path(name).resolve()
             (root / "a.txt").write_bytes(b"a")
-            self.assertEqual(clean_folder(str(root)), root)
+            self.assertEqual(clean_folder(str(root), [root]), root)
             self.assertEqual(clean_file(str(root / "a.txt")), root / "a.txt")
             # One slash, then a doubled one further in, is a local path.
-            self.assertEqual(clean_folder(str(root) + "//"), root)
+            self.assertEqual(clean_folder(str(root) + "//", [root]), root)
 
 
 class NetworkPathRepoTest(unittest.TestCase):
