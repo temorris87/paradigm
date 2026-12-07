@@ -4,10 +4,13 @@
 //   titleIndex(tree).under(parentId, title)   the notes under parentId (null: the top level)
 //                                             with that title, in the tree's order
 //   titleIndex(tree).anywhere(title)          { live, archived }: every note with that title
+//   taskTitleIndex(tree, tasks).find(title)   the tasks with that title whose note is in the
+//                                             tree (a trashed note's are not), in id order
 //
 // Trees never change once built (a change builds a new one), so the index is kept per tree in
-// a WeakMap and goes when the tree does.
+// a WeakMap and goes when the tree does; the task index likewise per (tree, tasks).
 import { isArchived } from "./hub-groups.js";
+import { memoised } from "./memo.js";
 import { titleKey } from "./titles.js";
 
 const indexes = new WeakMap();
@@ -54,4 +57,22 @@ function push(map, key, value) {
   const list = map.get(key);
   if (list) list.push(value);
   else map.set(key, [value]);
+}
+
+const taskIndexes = new WeakMap();
+
+export function taskTitleIndex(tree, tasks) {
+  return memoised(taskIndexes, [tree, tasks], () => new TaskTitleIndex(tree, tasks));
+}
+
+class TaskTitleIndex {
+  constructor(tree, tasks) {
+    this.all = new Map();
+    const list = (tasks?.all?.() ?? []).filter((task) => tree.has(task.note_id)).sort((a, b) => a.id - b.id);
+    for (const task of list) push(this.all, titleKey(task.title ?? ""), task);
+  }
+
+  find(title) {
+    return this.all.get(titleKey(title)) ?? NONE;
+  }
 }

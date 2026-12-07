@@ -13,8 +13,14 @@
 // create says where a note made from this link goes: beside the current note for "Name",
 // under A for "A/B" (when A exists), at the top for "/Name". It is null when the link is
 // ambiguous or more than its last part is missing.
-import { isRecordKind } from "./hub-groups.js";
-import { titleIndex } from "./title-index.js";
+//
+// resolveTarget(tree, tasks, fromId, text) -> resolveLink's answer, or { note: null, task }
+// when no note has that name (live or archived) but a task's title is it (spec 104): a task
+// on the linking note's hub first, then anywhere (exact case first within each, as for notes);
+// open before done; then the newest. Tasks on notes not in the tree (trashed) and
+// removed ones are never reached.
+import { isRecordKind, topNoteOf } from "./hub-groups.js";
+import { taskTitleIndex, titleIndex } from "./title-index.js";
 import { normalTitle } from "./titles.js";
 
 export function resolveLink(tree, fromId, text) {
@@ -43,6 +49,28 @@ export function resolveLink(tree, fromId, text) {
     note = child;
   }
   return { note };
+}
+
+export function resolveTarget(tree, tasks, fromId, text) {
+  const found = resolveLink(tree, fromId, text);
+  if (found.note || found.reason !== "none" || !tasks) return found;
+  const task = taskNamed(tree, tasks, fromId, text);
+  return task ? { note: null, task } : found;
+}
+
+function taskNamed(tree, tasks, fromId, text) {
+  const title = normalTitle(String(text ?? "").trim());
+  const matches = taskTitleIndex(tree, tasks).find(title);
+  if (!matches.length) return null;
+  const home = topNoteOf(tree, fromId)?.id ?? null;
+  const rank = (task) => [home !== null && topNoteOf(tree, task.note_id)?.id === home ? 0 : 1,
+    normalTitle(task.title) === title ? 0 : 1, task.done ? 1 : 0, -task.id];
+  const before = (a, b) => {
+    const [x, y] = [rank(a), rank(b)];
+    for (const [index, value] of x.entries()) if (value !== y[index]) return value - y[index];
+    return 0;
+  };
+  return [...matches].sort(before)[0];
 }
 
 function nearest(tree, titles, fromId, title) {

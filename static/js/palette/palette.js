@@ -2,12 +2,15 @@
 // as you type, and every command after ":" with its key (palette-model.js reads them from
 // the command and key tables). It replaces the Go to picker. Enter opens or runs; Shift-Enter
 // opens a note in the note window; Tab completes a command's name. Its keys are the
-// "palette" scope of ui/ui-keys.js.
+// "palette" scope of ui/ui-keys.js. A task (spec 104): Enter in the main window opens its
+// page; Shift-Enter there, and Enter in the note window, its notes in the note window.
 //
 //   openPalette(app, query = "")      app: the NotesApp; resolves when it closes
 import { goToItems, whereText } from "../notes/note-actions.js";
 import { NOTE_COMMANDS, runNoteCommand } from "../notes/commands.js";
 import { screenNoteId } from "../notes/screen-note.js";
+import { taskItems } from "../notes/task-items.js";
+import { editTaskNotes } from "../tasks/task-commands.js";
 import { HUB_KEYS } from "../hubs/hub-keys.js";
 import { MAIN_KEYS } from "../layout/main-keys.js";
 import { TODAY_KEYS } from "../today/today-keys.js";
@@ -43,6 +46,7 @@ export function openPalette(app, query = "") {
     document.body.append(dialog);
 
     const notes = goToItems(app.tree, app.meetings);
+    const tasks = taskItems(app.tree, app.tasks, app.today?.() ?? new Date());
     const byId = new Map(notes.map((item) => [item.id, item]));
     // A meeting of a series stands for it in the list; opened, it is recent in its own right.
     const recent = recentIds().filter((id) => app.tree.has(id) && id !== app.currentId)
@@ -50,7 +54,7 @@ export function openPalette(app, query = "") {
     let items = [];
     let active = 0;
     const draw = () => {
-      const groups = paletteGroups({ query: box.value, recent, notes, commands: NOTE_COMMANDS, keys: KEYS, window: app.role });
+      const groups = paletteGroups({ query: box.value, recent, notes, tasks, commands: NOTE_COMMANDS, keys: KEYS, window: app.role });
       items = groups.flatMap((group) => group.items);
       active = Math.min(active, Math.max(0, items.length - 1));
       // The note a command acts on: on a page with none (Today), no label.
@@ -107,6 +111,10 @@ export function openPalette(app, query = "") {
           const opened = await app.open(item.id);
           if (opened && (app.role === "note" || app.isDashboard(item.id))) app.focusNote();
         });
+      }
+      if (item.kind === "task") {
+        if (app.role !== "main") return finish(() => app.openTask(item.id));
+        return finish(() => (inNote ? editTaskNotes(app, item.id) : app.showTask(item.id)));
       }
       return finish(() => runNoteCommand(app, { name: item.command, arg: item.arg ?? "", bang: item.bang ?? false }));
     };

@@ -89,7 +89,9 @@ function renderWikiLink(node, options) {
   // { archived: true }: the note is in an archived hub, so the link is drawn muted.
   const archived = resolved?.archived ? " md-wikilink-archived" : "";
   const hrefAttr = href === null ? "" : ` href="${escapeHtml(href)}"`;
-  return `<a class="md-wikilink${missing}${archived}"${hrefAttr}${data}>${text}</a>`;
+  // { task: id }: the link reaches a task (spec 104), which a click opens on its page.
+  const task = Number.isInteger(resolved?.task) ? ` data-task="${resolved.task}"` : "";
+  return `<a class="md-wikilink${missing}${archived}"${hrefAttr}${data}${task}>${text}</a>`;
 }
 
 // A mention of someone the host knows is a link to them; any other @word stays text.

@@ -162,3 +162,37 @@ test("palette: Escape after the magnifying glass puts the focus on the note or p
     document.querySelector(".palette")?.remove();
   }
 });
+
+test("palette: a Tasks group after Notes lists tasks, done ones and subtasks too (spec 104)", async () => {
+  const { taskItems, matchTasks } = await import("../../static/js/notes/task-items.js");
+  const { Tasks } = await import("../../static/js/tasks/tasks-model.js");
+  const tree = new NoteTree([{ id: 1, parent_id: null, title: "Acme", kind: "project" }, { id: 2, parent_id: 1, title: "Finance" },
+    { id: 3, parent_id: null, title: "Northwind", kind: "project" }]);
+  const task = (id, title, more = {}) => ({ id, note_id: 1, parent_id: null, title, done: false, done_day: "", position: id, ...more });
+  const tasks = new Tasks([
+    task(10, "Move the finance reports", { done: true, done_day: "2026-12-07" }),
+    task(11, "Check the numbers", { note_id: 2 }),
+    task(12, "Ask about finance", { parent_id: 11, note_id: 2 }),
+    task(13, "Finance sign-off", { note_id: 3 }),
+    task(14, "Old finance task", { done: true, done_day: "2026-11-02" }),
+    task(15, "Trashed finance", { note_id: 99 }),
+  ]);
+  const items = taskItems(tree, tasks, "2026-12-07");
+  const listed = paletteGroups({ query: "finance", notes: [], tasks: items, commands: NOTE_COMMANDS, keys: KEYS });
+  assertEqual(listed.map((group) => group.label).join(), "Tasks");
+  const rows = listed[0].items;
+  assertEqual(rows.map((item) => item.title).join(" | "),
+    "Finance sign-off | Ask about finance | Move the finance reports | Old finance task | Check the numbers",
+    "title matches first, open before done, newest first; the crumb's words match too");
+  assertEqual(rows.find((item) => item.id === 10).detail, "Projects › Acme · Done Mon 7 Dec");
+  assertEqual(rows.find((item) => item.id === 12).detail, "subtask of Check the numbers · Projects › Acme › Finance");
+  assertEqual(rows[0].kind, "task");
+  assertEqual(rows[0].key, "task:13");
+  assertTrue(!rows.some((item) => item.id === 15), "a task on a note not in the tree is not listed");
+  assertEqual(show(paletteGroups({ query: "", recent: [], notes: [], tasks: items, keys: KEYS })).includes("Tasks"), false,
+    "nothing typed: no Tasks group");
+  const both = paletteGroups({ query: "acme", notes: [{ id: 1, title: "Acme", detail: "Projects" }], tasks: items, keys: KEYS });
+  assertEqual(both.map((group) => group.label).join(), "Notes,Tasks", "Notes, then Tasks");
+  const many = Array.from({ length: 30 }, (_, index) => ({ id: index, title: `Task ${index}`, crumb: "", detail: "", done: false, doneDay: "" }));
+  assertEqual(matchTasks(many, "task").length, 20, "at most 20");
+});

@@ -3,19 +3,22 @@
 //   PAGES                               the pages, each with its note command and key
 //   commandKeys(tables)                 Map: command name -> its key, from every key table
 //                                       entry that names a command ({ keys, command })
-//   paletteGroups({ query, recent, notes, commands, keys, window })
+//   paletteGroups({ query, recent, notes, tasks, commands, keys, window })
 //     query    what is typed; ":" first lists commands
 //     recent   [item]: notes opened last (shown with nothing typed)
 //     notes    [item]: every note to go to (note-actions.js goToItems)
+//     tasks    [item]: every task (notes/task-items.js taskItems): words typed list them
+//              in a Tasks group after Notes (spec 104)
 //     commands NOTE_COMMANDS
 //     window   "main" | "note": the main window leaves out noteOnly commands
-//   -> [{ label, items: [{ kind: "note" | "page" | "command", key, title, detail, hint, id?,
+//   -> [{ label, items: [{ kind: "note" | "task" | "page" | "command", key, title, detail, hint, id?,
 //         command?, arg?, bang? }] }], empty groups left out
 //   parseCommand(text)                  ":log! x" -> { name, bang, arg } (name as typed)
 //   findCommand(commands, name)         the command an abbreviation means (as Vim: name
 //                                       starts with it and it is at least min long), or null
 //   commandContext(query, note)         "on {title}" while a command is typed, naming the note
 //                                       it acts on (screen-note.js; null: none, no label)
+import { matchTasks } from "../notes/task-items.js";
 import { filterItems } from "../ui/picker.js";
 
 export const PAGES = [
@@ -59,7 +62,7 @@ function pageItems(keys) {
     hint: keys.get(page.command) ?? "", command: page.command, arg: "", bang: false }));
 }
 
-export function paletteGroups({ query = "", recent = [], notes = [], commands = [], keys = new Map(), window = "main" }) {
+export function paletteGroups({ query = "", recent = [], notes = [], tasks = [], commands = [], keys = new Map(), window = "main" }) {
   const text = String(query).trim();
   const groups = [];
   if (!text) {
@@ -87,6 +90,8 @@ export function paletteGroups({ query = "", recent = [], notes = [], commands = 
     return groups.filter((group) => group.items.length);
   }
   groups.push({ label: "Notes", items: filterItems(notes, text).slice(0, MAX_NOTES).map((item) => ({ ...item, kind: "note", key: `note:${item.id}` })) });
+  groups.push({ label: "Tasks", items: matchTasks(tasks, text).map((item) => ({ kind: "task", key: `task:${item.id}`, id: item.id,
+    title: item.title, detail: item.detail, hint: "", done: item.done })) });
   groups.push({ label: "Pages", items: filterItems(pageItems(keys), text) });
   return groups.filter((group) => group.items.length);
 }

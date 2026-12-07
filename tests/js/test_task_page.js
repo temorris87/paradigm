@@ -142,7 +142,7 @@ test("task page: breadcrumb, head, Notes the main column, the side column's card
   assertTrue(columns.children[0].classList.contains("task-card--notes"), "Notes first, the main column");
   assertTrue(columns.querySelector(".task-card--notes .task-page__notes strong")?.textContent === "twice", "its notes, rendered");
   assertEqual([...columns.children[1].children].map((n) => [...n.classList].find((c) => c.startsWith("task-card--"))),
-    ["task-card--subtasks", "task-card--emails", "task-card--files", "task-card--history"], "no From card without a source");
+    ["task-card--subtasks", "task-card--emails", "task-card--files", "task-card--history", "task-card--linked"], "no From card without a source");
   assertEqual(section.querySelector(".task-card--subtasks .task-card__count").textContent, "1 of 4 done");
   const rows = [...section.querySelectorAll(".task-sub__row")];
   assertEqual(rows.map((row) => row.querySelector(".task-sub__title").textContent), ["Get quotes", "Call movers", "Ask Jo", "Pick a date"]);
@@ -448,7 +448,7 @@ test("task page model: subtasks, emails, files, the source, history, Live", () =
     { day: null, time: null, kind: "delegated", text: "Delegated to Ben Ortiz", note_id: 2, follow_up: null }], TODAY_AT),
     [{ key: "event-0", day: "", text: "Delegated to Ben Ortiz · follow up Fri 4 Dec", noteId: 2 },
       { key: "event-1", day: "", text: "Delegated to Ben Ortiz", noteId: 2 }], "the follow-up day is worded here; none, no suffix");
-  assertEqual(SIDE_CARDS, ["subtasks", "emails", "files", "source", "history"]);
+  assertEqual(SIDE_CARDS, ["subtasks", "emails", "files", "source", "history", "linked"]);
 });
 
 function fakeTaskApi(calls, { files = [], events = [] } = {}) {
@@ -523,7 +523,7 @@ test("task page: Files lists the task's files; Enter opens one, x unlinks it", (
 
 test("task page: From a meeting and History; Enter on them opens the note", () => withFullPage(async ({ section, app }) => {
   const side = [...section.querySelector(".task-page__side").children].map((n) => [...n.classList].find((c) => c.startsWith("task-card--")));
-  assertEqual(side, ["task-card--subtasks", "task-card--emails", "task-card--files", "task-card--source", "task-card--history"]);
+  assertEqual(side, ["task-card--subtasks", "task-card--emails", "task-card--files", "task-card--source", "task-card--history", "task-card--linked"]);
   assertEqual(section.querySelector(".task-card--source .chip").textContent, "From a meeting");
   assertEqual(section.querySelector(".task-source__title").textContent, "Portal review · Wed 25 Nov");
   assertEqual(section.querySelector(".task-source__quote").textContent, "T: book the van");
@@ -664,4 +664,42 @@ test("task page: a click on an image in the notes opens the viewer, one inside a
     click(linked);
     assertEqual(opened.length, 1, "an image inside a link follows the link");
   }, { list, viewer });
+});
+
+test("task page: Linked From lists the notes linking to the task, Enter opens at the line (spec 104)", async () => {
+  const { Links } = await import("../../static/js/notes/links.js");
+  const { linkedFromRows } = await import("../../static/js/tasks/task-page-model.js");
+  const notes = [...NOTES, { id: 5, parent_id: 1, title: "Kickoff", kind: "meeting", updated_at: "2026-11-20T12:00:00.000Z" },
+    { id: 6, parent_id: null, title: "Loose", updated_at: "2026-11-25T12:00:00.000Z" }];
+  const texts = new Map([[5, { body: "Intro\n- Remember [[Book van]] **soon**", agenda: "" }]]);
+  const wanted = [];
+  const linkTexts = { of: (id) => texts.get(id), want: (list) => wanted.push(...list.map((note) => note.id)) };
+  const meetings = new Meetings([{ id: 5, day: "2026-11-24", time: "10:00", attendees: [] }]);
+  const ctx = { tree: new NoteTree(notes), tasks: new Tasks(TASKS), trash: { entries: [] }, taskId: 10, today: TODAY, meetings,
+    links: new Links([{ id: 5, targets: ["Book van"] }, { id: 6, targets: ["Book van"] }]), linkTexts };
+  assertEqual(linkedFromRows(ctx, ctx.tasks.get(10)).map(({ context, meta, at }) => [context, meta, at]), [
+    ["Loose", "Note · Wed 25 Nov", null],
+    ["Remember Book van soon", "Meeting · Move · Tue 24 Nov", { field: "body", line: 1 }],
+  ], "the link's line as plain words; the note's title until its text is in");
+  const section = document.createElement("section");
+  document.body.append(section);
+  const app = fakeApp(ctx);
+  app.openFromHub = async (id, at) => app.calls.push(["openFromHub", id, at]);
+  try {
+    const page = new TaskPage(section, { app: () => app, onLeave: () => {} });
+    page.show(ctx);
+    assertEqual(wanted, [6, 5], "each linking note's text is asked for");
+    const card = section.querySelector(".task-card--linked");
+    assertEqual(card.querySelector(".task-card__title").textContent, "Linked From");
+    assertEqual([...card.querySelectorAll(".task-linked__context")].map((node) => node.textContent), ["Loose", "Remember Book van soon"]);
+    press(section, "G");
+    press(section, "Enter");
+    assertEqual(app.calls.at(-1), ["openFromHub", 5, { field: "body", line: 1 }]);
+    card.querySelector(".task-linked__context").click();
+    assertEqual(app.calls.at(-1), ["openFromHub", 6, null]);
+    page.show({ ...ctx, taskId: 20 });
+    assertEqual(section.querySelector(".task-card--linked .task-card__hint").textContent, "No links.");
+  } finally {
+    section.remove();
+  }
 });

@@ -10,6 +10,9 @@
 //   linksInto(tree, links, owner)     [{ note, reached: [notes], archived }]: the notes
 //                                     outside owner linking to it or to a note under it
 //   resolvedLinks(tree, links, id)    [{ text, targetId }]: where note id's links go
+//   linksIntoTask(tree, links, tasks, taskId)   [{ note, texts, archived }]: the notes whose
+//                                     links reach no note but this task (resolve.js
+//                                     resolveTarget), texts the link texts that do (spec 104)
 // Most recently changed first; those in archived hubs last.
 //
 // Both read indexes kept on the Links: where each source's links go and, reversed, which
@@ -17,7 +20,7 @@
 // they're asked for; a set re-resolves just that source.
 import { renderMarkdown } from "../markdown/index.js";
 import { isArchived } from "./hub-groups.js";
-import { resolveLink } from "./resolve.js";
+import { resolveLink, resolveTarget } from "./resolve.js";
 
 /** The note names in a body's [[wiki links]], in order (footnotes, tables and lists too). */
 export function wikiTargets(body) {
@@ -82,6 +85,7 @@ class ResolvedLinks {
     this.order = new Map(); // source -> its place in links.ids(), the order ties keep
     this.version = links.version;
     this.into = new Map();
+    this.byTask = null; // { tasks, sources: Map "task:{id}" -> Map source -> [text] }
     for (const id of links.byId.keys()) this.patch(id);
   }
 
@@ -89,6 +93,7 @@ class ResolvedLinks {
     if (version === this.version) return;
     this.version = version;
     this.into.clear();
+    this.byTask = null;
   }
 
   patch(id) {
@@ -112,6 +117,41 @@ class ResolvedLinks {
   linksInto(owner) {
     if (!this.into.has(owner.id)) this.into.set(owner.id, this.findInto(owner.id));
     return this.into.get(owner.id);
+  }
+
+  /** The reverse index to tasks: only links that reach no note are tried on task titles. */
+  taskSources(tasks) {
+    if (this.byTask?.tasks !== tasks) {
+      const sources = new Map();
+      for (const [id, resolved] of this.bySource) {
+        for (const { text, targetId } of resolved) {
+          if (targetId !== null) continue;
+          const task = resolveTarget(this.tree, tasks, id, text).task;
+          if (!task) continue;
+          const key = `task:${task.id}`;
+          if (!sources.has(key)) sources.set(key, new Map());
+          const texts = sources.get(key);
+          if (!texts.has(id)) texts.set(id, []);
+          texts.get(id).push(text);
+        }
+      }
+      this.byTask = { tasks, sources, into: new Map() };
+    }
+    return this.byTask;
+  }
+
+  linksIntoTask(tasks, taskId) {
+    const index = this.taskSources(tasks);
+    if (!index.into.has(taskId)) index.into.set(taskId, this.findIntoTask(index.sources.get(`task:${taskId}`)));
+    return index.into.get(taskId);
+  }
+
+  findIntoTask(texts) {
+    const tree = this.tree;
+    const entries = [...(texts ?? new Map())].sort(([a], [b]) => this.order.get(a) - this.order.get(b))
+      .map(([id, list]) => ({ note: tree.get(id), texts: list, archived: isArchived(tree, id) }));
+    return entries.sort((a, b) => Number(a.archived) - Number(b.archived)
+      || String(b.note.updated_at ?? "").localeCompare(String(a.note.updated_at ?? "")));
   }
 
   findInto(ownerId) {
@@ -147,4 +187,10 @@ export function linksInto(tree, links, owner) {
  * (targetId null when it reaches none). */
 export function resolvedLinks(tree, links, id) {
   return links.resolvedIn(tree).from(id);
+}
+
+/** The notes whose links reach task taskId (memoised per tree, links version and tasks: don't
+ * change what it returns). */
+export function linksIntoTask(tree, links, tasks, taskId) {
+  return links.resolvedIn(tree).linksIntoTask(tasks, taskId);
 }

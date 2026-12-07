@@ -37,6 +37,25 @@ How the app behaves. Kept up to date by each feature that changes it.
     opens in about 110 ms (it took 45 s; docs/performance.md).
   - A dashboard opens with one redraw, not two, and the link texts a person's Backlinks fetch
     redraw the page at most once per frame however many arrive.
+  - Tasks as link targets (feature 104, Tyson, 2026-12-07): `[[Title]]` goes to a note first,
+    by the rules above, unchanged. Only when no note has that title (live or archived) does it
+    try task titles: a task on the linking note's hub first, then anywhere (exact case first
+    within each), open before done, then the newest. Removed tasks and tasks on trashed notes
+    are never reached; a link to a removed task is missing. A task link looks like any link
+    (muted when the task is on an archived hub); a click on it in a dashboard's text, Live or a
+    task's Notes opens the task's page in the main window. The reverse index keeps who links to
+    each task (`linksIntoTask`), read by the task page's Linked From card (tasks.md). Links in
+    task notes render but are not indexed.
+  - `[[` completion (feature 104, Tyson, 2026-12-07; Figma `113:3560`): in the note window's
+    editor, insert mode, typing `[[` opens the completion list of note titles (detail: where
+    the note is) and task titles (detail: "Task · {hub}", " · Done" once done). The query is
+    what follows the unclosed `[[` up to the cursor, spaces included; the list closes on `]]`,
+    a newline, Esc, or once `#` or `|` is typed. Titles that start with the query come first,
+    then those with a word starting with it, then any containing it (case ignored); on a tie
+    notes before tasks, then shorter titles; at most 12. Picking one writes `Title]]` (just
+    `Title` when `]]` follows the cursor already). Never inside a code fence; in a Mermaid
+    fence Mermaid's own completion answers (`link-completion.js`, chained after Mermaid's
+    context source). It works in a task's notes too.
 - Today (Tyson, 2026-11-22; replaced Home): a page in place of the note (`&home` still), and
   the start page: a URL with no `?note=` opens on it. `:home` reaches it. Three columns
   (`static/js/today/`): the Now card (the task block on now: time left, a bar moving each
@@ -179,7 +198,7 @@ How the app behaves. Kept up to date by each feature that changes it.
   `j`, `i` and `:` work at once; opened by `:`, back to where the focus was. The palette
   (`static/js/palette/`; the field, Go to…, `:find`, or `:` anywhere in the main window outside
   a text box, which opens it on ":") lists Recent (the last 8 opened) and Pages with nothing
-  typed; notes and pages as you type (each word in the title or path); after ":", every note
+  typed; notes, tasks and pages as you type (each word in the title or path); after ":", every note
   command by its label with its usage and key (`label` in `commands.js`; keys from the key
   tables' `command` fields), then notes; the command the typed name means comes first, so
   `:time` Enter opens the Timesheet, never `:timecode` (2026-11-27). Enter opens or runs, Shift-Enter opens in the note
@@ -187,6 +206,14 @@ How the app behaves. Kept up to date by each feature that changes it.
   focus once it has loaded, not what opened the palette (Go to…), 2026-11-28; one sent to the
   note window leaves it. Buttons never show `:command` names; the palette's command
   mode is the one place they appear.
+  - Tasks (feature 104, Tyson, 2026-12-07; Figma `112:3485`): a Tasks group after Notes lists
+    every live task as you type, done ones and subtasks included (never with nothing typed).
+    Each typed word must be in the title or the crumb of the task's note; title matches first,
+    then open before done, then the most recent (done: the day it was done; open: the newest);
+    at most 20. Detail: the crumb ("subtask of {parent} · " before it for a subtask), then
+    " · Done Mon 7 Dec" once done (`notes/task-items.js`). Enter in the main window opens the
+    task's page; Shift-Enter there, and Enter in the note window, opens its notes in the note
+    window.
 - Settings (Tyson, 2026-11-27): a main-window page, `&settings`, opened by the gear at the top
   bar's right end (lit while Settings is shown), `g ,` or `:settings` (typed in full: `:set` is
   the editor's), with its own history step, so Back returns to the page before; an old
