@@ -4,7 +4,8 @@ How the app behaves. Kept up to date by each feature that changes it.
 
 - Week (Tyson, 2026-11-22; the calendar and the timesheet became one page): `&week` in the main
   window (`:calendar`, `gw`; `:time` opens its Timesheet; old `&calendar` / `&time` URLs still
-  land there). Its bar: the week (‹ This week ›, `[` `]` `t`), Plan | Timesheet | On call, and
+  land there). Its bar: the week (‹ This week ›, `[` `]` `t`), Plan | Timesheet | On call |
+  Worked On (feature 107), and
   the week's totals (focus planned, meetings, free). ‹ This week › come first, at the bar's left
   edge, then the range ("23–29 Nov 2026") in a fixed width that fits the longest one ("28 Dec
   2026 – 3 Jan 2027"), left-aligned: the buttons and the tabs stay put as the week changes, so
@@ -250,6 +251,39 @@ How the app behaves. Kept up to date by each feature that changes it.
   leaves that week out keeps the change; Clear Rota… takes changes too. After a save, or `]`
   `[` `t` on a cell, the focus stays on that cell. A change made in another main window shows
   in an open On call tab without a reload (it redraws on the "changed" message).
+- Worked On (feature 107, Tyson, 2026-12-07; Figma Week Worked On `114:3493`): the Week's
+  fourth tab, to answer "what did I do on Tuesday?". URL `&week=worked`, `:worked` (`:work`
+  and up), the palette's page "Worked On"; the week bar (`[` `]` `t`) works as on the other tabs.
+  - One column per day of the week shown: Mon–Fri always, Sat and Sun only when they have rows.
+    The head reads "Mon 7 Dec", with a "Today" tag (the info tone) on today. A day with nothing
+    says "Nothing recorded.", also in a week with nothing at all. The columns share the width and
+    each scrolls inside itself; the page never scrolls.
+  - Rows sit under their hub's title (projects, then areas, resources, Inbox; people and meetings
+    under their own hub, else "People" / "Meetings"), sorted by title within the group, numbers
+    as numbers ("Ops log 2" before "Ops log 10"). Each row is a chip, then the title: **Done**
+    (a task done that day; solid success, so it never looks like Notes), **Notes** (a task whose
+    title or notes you edited), **Edited** (a note's body or a meeting's agenda), **Met** (a
+    meeting that day, not cancelled), **Decided** (a decision of that day), **Answered** (a
+    question answered that day). Each thing shows once a day: a task edited and done is Done, a
+    meeting with minutes written is Met, an answered question is Answered, not Edited.
+  - Trashed notes, removed tasks and tasks on trashed notes are left out; archived ones are
+    muted, "(archived)" in the title. Trash a note and its rows go; restore it and they come
+    back.
+  - Keys (`js/week/worked-keys.js`): `j` `k` the row within the day, `h` `l` the day before or
+    after with rows (the nearest row), Enter (or a click) opens: a task's page, a note in the note
+    window, a meeting or a record as Plan opens them; `[` `]` `t` the week, `?` all keys. The
+    rows are listbox options (a listbox per day, named by its head), so `f` reaches them.
+  - It fetches `/api/worked` again when the other window saves, and the new rows show without a
+    reload; the cursor row, each column's scroll and the focus stay where they were (feature
+    107's fix rounds: a redraw no longer jumps a long column to the top).
+  - Edits are kept as days only (no times, counts or text history), from the day this shipped
+    on: no backfill from older edits (Tyson, 2026-12-07). The days come from the table
+    `worked_days` (migration 043), written by the save of a note's body, a meeting's agenda, an
+    answer's text, or a task's title or notes; a rename, move, status, due date, archive or trash
+    writes none. Purging from the Trash takes them. `GET /api/worked?from=D&to=D` (at most 62
+    days apart, else 400) gives `{"days":[{"day","notes":[ids],"tasks":[ids]}]}`, days with
+    something only, live ids only; Done, Met, Decided and Answered come from the tasks, meetings
+    and records the page already holds.
 - Timesheet (the Week page's Timesheet, `:time`): a code per row x Mon-Fri, each
   day exactly the working day (8.00 h) in quarter hours: holidays, time off and sick time first,
   then meetings and task blocks inside the working hours (not lunch), overlaps shared evenly,

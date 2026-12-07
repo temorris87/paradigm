@@ -52,6 +52,8 @@ paradigm/                Python package
                          detach: OneDrive files linked to a task); tasks.py also has
                          /api/task/history (derived, db/task_history.py) and
                          /api/task/followed_up (db/follow_ups_repo.py);
+                         worked.py (/api/worked?from=D&to=D: the days you worked on notes and
+                         tasks, live ids only, for the Week's Worked On tab);
                          answers.py (result or expected error -> response)
   db/                    (migrations: 001 notes, 002 images, 003 notes.kind for PARA hubs,
                          004 notes.area_id: a project's area, 005 notes.archived_at:
@@ -118,7 +120,10 @@ paradigm/                Python package
                          template tables dropped), 042 search_text: an FTS5 trigram index
                          of note bodies, meetings' agendas and task notes (rowid ref_id*4 +
                          0 note, 1 meeting, 2 task), kept in step by triggers on notes,
-                         meetings and tasks; titles not indexed)
+                         meetings and tasks; titles not indexed), 043 worked_days (day, kind
+                         note|task, ref_id): the local days a note's body, a meeting's
+                         agenda, an answer's text or a task's title or notes changed, the
+                         day only)
                          connection.py (one locked connection, transactions, VACUUM at start
                          when worth it), migrate.py
                          (migrations/NNN_name.sql, PRAGMA user_version), notes_repo.py,
@@ -174,7 +179,11 @@ paradigm/                Python package
                          emails_repo.py (a task's emails: the .msg parsed before the
                          lock is taken, then the row, and the
                          .msg saved at <data>/emails/<task>/<id>.msg in the same transaction;
-                         drop_emails/remove_saved: task remove and trash purge take them)
+                         drop_emails/remove_saved: task remove and trash purge take them),
+                         worked_repo.py (the worked_days table: touch() records a day inside
+                         the caller's save (notes, meetings, records, tasks repos), once per
+                         day and thing; drop_worked: trash purge; WorkedRepository.days: each
+                         day's live note and task ids for /api/worked)
   files/                 folders.py (a synced OneDrive folder: OneDrive roots from the
                          environment, else macOS's ~/Library/CloudStorage/OneDrive-*, else
                          home; only folders inside a root are linked or browsed; listing
@@ -211,7 +220,8 @@ paradigm/                Python package
                          (a logged follow-up's outcome, note and next day), days.py
                          (local_today), sessions.py (a block's day, start, end),
                          search_text.py (a search's words, the FTS5 match, the hit's line
-                         and marks)
+                         and marks), worked.py (clean_range: /api/worked's from and to, at
+                         most 62 days apart)
 ```
 
 ## Migrations

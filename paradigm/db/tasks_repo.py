@@ -14,6 +14,7 @@ from paradigm.db.emails_repo import drop_emails, remove_saved
 from paradigm.db.files_repo import drop_task_files
 from paradigm.db.notes_repo import NoteError, NotFound, live_note_row, utc_now
 from paradigm.db.people_repo import NotAPerson, person_row
+from paradigm.db.worked_repo import touch
 from paradigm.notes.days import local_today
 from paradigm.notes.meetings import BadWhen
 from paradigm.notes.sessions import clean_span
@@ -38,6 +39,8 @@ _TASK_COLUMNS = ("SELECT tasks.*, task_sources.source_id, task_sources.quote, "
                  "(SELECT count(*) FROM follow_up_logs WHERE follow_up_logs.task_id = tasks.id) AS follow_up_count "
                  "FROM tasks JOIN notes ON notes.id = tasks.note_id "
                  "LEFT JOIN task_sources ON task_sources.task_id = tasks.id WHERE ")
+# The fields whose change is recorded as a day worked on the task (043_worked_days.sql).
+_WORKED_FIELDS = ("title", "notes")
 # The fields update() may change, and how each is cleaned.
 _FIELDS = {"title": clean_task_title, "notes": clean_task_notes, "due": clean_optional_day,
            "follow_up": clean_optional_day, "snoozed_until": clean_optional_day, "estimate_min": clean_estimate}
@@ -89,10 +92,12 @@ class TaskRepository:
         """Changes any of title, notes, due, follow_up, snoozed_until, estimate_min."""
         clean = {key: _FIELDS[key](value) for key, value in values.items() if key in _FIELDS}
         with self._db.transaction() as conn:
-            _task_row(conn, task_id)
+            row = _task_row(conn, task_id)
             for key, value in clean.items():
                 # key comes from _FIELDS, never from input.
                 conn.execute("UPDATE tasks SET {} = ? WHERE id = ?".format(key), (value, task_id))
+            if any(key in clean and clean[key] != row[key] for key in _WORKED_FIELDS):
+                touch(conn, "task", task_id, self._today())
             return _task(_task_row(conn, task_id))
 
     def delegate(self, task_id: int, person_id: Optional[int], follow_up: object = "") -> Dict:

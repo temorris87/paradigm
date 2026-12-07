@@ -14,6 +14,7 @@ from paradigm.db.connection import Database
 from paradigm.db.emails_repo import drop_emails, remove_saved
 from paradigm.db.files_repo import drop_task_files
 from paradigm.db.folders_repo import purge_folders, restore_folder_chain
+from paradigm.db.worked_repo import drop_worked
 from paradigm.db.notes_repo import (Clock, NoteError, NotFound, StaysInAHub, TitleTaken,
                                     check_title_free, utc_now)
 
@@ -106,6 +107,8 @@ class TrashRepository:
                         for row in conn.execute("SELECT id FROM tasks WHERE note_id = ?", (note_id,))]
             with_emails = drop_emails(conn, task_ids)
             drop_task_files(conn, task_ids)
+            drop_worked(conn, "task", task_ids)
+            drop_worked(conn, "note", [note_id for (note_id,) in ids])
             conn.executemany("DELETE FROM task_sessions WHERE task_id IN (SELECT id FROM tasks WHERE note_id = ?)", ids)
             conn.executemany("UPDATE tasks SET parent_id = NULL WHERE note_id = ?", ids)
             conn.executemany("DELETE FROM tasks WHERE note_id = ?", ids)

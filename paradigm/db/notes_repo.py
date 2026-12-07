@@ -5,6 +5,7 @@ from typing import Callable, Dict, List, Optional, Tuple
 
 from paradigm.db.connection import Database
 from paradigm.db.links_repo import store_links
+from paradigm.db.worked_repo import touch
 from paradigm.notes.days import local_today
 from paradigm.notes.hubs import (HUB_KINDS, BadKind, BadProjectField, clean_due, clean_kind, clean_status,
                                  clean_time_code)
@@ -124,13 +125,16 @@ _WITH_PERSON = ("SELECT notes.*, people.note_id IS NOT NULL AS is_person, "
 
 
 class NoteRepository:
-    def __init__(self, db: Database, clock: Clock = utc_now, capture: Optional[Callable] = None):
+    def __init__(self, db: Database, clock: Clock = utc_now, capture: Optional[Callable] = None,
+                 today: Callable[[], str] = local_today):
         """capture: what a save does with its "@Name ?" topic lines, inside its transaction
         (capture_repo.store_captures; injected, since that code knows topics and people). It
-        refuses T:/Q:/D: captures, which rolls the whole save back."""
+        refuses T:/Q:/D: captures, which rolls the whole save back. today: the local day a
+        changed body is recorded as worked on (043_worked_days.sql)."""
         self._db = db
         self._clock = clock
         self._capture = capture
+        self._today = today
 
     def tree(self) -> List[Dict]:
         """Every live note without its body: enough to draw the tree and resolve links."""
@@ -194,10 +198,11 @@ class NoteRepository:
             if row["body"] != body:
                 self._change(conn, note_id, "body = ?, version = version + 1", (body,))
                 version += 1
+                touch(conn, "note", note_id, self._today())
             if links is not None:
                 store_links(conn, note_id, version, links, mentions or [])
             if captures and self._capture:
-                captured = self._capture(conn, note_id, captures, self._clock(), local_today())
+                captured = self._capture(conn, note_id, captures, self._clock(), self._today())
         return {**self.get(note_id), "captured": captured}
 
     def rename(self, note_id: int, title: object) -> Dict:

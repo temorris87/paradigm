@@ -9,6 +9,8 @@ from typing import Callable, Dict, Iterable, List, Optional, Tuple
 from paradigm.db.connection import Database
 from paradigm.db.notes_repo import NoteError, NotFound, StaysInAHub, live_note_row, top_note_row, utc_now
 from paradigm.db.people_repo import NotAHub, NotAPerson, person_row
+from paradigm.db.worked_repo import touch
+from paradigm.notes.days import local_today
 from paradigm.notes.hubs import HUB_KINDS
 from paradigm.notes.records import BadKind, BadWhen, clean_day, clean_record_kind
 from paradigm.notes.titles import BadTitle, clean_title
@@ -47,9 +49,12 @@ class NotAnswered(NoteError):
 
 
 class RecordRepository:
-    def __init__(self, db: Database, clock: Clock = utc_now):
+    def __init__(self, db: Database, clock: Clock = utc_now, today: Callable[[], str] = local_today):
         self._db = db
         self._clock = clock
+        # The local day an answer's text is recorded as worked on (043_worked_days.sql): this
+        # computer's today, not the answer's day, which the browser may set to another.
+        self._today = today
 
     def list(self) -> List[Dict]:
         """Every decision and question whose note is live, with its live people and source."""
@@ -103,6 +108,7 @@ class RecordRepository:
                 body = live_note_row(conn, question_id)["body"].rstrip()
                 conn.execute("UPDATE notes SET body = ?, version = version + 1, updated_at = ? WHERE id = ?",
                              ((body + "\n\n" if body else "") + text + "\n", self._clock(), question_id))
+                touch(conn, "note", question_id, self._today())
         return self.get(question_id)
 
     def to_decision(self, question_id: int, day: object) -> Dict:

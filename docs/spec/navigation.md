@@ -428,7 +428,8 @@ How the app behaves. Kept up to date by each feature that changes it.
   and dialogs) opens a read-only list of every key of the view, grouped as its table groups
   them, then "Anywhere in this window" (less any key the view already lists, so each key shows
   once, in the view's words: a project's `g h`, Tyson, 2026-11-27); Esc or Close shuts it and
-  the focus goes back where it was. The note window's bar has no `?` (there it is the editor's
+  the focus goes back where it was. On the Week, a tab that redrew while it was open (the other
+  window saved) gets the focus back on its cursor (feature 107), so `j` `k` work without a click. The note window's bar has no `?` (there it is the editor's
   search backwards): `\ t` line → task, `\ q` → question, `\ d` → decision, `v … \ t` from a
   selection, `\ u` uncapture, `@` person, `:w` save, and `Tab` sheet when the note has its
   sections sheet (capture by key, 2026-11-27; it had `i`, `Esc` and `/` before). The status line

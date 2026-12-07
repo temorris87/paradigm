@@ -5,8 +5,8 @@
 //   viewTable(view, weekTab, { project, person, followUp })  { name, table, without?, words?,
 //                              field?, barWithout?, bar? } of a view: view is the PageViews key
 //                              ("home", "week"...), or null for the dashboard; weekTab the Week
-//                              page's "plan" | "timesheet" | "oncall"; project whether it
-//                              is a project's (its own bar, and the rows only: "project" keeps);
+//                              page's "plan" | "timesheet" | "oncall" | "worked"; project
+//                              whether it is a project's (its own bar, and the rows only: "project" keeps);
 //                              person whether it is a person's page: rows of a table can be
 //                              page-specific (page: / notOn:); followUp whether Today's
 //                              cursor is on a follow-up row (its bar reads followHint:)
@@ -32,6 +32,7 @@ import { TASK_PAGE_KEYS } from "../tasks/task-page-keys.js";
 import { TIME_KEYS } from "../timesheet/time-keys.js";
 import { SETTINGS_KEYS } from "../settings/settings-keys.js";
 import { TODAY_KEYS } from "../today/today-keys.js";
+import { WORKED_KEYS } from "../week/worked-keys.js";
 import { capOf, hintsOf, keyGroups } from "../ui/key-hints.js";
 import { MAIN_KEYS } from "./main-keys.js";
 
@@ -40,6 +41,7 @@ const WEEK_TABLES = {
   plan: { name: "Week: Plan", table: CALENDAR_KEYS, shadows: true },
   timesheet: { name: "Week: Timesheet", table: TIME_KEYS },
   oncall: { name: "Week: On Call", table: ONCALL_KEYS },
+  worked: { name: "Week: Worked On", table: WORKED_KEYS },
 };
 
 // Today with the cursor on a follow-up: Space is Followed up…, c and r show (Figma 54:953).

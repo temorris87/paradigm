@@ -102,6 +102,10 @@ function tabStorage() {
 const SESSIONS_BACK_DAYS = 7;
 const SESSIONS_AHEAD_DAYS = 120;
 
+// The page keys that are the Week page's tabs (:calendar, :time, :oncall, :worked), and the tab each shows.
+const WEEK_TAB_OF = { calendar: "plan", time: "timesheet", oncall: "oncall", worked: "worked" };
+const WEEK_TAB_KEYS = Object.keys(WEEK_TAB_OF);
+
 const UNSAVED = "E37: No write since last change (:w to save, or ! to drop the changes)";
 
 export class NotesApp {
@@ -144,7 +148,7 @@ export class NotesApp {
     this.files = new Files();
     this.taskId = null; // the task page's (the main window)
     this.taskNoteId = null; // its note, as the URL had it: says "in the trash" after a reload
-    this.weekView = "plan"; // the Week page's Plan, Timesheet or On call
+    this.weekView = "plan"; // the Week page's Plan, Timesheet, On call or Worked On
     this.underLive = null; // the page the Live page took over from, to show when the note window closes
     this.editor = editor;
     this.tasksApi = tasksApi;
@@ -367,7 +371,7 @@ export class NotesApp {
         // id is the task's here, not a hub's: showTask opens the dashboard under it.
         await this.refreshTree();
         await this.showTask(message.id);
-      } else if (this.views.pages[message.key] || ["calendar", "time", "oncall"].includes(message.key)) {
+      } else if (this.views.pages[message.key] || WEEK_TAB_KEYS.includes(message.key)) {
         // A page about one hub (its History) opens that hub's dashboard under it first.
         if (message.id !== undefined) {
           await this.refreshTree();
@@ -539,7 +543,7 @@ export class NotesApp {
       this.taskId = Number(params.get("task"));
       this.taskNoteId = Number.isInteger(wanted) && wanted > 0 ? wanted : null;
     }
-    this.weekView = params.has("time") ? "timesheet" : ["timesheet", "oncall"].includes(params.get("week")) ? params.get("week") : "plan";
+    this.weekView = params.has("time") ? "timesheet" : ["timesheet", "oncall", "worked"].includes(params.get("week")) ? params.get("week") : "plan";
     const flagged = this.views.fromUrl(params);
     // Only the asked note's own dashboard, or its hub's, may show it; anything else is Home,
     // never the first dashboard found, which a note command would then act on unseen.
@@ -1111,6 +1115,11 @@ export class NotesApp {
     this.showView("oncall", "push");
   }
 
+  /** :worked: the Week page's Worked On in the main window. */
+  workedCommand() {
+    this.showView("worked", "push");
+  }
+
   /** :time: the Week page's Timesheet in the main window. */
   timeCommand() {
     this.showView("time", "push");
@@ -1311,9 +1320,9 @@ export class NotesApp {
       showMainWindow({ type: "view", key }, this.changes);
       return;
     }
-    // The calendar, the timesheet and the rota are the Week page's Plan, Timesheet and On call.
-    if (key === "calendar" || key === "time" || key === "oncall") {
-      this.weekView = key === "time" ? "timesheet" : key === "oncall" ? "oncall" : "plan";
+    // The calendar, the timesheet, the rota and Worked On are the Week page's tabs.
+    if (WEEK_TAB_KEYS.includes(key)) {
+      this.weekView = WEEK_TAB_OF[key];
       key = "week";
     }
     // A page about one thing keeps which one in its URL flag.

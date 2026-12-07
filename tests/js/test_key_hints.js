@@ -17,15 +17,16 @@ import { TIME_KEYS } from "../../static/js/timesheet/time-keys.js";
 import { TODAY_KEYS } from "../../static/js/today/today-keys.js";
 import { TRIAGE_KEYS } from "../../static/js/triage/triage-keys.js";
 import { UI_KEYS } from "../../static/js/ui/ui-keys.js";
+import { WORKED_KEYS } from "../../static/js/week/worked-keys.js";
 import { capKeys, drawKeyHints, hintsOf, keyGroups, keyName } from "../../static/js/ui/key-hints.js";
 import { openKeysDialog } from "../../static/js/ui/keys-dialog.js";
 import { assertEqual, assertTrue, test } from "./harness.js";
 
 const TABLES = { MAIN_KEYS, TODAY_KEYS, HUB_KEYS, HISTORY_KEYS, CALENDAR_KEYS, TIME_KEYS, ONCALL_KEYS, PAGE_KEYS, TASK_PAGE_KEYS,
-  FOLDER_KEYS, UI_KEYS, TRIAGE_KEYS, FOLDER_BROWSER_KEYS, CAPTURE_SHEET_KEYS, SETTINGS_KEYS };
+  FOLDER_KEYS, UI_KEYS, TRIAGE_KEYS, FOLDER_BROWSER_KEYS, CAPTURE_SHEET_KEYS, SETTINGS_KEYS, WORKED_KEYS };
 const VIEWS = [null, "home", "people", "meetings", "trash", "folder", "task", "live", "history", "settings",
   "inbox", "projects", "areas", "resources", "archive"];
-const WEEK_TABS = ["plan", "timesheet", "oncall"];
+const WEEK_TABS = ["plan", "timesheet", "oncall", "worked"];
 const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 test("key hints: keys written as on a keyboard; a label's keys read back", () => {
@@ -127,7 +128,7 @@ test("view keys: the Week Plan's bar as in Figma, g t the tray there and Today e
   assertEqual(viewHints("week", "plan").map(({ cap, words }) => `${cap} ${words}`).join(),
     "[ ] week,g t tray,g c calendar,j k move,s schedule,Enter block menu,f follow,? all keys");
   assertEqual(shadowedMainActions("week", "plan").join(), "today", "the Plan tab's gt shadows the window's");
-  for (const tab of ["timesheet", "oncall"]) assertEqual(shadowedMainActions("week", tab).join(), "", tab);
+  for (const tab of ["timesheet", "oncall", "worked"]) assertEqual(shadowedMainActions("week", tab).join(), "", tab);
   for (const view of VIEWS) assertEqual(shadowedMainActions(view).join(), "", String(view));
   const plan = viewKeyGroups("week", "plan");
   const anywhere = plan.find((group) => group.name === "Anywhere in This Window").rows.map((row) => row.help);
@@ -236,6 +237,25 @@ test("keys dialog: lists a table as it groups its keys; Escape closes it, the fo
     assertTrue(document.activeElement === row, "the focus is back where it was");
   } finally {
     row.remove();
+  }
+});
+
+test("? list: a row redrawn while it was open: the focus goes to the page's fallback, not the body", async () => {
+  const old = Object.assign(document.createElement("button"), { textContent: "old row" });
+  const fresh = Object.assign(document.createElement("button"), { textContent: "new row" });
+  document.body.append(old);
+  try {
+    old.focus();
+    const closed = openKeysDialog({ title: "Keys: Week", groups: [], fallbackFocus: () => fresh.focus() });
+    // The page redraws under the dialog: the row the focus came from leaves the page.
+    old.replaceWith(fresh);
+    document.querySelector("dialog.keys-dialog").querySelector("button").click();
+    await closed;
+    await tick();
+    assertTrue(document.activeElement === fresh, "the fallback took the focus");
+  } finally {
+    old.remove();
+    fresh.remove();
   }
 });
 

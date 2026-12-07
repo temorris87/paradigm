@@ -1,17 +1,19 @@
-// The Week page, in the main window (&week): the calendar, the timesheet and the on-call rota
-// as one page with Plan / Timesheet / On call (the timesheet's settings are on the Settings
-// page, settings/settings-page.js). It owns the week shown (‹ This Week › first in its bar so
-// they never move, then the range; the keys [ ] t), the switch, the week's totals in its bar
-// (focus planned, meetings, free),
+// The Week page, in the main window (&week): the calendar, the timesheet, the on-call rota and
+// what was worked on as one page with Plan / Timesheet / On call / Worked On (the timesheet's
+// settings are on the Settings page, settings/settings-page.js). It owns the week shown
+// (‹ This Week › first in its bar so they never move, then the range; the keys [ ] t), the
+// switch, the week's totals in its bar (focus planned, meetings, free),
 // who is on call that week (on every tab; a click opens On call). The calendar
-// (calendar/calendar-page.js), the timesheet (timesheet/time-page.js) and the rota
-// (oncall/oncall-page.js) draw the rest.
+// (calendar/calendar-page.js), the timesheet (timesheet/time-page.js), the rota
+// (oncall/oncall-page.js) and Worked On (week/worked-page.js) draw the rest.
 //
-//   const page = new WeekPage({ root, bar, plan, time, oncall, today, onView });
-//     plan, time, oncall: the bodies; onView(view): a tab came up (the key-hint bar follows it)
-//   page.hold(calendar, timesheet, onCallPage)
-//   page.show(view?)    view: "plan" | "timesheet" | "oncall" (the last one if none)
-//   page.redraw(ctx)    the app drew: its tree and rota (ctx.onCall) for the bar's On call line
+//   const page = new WeekPage({ root, bar, plan, time, oncall, worked, today, onView });
+//     plan, time, oncall, worked: the bodies; onView(view): a tab came up (the key-hint bar
+//     follows it)
+//   page.hold(calendar, timesheet, onCallPage, workedPage)
+//   page.show(view?)    view: "plan" | "timesheet" | "oncall" | "worked" (the last one if none)
+//   page.redraw(ctx)    the app drew: its tree and rota (ctx.onCall) for the bar's On call line;
+//                       Worked On fetches its week again (the other window may have saved)
 //   page.focus()
 //   page.moveWeek(days) days: -7, 7, or 0 (this week)
 import { addDays, dateOf, localDay } from "../meetings/meeting-days.js";
@@ -25,14 +27,17 @@ export const WEEK_VIEWS = [
   { key: "plan", label: "Plan", title: "Meetings, blocks and the tasks to plan onto them" },
   { key: "timesheet", label: "Timesheet", title: "The week's hours by time code" },
   { key: "oncall", label: "On Call", title: "Who is on call each week: paste the Excel sheet here" },
+  { key: "worked", label: "Worked On", title: "What you worked on, day by day, this week" },
 ];
 
 export class WeekPage {
-  constructor({ root, bar, plan, time, oncall, today = () => new Date(), onView = () => {} }) {
+  constructor({ root, bar, plan, time, oncall, worked = null, today = () => new Date(), onView = () => {} }) {
     this.root = root;
     this.planBody = plan;
     this.timeBody = time;
     this.onCallBody = oncall;
+    this.workedBody = worked;
+    this.worked = null;
     this.onCall = null;
     this.ctx = null;
     this.today = today;
@@ -44,17 +49,19 @@ export class WeekPage {
     this.bar = this.makeBar(bar);
   }
 
-  /** The two pages it holds (made with onMove pointing here). */
-  hold(calendar, timesheet, onCall) {
+  /** The pages it holds (made with onMove pointing here). */
+  hold(calendar, timesheet, onCall, worked = null) {
     this.calendar = calendar;
     this.timesheet = timesheet;
     this.onCall = onCall;
+    this.worked = worked;
   }
 
   redraw(ctx) {
     this.ctx = ctx;
     this.drawOnCall();
     if (this.view === "oncall") this.onCall?.draw();
+    if (this.view === "worked" && this.worked?.shown()) this.worked.draw();
   }
 
   makeBar(bar) {
@@ -94,9 +101,11 @@ export class WeekPage {
     this.view = view;
     const plan = view === "plan";
     const onCall = view === "oncall";
+    const worked = view === "worked";
     this.planBody.hidden = !plan;
-    this.timeBody.hidden = plan || onCall;
+    this.timeBody.hidden = plan || onCall || worked;
     this.onCallBody.hidden = !onCall;
+    if (this.workedBody) this.workedBody.hidden = !worked;
     for (const tab of this.bar.tabs) tab.setAttribute("aria-selected", String(tab.dataset.view === view));
     this.bar.summary.hidden = !plan;
     this.drawRange();
@@ -104,6 +113,9 @@ export class WeekPage {
     else if (onCall) {
       this.onCall.show();
       this.onCall.focus();
+    } else if (worked) {
+      this.worked.show();
+      this.worked.focus();
     }
     else this.timesheet.show();
     this.onView(view);
@@ -114,6 +126,7 @@ export class WeekPage {
     this.calendar.setMonday(this.monday);
     this.timesheet.setMonday(this.monday);
     this.onCall?.setMonday(this.monday);
+    this.worked?.setMonday(this.monday);
     this.drawRange();
   }
 
@@ -147,6 +160,8 @@ export class WeekPage {
   focus() {
     // On call takes its keys and Ctrl-V where the focus is: on its own body.
     if (this.view === "oncall") this.onCall.focus();
+    // Worked On's keys listen on its own body too.
+    else if (this.view === "worked" && this.worked) this.worked.focus();
     // The calendar's keys ([ ] t, s) listen on its own body, so Plan starts there.
     else if (this.view === "plan") this.calendar.focus();
     // So do the timesheet's ([ ] t, c): on .week-time, inside this page's root.
