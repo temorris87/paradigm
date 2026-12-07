@@ -96,11 +96,11 @@ test("live caret: a blank line gets only the band, so the blocks around it stay 
 });
 
 test("live caret: an image stays an image, a footnote reference stays one", () => {
-  for (let col = 0; col <= "![pic](/a.png)".length; col += 1) {
-    const html = renderMarkdown(placeCaret("![pic](/a.png)", 0, col, "normal").text);
+  for (let col = 0; col <= "![pic](/api/image?id=1)".length; col += 1) {
+    const html = renderMarkdown(placeCaret("![pic](/api/image?id=1)", 0, col, "normal").text);
     assertTrue(html.includes("<img"), `col ${col}: ${html}`);
   }
-  assertEqual(at("![pic](/a.png)", 0, 1, "normal"), "|![pic](/a.png)", "between ! and [");
+  assertEqual(at("![pic](/api/image?id=1)", 0, 1, "normal"), "|![pic](/api/image?id=1)", "between ! and [");
   const note = "see [^1] ok\n\n[^1]: the note";
   assertEqual(at(note, 0, 6, "normal"), "-", "inside the label");
   assertEqual(at(note, 0, 5, "normal"), "-", "on the ^");

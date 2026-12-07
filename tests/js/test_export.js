@@ -160,7 +160,8 @@ test("export assets: own images inline once each, outside ones become links, fai
   assertTrue(html.includes("[missing image: svg]") && html.includes("[missing image: gone]"), "refused or missing");
   const link = doc.querySelector('a[href="https://acme.example/x.png"]');
   assertTrue(link !== null && link.textContent === "[image: web]" && link.target === "_blank", "outside image as a link");
-  assertTrue(html.includes(">rel</span>"), "relative image as its alt text");
+  // The renderer already shows a relative image as its alt text: it never reaches the export.
+  assertTrue(!html.includes("pic.png") && doc.body.textContent.trim().endsWith(" rel"), "relative image as its alt text");
 });
 
 test("export: the whole file from the open note's text, with linked notes from the API", async () => {

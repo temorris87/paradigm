@@ -116,7 +116,7 @@ test("live page: the cursor on a blank line no block holds gets its own line wit
 }));
 
 test("live page: the sentinel is never in an href, an id or a src", () => withPage(({ page, section }) => {
-  const text = "# Ti tle\n\n[docs](https://x.test/a) [[Acme]] ![pic](/files/a.png)";
+  const text = "# Ti tle\n\n[docs](https://x.test/a) [[Acme]] ![pic](/api/image?id=1)";
   for (let col = 0; col <= text.split("\n")[2].length; col += 1) {
     page.receive(live(text, { line: 2, col }));
     for (const value of allAttributes(section)) {

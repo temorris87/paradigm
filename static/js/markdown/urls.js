@@ -3,7 +3,12 @@
 // (tabs or newlines inside "javascript:", a backslash read as a slash, and so on).
 
 const LINK_SCHEMES = new Set(["http", "https", "mailto"]);
-const IMAGE_SCHEMES = new Set(["http", "https"]);
+// The scheme must be followed by //: on an http page, "http:/api/x" and "http:api/x" are
+// read relative to this origin, so they would reach the API too.
+const EXTERNAL_IMAGE = /^https?:\/\//i;
+// Paradigm's own images. A note's image is fetched by the browser on this origin, so any
+// other same-origin path would make it call the API (browse a path, hold a stream).
+export const OWN_IMAGE = /^\/api\/image\?id=\d+$/;
 const SAFE_CHARS = /[A-Za-z0-9\-._~:/?#[\]@!$&'()*+,;=]/;
 
 export function encodeUrl(url) {
@@ -30,9 +35,12 @@ export function safeLinkUrl(url) {
   return checkScheme(encodeUrl(url), LINK_SCHEMES);
 }
 
-/** The encoded URL if an image may load from there, otherwise null. */
+/** The encoded URL if an image may load from there (http(s) or Paradigm's own image),
+ * otherwise null. */
 export function safeImageUrl(url) {
-  return checkScheme(encodeUrl(url), IMAGE_SCHEMES);
+  const encoded = encodeUrl(url);
+  if (OWN_IMAGE.test(encoded)) return encoded;
+  return EXTERNAL_IMAGE.test(encoded) ? encoded : null;
 }
 
 // Anything with a colon before the first / ? or # could be read as a scheme, so it must be

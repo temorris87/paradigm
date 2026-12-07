@@ -7,10 +7,9 @@
 //   await inlineAssets(html, { svgFor, fetchImage }) -> html
 // svgFor(source) -> Promise<{ svg } | { error }>; fetchImage(src) -> Promise<Blob>.
 import { cleanSvg } from "../diagrams/insert-svg.js";
-import { isExternal } from "../markdown/urls.js";
+import { isExternal, OWN_IMAGE } from "../markdown/urls.js";
 import { typesetMathML } from "../math/typeset.js";
 
-const OWN_IMAGE = /^\/api\/image\?id=\d+$/;
 const IMAGE_TYPES = new Set(["image/png", "image/jpeg", "image/gif", "image/webp"]);
 
 export async function inlineAssets(html, { svgFor, fetchImage }) {

@@ -46,7 +46,7 @@ test("markdown inline: links, titles and references", () => {
 });
 
 test("markdown inline: images", () => {
-  assertEqual(md('![alt *text*](/i.png "T")'), p('<img src="/i.png" alt="alt text" title="T">'));
+  assertEqual(md('![alt *text*](/api/image?id=1 "T")'), p('<img src="/api/image?id=1" alt="alt text" title="T">'));
 });
 
 test("markdown inline: autolinks and bare URLs", () => {
