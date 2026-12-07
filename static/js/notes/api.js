@@ -30,6 +30,9 @@ export async function call(path, { payload, blob, keepalive = false } = {}) {
 
 export const notesApi = {
   list: async () => (await call("/api/notes")).notes,
+  // Spec 103: the words inside notes and tasks -> { hits: [{ kind, id, note_id, field, line, text,
+  // marks, archived }], more } (paradigm/api/search.py).
+  search: (q, limit = 30) => call(`/api/search?${new URLSearchParams({ q, limit: String(limit) })}`),
   get: (id) => call(`/api/note?id=${encodeURIComponent(id)}`),
   create: (parentId, title, body = "") => call("/api/note/create", { payload: { parent_id: parentId, title, body } }),
   // keepalive: a save sent as the tab closes still arrives (bodies up to 64 KB). links: the

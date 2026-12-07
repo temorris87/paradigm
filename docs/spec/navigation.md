@@ -187,6 +187,26 @@ How the app behaves. Kept up to date by each feature that changes it.
   focus once it has loaded, not what opened the palette (Go to…), 2026-11-28; one sent to the
   note window leaves it. Buttons never show `:command` names; the palette's command
   mode is the one place they appear.
+- Full-text search (feature 103, Tyson, 2026-12-07; Figma `112:3485`): the palette (the
+  magnifying glass, `:` and `:find`, now labelled "Search…") also searches the words inside
+  note bodies (every kind: notes, hubs, people, meetings' minutes, decisions, questions),
+  meetings' agendas and task notes. They come as a **Text** group after Notes, before Pages
+  (Tyson, 2026-12-07). Titles are not in it. Each row: the note's or task's title, its place
+  in the faint detail style (the crumb, "Task · {hub}", or "Meeting · Wed 9 Dec · agenda"),
+  and under them the matching line in the mono font, trimmed to about 90 characters around
+  the first match ("… " where cut), each typed word marked. Every word of 3 or more
+  characters must be in the same field (case ignored, inside words too: `fiscal_per` finds
+  `fiscal_period`); shorter words only narrow, and alone they search nothing. The line shown
+  holds all the words, else one of them. Live hits come before archived ones (drawn muted),
+  then the best match, then the note edited last; at most 30, then "and {n} more" (not a row:
+  `j`/`k` pass it). Trashed notes and removed tasks never show; restored ones come back. The
+  title groups draw on every key; the Text group comes about 120 ms after typing stops, an
+  older query's reply is dropped, and a failure puts `E: search failed: {error}` on the
+  status line with the other groups still there. Enter on a note or agenda hit opens it at
+  that line (from the main window in the note window, as a backlink does); on a task's notes
+  hit Enter opens the task's page and Shift-Enter its notes in the note window (in the note
+  window Enter opens its notes there). On a Text row the foot reads "Enter open at the line".
+  SQLite FTS5 with the trigram tokenizer (3.34+), kept in step on every save by triggers.
 - Settings (Tyson, 2026-11-27): a main-window page, `&settings`, opened by the gear at the top
   bar's right end (lit while Settings is shown), `g ,` or `:settings` (typed in full: `:set` is
   the editor's), with its own history step, so Back returns to the page before; an old

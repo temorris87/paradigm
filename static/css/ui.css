@@ -543,6 +543,42 @@
   color: var(--text-code);
 }
 
+/* A Text hit (spec 103): title and place, then the matching line under them. */
+.palette__row--text {
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+
+.palette__snippet {
+  flex: 1 0 100%;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-dim);
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  text-overflow: ellipsis;
+  white-space: pre;
+}
+
+.palette__snippet mark {
+  border-radius: var(--radius-sm);
+  background: var(--state-caution-bg);
+  color: var(--state-caution-fg);
+}
+
+/* An archived hit is muted, as archived links are. */
+.palette__row--archived .picker__title,
+.palette__row--archived .palette__snippet {
+  color: var(--text-faint);
+}
+
+/* "and 12 more": the Text group's last line, not a row. */
+.palette__more {
+  margin: var(--sp-1) var(--sp-2);
+  color: var(--text-faint);
+  font-size: var(--fs-xs);
+}
+
 .palette__keys {
   margin: 0;
   padding: var(--sp-2) var(--sp-4);

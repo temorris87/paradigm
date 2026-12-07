@@ -61,7 +61,7 @@ export const NOTE_COMMANDS = [
     run: (app, { arg }) => app.renameCommand(arg) },
   { name: "parent", onNote: true, label: "Move Under Another Note…", min: 6, usage: ":parent {note} | /", help: "put this note under another note (/ for the top level)",
     run: (app, { arg }) => app.parentCommand(arg) },
-  { name: "find", label: "Go to a Note…", min: 3, usage: ":fin[d] [{text}]", help: "the palette: a note to open from every note, narrowed by the text",
+  { name: "find", label: "Search…", min: 3, usage: ":fin[d] [{text}]", help: "notes, tasks and text, narrowed by the words",
     run: (app, { arg }) => openPalette(app, arg.trim()) },
   ...FILING_COMMANDS,
   { name: "inarea", onNote: true, label: "Put in an Area…", min: 6, usage: ":inarea [{area}]", help: "put this project in an area (with no area: take it out)",

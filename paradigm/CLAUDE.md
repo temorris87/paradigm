@@ -25,6 +25,8 @@ paradigm/                Python package
                          unattend); records.py (/api/records, /api/record/create|date|
                          answer|reopen|with|unwith); links.py (/api/links: the wiki-link and
                          mention index and stale notes; /api/links/index: the page's catch-up);
+                         search.py (/api/search: full-text search of bodies, agendas and
+                         task notes);
                          trash.py (/api/trash, /api/trash/restore);
                          folders.py (/api/folders, /api/folder/create|rename|move|trash,
                          /api/note/folder: Resources' folders);
@@ -113,7 +115,10 @@ paradigm/                Python package
                          milestones trashed as plain notes (ones already in the Trash
                          left whole), then status_logs,
                          schedule_changes, phases, milestones, project_plans and the plan
-                         template tables dropped)
+                         template tables dropped), 042 search_text: an FTS5 trigram index
+                         of note bodies, meetings' agendas and task notes (rowid ref_id*4 +
+                         0 note, 1 meeting, 2 task), kept in step by triggers on notes,
+                         meetings and tasks; titles not indexed)
                          connection.py (one locked connection, transactions, VACUUM at start
                          when worth it), migrate.py
                          (migrations/NNN_name.sql, PRAGMA user_version), notes_repo.py,
@@ -126,7 +131,9 @@ paradigm/                Python package
                          directly under its hub; source and quote: where it was made from),
                          links_repo.py (the wiki-link and mention index; store_links runs
                          inside a note save; a note whose version moved past its index is
-                         stale),
+                         stale), search_repo.py (full-text search: the only reader of
+                         search_text; skips trashed notes and removed tasks; live before
+                         archived, then bm25, then the note edited last),
                          trash_repo.py (the Trash: one entry per note trashed with the notes
                          trashed with it (same deleted_at); restore; purge deletes for good
                          what was trashed over Config.trash_days (7) ago, at start and stop),
@@ -202,7 +209,9 @@ paradigm/                Python package
                          kinds), links.py (a save's list of link texts), mentions.py (a
                          save's list of @mentions), tasks.py (a task's fields), follow_ups.py
                          (a logged follow-up's outcome, note and next day), days.py
-                         (local_today), sessions.py (a block's day, start, end)
+                         (local_today), sessions.py (a block's day, start, end),
+                         search_text.py (a search's words, the FTS5 match, the hit's line
+                         and marks)
 ```
 
 ## Migrations
