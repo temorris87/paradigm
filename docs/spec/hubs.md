@@ -245,6 +245,12 @@ How the app behaves. Kept up to date by each feature that changes it.
     upcoming only · n done", Questions "n answered", Meetings "n in all", Decisions "n in all".
     The counts are History's own tab counts (done subtasks count). A section with no rows but a
     footer count (every task done) stays in its column.
+  - Speed (feature 102, 2026-12-06): the four footers share one count of History's rows, and
+    the People card's waiting / owed numbers, the History counts and Today's Projects card's
+    open-task counts all read one set of task entries and records, grouped by note, meeting,
+    hub and person, built once per refresh rather than once per meeting, person or project.
+    Nothing on screen changes; a big project's dashboard was 528 ms on the big sample set
+    (budget 500 ms; docs/performance.md).
   - No "Nothing yet:" line since feature 078: Tasks and the card each show their own empty
     line, and the Answered Questions item went (Questions' footer opens History on Answered).
   - Keys (HUB_KEYS): `n` a new task (project only), `e` edits the Outcome (on a

@@ -26,6 +26,7 @@
 //   soonDay(day, today)                         "today", "tomorrow", "Mon" (this week), "Tue 8 Dec"
 //   firstName(person)                           "Priya"
 import { allMeetings } from "../meetings/meetings-model.js";
+import { groupedBy, memoised } from "../notes/memo.js";
 import { isOpen, recordsOn } from "../records/records-model.js";
 import { taskEntries } from "../tasks/tasks-model.js";
 import { dayText } from "../ui/dates.js";
@@ -64,9 +65,17 @@ export function firstName(person) {
   return person?.title.split(/\s+/)[0] ?? "";
 }
 
+const owedMemo = new WeakMap();
+
 export function owedTo(tree, tasks, personId) {
-  return taskEntries(tree, tasks).filter((entry) => !entry.archived && !entry.task.done && entry.task.delegate_id === null
-    && entry.task.for_person_id === personId);
+  return [...(owedByPerson(tree, tasks).get(personId) ?? [])];
+}
+
+/** Open tasks of mine for someone, by whom, built once per (tree, tasks): a project's People
+ * card asks for each person on it. */
+function owedByPerson(tree, tasks) {
+  return memoised(owedMemo, [tree, tasks], () => groupedBy(taskEntries(tree, tasks)
+    .filter((entry) => !entry.archived && !entry.task.done && entry.task.delegate_id === null), (entry) => entry.task.for_person_id));
 }
 
 export function toRaise({ tree, topics = [], records }, personId) {

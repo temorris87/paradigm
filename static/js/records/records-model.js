@@ -16,7 +16,9 @@
 //   recordsFrom(tree, records, sourceId)    the records made from a note, for its highlights
 //   peopleOf(tree, records, id)             their notes, by name
 //   isOpen(record)                          a question not answered yet
-//   allOfKind(tree, records, kind)          every entry of a kind, unsorted; questionOrder
+//   allOfKind(tree, records, kind)          every entry of a kind, unsorted; built once per
+//                                           (tree, records, kind) and shared: frozen, so copy
+//                                           it before sorting; questionOrder
 //   decisionOrder(a, b)                     the one order of decisions, wherever they're listed
 //                                           (a hub's Decisions, a project's History): a and b
 //                                           are { day, id }: day descending, then note id
@@ -24,6 +26,7 @@
 // Decisions come newest first; questions open first (oldest first: they've waited longest),
 // then answered ones (newest answer first). Those in archived hubs come last.
 import { hubOf, isArchived, isMeeting, isPerson, meetingOf } from "../notes/hub-groups.js";
+import { frozenList, groupedBy, memoised } from "../notes/memo.js";
 import { titleKey } from "../notes/titles.js";
 
 const NO_RECORD = Object.freeze({ kind: "", day: "", people: [], answered: "", source_id: null, quote: "", quote_found: false });
@@ -47,8 +50,24 @@ export function isOpen(record) {
   return !record.answered;
 }
 
-/** Every decision (or question) in a hub, unsorted (archived ones too). */
+const kindMemo = new WeakMap();
+const groupMemo = new WeakMap();
+
+/** Every decision (or question) in a hub, unsorted (archived ones too). The tree and records
+ * are rebuilt on each refresh and never changed, so a draw walks the tree once per kind. */
 export function allOfKind(tree, records, kind) {
+  return memoised(kindMemo, [tree, records, kind], () => frozenList(entriesOfKind(tree, records, kind)));
+}
+
+/** A kind's entries by the meeting they came from and by their hub, built once. */
+function groupsOf(tree, records, kind) {
+  return memoised(groupMemo, [tree, records, kind], () => {
+    const all = allOfKind(tree, records, kind);
+    return { byMeeting: groupedBy(all, (entry) => entry.meeting?.id ?? null), byHub: groupedBy(all, (entry) => entry.hub.id) };
+  });
+}
+
+function entriesOfKind(tree, records, kind) {
   return tree.inOrder()
     .filter((note) => note.kind === kind && hubOf(tree, note.id))
     .map((note) => {
@@ -70,16 +89,21 @@ export function recordsFrom(tree, records, sourceId) {
 }
 
 export function recordsOn(tree, records, owner, kind) {
-  const entries = allOfKind(tree, records, kind).filter(belongsTo(tree, owner));
+  const entries = ownedEntries(tree, records, owner, kind);
   const order = kind === "question" ? questionOrder : newestFirst;
   const sorted = entries.sort(order);
   return [...sorted.filter((entry) => !entry.archived), ...sorted.filter((entry) => entry.archived)];
 }
 
-function belongsTo(tree, owner) {
-  if (owner.kind === "person") return (entry) => entry.record.people.includes(owner.id);
-  if (owner.kind === "meeting") return (entry) => entry.meeting?.id === owner.id;
-  if (tree.parentId(owner.id) === null) return (entry) => entry.hub.id === owner.id;
+/** The owner's entries, a fresh list (the shared ones stay as they are). */
+function ownedEntries(tree, records, owner, kind) {
+  if (owner.kind === "person") return allOfKind(tree, records, kind).filter((entry) => entry.record.people.includes(owner.id));
+  if (owner.kind === "meeting") return [...(groupsOf(tree, records, kind).byMeeting.get(owner.id) ?? [])];
+  if (tree.parentId(owner.id) === null) return [...(groupsOf(tree, records, kind).byHub.get(owner.id) ?? [])];
+  return allOfKind(tree, records, kind).filter(insideOf(tree, owner));
+}
+
+function insideOf(tree, owner) {
   const inside = new Set([owner.id, ...tree.inOrder(owner.id).map((note) => note.id)]);
   return (entry) => inside.has(entry.note.id) || Boolean(entry.source && inside.has(entry.source.id));
 }

@@ -130,7 +130,10 @@ static/
                          page's copy: saves send links and mentions, stale notes caught
                          up after load), tasks.js (tasksIn: a text's "- [ ]" boxes: only
                          Markdown now, a template's become tasks; boxState/setBox; pure),
-                         tree-model.js, save-state.js (the note window's bar: Saved, Saving…,
+                         tree-model.js, memo.js (a result kept per (tree, tasks) or
+                         (tree, records): taskEntries, allOfKind and their groupings by note,
+                         meeting, hub and person are built once per draw and shared, frozen;
+                         pure), save-state.js (the note window's bar: Saved, Saving…,
                          Unsaved, Offline, Not saved; saveStateOf pure),
                          breadcrumb.js, commands.js (THE note ex
                          commands: :e :new :child :rename :parent :project :area
