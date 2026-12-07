@@ -25,6 +25,7 @@ from paradigm.api.timesheet import TimesheetApi
 from paradigm.api.topics import TopicsApi
 from paradigm.api.oncall import OnCallApi
 from paradigm.api.trash import TrashApi
+from paradigm.api.worked import WorkedApi
 from paradigm.config import Config, parse_args
 from paradigm.db.connection import Database
 from paradigm.db.emails_repo import EmailRepository
@@ -48,6 +49,7 @@ from paradigm.db.topics_repo import TopicRepository
 from paradigm.db.oncall_repo import OnCallRepository
 from paradigm.db.folders_repo import FolderRepository
 from paradigm.db.trash_repo import TrashRepository
+from paradigm.db.worked_repo import WorkedRepository
 from paradigm.instance import PortState, probe
 from paradigm.logging_setup import setup_logging
 from paradigm.notes.seed import seed_if_empty
@@ -199,6 +201,7 @@ def install_apis(server: ParadigmServer, config: Config, presence: Presence) -> 
     TimesheetApi(TimeRepository(db)).register(server.router)
     TopicsApi(TopicRepository(db)).register(server.router)
     OnCallApi(OnCallRepository(db)).register(server.router)
+    WorkedApi(WorkedRepository(db)).register(server.router)
 
 
 def empty_trash(trash: TrashRepository) -> int:

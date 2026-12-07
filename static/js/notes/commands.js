@@ -157,6 +157,8 @@ export const NOTE_COMMANDS = [
     run: (app) => app.timeCommand() },
   { name: "oncall", label: "On Call", min: 6, usage: ":oncall", help: "show the on-call rota (the Week's On call) in the main window; paste the Excel sheet there",
     run: (app) => app.onCallCommand() },
+  { name: "worked", label: "Worked On", min: 4, usage: ":worked", help: "what you worked on, day by day, this week",
+    run: (app) => app.workedCommand() },
   { name: "hub", label: "Go to the Sections", min: 3, usage: ":hub", help: "go to the sections (in the note window: open their sheet)",
     run: (app) => app.hubCommand() },
   { name: "export", onNote: true, label: "Export as a Web Page", min: 3, usage: ":exp[ort]", help: "download this note, and the linked notes beside or under it, as one .html file",

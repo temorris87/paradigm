@@ -21,6 +21,8 @@ import { TimePage } from "./timesheet/time-page.js";
 import { WeekPage } from "./week/week-page.js";
 import { OnCallPage } from "./oncall/oncall-page.js";
 import { onCallApi } from "./oncall/api.js";
+import { WorkedPage } from "./week/worked-page.js";
+import { workedApi } from "./week/api.js";
 import { drawKeyHints } from "./ui/key-hints.js";
 import { followKeyHints } from "./ui/key-hints-pref.js";
 import { openKeysDialog } from "./ui/keys-dialog.js";
@@ -79,7 +81,7 @@ const app = boot({
     const weekRoot = $(".week-view");
     const changes = new Changes();
     const week = new WeekPage({ root: weekRoot, bar: $(".week-bar"), plan: $(".week-plan"), time: $(".week-time"),
-      oncall: $(".week-oncall"), onView: () => drawHints() });
+      oncall: $(".week-oncall"), worked: $(".week-worked"), onView: () => drawHints() });
     weekPage = week;
     const calendar = new CalendarPage({
       root: $(".week-plan"),
@@ -107,7 +109,8 @@ const app = boot({
       isShown: shown("week"), onMove: (days) => week.moveWeek(days) });
     const onCall = new OnCallPage({ root: $(".week-oncall"), api: onCallApi, app, changes,
       onMove: (days) => week.moveWeek(days) });
-    week.hold(calendar, time, onCall);
+    const worked = new WorkedPage({ root: $(".week-worked"), api: workedApi, app, onMove: (days) => week.moveWeek(days) });
+    week.hold(calendar, time, onCall, worked);
     const folder = new FolderPage($(".folder-view"), { app, onLeave: () => app().leaveView() });
     const task = new TaskPage($(".task-view"), { app, onLeave: () => app().leaveView(), emailsApi, changes,
       viewer: $("pd-image-viewer") });
@@ -189,7 +192,10 @@ function onWeekPage(target) {
 function showKeys() {
   const view = keysView(app);
   return openKeysDialog({ title: `Keys: ${viewTable(view, weekTab(), hintOptions(app)).name}`,
-    groups: viewKeyGroups(view, weekTab(), hintOptions(app)) });
+    groups: viewKeyGroups(view, weekTab(), hintOptions(app)),
+    // The Week's tabs redraw their rows when the other window saves, which can happen while
+    // the list is open: the focus then goes back to the tab's cursor, not the page body.
+    fallbackFocus: () => { if (app.views?.shown === "week") weekPage?.focus(); } });
 }
 
 // f's follow mode (ui/follow-overlay.js) reads keys on the window's capture phase before the

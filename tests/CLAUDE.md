@@ -34,7 +34,9 @@ tests/python/            unittest; helpers.py runs a real server on a free port
                          the crafted SEC-013 file, thousands of entries on one big chain)
 tests/js/                index.html runner, harness.js, fakes.js, editor-helpers.js,
                          highlight-helpers.js (a code
-                         block's tokens as kind:text strings), reveals.js, test_*.js
+                         block's tokens as kind:text strings), reveals.js,
+                         worked-helpers.js (a made-up sample week and /api/worked's answer
+                         for the Worked On tab's tests), test_*.js
                          (test_editor_vim_cases.js: key sequences checked against real Vim;
                          test_key_hints.js: every hint: key bound in its table;
                          test_key_hints_pref.js: the bar off unless "on" is stored, storage

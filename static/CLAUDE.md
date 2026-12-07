@@ -24,6 +24,8 @@ static/
                          task's page: head, facts row, Notes beside a 24rem side column of
                          cards, stacked under 1000 px), oncall.css (the
                          On call tab, the Week bar's line, Today's rows, a person's head line),
+                         worked.css (the Week's Worked On tab: a column per day, each
+                         scrolling inside itself),
                          sheet.css (the note window's sections sheet and its bar),
                          capture-sheet.css (the capture sheet and the strip under the editor),
                          leader-menu.css (the note window's \ menu),
@@ -237,7 +239,11 @@ static/
                          hours to the day's end, a refused drop, the Undo's entry; pure),
                          tray-model.js (the tray's groups, the "due" strip, the week's
                          totals; pure), week-page.js
-                         (&week: the bar, Plan | Timesheet | On call)
+                         (&week: the bar, Plan | Timesheet | On call | Worked On),
+                         worked-model.js (Worked On's columns, rows, groups, each thing
+                         once, the cursor's moves; pure), worked-page.js (&week=worked: a
+                         column per day, its keys, Enter opens), worked-keys.js (THE Worked
+                         On key table), api.js (/api/worked)
   js/pages/              list-page.js (a list page in place of the note: filters, search
                          box, one-focus-stop listbox; h does nothing), page-keys.js (THE
                          key table of the People, Meetings, Trash and landing pages),
@@ -308,7 +314,8 @@ static/
                          caps; pure apart from drawing), key-hints-pref.js (Settings > Key
                          Hints: the bar off unless localStorage paradigm.keyHints is "on";
                          <html data-key-hints>, both windows following a change),
-                         keys-dialog.js (the ? list),
+                         keys-dialog.js (the ? list; fallbackFocus when the page redrew
+                         under it),
                          follow-hints.js (f's follow mode: labels for n targets, reading
                          order, what typed letters reach; pure), follow-overlay.js (the
                          targets in view, cut to the boxes that clip them and below the

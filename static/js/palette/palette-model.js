@@ -23,6 +23,7 @@ export const PAGES = [
   { label: "Week", command: "calendar" },
   { label: "Timesheet", command: "time" },
   { label: "On Call", command: "oncall" },
+  { label: "Worked On", command: "worked" },
   { label: "Meetings", command: "meetings" },
   { label: "People", command: "people" },
   { label: "Templates", command: "templates" },

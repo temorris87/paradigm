@@ -1,0 +1,118 @@
+/* The Week page's Worked On tab (static/js/week/worked-page.js, spec 107): a column per day,
+   sharing the width, each scrolling inside itself so the page never does; in a column, the
+   rows under their hub's title, each a chip then the title. */
+.week-worked {
+  flex: 1 1 auto;
+  display: flex;
+  gap: var(--sp-3);
+  min-height: 0;
+  padding: var(--sp-3) var(--sp-4);
+  overflow: hidden;
+}
+
+.week-worked[hidden] {
+  display: none;
+}
+
+.week-worked:focus {
+  outline: none;
+}
+
+.worked__day {
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  border: 1px solid var(--border-divider);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+}
+
+.worked__head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin: 0;
+  padding: var(--sp-2) var(--sp-3);
+  border-bottom: 1px solid var(--border-divider);
+  color: var(--text-heading);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+.worked__rows {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--sp-1) var(--sp-2) var(--sp-2);
+}
+
+.worked__group {
+  margin: var(--sp-2) 0 var(--sp-1);
+  padding: 0 var(--sp-1);
+  overflow: hidden;
+  color: var(--text-heading);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.worked__row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-width: 0;
+  padding: var(--sp-1);
+  border-radius: var(--radius-sm);
+  font-size: var(--fs-sm);
+  cursor: pointer;
+}
+
+.worked__row:hover {
+  background: var(--surface-row-hover);
+}
+
+.worked__row[aria-selected="true"] {
+  background: var(--surface-selected);
+  color: var(--text-strong);
+}
+
+.week-worked:focus-within .worked__row[aria-selected="true"] {
+  box-shadow: inset 0 0 0 1px var(--focus-ring);
+}
+
+.worked__row:focus {
+  outline: none;
+}
+
+.worked__row .chip {
+  flex: none;
+}
+
+.worked__title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Archived: muted text, never opacity. */
+.worked__row--muted .worked__title {
+  color: var(--text-faint);
+}
+
+.worked__empty {
+  margin: var(--sp-2) var(--sp-1);
+  color: var(--text-faint);
+  font-size: var(--fs-sm);
+}
+
+/* The themes give the task kind and the success state the same tint, so Done (success) and
+   Notes (task) would differ only by their word: here Done takes the solid success colour. */
+.worked__row .chip--success {
+  --chip-bg: var(--state-success-solid);
+  --chip-fg: var(--text-on-solid);
+}

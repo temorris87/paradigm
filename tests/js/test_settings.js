@@ -80,7 +80,7 @@ test("settings: &settings and the old &week=settings open it, with its own histo
   views.show("settings", "push");
   assertEqual(steps.join(" | "), "push /?note=2&week | push /?note=2&settings", "Back from Settings returns to the Week");
   assertEqual(main.dataset.view, "settings");
-  assertEqual(WEEK_VIEWS.map((view) => view.label).join(), "Plan,Timesheet,On Call", "the Week has no Settings tab");
+  assertEqual(WEEK_VIEWS.map((view) => view.label).join(), "Plan,Timesheet,On Call,Worked On", "the Week has no Settings tab");
 });
 
 test("settings: Escape on the page is back; in a field it is the field's", () => {

@@ -10,6 +10,8 @@ from paradigm.db.connection import Database
 from paradigm.db.links_repo import store_links
 from paradigm.db.notes_repo import Conflict, NoteError, NotFound, StaysInAHub, live_note_row, utc_now
 from paradigm.db.people_repo import NotAHub, NotAPerson, person_row
+from paradigm.db.worked_repo import touch
+from paradigm.notes.days import local_today
 from paradigm.notes.hubs import HUB_KINDS
 from paradigm.notes.meetings import BadWhen, clean_day, clean_time
 from paradigm.notes.sessions import DAY_END, clean_end, minutes
@@ -35,9 +37,11 @@ class NotAttending(NoteError):
 
 
 class MeetingRepository:
-    def __init__(self, db: Database, clock: Clock = utc_now):
+    def __init__(self, db: Database, clock: Clock = utc_now, today: Callable[[], str] = local_today):
         self._db = db
         self._clock = clock
+        # The local day a changed agenda is recorded as worked on (042_worked_days.sql).
+        self._today = today
 
     def list(self) -> List[Dict]:
         """Every meeting whose note is live, with its live attendees."""
@@ -109,6 +113,7 @@ class MeetingRepository:
                 conn.execute("UPDATE meetings SET agenda = ?, agenda_version = ? WHERE note_id = ?",
                              (agenda, version, meeting_id))
                 conn.execute("UPDATE notes SET updated_at = ? WHERE id = ?", (self._clock(), meeting_id))
+                touch(conn, "note", meeting_id, self._today())
             if links is not None:
                 note = live_note_row(conn, meeting_id)
                 store_links(conn, meeting_id, note["version"], links, mentions or [])

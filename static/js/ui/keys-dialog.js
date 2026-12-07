@@ -1,15 +1,17 @@
 // The ? list: every key of a view, read-only, in a modal dialog on the overlay surface. It
 // knows nothing about views: the caller hands it the groups (ui/key-hints.js keyGroups).
 //
-//   const closed = openKeysDialog({ title, groups: [{ name, rows: [{ keys, help }] }] });
+//   const closed = openKeysDialog({ title, groups: [{ name, rows: [{ keys, help }] }], fallbackFocus });
 //     -> a promise that settles once it closes
 //
-// Escape (ui-keys.js "dialog") or Close shuts it, and the focus goes back where it was.
+// Escape (ui-keys.js "dialog") or Close shuts it, and the focus goes back where it was. A page
+// that redrew while the list was open has replaced that element: fallbackFocus() then puts the
+// focus back on the page, so its keys work without a click.
 import { element, openModal, restoreFocus, uniqueId } from "./dom.js";
 import { keyCap } from "./key-hints.js";
 import { uiAction } from "./ui-keys.js";
 
-export function openKeysDialog({ title = "Keys", groups = [] }) {
+export function openKeysDialog({ title = "Keys", groups = [], fallbackFocus = null }) {
   return new Promise((resolve) => {
     const before = document.activeElement;
     const dialog = element("dialog", "dialog keys-dialog");
@@ -45,7 +47,7 @@ export function openKeysDialog({ title = "Keys", groups = [] }) {
       done = true;
       dialog.close();
       dialog.remove();
-      restoreFocus(before);
+      restoreFocus(before, fallbackFocus ?? undefined);
       resolve();
     };
     close.addEventListener("click", finish);
