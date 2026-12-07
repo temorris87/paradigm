@@ -12,6 +12,7 @@
 //   page.focus()
 import { groupOf } from "../notes/hub-groups.js";
 import { chip } from "../ui/chip.js";
+import { notesMarker } from "../tasks/task-marker.js";
 import { dayText } from "../ui/dates.js";
 import { historyAction } from "./history-keys.js";
 import { HISTORY_TABS, PAGE_WEEKS, answerLine, filterRows, historyRows, pageOf, tabCounts, weekGroups } from "./history-model.js";
@@ -170,7 +171,7 @@ export class HistoryPage {
     node.dataset.index = String(index);
     node.setAttribute("role", "option");
     node.append(element("span", "history__day", dayText(row.day, { month: false })), chip(row.chip.text, row.chip.tone),
-      element("span", "history__row-title", row.title), element("span", "history__detail", row.detail));
+      rowTitle(row), element("span", "history__detail", row.detail));
     return node;
   }
 
@@ -267,6 +268,17 @@ export class HistoryPage {
   focus() {
     this.list.focus({ preventScroll: true });
   }
+}
+
+/** A row's title; a done task with notes (spec 106): the title and the marker right after it, in
+ * one box that takes the title's place, so a long title ellipsises, never the marker
+ * (history.css). */
+function rowTitle(row) {
+  const title = element("span", "history__row-title", row.title);
+  if (!row.hasNotes) return title;
+  const box = element("span", "history__titled");
+  box.append(title, notesMarker());
+  return box;
 }
 
 function element(tag, className, text) {

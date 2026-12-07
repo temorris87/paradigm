@@ -216,6 +216,16 @@ How the app behaves. Kept up to date by each feature that changes it.
   stop: `j`/`k` pass them. The chosen tab is never drawn as the list's cursor row, and keeps its
   underline while the list has the focus. `role="tablist"`, each tab `role="tab"` with
   `aria-selected`. `static/js/tasks/task-tabs.js`.
+- Notes marker (Tyson, 2026-12-07; feature 106, Figma 113:3589): a task whose notes aren't blank
+  (more than spaces and newlines) shows a small document icon right after its title, 14 px in the
+  faint text colour, so a done task holding a work log stands out from an empty one. It shows on
+  a dashboard's task rows on every tab (a project's, an area's, a plain note's Tasks; a person's
+  Tasks, Waiting On and I Owe), Today's Up Next, History's Done rows and the Week tray; not on
+  the subtask lines inside an opened row, the task page or the palette. Hovering it shows "Has
+  notes"; a screen reader hears "has notes". It is no link, button or focus stop: Tab, `j`/`k`
+  and follow mode pass it. A long title ellipsises before the icon does (on a person's lanes the
+  title wraps and the icon follows its last word). It follows saves: notes cleared or written in
+  the note window add or drop it in the main window with no reload. `static/js/tasks/task-marker.js`.
 - No next action (Tyson, 2026-11-26; it replaced the NEXT flag): a Tasks section keeps its
   tasks in their own order within each task group, with no NEXT badge, no Make next and no `n`. A page opened shows
   its first task selected, even when the tasks load after the first draw, until you move, press

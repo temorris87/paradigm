@@ -59,6 +59,10 @@ tests/js/                index.html runner, harness.js, fakes.js, editor-helpers
                          test_task_groups.js: the task groups' boundaries (today, Sunday,
                          delegated with no day), the rows' words, a project's and an
                          area's Tasks, j k over them;
+                         test_notes_marker.js: the notes marker (106): hasNotes (blank
+                         notes none), the span (tooltip, hidden glyph, no focus), the
+                         row models' hasNotes (not on subtask lines), drawn after the
+                         title on a dashboard, Today's Up Next, History and the tray;
                          test_task_tabs.js: the task tabs' counts, filter, wrap and
                          opening tab (no All; a stored "all" opens on the first group
                          with tasks), the icon tab row, its badges, faint empty tabs and

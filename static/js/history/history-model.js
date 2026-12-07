@@ -5,7 +5,9 @@
 //   HISTORY_TABS                    [{ key, label }]: everything, meetings, tasks, decisions, answered
 //   PAGE_WEEKS                      weeks drawn at first, and added each time the list nears its foot
 //   historyRows(ctx, project, { answers })   [row], newest first; row: { key, kind, day, seq, title,
-//                                   detail, chip: { text, tone }, tab, open: { task } | { note } }
+//                                   detail, chip: { text, tone }, tab, open: { task } | { note },
+//                                   hasNotes? } (hasNotes: a done task's notes aren't blank: the
+//                                   notes marker, tasks/task-marker.js)
 //                                   answers: Map of a question's id -> its answer's first line
 //                                   (read from its note on the page; "" until then)
 //   tabCounts(rows)                 { everything, meetings, tasks, decisions, answered }
@@ -22,6 +24,7 @@ import { attendeesOf, meetingsOn, shortTitle } from "../meetings/meetings-model.
 import { decisionOrder, isOpen, recordsOn } from "../records/records-model.js";
 import { memoised } from "../notes/memo.js";
 import { taskEntries, tasksByNote } from "../tasks/tasks-model.js";
+import { hasNotes } from "../tasks/task-marker.js";
 import { weekRange } from "../ui/dates.js";
 import { addDays } from "../ui/days.js";
 
@@ -73,6 +76,7 @@ function doneTaskRows({ tree, tasks }, project) {
       detail: entry.parent ? `subtask of ${entry.parent.title || "(no text)"}` : delegate ? `delegated to ${delegate.title}` : "",
       chip: { text: "Done", tone: "success" },
       open: { task: entry.task.id },
+      hasNotes: hasNotes(entry.task),
     };
   });
 }

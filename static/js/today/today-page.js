@@ -51,6 +51,7 @@ import { survivorIndex } from "../ui/reselect.js";
 import { restoreRowScrolls, revealInBox, saveRowScrolls } from "../ui/rows-scroll.js";
 import { QUESTIONS_TAB, TASK_TABS, openingTab, stepTab, tabCounts } from "../tasks/task-groups.js";
 import { taskTabs } from "../tasks/task-tabs.js";
+import { notesMarker } from "../tasks/task-marker.js";
 
 export const UP_NEXT_TAB_STORE = "paradigm.today.upNextTab";
 // Up next's tabs: every task list's, then its open questions (Today only).
@@ -317,6 +318,8 @@ export class TodayPage {
   upNextRow(item, register) {
     const node = element("div", `today-next__row today-next__row--${item.reasonKind}`);
     const title = element("span", "today-next__title", item.title);
+    // The space keeps it off the title's last letter and apart from it for a screen reader.
+    if (item.hasNotes) title.append(" ", notesMarker());
     if (item.detail) title.append(element("span", "today-next__detail", ` · ${item.detail}`));
     const glyph = element("span", "today-next__glyph", item.glyph);
     // A follow-up's → opens Followed up… (onClick reads data-action).

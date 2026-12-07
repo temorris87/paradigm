@@ -24,7 +24,9 @@
 //                              snippet?, at?, task?, file?, addSubtask?, next?,
 //                              cellClasses?, folder?, tip?, chip?, chips?, bullet?, doc?,
 //                              reveal?, inert?, meta?, context?, subheading?, count?, group?,
-//                              overdue?, under? }]
+//                              overdue?, under?, hasNotes? }]
+//                              hasNotes: a task row (never a subtask line) whose notes aren't
+//                              blank: the notes marker after its title (tasks/task-marker.js)
 //                              subheading: a task group's key ("late", ... "done"): a line
 //                              heading the rows under it (title, count), not a row the cursor
 //                              stops on (tasks/task-groups.js); group: a task row's group;
@@ -116,6 +118,7 @@ import { firstName, lastTogether, meetingsThisMonth, owedTo, soonDay, toRaise } 
 import { historyCounts } from "../history/history-model.js";
 import { agreedRows } from "../notes/capture-model.js";
 import { textTemplatesIn } from "../templates/templates-model.js";
+import { hasNotes } from "../tasks/task-marker.js";
 
 const REMOVE = Object.freeze({ key: "remove", label: "Remove" });
 const ROLE = Object.freeze({ key: "role", label: "Role…" });
@@ -278,7 +281,7 @@ export const HUB_SECTIONS = [
     rows: (ctx, person) => owedTo(ctx.tree, ctx.tasks, person.id).map((entry) => {
       const today = localDay(ctx.today ?? new Date());
       return {
-        id: entry.note.id, title: entry.task.title, depth: 0, task: entry.task.id, done: false,
+        id: entry.note.id, title: entry.task.title, depth: 0, task: entry.task.id, done: false, hasNotes: hasNotes(entry.task),
         chips: dueChips(entry.task.due, today),
         detail: [entry.hub?.title ?? "", placedText(ctx, entry.task.id)].filter(Boolean).join(" · "),
         actions: [DONE, EDIT, DELEGATE],
@@ -787,6 +790,7 @@ function taskRows(ctx, owner, entry, { delegate = true } = {}) {
     late: isLate(ctx, task),
     task: task.id,
     done: task.done,
+    hasNotes: hasNotes(task),
     expanded: open,
     snippet: open && task.notes ? task.notes : "",
     actions: archived ? [] : [task.done ? UNDONE : DONE, EDIT,
@@ -1025,7 +1029,7 @@ function personTaskRow(ctx, entry) {
   const today = localDay(ctx.today ?? new Date());
   const theirs = task.delegate_id !== null && task.delegate_id !== undefined;
   return {
-    id: note.id, title: task.title || "(no text)", depth: 0, task: task.id, done: false, late: false,
+    id: note.id, title: task.title || "(no text)", depth: 0, task: task.id, done: false, late: false, hasNotes: hasNotes(task),
     chips: [{ text: theirs ? "They owe" : "I owe", tone: "neutral" },
       ...(theirs ? followChips(task.follow_up, today) : dueChips(task.due, today))],
     detail: [hub?.title ?? "", placedText(ctx, task.id)].filter(Boolean).join(" · "),
@@ -1047,6 +1051,7 @@ export function waitingRow(ctx, entry, withPerson = true) {
     late: Boolean(task.follow_up && task.follow_up < today),
     task: task.id,
     done: task.done,
+    hasNotes: hasNotes(task),
     actions: [DONE, TAKE_BACK],
   };
 }

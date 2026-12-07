@@ -120,6 +120,25 @@
   white-space: nowrap;
 }
 
+/* A done task with notes (spec 106): as on a dashboard's rows (hub.css), the title and the
+   marker after it in a box sized as the title is; the title gives way, never the marker. */
+.history__titled {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: baseline;
+  gap: var(--sp-1);
+  min-width: min(50%, 8rem);
+}
+
+.history__titled > .history__row-title {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.history__titled > .notes-marker {
+  flex: none;
+}
+
 .history__detail {
   flex: 0 100 auto;
   min-width: 0;

@@ -32,7 +32,8 @@
 //                                    item: { key, group, kind: task | followup | question,
 //                                    reason, reasonKind (overdue | followup | carried | due |
 //                                    asked), glyph, title, detail, estimate, place, placed, id,
-//                                    taskId?, questionId? }
+//                                    taskId?, questionId?, hasNotes? } (hasNotes: a task's notes
+//                                    aren't blank: the notes marker, tasks/task-marker.js)
 //   projectRows(ctx)                 live projects (on hold last, then by area and title) with
 //                                    their open tasks: { id, title, onHold, open, area }
 //   contextOf(ctx, now)              the note window's strip: { block, next } (block: the task
@@ -53,6 +54,7 @@ import { estimateText, openCount, taskEntries } from "../tasks/tasks-model.js";
 import { addWorkingDays, dayCapacity, freeGaps, hoursText, isWorkingDay, workingSpans } from "../week/capacity.js";
 import { dayText } from "../ui/dates.js";
 import { openQuestions } from "./today-facts.js";
+import { hasNotes } from "../tasks/task-marker.js";
 
 // A gap shorter than this isn't worth a line on the timeline.
 const MIN_GAP = 30;
@@ -252,7 +254,8 @@ function taskItem(ctx, entry, reason, reasonKind, kind, now) {
   const where = [person?.title, hub?.title ?? note.title, entry.parent ? `in ${entry.parent.title}` : ""].filter(Boolean).join(" · ");
   const placement = kind === "followup" ? { place: "nudge", placed: false } : placementOf(ctx, task.id, now);
   return { key: `task:${task.id}`, kind, reason, reasonKind, glyph: kind === "followup" ? "→" : "☐", title: task.title,
-    detail: where, estimate: estimateText(task.estimate_min), ...placement, id: note.id, taskId: task.id, hubId: hub?.id ?? null };
+    detail: where, estimate: estimateText(task.estimate_min), ...placement, id: note.id, taskId: task.id, hubId: hub?.id ?? null,
+    hasNotes: hasNotes(task) };
 }
 
 /** Where a task is on the calendar: "in calendar" (a block later), "15:00" (today), or the

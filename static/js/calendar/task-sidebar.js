@@ -9,7 +9,8 @@
 //                                           onFile(ids, hubId, after), onIgnore(ids, after), onFilter(),
 //                                           onOffDown?(kind, event) });   kind: "time_off" | "sick"
 //     after: the focus keys to land on once the rows are gone (side.focusPending(after))
-//   side.draw({ tree, tasks, sessions, pending, hubs, today, monday })   hubs: the live hubs
+//   side.draw({ tree, tasks, sessions, pending, hubs, today, monday })   hubs: the live hubs; a
+//     task whose notes aren't blank shows the notes marker after its title (tasks/task-marker.js)
 //   Over the tasks, the task tabs (spec 065, 074, tasks/task-tabs.js): Late Tasks, Follow Up, ...
 //   as icons with their counts; a group's tab shows its tasks alone, under no subheading. The
 //   chosen tab is remembered in localStorage (TAB_STORE); a tab gone empty stays chosen; with
@@ -30,6 +31,7 @@ import { OTHER_NOTES, trayCounts, trayGroups, trayTab, weekEnd } from "../week/t
 import { OFF_KINDS } from "../week/time-off-model.js";
 import { isTab, openingTab, stepTab } from "../tasks/task-groups.js";
 import { taskTabs } from "../tasks/task-tabs.js";
+import { hasNotes, notesMarker } from "../tasks/task-marker.js";
 
 export const HUB_STORE = "paradigm.week.trayHub";
 export const TAB_STORE = "paradigm.week.trayTab";
@@ -192,7 +194,9 @@ export class TaskSidebar {
           if (index) line.append(" · ");
           line.append(tone ? element("span", `cal-task__tone cal-task__tone--${tone}`, text) : text);
         });
-        grip.append(element("span", "cal-task__title", entry.task.title || "(no text)"), line);
+        const title = element("span", "cal-task__title", entry.task.title || "(no text)");
+        if (hasNotes(entry.task)) title.append(" ", notesMarker());
+        grip.append(title, line);
         grip.title = "Open its note";
         grip.addEventListener("pointerdown", (event) => {
           if (event.button === 0) this.handlers.onTaskDown(entry, event);
