@@ -25,6 +25,7 @@ from paradigm.api.timesheet import TimesheetApi
 from paradigm.api.topics import TopicsApi
 from paradigm.api.oncall import OnCallApi
 from paradigm.api.trash import TrashApi
+from paradigm.api.windows import OpenWindow, WindowsApi
 from paradigm.api.worked import WorkedApi
 from paradigm.browser.opener import open_app_window, open_in_tab
 from paradigm.config import Config, parse_args
@@ -41,7 +42,7 @@ from paradigm.db.notes_repo import NoteRepository
 from paradigm.db.people_repo import PeopleRepository
 from paradigm.db.records_repo import RecordRepository
 from paradigm.db.search_repo import SearchRepository
-from paradigm.db.special_hubs_repo import TemplatesArea
+from paradigm.db.special_hubs_repo import Notepad, TemplatesArea
 from paradigm.db.task_history import TaskHistory
 from paradigm.db.tasks_repo import TaskRepository
 from paradigm.db.templates_repo import TemplateRepository
@@ -64,6 +65,8 @@ from paradigm.web.server import ParadigmServer
 log = logging.getLogger("paradigm")
 
 OpenUrl = Callable[[str], object]
+# The config -> how a second app window (the notepad) is opened; None: it isn't.
+WindowOpener = Callable[[Config], Optional[OpenWindow]]
 STOP_POLL_SECONDS = 0.25
 
 
@@ -136,6 +139,14 @@ def browser_opener(config: Config) -> OpenUrl:
     return open_app_window if config.app_window else open_in_tab
 
 
+def notepad_opener(config: Config) -> Optional[OpenWindow]:
+    """Only an app window, never a tab: with --tab, or no app-window browser, no notepad.
+    --no-browser too: a server meant to open no windows must not open one when asked."""
+    if not (config.app_window and config.open_browser):
+        return None
+    return lambda url: open_app_window(url, fallback=False)
+
+
 def stop_server(server: ParadigmServer, reason: str) -> None:
     """Once stopping, another Ctrl-C must not cut it short: the tidy-up and closing the
     database would be skipped, and the log would never say "Paradigm stopped"."""
@@ -145,9 +156,10 @@ def stop_server(server: ParadigmServer, reason: str) -> None:
         log.info("Paradigm stopped")
 
 
-def build_server(config: Config, presence: Presence) -> ParadigmServer:
+def build_server(config: Config, presence: Presence,
+                 window_opener: WindowOpener = notepad_opener) -> ParadigmServer:
     server = bind_server(config)
-    install_apis(server, config, presence)
+    install_apis(server, config, presence, window_opener)
     return server
 
 
@@ -155,8 +167,10 @@ def bind_server(config: Config) -> ParadigmServer:
     return ParadigmServer((config.host, config.port), Router(), config.static_dir)
 
 
-def install_apis(server: ParadigmServer, config: Config, presence: Presence) -> None:
-    """The database opens only once the port is ours, so a second launch never touches it."""
+def install_apis(server: ParadigmServer, config: Config, presence: Presence,
+                 window_opener: WindowOpener = notepad_opener) -> None:
+    """The database opens only once the port is ours, so a second launch never touches it.
+    window_opener: how POST /api/window/notepad opens its window (injected in tests)."""
     try:
         db = open_database(config)
         server.on_close.append(db.close)
@@ -212,6 +226,7 @@ def install_apis(server: ParadigmServer, config: Config, presence: Presence) -> 
     TopicsApi(TopicRepository(db)).register(server.router)
     OnCallApi(OnCallRepository(db)).register(server.router)
     WorkedApi(WorkedRepository(db)).register(server.router)
+    WindowsApi(Notepad(db), config.browser_url, window_opener(config)).register(server.router)
 
 
 def empty_trash(trash: TrashRepository) -> int:

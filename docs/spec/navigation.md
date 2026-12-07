@@ -241,7 +241,8 @@ How the app behaves. Kept up to date by each feature that changes it.
   on the right one card each, scrolling as one page: clicking an entry scrolls its card to the
   top, and the entry of the card at the top is lit (at the foot, the entry clicked stays lit).
   The cards: **Note window** (radios By screen, Right third, Whole screen; saved at once, and
-  Right third moves an open note window there now), **Key Hints** (one switch, Show the
+  Right third moves an open note window there now; since feature 110 it places both windows,
+  the main window and the notepad at the next launch), **Key Hints** (one switch, Show the
   key-hint bar, off by default; see Key-hint bar, 2026-11-28), **Codes and Hours**, **Holidays** and
   **Time Off and Sick Time** (the Week's old Settings tab, its fields, lists and Save), **Linked
   Folders** (each folder linked to a hub: the hub's title, which opens it, the path, and
@@ -461,15 +462,46 @@ How the app behaves. Kept up to date by each feature that changes it.
   `--tab` always opens a tab (Tyson, 2026-12-07); `--no-browser` opens nothing. The note
   window still opens as a popup window, links that open in a new tab go to that browser's
   normal window, and closing the app window stops Paradigm as closing the last tab does. The
-  log says `Opened in an app window (Microsoft Edge)` or `Opened in a browser tab`. Chrome
-  and Edge remember the app window's size and place.
+  log says `Opened in an app window (Microsoft Edge)` or `Opened in a browser tab`. Since
+  feature 110 the app window places itself at launch (below: Window layout on launch).
+- Window layout on launch (feature 110, Tyson, 2026-12-07): on a wide screen (the note
+  window's rule: `availWidth >= 2400` CSS px and over 2.1 times as wide as tall, so any
+  resolution and scaling, e.g. the work screen's 3840×1600) the main window moves to the left
+  2/3 of the available area, full height, its right edge on the note window's left edge (the
+  same device-pixel rounding, no gap); a notepad opens on the right third. On a laptop the
+  main window fills the available area: a maximised look with the taskbar and title bar, not
+  F11 full screen, and no notepad opens at launch (Tyson, 2026-12-07); the first note opened
+  opens the note window full screen, as before. Settings' Note Window card drives both
+  windows: Right Third always gives the 2/3 + 1/3 split and the notepad, Whole Screen both
+  windows full size and no notepad. The main window is placed only in an app window (a normal
+  tab can't move itself) and only on its first load in the session, so a window moved by hand
+  stays and a reload doesn't move it back; each launch places it again (nothing remembered
+  across launches).
+  - The notepad (Tyson, 2026-12-07): one Inbox note titled "Notepad", made the first time it is
+    needed ("Notepad (2)" if the title is taken by a filed note). It is recorded as the
+    notepad wherever it goes and isn't protected: it can be renamed, filed, moved or trashed
+    like any note (Tyson, 2026-12-07); trashed, the next launch makes a new one, and restoring
+    the old one doesn't make it the notepad again.
+  - The server opens it (Tyson, 2026-12-07): a page can't open a window nobody clicked for, so
+    the main window, when the windows split and no note window answers, calls
+    `POST /api/window/notepad`, and the server opens a second app window at
+    `/note.html?note=ID&notepad=1`, which places itself on the right third. A second call
+    within 10 s is refused, so a reload loop can't stack windows. With `--tab`, `--no-browser`,
+    or no app-window browser, nothing is placed and no notepad opens; it never opens as a tab.
+  - Opening another note takes over the notepad window: Enter on a note in the main window
+    sends it there (it loads the note and comes forward) and no third window appears. The
+    windows find each other by message (`static/js/windows/note-presence.js`), as they are
+    in separate browser groups. Its Dashboard, Home and the other main-window pages go to the
+    main window that is there and never open a second one. Closing the notepad window is
+    fine: the next note opened opens a note window as before.
 - Two windows (Tyson, 2026-11-22): the main window (`/`, left 2/3 of the ultrawide) shows
   dashboards and pages and never edits text; the note window (`/note.html`) is where notes
   are written. Opening any note in the main window that isn't a hub or a person (tree, a
   section row, Go to, the calendar) shows it in the one note window, reused. Its
   place: the right third, full height, on a wide screen (`availWidth >= 2400` CSS px and
   over 2.1 times as wide as tall), else the whole screen (the laptop); the main window's
-  Settings' Note window card can force either. The page can't place the main window itself. Once
+  Settings' Note window card can force either. The main window places itself only as an app
+  window at launch (feature 110, above); in a normal tab it stays where it is. Once
   `note.html` has loaded, the note window places itself again (first load only, so a second
   note opened in it doesn't move it), and choosing Right third in Settings re-places an open window, so
   a misplaced one is fixed without closing it (Tyson, 2026-11-26). The left edge falls on a

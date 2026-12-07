@@ -21,7 +21,7 @@ paradigm/                Python package
                          winreg, the LaunchServices plist or xdg-settings; any error None),
                          choose.py (the default if installed, else that order; pure),
                          opener.py (open_app_window: [path, --app=URL] detached, else
-                         open_in_tab: webbrowser.open; logs which)
+                         open_in_tab: webbrowser.open, never with fallback=False; logs which)
   web/                   server.py (ThreadingHTTPServer), handler.py, router.py,
                          static.py (serves static/), responses.py, security.py
                          (headers_for: the diagram frame page's own CSP)
@@ -63,6 +63,8 @@ paradigm/                Python package
                          /api/task/followed_up (db/follow_ups_repo.py);
                          worked.py (/api/worked?from=D&to=D: the days you worked on notes and
                          tasks, live ids only, for the Week's Worked On tab);
+                         windows.py (POST /api/window/notepad: finds or makes the notepad
+                         and opens it in a second app window, never a tab; 429 within 10 s);
                          answers.py (result or expected error -> response)
   db/                    (migrations: 001 notes, 002 images, 003 notes.kind for PARA hubs,
                          004 notes.area_id: a project's area, 005 notes.archived_at:
@@ -132,7 +134,7 @@ paradigm/                Python package
                          meetings and tasks; titles not indexed), 043 worked_days (day, kind
                          note|task, ref_id): the local days a note's body, a meeting's
                          agenda, an answer's text or a task's title or notes changed, the
-                         day only)
+                         day only), 044 special_hubs rebuilt: role 'notepad' allowed too)
                          connection.py (one locked connection, transactions, VACUUM at start
                          when worth it), migrate.py
                          (migrations/NNN_name.sql, PRAGMA user_version), notes_repo.py,
@@ -157,7 +159,9 @@ paradigm/                Python package
                          tasks_repo.py (tasks and subtasks 5 levels in all, delegation,
                          sessions; done closes the subtree, remove takes it; a task
                          with logged time is only marked removed),
-                         special_hubs_repo.py (the templates area: ensure() at start-up finds
+                         special_hubs_repo.py (Notepad.ensure: the recorded notepad while
+                         live, else an Inbox "Notepad", else a new one; unprotected, trashed
+                         means a new one. The templates area: ensure() at start-up finds
                          or makes it and gathers every template; area_in for new ones; it
                          is not trashed, archived or refiled while it holds templates),
                          templates_repo.py (a note_templates row makes a note kind
@@ -250,6 +254,11 @@ paradigm/                Python package
   waited on. No such browser, or `Popen` raising `OSError`, opens a tab with
   `webbrowser.open`. The log says "Opened in an app window (Microsoft Edge)" or "Opened in a
   browser tab", and why a fallback happened.
+- The notepad window (feature 110): `app.notepad_opener(config)` gives `POST
+  /api/window/notepad` `open_app_window(url, fallback=False)` only when both
+  `Config.app_window` and `Config.open_browser` are on; with `--tab` or `--no-browser` it is
+  None and the route answers `opened: false`. `build_server`/`install_apis` take it as
+  `window_opener`, so tests never start a browser.
 - The browser is sent to `http://paradigm.localhost:PORT/` (`Config.browser_url`), both on a
   fresh start and when a Paradigm is already running; the server binds and probes `127.0.0.1`
   only (`Config.url`). See `web/CLAUDE.md` for the Host allowlist and per-address storage.

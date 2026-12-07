@@ -1,7 +1,8 @@
 // The Settings page (&settings, the main window; the gear, g , and :settings open it): the
 // index of its sections on the left, one card per section on the right, scrolling as one page
-// (settings-model.js says which, in order). The Note window card picks where the note window
-// opens (windows/note-window.js); Key hints switches the key-hint bar of both windows
+// (settings-model.js says which, in order). The Note window card places both windows
+// (windows/note-window.js): the app on the left 2/3 and notes on the right third, or both the
+// whole screen; the main window takes its place, and the notepad opens, at the next launch; Key hints switches the key-hint bar of both windows
 // (ui/key-hints-pref.js); Codes and hours, Holidays and Time off are the timesheet's
 // (timesheet/time-settings.js); Linked folders are the app's /api/files, each unlinked as the
 // Files section does (files/file-commands.js); the Data folder comes from /api/about.
@@ -155,14 +156,15 @@ export class SettingsPage {
     this.cards.get("window").body.replaceChildren(group);
   }
 
-  /** Saved at once; an open note window moves to the right third now, as the menu did. */
+  /** Saved at once; an open note window moves to the right third now, as the menu did. The
+   * main window is placed (and the notepad opened) at the next launch. */
   pickWindowMode({ key, label, help }) {
     setWindowMode(key);
     if (key === "split") {
       this.changes?.send({ type: "place", to: "note", mode: "split" });
-      this.app().say(`Note window: ${label} (${help}). An open note window moves there now.`);
+      this.app().say(`Windows: ${label} (${help}). An open note window moves there now; this window at the next launch.`);
     } else {
-      this.app().say(`Note window: ${label} (${help}). Close the note window for it to open there next time.`);
+      this.app().say(`Windows: ${label} (${help}). Both windows take their place at the next launch.`);
     }
   }
 

@@ -28,6 +28,7 @@ import { followKeyHints } from "./ui/key-hints-pref.js";
 import { openKeysDialog } from "./ui/keys-dialog.js";
 import { shadowedMainActions, viewHints, viewKeyGroups, viewTable } from "./layout/view-keys.js";
 import { MAIN_WINDOW, forgetPlaced } from "./windows/note-window.js";
+import { startWindowLayout } from "./windows/launch-layout.js";
 import { SettingsPage } from "./settings/settings-page.js";
 import { aboutApi } from "./settings/about-api.js";
 import { calendarApi } from "./calendar/api.js";
@@ -155,6 +156,11 @@ const app = boot({
     };
   },
 });
+
+// Spec 110: this window says it is here (the notepad's Dashboard finds it), follows the note
+// window, and on its first load in an app window takes its place on the screen and asks the
+// server for the notepad beside it.
+startWindowLayout(app.changes);
 
 // The key-hint bar follows the view shown: every redraw (a page shown, left, the note opened),
 // and the Week's tabs.

@@ -6,10 +6,18 @@
 //   a wide screen (an ultrawide: at least 2400 CSS px wide and over 2.1 times as wide as
 //   tall)                         the right third, full height, beside the main window
 //   anything else (the laptop)    the whole screen
-// The page can place the windows it opens, never the window the launcher opened: the main
-// window is wherever it was put (browsers reopen windows where they were).
+// In an app window (the launcher's --app window, which has no location bar) the main window
+// places itself too, on its first load in the session: the left 2/3 beside the note window on a
+// wide screen, the whole available area on a laptop (spec 110). A normal tab can't move itself,
+// so it is left where it is. The notepad (the server opens it at launch, note.html?notepad=1)
+// places itself like a note window the main window opened.
 //
 //   isWideScreen(screen)                    pure
+//   splitsScreen(screen, mode)              whether the windows sit side by side; pure
+//   mainWindowBox(screen, mode, { ratio })  the main window's box: left of noteWindowBox's,
+//                                           its right edge on the note window's left; pure
+//   placeMainOnFirstLoad(win)               the main window, once loaded, in an app window
+//   isAppWindow(win)                        no location bar: the launcher's app window
 //   noteWindowBox(screen, mode, { border, ratio })   { left, top, width, height }; pure
 //     mode: "auto" (the rule above), "split" (always the right third), "full" (always all of it)
 //     border: Windows' invisible resize border, which the right third would grow by (left,
@@ -25,24 +33,31 @@
 //                                           don't inherit the note window's "placed" mark
 //   placeNoteWindow(win, mode)              places it again (Settings > Note window: Right third)
 //   windowMode() / setWindowMode(mode)      the setting, kept per browser
-//   openNoteWindow(id, { at, changes })     shows a note there; false when popups are blocked
+//   openNoteWindow(id, { at, changes })     shows a note there; false when popups are blocked.
+//                                           A note window this page didn't open (the notepad,
+//                                           note-presence.js) gets an "open" message instead
 //   openNoteWindow({ task }, { changes })   shows a task's notes there (note.html?task=ID)
 //   showMainWindow(message, changes)        brings the main window forward with a message:
 //                                           { type: "show", id } (a hub's dashboard) or
-//                                           { type: "view", key } (Home, People...)
+//                                           { type: "view", key } (Home, People...); with no
+//                                           opener and a main window there (note-presence.js)
+//                                           the message alone, never a second main window
+import { watching } from "./note-presence.js";
+
 export const NOTE_SHARE = 1 / 3;
 export const WIDE_MIN_WIDTH = 2400;
 export const WIDE_MIN_RATIO = 2.1;
 export const NOTE_WINDOW = "paradigm-note";
 export const MAIN_WINDOW = "paradigm-main";
 export const WINDOW_MODES = [
-  { key: "auto", label: "By Screen", help: "the right third on a wide screen, the whole screen on a laptop" },
-  { key: "split", label: "Right Third", help: "always beside the main window" },
-  { key: "full", label: "Whole Screen", help: "always over the main window" },
+  { key: "auto", label: "By Screen", help: "on a wide screen the app on the left 2/3 and notes on the right third; on a laptop both the whole screen" },
+  { key: "split", label: "Right Third", help: "always the app on the left 2/3 and notes on the right third, a notepad open at launch" },
+  { key: "full", label: "Whole Screen", help: "both windows the whole screen, no notepad at launch" },
 ];
 export const MAX_FRAME_BORDER = 10;
 const MODE_KEY = "paradigm.noteWindow";
 const PLACED_KEY = "paradigm.noteWindowPlaced";
+const MAIN_PLACED_KEY = "paradigm.mainWindowPlaced";
 
 export function isWideScreen(screen) {
   const width = screen.availWidth ?? screen.width ?? 0;
@@ -50,12 +65,29 @@ export function isWideScreen(screen) {
   return width >= WIDE_MIN_WIDTH && width / Math.max(height, 1) >= WIDE_MIN_RATIO;
 }
 
+/** Whether the note window goes on the right third, beside the main window, or over it. */
+export function splitsScreen(screen, mode = "auto") {
+  return mode === "split" || (mode === "auto" && isWideScreen(screen));
+}
+
+/** The main window's box: the whole available area, or the left of it up to the note window's
+ * left edge (the same device-pixel rounding, so the two meet with no gap). */
+export function mainWindowBox(screen, mode = "auto", { ratio = 1 } = {}) {
+  const left = screen.availLeft ?? 0;
+  const top = screen.availTop ?? 0;
+  const width = screen.availWidth ?? screen.width;
+  const height = screen.availHeight ?? screen.height;
+  if (!splitsScreen(screen, mode)) return { left, top, width, height };
+  const note = noteWindowBox(screen, mode, { ratio });
+  return { left, top, width: note.left - left, height };
+}
+
 export function noteWindowBox(screen, mode = "auto", { border = 0, ratio = 1 } = {}) {
   const left = screen.availLeft ?? 0;
   const top = screen.availTop ?? 0;
   const width = screen.availWidth ?? screen.width;
   const height = screen.availHeight ?? screen.height;
-  if (!isSplit(screen, mode)) return { left, top, width, height };
+  if (!splitsScreen(screen, mode)) return { left, top, width, height };
   const share = Math.round(width * NOTE_SHARE);
   // The right edge stays on the screen's (plus the border, off screen); the left edge moves
   // to a whole device pixel, so under 125% scaling it doesn't land between two.
@@ -79,10 +111,6 @@ export function isZoomed(win) {
 
 function frameSide(win) {
   return ((win.outerWidth ?? 0) - (win.innerWidth ?? 0)) / 2;
-}
-
-function isSplit(screen, mode) {
-  return mode === "split" || (mode === "auto" && isWideScreen(screen));
 }
 
 // The nearest whole CSS px (within 2) that is also a whole device pixel: at 125% every 4th
@@ -130,32 +158,47 @@ export function taskNotesUrl(taskId) {
   return `/note.html?${new URLSearchParams({ task: String(taskId) })}`;
 }
 
-export function openNoteWindow(id, { at = null, changes, screen = window.screen, mode = windowMode() } = {}) {
+// The note window this page opened (window.open finds it by name); a note window there that
+// isn't it (the notepad) is reached by message. Owned only while its closed is false: a real
+// window's is a boolean, so a stand-in without one never counts.
+let openedHere = null;
+
+export function openNoteWindow(id, { at = null, changes, screen = globalThis.window?.screen, mode = windowMode(),
+  presence = watching("note"), win = globalThis.window } = {}) {
   // { task }: a task's notes, else a note's id.
   const task = typeof id === "object" && id !== null ? id.task : undefined;
   const url = task === undefined ? noteWindowUrl(id, at) : taskNotesUrl(task);
   const message = task === undefined ? { type: "open", to: "note", id, at } : { type: "open", to: "note", task };
+  if (presence?.present && openedHere?.closed !== false) {
+    // It loads the note and brings itself forward (notes/app.js onMessage).
+    changes.send(message);
+    return true;
+  }
   const box = noteWindowBox(screen, mode);
   const features = `popup=yes,left=${box.left},top=${box.top},width=${box.width},height=${box.height}`;
   // An empty URL finds the named window without reloading it, if it is open.
-  const win = window.open("", NOTE_WINDOW, features);
-  if (!win) return false;
-  if (isBlank(win)) {
-    win.location.replace(url);
-    place(win, box);
+  const note = win.open("", NOTE_WINDOW, features);
+  if (!note) return false;
+  openedHere = note;
+  if (isBlank(note)) {
+    note.location.replace(url);
+    place(note, box);
   } else {
     changes.send(message);
   }
-  win.focus();
+  note.focus();
   return true;
 }
 
-export function showMainWindow(message, changes) {
+export function showMainWindow(message, changes, { presence = watching("main"), win = globalThis.window } = {}) {
   changes.send({ ...message, to: "main" });
   // The opener is the main window when it opened this one; else find it by name.
-  let main = window.opener && !window.opener.closed ? window.opener : null;
+  let main = win.opener && !win.opener.closed ? win.opener : null;
+  // No opener (the notepad, opened by the server): a main window that said it is there has the
+  // message; opening by name would make a second one, as it is in another browser group.
+  if (!main && presence?.present) return true;
   if (!main) {
-    main = window.open("", MAIN_WINDOW);
+    main = win.open("", MAIN_WINDOW);
     if (main && isBlank(main)) {
       const flag = message.folderId ? `${message.key}=${encodeURIComponent(message.folderId)}` : message.key;
       const url = message.type === "show" ? `/?note=${encodeURIComponent(message.id)}` : `/?${flag}`;
@@ -170,9 +213,33 @@ export function showMainWindow(message, changes) {
 /** Once note.html has loaded: the box again, now that the frame can be measured. Only in a
  * window the app opened, and only on its first load (a reload or the next note leaves it be). */
 export function placeOnFirstLoad(win = window, { storage = win.sessionStorage, mode = windowMode() } = {}) {
-  if (!win.opener || storage?.getItem(PLACED_KEY)) return false;
+  if (!(win.opener || isNotepad(win)) || storage?.getItem(PLACED_KEY)) return false;
   storage?.setItem(PLACED_KEY, "1");
   placeNoteWindow(win, mode);
+  return true;
+}
+
+/** The notepad the server opened at launch (note.html?notepad=1): it has no opener. */
+function isNotepad(win) {
+  try {
+    return new URLSearchParams(win.location?.search ?? "").get("notepad") === "1";
+  } catch {
+    return false;
+  }
+}
+
+/** The launcher's app window has no location bar; a normal tab can't move itself. */
+export function isAppWindow(win = window) {
+  return win.locationbar?.visible === false;
+}
+
+/** The main window, once loaded: on its first load in the session, in an app window only, it
+ * moves to its box. After that a window moved by hand stays; a reload doesn't move it back. */
+export function placeMainOnFirstLoad(win = window, { storage = win.sessionStorage, mode = windowMode() } = {}) {
+  if (!isAppWindow(win) || storage?.getItem(MAIN_PLACED_KEY)) return false;
+  storage?.setItem(MAIN_PLACED_KEY, "1");
+  const ratio = isZoomed(win) ? 1 : win.devicePixelRatio ?? 1;
+  place(win, mainWindowBox(win.screen, mode, { ratio }));
   return true;
 }
 

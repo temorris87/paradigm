@@ -8,6 +8,7 @@ import { noteHints } from "./layout/view-keys.js";
 import { drawKeyHints } from "./ui/key-hints.js";
 import { followKeyHints } from "./ui/key-hints-pref.js";
 import { placeNoteWindow, placeOnFirstLoad } from "./windows/note-window.js";
+import { announceWindow, watchWindows } from "./windows/note-presence.js";
 import { archiveControl } from "./hubs/archive-control.js";
 
 setNotePath("/note.html");
@@ -23,6 +24,10 @@ const app = boot({
   options: () => ({ buttons: { dashboard: $(".topbar__dashboard") } }),
 });
 startLiveSender(app);
+// Spec 110: the main window finds this one by message (it may not have opened it: the notepad),
+// and this one finds the main window the same way (its Dashboard opens no second one).
+announceWindow("note", app.changes, window);
+watchWindows("main", app.changes);
 
 // The key-hint bar: the editor's few keys that matter most, and Tab when the note has its
 // sections sheet. No ?: here it is the editor's search backwards.

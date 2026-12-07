@@ -29,12 +29,15 @@ OpenTab = Callable[[str], object]
 
 
 def open_app_window(url: str, platform: str = sys.platform, find: Optional[Callable[[], Optional[Browser]]] = None,
-                    popen: Callable[..., Any] = subprocess.Popen, open_tab: OpenTab = webbrowser.open) -> bool:
-    """True when an app window was asked for; False when it fell back to a tab."""
+                    popen: Callable[..., Any] = subprocess.Popen, open_tab: OpenTab = webbrowser.open,
+                    fallback: bool = True) -> bool:
+    """True when an app window was asked for; False when it fell back to a tab, or, with
+    fallback False (a second window, such as the notepad), when nothing was opened."""
     browser = (find or (lambda: find_browser(platform)))()
     if browser is None:
         log.info("No Chrome, Edge, Brave or Chromium found for an app window")
-        open_in_tab(url, open_tab)
+        if fallback:
+            open_in_tab(url, open_tab)
         return False
     try:
         popen(app_command(browser, url), stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
@@ -42,7 +45,8 @@ def open_app_window(url: str, platform: str = sys.platform, find: Optional[Calla
     except OSError as error:
         # The browser was moved or deleted since it was found, or may not be run.
         log.warning("Could not start %s (%s): %s", browser.name, browser.path, error)
-        open_in_tab(url, open_tab)
+        if fallback:
+            open_in_tab(url, open_tab)
         return False
     log.info("Opened in an app window (%s)", browser.name)
     return True
