@@ -464,23 +464,23 @@ Features in build order. "build feature" takes the first unchecked item.
   2,000 images, 2 years of meetings) in a temporary --data folder. Time startup, dashboards,
   Today, the Week, the palette's search, saving and typing on Live against written budgets. A
   report in docs/ says what is slow, and each problem is suggested as its own backlog item. (done 2026-12-06)
-- [ ] Same-origin request limits: a note can't make the server touch a path or hold a stream.
+- [x] Same-origin request limits: a note can't make the server touch a path or hold a stream.
   `/api/` refuses any `Sec-Fetch-Dest` but `empty` (`/api/image` also takes `image`); Markdown
   images may only be `http(s)` or `/api/image?id=N`; folder and file paths refuse UNC and device
-  paths (docs/security/app-review-2026-12-06.md SEC-001, SEC-002).
-- [ ] Safe file opening: Open File refuses programs and scripts (`.exe`, `.bat`, `.hta`, `.lnk`,
+  paths (docs/security/app-review-2026-12-06.md SEC-001, SEC-002). (done 2026-12-06)
+- [x] Safe file opening: Open File refuses programs and scripts (`.exe`, `.bat`, `.hta`, `.lnk`,
   `.ps1`, `.js` and the like), and folders can only be linked or browsed inside the OneDrive
-  folders (SEC-003, SEC-004).
-- [ ] Safe .msg reading: an Outlook file is read with a cap on the bytes read across all its
-  streams, and before the database is locked, so a crafted one can't freeze the app (SEC-013).
-- [ ] Fast backlinks: resolve wiki links through a title index and a reverse link index kept
+  folders (SEC-003, SEC-004). (done 2026-12-06)
+- [x] Safe .msg reading: an Outlook file is read with a cap on the bytes read across all its
+  streams, and before the database is locked, so a crafted one can't freeze the app (SEC-013). (done 2026-12-06)
+- [x] Fast backlinks: resolve wiki links through a title index and a reverse link index kept
   with the link index, so a person's dashboard (and its Backlinks card) no longer resolves every
   link in every note on each draw; open a dashboard with one redraw, not two. Today a busy
-  person's dashboard takes 45 s on the big sample set (budget 500 ms; docs/performance.md).
-- [ ] No hidden redraws: while a page (Live, Today, the Week...) covers the dashboard, a change
+  person's dashboard takes 45 s on the big sample set (budget 500 ms; docs/performance.md). (done 2026-12-06)
+- [x] No hidden redraws: while a page (Live, Today, the Week...) covers the dashboard, a change
   redraws only the page shown, and the dashboard is drawn when it shows again, so a save in the
-  note window never stalls Live (11 s on the big sample set; docs/performance.md).
-- [ ] Shared task entries: build the task entries once per draw and group tasks and records by
+  note window never stalls Live (11 s on the big sample set; docs/performance.md). (done 2026-12-06)
+- [x] Shared task entries: build the task entries once per draw and group tasks and records by
   note once, so a big project's dashboard (History counts, People card) and Today's Projects
   card stop rebuilding all tasks per meeting, person and project (528 ms on the big sample set,
-  budget 500 ms; docs/performance.md).
+  budget 500 ms; docs/performance.md). (done 2026-12-06)
