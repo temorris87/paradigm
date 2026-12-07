@@ -208,6 +208,11 @@ them to every card; count a meeting's captured tasks and records from maps group
 made once per draw; and open with one redraw. The same shared entries take most of the first
 load's 400 ms in Today's Projects card.
 
+Built in feature 102 (2026-12-06): the task entries, each kind's records and their groupings
+by note, meeting, hub and person are built once per (tree, tasks) or (tree, records), and
+History's counts once per project, in `static/js/notes/memo.js`. The single redraw on open is
+feature 100's. Not re-timed here yet.
+
 ## Suggested backlog items
 
 One per miss, in `backlog.md`'s style, for Tyson to add if he agrees (they are not in the

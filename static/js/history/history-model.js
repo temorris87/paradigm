@@ -12,13 +12,16 @@
 //   filterRows(rows, tab, query)    the tab's rows whose title or detail holds the query's words
 //   weekGroups(rows, today)         [{ monday, label, rows }]: "This Week · 23–29 Nov", "16–22 Nov"
 //   pageOf(groups, weeks)           { groups: the first weeks, more: whether any are left }
-//   historyCounts(ctx, project)     tabCounts of its rows: the project page's footers say these
+//   historyCounts(ctx, project)     tabCounts of its rows: the project page's footers say these;
+//                                   counted once per (tree, tasks, records, meetings, project,
+//                                   minute), so the four footers share one pass (frozen)
 //   answerLine(body)                a question's answer, first line: the server adds the answer
 //                                   as the note's last paragraph ("" when it has no text)
 import { localDay, meetingEnded } from "../meetings/meeting-days.js";
 import { attendeesOf, meetingsOn, shortTitle } from "../meetings/meetings-model.js";
 import { decisionOrder, isOpen, recordsOn } from "../records/records-model.js";
-import { taskEntries } from "../tasks/tasks-model.js";
+import { memoised } from "../notes/memo.js";
+import { taskEntries, tasksByNote } from "../tasks/tasks-model.js";
 import { weekRange } from "../ui/dates.js";
 import { addDays } from "../ui/days.js";
 
@@ -97,7 +100,7 @@ function timeSeq(time) {
 /** "2 tasks, 1 question captured": what came out of a meeting ("" when nothing did). */
 function capturedText({ tree, tasks, records }, meeting) {
   const counts = [
-    [tasks ? tasks.all().filter((task) => task.note_id === meeting.id).length : 0, "task"],
+    [tasks ? tasksByNote(tasks).get(meeting.id)?.length ?? 0 : 0, "task"],
     [records ? recordsOn(tree, records, meeting, "decision").length : 0, "decision"],
     [records ? recordsOn(tree, records, meeting, "question").length : 0, "question"],
   ].filter(([n]) => n);
@@ -128,8 +131,14 @@ function answeredRows({ tree, records }, project, answers) {
   }));
 }
 
+const countsMemo = new WeakMap();
+
+// The lists are rebuilt on each refresh and never changed; the minute is in the key because a
+// meeting that ends moves into History.
 export function historyCounts(ctx, project) {
-  return tabCounts(historyRows(ctx, project));
+  const minute = Math.floor((ctx.today ?? new Date()).getTime() / 60000);
+  return memoised(countsMemo, [ctx.tree, ctx.tasks, ctx.records, ctx.meetings, project.id, minute],
+    () => Object.freeze(tabCounts(historyRows(ctx, project))));
 }
 
 export function tabCounts(rows) {

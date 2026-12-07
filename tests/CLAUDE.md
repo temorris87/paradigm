@@ -142,6 +142,12 @@ tests/js/                index.html runner, harness.js, fakes.js, editor-helpers
                          plain Projects card, < > wrapping, a and m following the tab, a click
                          remembered, the cursor kept in the card, z not folding it, trashed
                          rows, selectNote, an area's, the note window;
+                         test_shared_entries.js: the shared task entries and records
+                         (102): built once per (tree, tasks) or (tree, records), new lists
+                         after a refresh, frozen (a caller that edits one throws), the
+                         groupings by note, meeting, hub and person, openCount agreeing
+                         with tasksOn, waitingOn / owedTo lists a caller may sort,
+                         History's counts shared by the four footers;
                          markdown-sample.html: dev-only page rendering every Markdown construct
 ```
 

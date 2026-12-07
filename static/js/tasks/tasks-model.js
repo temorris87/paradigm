@@ -11,7 +11,13 @@
 //   tasks.ancestorsOf(id)                 the tasks above it, the top-level task first
 //   taskEntries(tree, tasks)              [entry] of every task, subtasks too, each after its
 //                                         parent: entry { task, note, hub, depth, archived,
-//                                         parent (the task right above, or null), ancestors }
+//                                         parent (the task right above, or null), ancestors }.
+//                                         Built once per (tree, tasks) and shared: frozen, so
+//                                         copy it before sorting
+//   entriesByNote(tree, tasks)            Map note id -> [entry] on that note (subtasks too),
+//                                         in taskEntries order; shared and frozen
+//   tasksByNote(tasks)                    Map note id -> [task] on that note (subtasks too,
+//                                         notes not in the tree too); shared and frozen
 //   taskTree(tasks, id)                   the task page's subtask rows: [{ task, depth, parent }]
 //                                         of everything under it, in tree order; depth 1 for
 //                                         its direct subtasks
@@ -43,6 +49,7 @@
 //   estimateText(minutes)                 "1.5 h", "45 min", "" for none
 import { hubOf, isArchived } from "../notes/hub-groups.js";
 import { hubScope } from "../people/people-model.js";
+import { frozenList, groupedBy, memoised } from "../notes/memo.js";
 
 /** A task and at most 4 levels of subtasks under it (the server refuses deeper). */
 export const MAX_TASK_DEPTH = 5;
@@ -112,12 +119,31 @@ function entryOf(tree, task, depth, parent = null, ancestors = []) {
     archived: isArchived(tree, task.note_id) };
 }
 
+const entriesMemo = new WeakMap();
+const byNoteMemo = new WeakMap();
+const tasksByNoteMemo = new WeakMap();
+const delegatedMemo = new WeakMap();
+
+// Both lists are rebuilt on every refresh and never changed, so one build serves every card,
+// person and project of a draw.
 export function taskEntries(tree, tasks) {
+  return memoised(entriesMemo, [tree, tasks], () => frozenList(buildEntries(tree, tasks)));
+}
+
+function buildEntries(tree, tasks) {
   const order = new Map(tree.inOrder().map((note, index) => [note.id, index]));
   const tops = tasks.all().filter((task) => tree.has(task.note_id) && tasks.isTop(task))
     .sort((a, b) => (order.get(a.note_id) ?? 0) - (order.get(b.note_id) ?? 0) || byPosition(a, b));
   return tops.flatMap((task) => [entryOf(tree, task, 0), ...taskTree(tasks, task.id)
     .map((row) => entryOf(tree, row.task, row.depth, row.parent, tasks.ancestorsOf(row.task.id)))]);
+}
+
+export function entriesByNote(tree, tasks) {
+  return memoised(byNoteMemo, [tree, tasks], () => groupedBy(taskEntries(tree, tasks), (entry) => entry.task.note_id));
+}
+
+export function tasksByNote(tasks) {
+  return memoised(tasksByNoteMemo, [tasks], () => groupedBy(tasks.all(), (task) => task.note_id));
 }
 
 /** The notes whose tasks a page lists: the owner and everything inside it. */
@@ -142,7 +168,12 @@ function withSubtasks(tasks, entry) {
 }
 
 export function openCount(tree, tasks, owner) {
-  return tasksOn(tree, tasks, owner).filter((entry) => !entry.task.done).length;
+  const byNote = entriesByNote(tree, tasks);
+  let count = 0;
+  for (const id of ownedNotes(tree, owner)) {
+    for (const entry of byNote.get(id) ?? []) if (entry.depth === 0 && !entry.task.done) count += 1;
+  }
+  return count;
 }
 
 export function subtaskText(entry) {
@@ -153,11 +184,19 @@ export function subtaskText(entry) {
 
 export function waitingOn(tree, tasks, personId = null) {
   const follow = (entry) => entry.task.follow_up || "9999-12-31";
-  return taskEntries(tree, tasks)
-    .filter((entry) => entry.task.delegate_id !== null && !entry.task.done && !entry.archived
-      && (personId === null || entry.task.delegate_id === personId))
+  const delegated = openDelegated(tree, tasks);
+  return (personId === null ? delegated.all : delegated.byPerson.get(personId) ?? [])
     .map((entry) => withSubtasks(tasks, entry))
     .sort((a, b) => follow(a).localeCompare(follow(b)));
+}
+
+/** The open delegated tasks in live hubs: all, and by whom they wait on. */
+function openDelegated(tree, tasks) {
+  return memoised(delegatedMemo, [tree, tasks], () => {
+    const all = frozenList(taskEntries(tree, tasks)
+      .filter((entry) => entry.task.delegate_id !== null && !entry.task.done && !entry.archived));
+    return { all, byPerson: groupedBy(all, (entry) => entry.task.delegate_id) };
+  });
 }
 
 export function openTasks(tree, tasks, { hubId = null, text = "" } = {}) {
