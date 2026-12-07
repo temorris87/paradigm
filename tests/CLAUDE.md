@@ -110,6 +110,9 @@ tests/js/                index.html runner, harness.js, fakes.js, editor-helpers
                          test_leader_menu.js: the \ menu's lines per kind and place, its
                          keys, a resting pointer, and the editor's leader event with and
                          without a host;
+                         test_timestamp.js: :now and \ n (105): the heading's day, weekday
+                         and padded time, where it goes (a line with text, a blank line, an
+                         empty note), insert mode on the empty line, one undo step;
                          test_archive_control.js: which heads have Archive / Restore (none
                          on the Templates area or a nested note), a click flipping it, a
                          409 shown with nothing redrawn, the Archive rows' Restore and r;

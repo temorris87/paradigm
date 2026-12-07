@@ -81,7 +81,8 @@ Paths from the repo root. Update this layout when the structure here changes.
   completion source that reads the cursor's place (`editor.contextCompletion`) and the lines
   Tab looks for a `‹blank›` in (`editor.blankScope`); Ctrl-Space (insert mode only) asks the
   source for everything there. `editor.insertLines(text, { insert: true, cursorAt, line })`
-  starts insert mode at the text's first `‹blank›`, else at the end of line `cursorAt` (`line`:
+  starts insert mode at the text's first `‹blank›`, else at the end of line `cursorAt` (one past
+  the text's last line: the line just after it, as `:now` uses; 105) (`line`:
   below that line, not the cursor's; `-1`: above the first line). A blank reached (inserted
   lines, Tab, a taken completion row) stays in the text as the *current blank*, the cursor at its start: the first character typed
   replaces it whole, Backspace deletes it, a completion row goes in its place; a move, a click,

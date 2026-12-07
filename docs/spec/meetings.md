@@ -77,7 +77,8 @@ How the app behaves. Kept up to date by each feature that changes it.
   - CAPTURE: `t` Task…, `q` Question…, `d` Decision… (`\t` `\q` `\d`; in visual mode on the
     selection), `u` Take Capture Back (`\u`, only on a line with a capture).
   - INSERT: `D` Diagram… (`:diagram`), `T` Table… (`:table`; not in a table or a fence), `p`
-    Template… (`:template`), `m` Meeting… (`:meeting`; the note is in a hub).
+    Template… (`:template`), `m` Meeting… (`:meeting`; the note is in a hub), `n` Timestamp
+    (`:now`).
   - THIS NOTE: `a` Attendees… (`:attendee`; a meeting), `w` With people… (`:with`; a decision
     or question), `s` Sort
     the Table (`:tsort`) and `c` Copy Table (`:tcopy`; the cursor in a table), `e` Export as a
@@ -92,6 +93,13 @@ How the app behaves. Kept up to date by each feature that changes it.
     j k Enter · Esc closes".
   - The lines come from the note commands' `menu` fields (`notes/commands.js`) and the editor's
     leader table, so `:`, the palette and `\` agree. Not in the main window (Tyson, 2026-11-28).
+- Timestamp (feature 105; `notes/timestamp.js`): `\ n` or `:now` (min 3) puts a dated heading
+  for a work log, such as `## 2026-12-08 Tue 14:30` (the ISO day as `{{date}}`, the weekday in
+  short English whatever the browser's language, the local time 24 h `HH:MM` as `{{time}}`), below
+  the cursor's line: a blank line first when that line has text; on a blank line the heading
+  takes that line; an empty note gets just the heading. An empty line follows it, and the cursor
+  ends there in insert mode. One change: `u` undoes all of it. No status message. In a note and
+  in a task's notes in the note window (Tyson, 2026-12-07); not in the main window's palette.
 - A meeting's Prep box (under its card):
   open questions its attendees are on, what they owe (late first), last time (the same name in
   the same hub before it); Add all to agenda. The Meetings page: Upcoming / Past / Needs Notes

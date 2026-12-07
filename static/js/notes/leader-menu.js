@@ -20,7 +20,7 @@ import { hubOf, isDecisionOrQuestion, isMeeting } from "./hub-groups.js";
 // The groups in order; a command group's lines in the order of its keys.
 export const LEADER_GROUPS = [
   { id: "capture", label: "Capture" },
-  { id: "insert", label: "Insert", keys: ["D", "T", "p", "m"] },
+  { id: "insert", label: "Insert", keys: ["D", "T", "p", "m", "n"] },
   { id: "note", label: "This Note", keys: ["a", "w", "s", "c", "e"] },
 ];
 

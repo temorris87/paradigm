@@ -126,6 +126,8 @@ How the app behaves. Kept up to date by each feature that changes it.
   once. When the note window closes or opens something else the chip goes and the card reads
   the saved notes again (once more a second later, for a save sent as the window closed). A
   task's notes never switch the main window to its Live page.
+  `\ n` and `:now` put a dated work-log heading there as in a note (feature 105, Tyson,
+  2026-12-07; `meetings.md`, the \ menu).
   A task on an archived note is read-only there too (feature 094): reached by its address or
   Back, its notes show but take no typing, paste or drop, and the status line says `"{title}" is
   on an archived note: read-only` once; archiving or restoring it in the main window locks or
