@@ -1,6 +1,6 @@
 // The Week's Worked On tab, its pure part (static/js/week/worked-model.js, spec 107): the
 // columns, the rows' words, their groups and order, each thing once, and the cursor's moves.
-import { firstCursor, moveCursor, rowAt, workedColumns } from "../../static/js/week/worked-model.js";
+import { firstCursor, keepCursor, moveCursor, rowAt, workedColumns } from "../../static/js/week/worked-model.js";
 import { NoteTree } from "../../static/js/notes/tree-model.js";
 import { DAYS, MONDAY, NOTES, opsLogs, sample } from "./worked-helpers.js";
 import { assertEqual, assertTrue, test } from "./harness.js";
@@ -80,4 +80,15 @@ test("worked: titles sort by number, so Ops log 2 comes before Ops log 10", () =
   const [monday] = workedColumns({ monday: MONDAY, today: MONDAY, days: [{ day: MONDAY, notes: logs.map((each) => each.id), tasks: [] }],
     ...sample({ notes: [...NOTES, ...logs] }) });
   assertEqual(monday.rows.filter((row) => row.title.startsWith("Ops log ")).map((row) => row.title.replace("Ops log ", "")).join(), "1,2,3,4,5,6,7,8,9,10,11,12");
+});
+
+test("worked: a redraw keeps the cursor on its row's key; a gone row keeps the place", () => {
+  const columns = [{ day: "2026-12-07", rows: [{ key: "edited:1" }, { key: "done:task:3" }] }];
+  const grown = [{ day: "2026-12-07", rows: [{ key: "edited:9" }, { key: "edited:1" }, { key: "done:task:3" }] }];
+  const cursor = { day: "2026-12-07", index: 1 };
+  assertEqual(rowAt(columns, cursor).key, "done:task:3", "the row under the cursor");
+  assertEqual(keepCursor(grown, cursor, "done:task:3").index, 2, "a row added above: the cursor follows its row");
+  assertEqual(keepCursor(grown, cursor, "done:task:99").index, 1, "its row gone: the same place");
+  assertEqual(keepCursor([{ day: "2026-12-07", rows: [] }], cursor, "done:task:3"), null, "nothing left: no cursor");
+  assertEqual(keepCursor(grown, null, undefined), null, "no cursor before: none");
 });

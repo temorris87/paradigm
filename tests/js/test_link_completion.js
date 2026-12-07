@@ -27,6 +27,11 @@ test("link completion: the unclosed [[ before the cursor, spaces included", () =
   assertEqual(openLinkAt(["[[Move|alias"], 0, 12), null, "an alias typed");
   assertEqual(openLinkAt(["```", "[[Move"], 1, 6), null, "inside a code fence");
   assertEqual(openLinkAt(["```", "x", "```", "[[Move"], 3, 6).query, "Move", "after the fence closes");
+  assertEqual(openLinkAt(["```mermaid", "    sub", "    ```", "[[Move"], 3, 6), null,
+    "a closer indented 4 spaces doesn't close the fence, as the renderer reads it");
+  assertEqual(openLinkAt(["  ```", "x", "   ```", "[[Move"], 3, 6).query, "Move", "a closer indented 3 spaces does");
+  assertEqual(openLinkAt(["````", "```", "[[Move"], 2, 6), null, "a shorter closer doesn't close a longer fence");
+  assertEqual(openLinkAt(["~~~", "```", "[[Move"], 2, 6), null, "nor does the other fence character");
   assertEqual(openLinkAt(["[[a]] [[b"], 0, 9).query, "b", "the last [[ counts");
 });
 

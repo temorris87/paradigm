@@ -12,7 +12,7 @@
 import { addDays, dateOf, localDay } from "../meetings/meeting-days.js";
 import { weekOf } from "../calendar/week-model.js";
 import { chip } from "../ui/chip.js";
-import { firstCursor, moveCursor, rowAt, workedColumns } from "./worked-model.js";
+import { firstCursor, keepCursor, moveCursor, rowAt, workedColumns } from "./worked-model.js";
 import { workedAction } from "./worked-keys.js";
 
 export class WorkedPage {
@@ -74,11 +74,12 @@ export class WorkedPage {
       this.app().fail?.(error);
     }
     if (ticket !== this.drawing) return;
+    const was = this.columns ? rowAt(this.columns, this.cursor)?.key : undefined;
     const app = this.app();
     const today = localDay(this.today());
     this.columns = workedColumns({ monday, today, tree: app.tree, tasks: app.tasks, meetings: app.meetings, records: app.records, days });
     const inside = this.root.contains(this.root.ownerDocument.activeElement);
-    const kept = rowAt(this.columns, this.cursor) ? this.cursor : null;
+    const kept = keepCursor(this.columns, this.cursor, was);
     this.cursor = kept ?? firstCursor(this.columns, today);
     const scrolled = this.columnScrolls();
     this.root.replaceChildren(...this.columns.map((column) => this.columnNode(column)));

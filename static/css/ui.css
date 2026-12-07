@@ -572,6 +572,11 @@
   color: var(--text-faint);
 }
 
+.palette__row--archived .palette__snippet mark {
+  background: var(--surface-sunken);
+  color: var(--text-faint);
+}
+
 /* "and 12 more": the Text group's last line, not a row. */
 .palette__more {
   margin: var(--sp-1) var(--sp-2);

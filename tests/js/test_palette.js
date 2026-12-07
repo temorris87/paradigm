@@ -328,6 +328,11 @@ test("palette: a Tasks group after Notes lists tasks, done ones and subtasks too
     "nothing typed: no Tasks group");
   const both = paletteGroups({ query: "acme", notes: [{ id: 1, title: "Acme", detail: "Projects" }], tasks: items, keys: KEYS });
   assertEqual(both.map((group) => group.label).join(), "Notes,Tasks", "Notes, then Tasks");
+  // All four together, in the order the spec gives: Notes, Tasks, Text, Pages.
+  const weekTask = { id: 20, title: "Plan the week", crumb: "", detail: "", done: false, doneDay: "" };
+  const all = paletteGroups({ query: "week", notes: [{ id: 1, title: "Week notes", detail: "Inbox" }], tasks: [weekTask],
+    keys: KEYS, text: { items: textItems(HITS, DESCRIBE), more: 0 } });
+  assertEqual(all.map((group) => group.label).join(), "Notes,Tasks,Text,Pages", "Notes, Tasks, Text, then Pages");
   const many = Array.from({ length: 30 }, (_, index) => ({ id: index, title: `Task ${index}`, crumb: "", detail: "", done: false, doneDay: "" }));
   assertEqual(matchTasks(many, "task").length, 20, "at most 20");
 });

@@ -154,7 +154,10 @@ export function openPalette(app, query = "") {
       const chosen = options[active];
       if (chosen) {
         box.setAttribute("aria-activedescendant", chosen.id);
+        // The last row of a group with "and n more" under it brings that line into view too.
+        const more = chosen.nextElementSibling?.classList.contains("palette__more") ? chosen.nextElementSibling : null;
         chosen.scrollIntoView?.({ block: "nearest" });
+        more?.scrollIntoView?.({ block: "nearest" });
       } else {
         box.removeAttribute("aria-activedescendant");
       }

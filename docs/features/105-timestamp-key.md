@@ -51,7 +51,7 @@ None.
 4. In a task's notes (note.html?task=ID), the `\` menu shows Timestamp, and `\ n` works and
    saves with the notes.
 5. `u` right after undoes the whole insert.
-6. The `\` menu's keys stay unique, and Timestamp is in the Insert group after Mermaid.
+6. The `\` menu's keys stay unique, and Timestamp is the Insert group's last line, after `m` (Meeting…, shown on hubs).
 7. The main window's palette doesn't list `:now`.
 
 ## Not in this feature

@@ -140,6 +140,17 @@ export function moveCursor(columns, cursor, action) {
 }
 
 /** The row a cursor is on, or null. */
+/**
+ * The cursor after a redraw: on the row with the same key in the same day when it is still
+ * there, so a row added above does not move the cursor onto another item; else where it was.
+ */
+export function keepCursor(columns, cursor, key) {
+  const column = columns.find((each) => each.day === cursor?.day);
+  const index = key === undefined || !column ? -1 : column.rows.findIndex((row) => row.key === key);
+  if (index >= 0) return { day: cursor.day, index };
+  return rowAt(columns, cursor) ? cursor : null;
+}
+
 export function rowAt(columns, cursor) {
   return columns.find((column) => column.day === cursor?.day)?.rows[cursor.index] ?? null;
 }

@@ -23,7 +23,9 @@ import { noteCrumb } from "./task-items.js";
 export const MAX_LINKS = 12;
 const OPEN = "[[";
 const CLOSE = "]]";
-const FENCE_LINE = /^\s*(`{3,}|~{3,})/;
+// CommonMark's fences, as the renderer and Mermaid read them: up to 3 spaces before the opener,
+// and a closer of the same character, at least as long, with nothing after it.
+const FENCE_OPENER = /^ {0,3}(`{3,}|~{3,})/;
 
 export function openLinkAt(lines, row, col) {
   const line = String(lines[row] ?? "");
@@ -32,8 +34,26 @@ export function openLinkAt(lines, row, col) {
   if (at < 0) return null;
   const query = before.slice(at + OPEN.length);
   if (/[\]|#[]/.test(query)) return null;
-  if (FENCE_LINE.test(line) || fenceStateAt(lines, row) !== null) return null;
+  if (inCodeFence(lines, row) || fenceStateAt(lines, row) === "math") return null;
   return { query, start: at + OPEN.length };
+}
+
+/** True when line `row` is a fence line or inside a fenced code block. */
+function inCodeFence(lines, row) {
+  let fence = null;
+  for (let index = 0; index <= row && index < lines.length; index += 1) {
+    const text = String(lines[index] ?? "");
+    if (!fence) {
+      const found = FENCE_OPENER.exec(text);
+      if (found) fence = found[1];
+      if (index === row) return Boolean(found);
+      continue;
+    }
+    if (index === row) return true;
+    const closes = new RegExp(`^ {0,3}${fence[0] === "`" ? "`" : "~"}{${fence.length},}\\s*$`).test(text);
+    if (closes) fence = null;
+  }
+  return false;
 }
 
 const itemsMemo = new WeakMap();
