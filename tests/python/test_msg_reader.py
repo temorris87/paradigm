@@ -2,10 +2,11 @@
 broken file refused with ValueError, fast."""
 import struct
 import time
+import tracemalloc
 import unittest
 from datetime import datetime, timedelta, timezone
 
-from msg_fixture import DELIVERY, SUBMIT, compound_file, properties, sample_msg
+from msg_fixture import DELIVERY, SUBMIT, compound_file, properties, sample_msg, shared_chain_msg
 from paradigm.files.msg_reader import read_msg
 
 UTC = timezone.utc
@@ -77,8 +78,8 @@ class MsgReaderTest(unittest.TestCase):
                     read_msg(data)
 
     def test_broken_chains_are_refused_fast(self) -> None:
-        name = "__substg1.0_1000001F"
-        streams = {"__substg1.0_0037001F": "Loop".encode("utf-16-le"), name: b"y" * 50_000}
+        name = "__substg1.0_0037001F"
+        streams = {name: b"y\x00" * 25_000, "__substg1.0_1000001F": b"z" * 5_000}
 
         def loop(fat, starts):
             fat[starts[name] + 5] = starts[name]
@@ -122,6 +123,66 @@ class MsgReaderTest(unittest.TestCase):
         struct.pack_into("<II", data, 0x44, 0, 0x7FFFFFFF)
         with self.assertRaises(ValueError):
             read_msg(bytes(data))
+
+
+
+WANTED = ["__substg1.0_{}{}".format(tag, kind) for tag in ("0037", "0C1A", "5D01", "0C1F")
+          for kind in ("001F", "001E")] + ["__properties_version1.0"]
+ENTRIES = 19_998  # with the root and the subject: 20,000 directory entries
+
+
+class CraftedMsgTest(unittest.TestCase):
+    """SEC-013: thousands of directory entries sharing one big chain are refused or read once
+    each, fast and in bounded memory, never copied per entry."""
+
+    def measure(self, data: bytes):
+        tracemalloc.start()
+        started = time.monotonic()
+        try:
+            try:
+                outcome = read_msg(data)
+            except ValueError as refused:
+                outcome = refused
+            _, peak = tracemalloc.get_traced_memory()
+        finally:
+            tracemalloc.stop()
+        self.assertLess(time.monotonic() - started, 5.0)
+        # Before the cap this was about 20 GB: one copy of the chain per entry.
+        self.assertLess(peak, 6 * len(data))
+        return outcome
+
+    def test_entries_naming_streams_the_reader_uses_are_refused(self) -> None:
+        names = [WANTED[index % len(WANTED)] for index in range(ENTRIES)]
+        self.assertIsInstance(self.measure(shared_chain_msg(names)), ValueError)
+
+    def test_entries_naming_one_stream_keep_its_first(self) -> None:
+        info = self.measure(shared_chain_msg(["__substg1.0_0037001F"] * ENTRIES))
+        self.assertEqual(info.subject, "x" * 500_000)
+
+    def test_entries_naming_other_streams_are_not_read(self) -> None:
+        names = ["__substg1.0_{:04X}001F".format(0x1000 + index % 0x1000) for index in range(ENTRIES)]
+        info = self.measure(shared_chain_msg(names))
+        self.assertEqual((info.sender, info.sender_email), ("", ""))
+
+    def test_a_real_shaped_message_with_streams_it_does_not_use(self) -> None:
+        # A body, an HTML body and an attachment-sized stream beside the ones read; a broken
+        # chain in one the reader doesn't use is no longer its business.
+        body = "__substg1.0_1000001F"
+
+        def break_body(fat, starts):
+            fat[starts[body] + 3] = starts[body]
+
+        streams = {"__substg1.0_0037001F": "Acme budget".encode("utf-16-le"),
+                   "__substg1.0_0C1A001E": "Pat Northwind".encode("cp1252"),
+                   "__substg1.0_5D01001F": "pat@northwind.example".encode("utf-16-le"),
+                   body: "Hello ".encode("utf-16-le") * 2_000,
+                   "__substg1.0_10130102": b"<p>Hello</p>" * 1_000,
+                   "__properties_version1.0": properties({SUBMIT: SENT})}
+        for patch in (None, break_body):
+            with self.subTest(broken_body=patch is not None):
+                info = read_msg(compound_file(streams, fat_patch=patch), tz=UTC)
+                self.assertEqual((info.subject, info.sender, info.sender_email, info.sent_at),
+                                 ("Acme budget", "Pat Northwind", "pat@northwind.example", "2026-11-20T14:30:05"))
 
 
 if __name__ == "__main__":

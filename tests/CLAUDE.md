@@ -22,7 +22,8 @@ tests/python/            unittest; helpers.py runs a real server on a free port
                          test_note_templates_files.py (was test_plans.py): text templates,
                          files, purge; test_files_api.py: the file routes over HTTP;
                          msg_fixture.py: writes sample Outlook .msg compound files, made-up
-                         senders and subjects only, never a real email)
+                         senders and subjects only, never a real email; shared_chain_msg:
+                         the crafted SEC-013 file, thousands of entries on one big chain)
 tests/js/                index.html runner, harness.js, fakes.js, editor-helpers.js,
                          highlight-helpers.js (a code
                          block's tokens as kind:text strings), reveals.js, test_*.js
