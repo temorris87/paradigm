@@ -4,7 +4,12 @@
 // one shows, if any, and its URL flag and history step. The dashboard stays open under them:
 // /?note=N&people, /?note=N&folder=4, /?note=N&task=12.
 //
-//   const views = new PageViews({ main, pages: { home, people, meetings }, history, noteUrl() });
+//   const views = new PageViews({ main, pages: { home, people, meetings }, history, noteUrl(),
+//     onDashboardCovered(), onDashboardShown() });
+//                                  called before a page first covers the dashboard (the app
+//                                  keeps its cards' scrolls) and when a page goes and it shows
+//                                  again (the app draws it if it changed while covered, and
+//                                  puts the scrolls back: spec 101)
 //   views.shown                    "home" | "people" | "meetings" | "trash" | null
 //   views.fromUrl(searchParams)    the view a URL asks for, or null
 //   views.show(key, history, flag?) history: "push" (a command or button), "replace" (the
@@ -63,8 +68,10 @@ export function viewLabel(key) {
 }
 
 export class PageViews {
-  constructor({ main, pages, history, noteUrl }) {
+  constructor({ main, pages, history, noteUrl, onDashboardCovered = () => {}, onDashboardShown = () => {} }) {
     this.main = main;
+    this.onDashboardCovered = onDashboardCovered;
+    this.onDashboardShown = onDashboardShown;
     this.pages = pages;
     this.history = history;
     this.noteUrl = noteUrl;
@@ -122,11 +129,14 @@ export class PageViews {
 
   setShown(key) {
     const left = this.shown;
+    // Before data-view: its CSS stops the cards' rows scrolling, which drops their scroll.
+    if (!left && key) this.onDashboardCovered();
     this.shown = key;
     if (key) this.main.dataset.view = key;
     else delete this.main.dataset.view;
     for (const [each, page] of Object.entries(this.pages)) page.section.hidden = each !== key;
     if (left && left !== key) this.pages[left]?.leave?.();
+    if (left && !key) this.onDashboardShown();
   }
 
   draw(ctx, crumbs) {

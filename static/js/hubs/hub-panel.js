@@ -84,6 +84,8 @@ export class HubPanel {
     // after the first draw, which would otherwise leave the heading selected for good.
     this.touched = false;
     this.fresh = false; // set by reset(): the next draw doesn't keep the old cards' scrolls
+    this.held = null; // the cards' scrolls while a page covers them (holdScrolls)
+    this.drawing = 0; // which note's cards: reset() moves it on, so a late put-back skips them
     this.list = element("div", "hub__list");
     this.list.setAttribute("role", "listbox");
     this.list.setAttribute("aria-label", "Sections");
@@ -109,7 +111,7 @@ export class HubPanel {
     const before = this.options;
     const was = this.active;
     // Another note's cards share their keys with this one's: its scrolls are not carried over.
-    const scrolled = this.fresh ? new Map() : saveRowScrolls(this.list, SCROLL_BOXES, rowsKey);
+    const scrolled = this.fresh ? new Map() : this.held ?? saveRowScrolls(this.list, SCROLL_BOXES, rowsKey);
     this.fresh = false;
     const cards = Array.isArray(layout) ? [] : layout.cards ?? [];
     // Each section drawn whole, its own empty line kept: with cards, or asked for (a person's page).
@@ -569,9 +571,33 @@ export class HubPanel {
     this.list.focus({ preventScroll: true });
   }
 
+  /** A page is about to cover the dashboard: its cards' scrolls are kept, as the page's CSS
+   * drops them (the rows stop scrolling, so the browser sets each box back to 0). */
+  holdScrolls() {
+    // Already held: the dashboard showed only between two pages (mainFromUrl), never put back.
+    if (this.held) return;
+    this.held = this.fresh ? new Map() : saveRowScrolls(this.list, SCROLL_BOXES, rowsKey);
+  }
+
+  /** The dashboard shows again: the kept scrolls go back on its cards, and again after a frame,
+   * as rows still laying out (a draw just made) clamp a deep scroll. */
+  releaseScrolls() {
+    const held = this.held;
+    this.held = null;
+    if (!held?.size) return;
+    const drawing = this.drawing;
+    const putBack = () => {
+      if (this.drawing === drawing) restoreRowScrolls(this.list, SCROLL_BOXES, rowsKey, held);
+    };
+    putBack();
+    globalThis.requestAnimationFrame?.(putBack);
+  }
+
   reset() {
     this.touched = false;
     this.fresh = true;
+    this.held = null;
+    this.drawing += 1;
     this.options = [];
     this.active = 0;
   }
