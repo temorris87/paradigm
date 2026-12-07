@@ -55,7 +55,7 @@ export class Dashboard {
     });
     text.edit.addEventListener("click", () => this.note && this.app.guard(this.app.openInNoteWindow(this.note.id)));
     // A link in the rendered text opens like any other: a dashboard here, a note there.
-    followNoteLinks(text.body, (id) => this.app.guard(this.app.open(id)));
+    followNoteLinks(text.body, (id) => this.app.guard(this.app.open(id)), (id) => this.app.guard(this.app.showTask(id)));
   }
 
   attach(app) {

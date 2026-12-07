@@ -94,11 +94,12 @@ static/
                          column at the window's left while Live shows; the hint bar hidden
                          then)
   js/palette/            palette-model.js (groups for what is typed: Recent, Pages, Notes,
-                         Text (the words inside notes and tasks, spec 103), Commands with
-                         their keys; pure), palette.js (the dialog; the Text group's debounced
-                         /api/search, an older query's reply dropped), search-snippet.js (a
-                         Text hit's line trimmed around its first mark, the marks split out;
-                         pure), recent.js (the notes opened last, per browser)
+                         Tasks (spec 104), Text (the words inside notes and tasks, spec 103),
+                         Commands with their keys; pure), palette.js (the dialog; the Text
+                         group's debounced /api/search, an older query's reply dropped),
+                         search-snippet.js (a Text hit's line trimmed around its first mark,
+                         the marks split out; pure), recent.js (the notes opened last, per
+                         browser)
   js/notes/              app.js (NotesApp in either window: role "main" never edits and
                          sends other notes to the note window; role "note" sends pages to
                          the main window), api.js,
@@ -106,11 +107,17 @@ static/
                          meeting's second text box, saved like the note), resolve.js (wiki
                          links, nearest note wins), title-index.js (a tree's notes by title,
                          per parent and anywhere, live apart from archived; one per tree in a
-                         WeakMap: resolve.js looks titles up; pure), links.js (wikiTargets: a
+                         WeakMap: resolve.js looks titles up; tasks by title per (tree, tasks),
+                         the links' fallback when no note answers: resolveTarget; pure),
+                         task-items.js (the palette's Tasks group: every task with its
+                         note's crumb, matched and ordered; pure), link-completion.js (the
+                         note window's [[ completion of note and task titles, a context
+                         source chained after Mermaid's; pure), links.js (wikiTargets: a
                          body's link texts, read by the renderer; linksInto: who links to a
                          note, from the resolved and reverse indexes kept on the Links, built
                          in full for a new tree or Links, patched per set, memoised per
-                         owner; pure), mentions.js (@mentions: found by the renderer, with their
+                         owner; linksIntoTask: the notes whose links reach a task; pure),
+                         mentions.js (@mentions: found by the renderer, with their
                          line and the lines indented under it; which person a name reaches;
                          who mentions a person; rewriting a renamed person's; pure),
                          backlink-context.js (a person's dashboard Backlinks row: the one
@@ -404,7 +411,8 @@ static/
                          column; one listbox,
                          data-follow="enter": follow mode presses Enter after a row's click),
                          task-head.js (title, chips, Done / Schedule / Delegate / Edit… / ···,
-                         the facts row), task-side.js (the cards, their order, Subtasks),
+                         the facts row), task-side.js (the cards, their order, Subtasks,
+                         Linked From),
                          task-files.js (the Files card: Add file…, open, x unlinks),
                          task-history.js (the From and History cards), task-page-model.js
                          (chips, facts, Next block, s's slot and words, the cards' lines;

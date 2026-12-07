@@ -2,7 +2,8 @@
 // breadcrumb (the hub › each parent task › this task), the head (task-head.js: box, title,
 // chips, Done / Schedule / Delegate / Edit / ···, the facts row), then two columns: Notes, the
 // main one, and the side column's cards (task-side.js): Subtasks, Emails (task-emails.js),
-// Files (task-files.js), From and History (task-history.js). Side by side down to 1000 px.
+// Files (task-files.js), From and History (task-history.js), Linked From (the notes whose
+// [[links]] reach the task: spec 104; task-side.js). Side by side down to 1000 px.
 // The page takes .msg files dropped on it.
 // One focus stop: a listbox whose first row is the head, then the side column's rows, top to
 // bottom; h l (and ← →) cross between the head and the side column. Its keys: task-page-keys.js. The notes are written in the note window (the Notes
@@ -31,10 +32,10 @@ import { TaskNotesLive } from "./task-notes-live.js";
 import { drawFacts, drawHead } from "./task-head.js";
 import { TaskFiles } from "./task-files.js";
 import { TaskHistory, drawSource } from "./task-history.js";
-import { NOTES_EMPTY, noSlotText, placedText, sourceAt, sourceOf } from "./task-page-model.js";
+import { NOTES_EMPTY, linkedFromRows, noSlotText, placedText, sourceAt, sourceOf } from "./task-page-model.js";
 import { taskPageAction } from "./task-page-keys.js";
 import { TaskEmails } from "./task-emails.js";
-import { card, drawSide, element, subtasksCard } from "./task-side.js";
+import { card, drawSide, element, linkedFromCard, subtasksCard } from "./task-side.js";
 import { moveTarget, taskTree } from "./tasks-model.js";
 
 // The notes closed in the note window: read again now, and once more after this long, for a
@@ -53,6 +54,7 @@ function rowKey(row) {
   if (row.file) return `file-${row.file.id}`;
   if (row.source) return "source";
   if (row.event) return row.event.key;
+  if (row.link) return row.link.key;
   return `task-${row.task.id}`;
 }
 
@@ -82,7 +84,7 @@ export class TaskPage {
     section.replaceChildren(this.crumbs, this.body);
     section.addEventListener("keydown", (event) => this.onKey(event));
     this.body.addEventListener("click", (event) => this.onClick(event));
-    followNoteLinks(this.body, (id) => this.run(this.app().open(id)));
+    followNoteLinks(this.body, (id) => this.run(this.app().open(id)), (id) => this.run(this.app().showTask(id)));
     const redraw = () => this.redraw();
     // No emails API (tests of other parts): the card stays empty and nothing is fetched.
     this.emails = new TaskEmails({ api: emailsApi, app, redraw });
@@ -141,9 +143,12 @@ export class TaskPage {
     const subs = taskTree(ctx.tasks, task.id);
     const source = sourceOf(ctx, task);
     if (source?.quote) this.fetchSource(ctx.tree.get(source.noteId));
+    const linked = linkedFromRows(ctx, task);
+    // Each linking note's text, once per change, for the line around its link (a redraw follows).
+    ctx.linkTexts?.want(linked.map((row) => ctx.tree.get(row.noteId)));
     this.emails.first = 1 + subs.length;
     this.rows = [{ task, depth: 0, head: true }, ...subs, ...this.emails.rows(), ...this.files.rows(),
-      ...(source ? [{ source }] : []), ...this.history.rows(now)];
+      ...(source ? [{ source }] : []), ...this.history.rows(now), ...linked.map((link) => ({ link }))];
     this.indexes = new Map(this.rows.map((row, index) => [rowKey(row), index]));
     const kept = this.indexes.get(this.selectedKey);
     this.active = kept ?? Math.min(this.active, this.rows.length - 1);
@@ -161,6 +166,7 @@ export class TaskPage {
       files: this.files.draw((node, file) => optionOf(`file-${file.id}`)(node), { readOnly: this.readOnly, hubId: hubOf(ctx.tree, task.note_id)?.id ?? null }),
       source: source ? drawSource(source, optionOf("source")) : null,
       history: this.history.draw((node, event) => optionOf(event.key)(node), now),
+      linked: linkedFromCard(linked, (node, link) => optionOf(link.key)(node)),
     });
     const columns = element("div", "task-page__columns");
     columns.append(this.notesCard(task), side);
@@ -385,6 +391,7 @@ export class TaskPage {
     if (row.email && ["open", "openEmail"].includes(action)) return this.run(this.emails.perform(action, row.email));
     if (row.file && ["open", "openEmail", "openFile"].includes(action)) return this.run(this.files.perform(action, row.file));
     if (row.source && ["open", "openNote"].includes(action)) return this.run(this.openSource(row.source));
+    if (row.link && ["open", "openNote"].includes(action)) return this.run(app.openFromHub(row.link.noteId, row.link.at));
     if (row.event && ["open", "openNote"].includes(action)) {
       const id = row.event.noteId;
       return id === null || id === undefined ? undefined : this.run(app.open(id));

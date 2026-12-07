@@ -1,6 +1,6 @@
 // THE key table of a task's page (task-page.js). Its key handling, its hint bar and its ? list
 // read it; nothing else binds keys there. The head is the first row, then the side column's
-// rows top to bottom (subtasks, emails, files, From, History): j/k move through them as one
+// rows top to bottom (subtasks, emails, files, From, History, Linked From): j/k move through them as one
 // list, h/l across: the head (over the Notes) is the left column's one row, the side column's
 // rows the right's. Space, E, d and s act on the selected subtask, else on the page's task; e writes the
 // page's task's notes in the note window. The hint bar
@@ -23,7 +23,7 @@ export const TASK_PAGE_KEYS = [
     help: "the column on the left: from the side column, back to the task (over its Notes)",
     hint: "columns", label: "h l" },
   { keys: ["l", "ArrowRight"], action: "nextColumn", help: "the column on the right: from the task, the side column's row nearest in height" },
-  { keys: ["Enter"], action: "open", help: "open the row: a subtask's page, the email in Outlook, the file, the meeting or note" },
+  { keys: ["Enter"], action: "open", help: "open the row: a subtask's page, the email in Outlook, the file, the meeting or note (a link's note at its line)" },
   { keys: ["o"], action: "openEmail", help: "open the email or the file (Reply ↗, Open ↗ and the file's name do the same)" },
   { keys: ["r"], action: "reply", help: "the email's reply: Reply needed → Replied (today) → No reply" },
   { keys: ["x", "Delete"], action: "remove", help: "delete it, with every subtask under it (an email: take it off the task; a file: unlink it from the task)" },

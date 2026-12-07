@@ -27,6 +27,11 @@
 //                                     gone, empty or the text not loaded
 //   historyRows(events, today)        [{ key, day, text, noteId }] as the server sent them; a
 //                                     logged follow-up ends "· next Tue 1 Dec" or "· closed"
+//   linkedFromRows(ctx, task)         Linked From (spec 104): [{ key, noteId, context, meta, muted,
+//                                     at }] of the notes whose [[links]] reach the task (ctx.links,
+//                                     ctx.linkTexts): the link's line as plain words (the note's
+//                                     title until its text is in), "{kind} · {hub} · {day}"; at:
+//                                     { field, line } of that line, or null
 //   SIDE_CARDS                        the side column's cards, top to bottom
 import { localDay } from "../meetings/meeting-days.js";
 import { DEFAULT_LENGTH, clock, minutes } from "../calendar/week-model.js";
@@ -34,11 +39,14 @@ import { quoteLine } from "../notes/capture-model.js";
 import { hubOf, isArchived } from "../notes/hub-groups.js";
 import { Meetings, shortTitle } from "../meetings/meetings-model.js";
 import { planningSettings } from "../today/today-model.js";
-import { dayText } from "../ui/dates.js";
+import { dayText, localDayOf } from "../ui/dates.js";
+import { kindLabel, linkLine } from "../notes/backlink-context.js";
+import { linksIntoTask } from "../notes/links.js";
 import { firstFreeSlot, hoursText } from "../week/capacity.js";
 import { estimateText } from "./tasks-model.js";
 
-export const SIDE_CARDS = ["subtasks", "emails", "files", "source", "history"];
+export const SIDE_CARDS = ["subtasks", "emails", "files", "source", "history", "linked"];
+export const NO_LINKS = "No links.";
 export const NOTES_EMPTY = "No notes yet.";
 export const FILES_HINT = "No files yet.";
 
@@ -210,4 +218,19 @@ export function historyRows(events, today) {
 function followedUpText(event, today) {
   const then = event.closed ? "closed" : event.next ? `next ${dayText(event.next, { today: dayString(today) })}` : "";
   return [event.text, then].filter(Boolean).join(" · ");
+}
+
+export function linkedFromRows(ctx, task) {
+  const { tree, links, tasks, linkTexts, meetings } = ctx;
+  if (!links || !tasks) return [];
+  const today = dayString(ctx.today ?? new Date());
+  return linksIntoTask(tree, links, tasks, task.id).map(({ note, texts, archived }) => {
+    const found = linkLine(linkTexts?.of(note.id), texts);
+    const hub = hubOf(tree, note.id);
+    const day = (note.kind === "meeting" && meetings?.get?.(note.id)?.day) || localDayOf(note.updated_at);
+    const meta = [kindLabel(note), hub && hub.id !== note.id ? hub.title : "", day ? dayText(day, { today }) : "",
+      archived ? "archived" : ""].filter(Boolean).join(" · ");
+    return { key: `link-${note.id}`, noteId: note.id, context: found?.text || note.title, meta, muted: archived,
+      at: found ? { field: found.field, line: found.line } : null };
+  });
 }

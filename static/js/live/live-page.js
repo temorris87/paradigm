@@ -91,7 +91,7 @@ export class LivePage {
     open.addEventListener("click", () => this.openNoteWindow());
     this.empty.append(element("p", "live__note", "No note open in the note window."), open);
     section.replaceChildren(this.head, this.note, this.body, this.empty);
-    followNoteLinks(this.body, (id) => this.openNote(id));
+    followNoteLinks(this.body, (id) => this.openNote(id), (id) => this.app().guard(this.app().showTask(id)));
     this.body.addEventListener("click", (event) => this.onClick(event));
   }
 

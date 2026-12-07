@@ -68,6 +68,13 @@ How the app behaves. Kept up to date by each feature that changes it.
     is a row on its day, "Followed up: {note}" (or "Followed up") then "· next Tue 1 Dec" or
     "· closed", newest first. The logs stay with a task through trash and restore, and go
     when the task is removed.
+    Linked From (feature 104, Tyson, 2026-12-07; Figma `113:3483`), after History: the notes
+    whose `[[links]]` reach the task (navigation.md, Backlinks), with their count. Each row is
+    like a person's Backlinks row: the line around the link as plain words (the note's title
+    until its text has loaded), then "{kind} · {hub} · {day}" (" · archived", muted and last,
+    for a note in an archived hub). Enter or a click opens the note in the note window at that
+    line; with none, "No links.". Links written in a task's notes are not counted: task notes
+    have no link index.
   - Width: at 1280 px (the main window's share with the note window on the right third) Notes
     and the side column sit side by side and nothing scrolls sideways; under 1100 px (feature 054) the
     side column goes under Notes.
@@ -76,7 +83,7 @@ How the app behaves. Kept up to date by each feature that changes it.
     10:00–10:30`, or `E: No free 30 min before it is due` (`… in the next two weeks` with no due
     day); Next block then shows it.
   - Keys (`task-page-keys.js`), one listbox: the head is the first row, then the side column's
-    rows top to bottom (subtasks, emails, files, From, History). `j`/`k`/↑↓, `gg`/`G`; `h`/`l`
+    rows top to bottom (subtasks, emails, files, From, History, Linked From). `j`/`k`/↑↓, `gg`/`G`; `h`/`l`
     and ←/→ across: the head (over the Notes) is the left column, the side column's rows the
     right, landing on the row nearest in height (2026-11-28; feature 039);
     Space done or reopen, `E` Edit…, `d` delegate or take back, `s` schedule (each on the
@@ -94,9 +101,9 @@ How the app behaves. Kept up to date by each feature that changes it.
     deleted task shows "This task is gone", one on a trashed note "Its note is in the trash" (a
     link to Trash), each with Back; a task on an archived note is read-only (no buttons, "No
     files", "No emails"). Waiting on and I owe rows open it too; the calendar, the Week tray and
-    Today keep opening the note (the block menu has Open Task); the palette lists no tasks by
-    title, only tasks whose notes hold the words typed, under Text (feature 103,
-    `navigation.md`).
+    Today keep opening the note (the block menu has Open Task). The palette lists tasks (feature
+    104, Tyson, 2026-12-07; it listed none before; navigation.md, Top bar and palette), and,
+    under Text, tasks whose notes hold the words typed (feature 103, `navigation.md`).
 - A task's notes in the note window (Tyson, 2026-11-27; `note.html?task=ID`,
   `static/js/tasks/task-notes-session.js`, `task-notes-live.js`): on a task's page, the Notes
   card's Edit (or `e`) opens the task's notes in the note window, placed as it always

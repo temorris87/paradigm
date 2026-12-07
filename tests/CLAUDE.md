@@ -119,7 +119,11 @@ tests/js/                index.html runner, harness.js, fakes.js, editor-helpers
                          test_fast_backlinks.js: the title index per tree (live apart
                          from archived), resolve's rules kept, the reverse index after a
                          rename and a save, ties in the index's order, oncePerFrame,
-                         mentions kept per tree;
+                         mentions kept per tree; links to tasks (104): a note first, the
+                         linking hub's task, open over done, trashed and removed never;
+                         test_link_completion.js: [[ completion (104): the unclosed [[,
+                         never in a fence, ranking, notes before tasks, Title]] once,
+                         chained after Mermaid's; a task link's data-task and its click;
                          test_palette.js: also the Text group (103) on a fake API: the
                          delay, an older query's reply dropped, a prefix's hits kept,
                          "and n more", opening at the line, a failed search;

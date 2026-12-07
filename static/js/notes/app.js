@@ -58,7 +58,8 @@ import { LinkIndex, indexTexts } from "./link-index.js";
 import { LinkTexts, oncePerFrame } from "./link-texts.js";
 import { linksInto } from "./links.js";
 import { NoteSession } from "./note-session.js";
-import { resolveLink } from "./resolve.js";
+import { resolveLink, resolveTarget } from "./resolve.js";
+import { linkCompletion, linkItems } from "./link-completion.js";
 import { NoteTree } from "./tree-model.js";
 import { PageViews, viewLabel } from "./page-views.js";
 import { Meetings } from "../meetings/meetings-model.js";
@@ -258,8 +259,14 @@ export class NotesApp {
     if (this.agendaEditor) registerNoteCommands(this.agendaEditor);
     editor.completions = mentionCompletions(this);
     if (this.agendaEditor) this.agendaEditor.completions = editor.completions;
-    // The note window's ```mermaid blocks: syntax as you type, Tab to the next ‹blank›.
-    if (role === "note") mermaidEditorHelp(editor);
+    // The note window's ```mermaid blocks: syntax as you type, Tab to the next ‹blank›. Outside
+    // any fence, [[ completes note and task titles (spec 104): Mermaid answers first, only in
+    // its own fence, and the links source never inside one.
+    if (role === "note") {
+      mermaidEditorHelp(editor);
+      const mermaid = editor.contextCompletion;
+      editor.contextCompletion = (context) => mermaid?.(context) ?? linkCompletion(context, linkItems(this.tree, this.tasks));
+    }
     this.listen();
   }
 
@@ -916,9 +923,17 @@ export class NotesApp {
     if (this.labels.agenda && this.agendaEditor) this.labels.agenda.dataset.empty = String(!this.agendaEditor.value.trim());
   }
 
+  /** A [[link]]'s address: a note's, else (no note by that name) a task's page (spec 104),
+   * marked with its id so a click opens it with showTask. */
   wikiHref(link, fromId = this.currentId) {
     if (!link.target) return null;
-    const found = resolveLink(this.tree, fromId, link.target);
+    const found = resolveTarget(this.tree, this.tasks, fromId, link.target);
+    if (found.task) {
+      const { id, note_id: noteId } = found.task;
+      const under = this.isDashboard(noteId) ? noteId : hubOf(this.tree, noteId)?.id ?? noteId;
+      return { href: `/?note=${encodeURIComponent(under)}&task=${encodeURIComponent(id)}`, exists: true,
+        archived: isArchived(this.tree, noteId), task: id };
+    }
     if (!found.note) return { href: null, exists: false };
     return { href: noteUrl(found.note.id), exists: true, archived: isArchived(this.tree, found.note.id) };
   }

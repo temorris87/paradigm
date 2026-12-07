@@ -456,6 +456,41 @@ span.task-page__box {
   overflow-wrap: anywhere;
 }
 
+/* Linked From (spec 104): the link's line as a link, its kind, hub and day under it. */
+.task-linked__row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-0);
+  padding: var(--sp-1) var(--sp-2);
+  min-width: 0;
+}
+
+.task-linked__context {
+  min-width: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--link);
+  font: inherit;
+  font-size: var(--fs-sm);
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.task-linked__context:hover {
+  text-decoration: underline;
+}
+
+.task-linked__meta {
+  font-size: var(--fs-xs);
+  color: var(--text-dim);
+}
+
+.task-linked__row--muted .task-linked__context {
+  color: var(--text-muted);
+}
+
 /* History: a day, then a line. */
 .task-history__row {
   display: grid;

@@ -95,3 +95,54 @@ test("mentions: who a name reaches is kept per tree, a new tree asks again", () 
   assertEqual(personForMention(renamed, "AdaPark"), null);
   assertEqual(personForMention(renamed, "Ada"), null, "two Adas now");
 });
+
+// Spec 104: a [[link]] no note answers reaches a task.
+const TASK_NOTES = [
+  { id: 1, parent_id: null, title: "Acme", kind: "project", updated_at: "2026-12-01T12:00:00.000Z" },
+  { id: 2, parent_id: 1, title: "Kickoff", updated_at: "2026-12-03T12:00:00.000Z" },
+  { id: 3, parent_id: null, title: "Northwind", kind: "project", updated_at: "2026-12-02T12:00:00.000Z" },
+  { id: 4, parent_id: null, title: "Loose", updated_at: "2026-12-04T12:00:00.000Z" },
+  { id: 5, parent_id: null, title: "Shared title", updated_at: "2026-12-01T12:00:00.000Z" },
+  { id: 6, parent_id: null, title: "Old", kind: "project", archived_at: "2026-11-01T12:00:00.000Z" },
+];
+const aTask = (id, title, noteId, more = {}) => ({ id, note_id: noteId, parent_id: null, title, done: false, done_day: "", position: id, ...more });
+
+test("task links: a note first, then a task on the linking note's hub, open before done, the newest", async () => {
+  const { resolveTarget } = await import("../../static/js/notes/resolve.js");
+  const { Tasks } = await import("../../static/js/tasks/tasks-model.js");
+  const tree = new NoteTree(TASK_NOTES);
+  const tasks = new Tasks([aTask(10, "Shared title", 1), aTask(11, "Book van", 3), aTask(12, "Book van", 1),
+    aTask(13, "Order", 3, { done: true }), aTask(14, "Order", 3), aTask(15, "Order", 3), aTask(16, "Archived one", 6),
+    aTask(17, "On a trashed note", 99)]);
+  const taskOf = (from, text) => resolveTarget(tree, tasks, from, text).task?.id ?? null;
+  assertEqual(resolveTarget(tree, tasks, 2, "Shared title").note.id, 5, "a note with the title wins");
+  assertEqual(taskOf(2, "book van"), 12, "the task on the linking note's hub");
+  assertEqual(taskOf(3, "Book van"), 11);
+  assertEqual(taskOf(4, "Book van"), 12, "no hub: the newest");
+  assertEqual(taskOf(2, "Order"), 15, "open before done, then the newest");
+  assertEqual(taskOf(2, "Archived one"), 16, "a task on an archived hub is still reached");
+  assertEqual(taskOf(2, "On a trashed note"), null);
+  assertEqual(taskOf(2, "Nothing"), null);
+  assertEqual(resolveTarget(tree, tasks, 2, "Nothing").reason, "none");
+  assertEqual(resolveTarget(tree, null, 2, "Book van").note, null, "no tasks: as resolveLink");
+});
+
+test("task links: the reverse index keyed by task, trash and restore, a save", async () => {
+  const { linksIntoTask } = await import("../../static/js/notes/links.js");
+  const { Tasks } = await import("../../static/js/tasks/tasks-model.js");
+  const tasks = new Tasks([aTask(12, "Book van", 1), aTask(20, "Lonely", 1)]);
+  const links = new Links([{ id: 2, targets: ["Book van"] }, { id: 4, targets: ["Book van", "Acme"] }, { id: 3, targets: ["Nowhere"] }]);
+  const tree = new NoteTree(TASK_NOTES);
+  const first = linksIntoTask(tree, links, tasks, 12);
+  assertEqual(first.map((entry) => entry.note.id).join(), "4,2", "newest first");
+  assertEqual(first[0].texts.join(), "Book van", "only the texts that reach it");
+  assertTrue(linksIntoTask(tree, links, tasks, 12) === first, "memoised while nothing changes");
+  assertEqual(linksIntoTask(tree, links, tasks, 20).length, 0);
+  const trashed = new NoteTree(TASK_NOTES.filter((note) => note.id !== 4));
+  assertEqual(linksIntoTask(trashed, links, tasks, 12).map((entry) => entry.note.id).join(), "2", "a trashed source is gone");
+  assertEqual(linksIntoTask(tree, links, tasks, 12).map((entry) => entry.note.id).join(), "4,2", "restored: back");
+  links.set(2, []);
+  assertEqual(linksIntoTask(tree, links, tasks, 12).map((entry) => entry.note.id).join(), "4", "a save drops it");
+  const renamed = new Tasks([aTask(12, "Hire van", 1)]);
+  assertEqual(linksIntoTask(tree, links, renamed, 12).length, 0, "new tasks, read again");
+});

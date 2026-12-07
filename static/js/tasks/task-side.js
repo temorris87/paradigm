@@ -1,15 +1,18 @@
 // The side column of a task's page (task-page.js): its cards in their order (Subtasks, Emails,
-// Files, From, History: task-page-model.js SIDE_CARDS), the Subtasks card's rows, and the card
-// every part of the page draws in (the Notes card too).
+// Files, From, History, Linked From: task-page-model.js SIDE_CARDS), the Subtasks and Linked
+// From cards' rows, and the card every part of the page draws in (the Notes card too).
 //
 //   card(key, title, count?, ...extras)   <section class="task-card task-card--key">: a head of
 //                                         the title, a count ("1 of 2 done") and its buttons
 //   actionButton(text, action, title)     a card's "+ Subtask", "+ Add File…" (data-action)
 //   subtasksCard({ ctx, subs, option, box, readOnly, today })   the Subtasks card; subs: taskTree
 //                                         rows; option(node, task) makes a row an option
+//   linkedFromCard(rows, option)          Linked From (rows: task-page-model.js linkedFromRows):
+//                                         the link's line, then "{kind} · {hub} · {day}"; option(node,
+//                                         row) makes a row an option; "No links." with none
 //   drawSide(cards)                       { key: node or null } -> the column, in SIDE_CARDS order
 //   element(tag, className, text?)
-import { SIDE_CARDS, subtaskCount, subtaskDetail } from "./task-page-model.js";
+import { NO_LINKS, SIDE_CARDS, subtaskCount, subtaskDetail } from "./task-page-model.js";
 
 // The deepest indent drawn: a task has at most 4 levels under it (MAX_TASK_DEPTH).
 const MAX_INDENT = 4;
@@ -59,6 +62,25 @@ export function subtasksCard({ ctx, subs, option, box, readOnly = false, today =
     const detail = subtaskDetail(ctx, task, today);
     if (detail) row.append(element("span", "task-sub__detail", detail));
     node.append(option(row, task));
+  }
+  return node;
+}
+
+export function linkedFromCard(rows, option) {
+  const node = card("linked", "Linked From", rows.length ? String(rows.length) : "");
+  if (!rows.length) {
+    node.append(element("p", "task-card__hint", NO_LINKS));
+    return node;
+  }
+  for (const link of rows) {
+    const row = element("div", `task-linked__row${link.muted ? " task-linked__row--muted" : ""}`);
+    const context = element("button", "task-linked__context", link.context);
+    context.type = "button";
+    context.tabIndex = -1;
+    context.title = "Open the note at the link (Enter)";
+    context.dataset.action = "openNote";
+    row.append(context, element("span", "task-linked__meta", link.meta));
+    node.append(option(row, link));
   }
   return node;
 }

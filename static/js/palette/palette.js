@@ -2,9 +2,10 @@
 // as you type, and every command after ":" with its key (palette-model.js reads them from
 // the command and key tables). It replaces the Go to picker. Enter opens or runs; Shift-Enter
 // opens a note in the note window; Tab completes a command's name. Its keys are the
-// "palette" scope of ui/ui-keys.js.
-// Spec 103: the words inside notes and tasks too, as a Text group after Notes. The title
-// groups draw on every key; the Text group comes from /api/search once typing stops for
+// "palette" scope of ui/ui-keys.js. A task (spec 104): Enter in the main window opens its
+// page; Shift-Enter there, and Enter in the note window, its notes in the note window.
+// Spec 103: the words inside notes and tasks too, as a Text group after Notes and Tasks. The
+// title groups draw on every key; the Text group comes from /api/search once typing stops for
 // SEARCH_DELAY ms, an older query's reply dropped. Enter on a Text row opens at its line.
 //
 //   openPalette(app, query = "")      app: the NotesApp; resolves when it closes
@@ -14,6 +15,7 @@ import { editTaskNotes } from "../tasks/task-commands.js";
 import { dayText } from "../ui/dates.js";
 import { NOTE_COMMANDS, runNoteCommand } from "../notes/commands.js";
 import { screenNoteId } from "../notes/screen-note.js";
+import { taskItems } from "../notes/task-items.js";
 import { HUB_KEYS } from "../hubs/hub-keys.js";
 import { MAIN_KEYS } from "../layout/main-keys.js";
 import { TODAY_KEYS } from "../today/today-keys.js";
@@ -51,6 +53,7 @@ export function openPalette(app, query = "") {
     document.body.append(dialog);
 
     const notes = goToItems(app.tree, app.meetings);
+    const tasks = taskItems(app.tree, app.tasks, app.today?.() ?? new Date());
     const byId = new Map(notes.map((item) => [item.id, item]));
     // A meeting of a series stands for it in the list; opened, it is recent in its own right.
     const recent = recentIds().filter((id) => app.tree.has(id) && id !== app.currentId)
@@ -66,7 +69,8 @@ export function openPalette(app, query = "") {
     const draw = ({ keep = false } = {}) => {
       const was = keep ? items[active]?.key : undefined;
       const text = found && keepsText(foundFor, box.value) ? found : null;
-      const groups = paletteGroups({ query: box.value, recent, notes, commands: NOTE_COMMANDS, keys: KEYS, window: app.role, text });
+      const groups = paletteGroups({ query: box.value, recent, notes, tasks, commands: NOTE_COMMANDS, keys: KEYS,
+        window: app.role, text });
       items = groups.flatMap((group) => group.items);
       const kept = was === undefined ? -1 : items.findIndex((item) => item.key === was);
       if (kept >= 0) active = kept;
@@ -182,6 +186,10 @@ export function openPalette(app, query = "") {
           const opened = await app.open(item.id);
           if (opened && (app.role === "note" || app.isDashboard(item.id))) app.focusNote();
         });
+      }
+      if (item.kind === "task") {
+        if (app.role !== "main") return finish(() => app.openTask(item.id));
+        return finish(() => (inNote ? editTaskNotes(app, item.id) : app.showTask(item.id)));
       }
       return finish(() => runNoteCommand(app, { name: item.command, arg: item.arg ?? "", bang: item.bang ?? false }));
     };
