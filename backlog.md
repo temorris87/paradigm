@@ -504,7 +504,7 @@ Features in build order. "build feature" takes the first unchecked item.
   ("gl.yam / l"); a done task no longer shows its Next block. (done 2026-12-07)
 - [x] App window: load the app in its own window (no tabs or address bar) when the OS has a
   browser that supports it installed, otherwise as a tab in the default browser. (done 2026-12-07)
-- [ ] Window layout on launch: on a wide screen (any resolution, e.g. the work screen's 3840x1600)
+- [x] Window layout on launch: on a wide screen (any resolution, e.g. the work screen's 3840x1600)
   the app opens on the left 2/3 and notes on the right 1/3; on a laptop screen both open full
   screen. A default note page in the Inbox opens with the app, so there is always a notepad
-  beside it; opening a different note takes over that window.
+  beside it; opening a different note takes over that window. (done 2026-12-07)
