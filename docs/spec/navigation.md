@@ -222,6 +222,9 @@ How the app behaves. Kept up to date by each feature that changes it.
   on this page" and nothing is made. A top-level note on screen gives a top-level note with
   `:new`. In the note window they use its open note; the note menu's new beside / under are
   unchanged. Afterwards a plain note opens in the note window and a hub opens its dashboard.
+  A note made this way (or a new project, area or resource from its dialog) tells the other
+  window, so its palette and a dashboard's Notes count know it at once (2026-12-06, feature
+  101's fix round).
 - Main-window keys (`static/js/layout/main-keys.js`, read in the capture phase): `:` the palette,
   `gt` Today (on the Week page's Plan tab, the tray: week.md), `gw` the Week, `gn` the Live page (`gp` and `:plan`, the project's plan, went with the plan: feature 086,
   2026-12-03), `gh` the History of the
@@ -446,6 +449,18 @@ How the app behaves. Kept up to date by each feature that changes it.
   entry left keeps its scroll in its state (`scroll`), so Back after a reload in the same tab
   still finds it. `static/js/layout/scroll-memory.js` (pure), `layout/page-history.js`,
   `NotesApp.placeScroll` (`notes/app.js`).
+- No hidden redraws (feature 101, 2026-12-06): while a page (Live, Today, the Week, People...)
+  covers the main window's dashboard, a change (a save in the note window, an edit made on the
+  page) redraws only the page shown; the dashboard is drawn once, when it shows again (`H`,
+  Escape, a note opened), with the change in it. A save in the note window over a busy person's
+  Live page no longer stalls Live (11 s on the big sample set, docs/performance.md). The first
+  load of a page's URL (Today on start) sets the page before opening the note, so the dashboard
+  isn't drawn hidden under it. The dashboard's cards keep their scroll across a page: it is held
+  when a page first covers them (a page's CSS stops the rows scrolling, which drops it) and put
+  back when the dashboard shows again, deep scrolls included and through several pages
+  (`gn gt H H`); another note's dashboard still opens at the top. The note window is unchanged.
+  `PageViews`' `onDashboardCovered` / `onDashboardShown`, `NotesApp.redraw` / `dashboardShown`
+  (`notes/app.js`), `HubPanel.holdScrolls` / `releaseScrolls`.
 - Fast Back and Forward keep each page's own scroll (feature 053): `H H`, `L L` or the
   browser's Back and Forward pressed quickly never store a scroll for the page passed through
   other than its own, so a later Back to it opens where it was left. A page just landed on and

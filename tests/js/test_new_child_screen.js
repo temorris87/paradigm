@@ -13,14 +13,15 @@ const NOTES = [{ id: 1, parent_id: null, title: "Team", kind: "area" }, { id: 4,
 // Only what createCommand reads; made records each api.create as "parent:title".
 function fakeApp(shown, { role = "main", currentId = 1, live = null, notes = NOTES } = {}) {
   const made = [];
-  const app = { role, made, said: "", tree: new NoteTree(notes),
+  const app = { role, made, said: "", sent: [], tree: new NoteTree(notes),
+    changes: { send: (message) => app.sent.push(message) },
     session: { note: currentId === null ? null : { id: currentId } },
     views: { shown, pages: { live: { state: live === null ? null : { id: live } } } },
     api: { create: async (parentId, title) => { made.push(`${parentId}:${title}`); return { id: 99, title }; } },
     saveBeforeSwitching: async () => true, refreshTree: async () => {}, open: async () => {},
     say(text) { app.said = text; } };
   app.tree.pathText = () => "";
-  for (const name of ["screenNoteId", "createCommand", "createAndOpen"]) app[name] = NotesApp.prototype[name];
+  for (const name of ["screenNoteId", "createCommand", "createAndOpen", "noteChanged"]) app[name] = NotesApp.prototype[name];
   Object.defineProperty(app, "currentId", { get: () => app.session.note?.id ?? null });
   return app;
 }
@@ -97,4 +98,10 @@ test("new/child: the note window uses its open note, whatever views says", async
 test("new/child: an empty title still asks for one", async () => {
   const app = fakeApp(null, { currentId: 2 });
   assertEqual(await run(app, "new", "  "), "E471: Argument required: the new note's title");
+});
+
+test("new/child: the note made is announced to the other window (its tree, palette, counts)", async () => {
+  const app = fakeApp(null, { role: "note", currentId: 4 });
+  assertEqual(await run(app, "child", "Y"), "");
+  assertEqual(JSON.stringify(app.sent), JSON.stringify([{ type: "changed", what: ["notes"] }]));
 });

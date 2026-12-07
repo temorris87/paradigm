@@ -272,6 +272,16 @@ export class HubPage {
     return this.panel.selectNote(id);
   }
 
+  /** A page covers the dashboard: its cards' scrolls are kept (HubPanel.holdScrolls). */
+  holdScrolls() {
+    this.panel.holdScrolls();
+  }
+
+  /** The dashboard shows again: its cards' scrolls go back (HubPanel.releaseScrolls). */
+  releaseScrolls() {
+    this.panel.releaseScrolls();
+  }
+
   focus() {
     if (!this.hasPanel) return;
     this.sheet?.open();

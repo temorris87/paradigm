@@ -107,6 +107,11 @@ tests/js/                index.html runner, harness.js, fakes.js, editor-helpers
                          L L and fast browser Forward keep the page passed through its
                          own scroll, a slow H stores the live one; reveals.js
                          counts scrollIntoView calls for it);
+                         test_hidden_redraws.js: a change while a page covers the
+                         dashboard redraws only the page, the dashboard drawn once when
+                         it shows again (H, Escape, a note opened), the first load's
+                         page set before the note, cards' deep scrolls held and put back
+                         (gn gt H H too), never onto another note's cards;
                          test_dashboard_fit.js: dashboards and Today at 1536×730 in a
                          frame with the real stylesheets: the page never scrolls, each
                          card's rows scroll under its heading and tabs, the main card,

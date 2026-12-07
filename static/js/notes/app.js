@@ -234,7 +234,9 @@ export class NotesApp {
       trash: trashPage(trash.section, { onRestore: (id) => this.restoreFromTrash(id), onLeave: onPage.onLeave }),
       ...extraPages,
     } : {};
-    this.views = new PageViews({ main: hub.page, pages, history: this.history, noteUrl: () => noteUrl(this.currentId) });
+    this.views = new PageViews({ main: hub.page, pages, history: this.history, noteUrl: () => noteUrl(this.currentId),
+      onDashboardCovered: () => this.hubPage.holdScrolls?.(),
+      onDashboardShown: () => this.dashboardShown() });
     for (const [key, button] of Object.entries({ home: home?.button, people: people?.button, meetings: meetings?.button,
       trash: trash?.button })) {
       button?.addEventListener("click", () => {
@@ -537,9 +539,20 @@ export class NotesApp {
     // The address must name what is shown, even after Back or Forward ("none"): a note that
     // isn't on screen left in it would be the one a reload brings back.
     const rewrite = flagged === null && params.has("note") && asked !== id;
-    const opened = await this.open(id, { history: view || rewrite ? "none" : history });
-    if (view) this.showView(view, history === "replace" || rewrite ? "replace" : "none");
-    else if (rewrite && opened) this.history.replaceState({}, "", noteUrl(this.currentId));
+    // A page about to show (Today on the first load, a page reached by Back) is set first, so
+    // the dashboard isn't drawn hidden under it: a busy one takes seconds.
+    this.pageComing = view;
+    let opened;
+    try {
+      opened = await this.open(id, { history: view || rewrite ? "none" : history });
+      if (view) this.showView(view, history === "replace" || rewrite ? "replace" : "none");
+    } finally {
+      this.pageComing = null;
+      // The page never came (an error on the way): the dashboard left uncovered is drawn.
+      if (this.dashboardStale && !this.views.shown) this.redraw();
+      if (!this.views.shown) this.hubPage.releaseScrolls?.();
+    }
+    if (!view && rewrite && opened) this.history.replaceState({}, "", noteUrl(this.currentId));
     if (plain === null || flagged !== null) return;
     if (!view) this.hubPage.selectNote?.(plain);
     this.say(`"${this.tree.get(plain).title}" is a note: Enter on it opens the note window`);
@@ -650,7 +663,8 @@ export class NotesApp {
 
   async openLeaving(id, { history, discard, heading, fresh, leftView }) {
     if (leftView) {
-      this.views.hide();
+      // The redraw below draws the dashboard, with the note this opens.
+      redrawFollowing(this, () => this.views.hide());
       if (history === "push" && id === this.currentId) this.history.pushState({}, "", noteUrl(id));
       // switchTo skips the note already open, so the view's flag must leave the URL here
       // (:trash on Live goes back to the hub under the page).
@@ -739,24 +753,15 @@ export class NotesApp {
       // Esc goes back to the note, not the crumb: a key typed next must reach the editor.
       (button) => openNoteMenu(this, button, { back: () => this.focusNote() }));
     if (this.taskNotes?.active) this.taskNotes.drawCrumbs(this.crumbs);
-    // A person shown (the main window's dashboard, or the note window's Backlinks section).
-    if ((this.role === "note" || !this.views.shown) && isPerson(this.tree, id)) {
-      this.linkTexts.want(linksInto(this.tree, this.linkIndex.links, this.tree.get(id)).map((entry) => entry.note));
-    }
-    const ctx = { tree: this.tree, people: this.people, meetings: this.meetings, records: this.records, linkTexts: this.linkTexts,
-      links: this.linkIndex.links, mentions: this.linkIndex.mentions, trash: this.trash, tasks: this.tasks,
-      sessions: this.sessions, importStatus: this.importStatus, pending: this.pending ?? [],
-      templatesAreaId: this.templatesArea?.id ?? null,
-      // Read only for the Templates dashboard: each template's text is a request.
-      templateLines: this.role === "main" && id === this.templatesArea?.id ? this.templateLines.load(this.tree) : new Map(),
-      body: { id, text: this.session.note?.id === id ? this.session.note.body ?? "" : "" },
-      files: this.files, folders: this.folders, folderId: this.folderId, taskId: this.taskId, taskNoteId: this.taskNoteId,
-      timeSettings: this.timeSettings, topics: this.topics ?? [], onCall: this.onCall, today: this.today(),
-      captures: { source: id, list: this.captures?.of(id) ?? [] } };
+    const ctx = this.drawCtx(id);
     const trashed = this.trash.entries.length;
     if (this.trashButton) this.trashButton.textContent = trashed ? `Trash · ${trashed}` : "Trash";
-    this.hubPage.show(ctx, id);
-    this.dashboard?.show(ctx, this.tree.get(id) ?? null, this.session.note?.body ?? "", Boolean(this.views.shown));
+    // A page covering the dashboard (Live, Today, the Week...) is the only one drawn: the
+    // dashboard waits, stale, until it shows again (drawStaleDashboard). A busy person's,
+    // drawn hidden under Live after each save in the note window, froze Live for seconds.
+    if (this.dashboardCovered()) this.dashboardStale = true;
+    else this.drawDashboard(ctx, id);
+    this.dashboard?.show(ctx, this.tree.get(id) ?? null, this.session.note?.body ?? "", this.dashboardCovered());
     this.views.draw(ctx, this.crumbs);
     // A page shown over the note names the tab, not the note under it.
     const title = this.views.shown ? viewLabel(this.views.shown)
@@ -769,6 +774,52 @@ export class NotesApp {
     // Back and Forward place it when they land (onPopState).
     this.placeScroll();
     this.events.dispatchEvent(new Event("redraw"));
+  }
+
+  /** Whether a page covers the main window's dashboard, or is about to (mainFromUrl). */
+  dashboardCovered() {
+    return this.role === "main" && Boolean(this.views.shown || this.pageComing);
+  }
+
+  /** The hub's or person's sections (the note window's too). */
+  drawDashboard(ctx, id) {
+    // A person shown (the main window's dashboard, or the note window's Backlinks section).
+    if (isPerson(this.tree, id)) {
+      this.linkTexts.want(linksInto(this.tree, this.linkIndex.links, this.tree.get(id)).map((entry) => entry.note));
+    }
+    this.hubPage.show(ctx, id);
+    this.dashboardStale = false;
+  }
+
+  /** The dashboard shows again (PageViews' onDashboardShown): drawn if stale, its cards back at
+   * the scrolls they had when the page covered it. */
+  dashboardShown() {
+    this.drawStaleDashboard();
+    // Uncovered only on the way to another page (Back from Today onto Live's step): the scrolls
+    // stay held, as a hold made now would read them off rows the page's CSS has just dropped.
+    if (!this.pageComing) this.hubPage.releaseScrolls?.();
+  }
+
+  /** Drawn now if a change came while a page covered it, before the scroll is placed. Not when
+   * a redraw follows at once (redrawFollowing) or another page is on its way: it would be
+   * drawn twice. */
+  drawStaleDashboard() {
+    if (!this.dashboardStale || this.redrawFollows || this.dashboardCovered()) return;
+    this.drawDashboard(this.drawCtx(this.currentId), this.currentId);
+  }
+
+  /** What a draw reads: the app's data, around the note id. */
+  drawCtx(id) {
+    return { tree: this.tree, people: this.people, meetings: this.meetings, records: this.records, linkTexts: this.linkTexts,
+      links: this.linkIndex.links, mentions: this.linkIndex.mentions, trash: this.trash, tasks: this.tasks,
+      sessions: this.sessions, importStatus: this.importStatus, pending: this.pending ?? [],
+      templatesAreaId: this.templatesArea?.id ?? null,
+      // Read only for the Templates dashboard: each template's text is a request.
+      templateLines: this.role === "main" && id === this.templatesArea?.id ? this.templateLines.load(this.tree) : new Map(),
+      body: { id, text: this.session.note?.id === id ? this.session.note.body ?? "" : "" },
+      files: this.files, folders: this.folders, folderId: this.folderId, taskId: this.taskId, taskNoteId: this.taskNoteId,
+      timeSettings: this.timeSettings, topics: this.topics ?? [], onCall: this.onCall, today: this.today(),
+      captures: { source: id, list: this.captures?.of(id) ?? [] } };
   }
 
   /** After a draw: a page new since the last one (its step or its address) scrolls where the
@@ -923,7 +974,8 @@ export class NotesApp {
       return;
     }
     const note = make ? await make() : await this.api.create(parentId, title);
-    await this.refreshTree();
+    // The other window's tree learns of it too (its palette, a dashboard's Notes count).
+    await this.noteChanged();
     await this.open(note.id);
     this.say(`"${note.title}" made at ${this.tree.pathText(note.id)}`);
   }
@@ -938,7 +990,7 @@ export class NotesApp {
     if (folderId !== null) await this.foldersApi.putNote(made.id, folderId);
     if (areaId !== null) await this.api.setArea(made.id, areaId);
     if (timeCode) await this.api.setTimeCode(made.id, timeCode);
-    await this.refreshTree();
+    await this.noteChanged();
     await this.open(made.id);
     const where = areaId === null ? groupLabel(this.tree, made.id) : `${groupLabel(this.tree, made.id)}, in ${this.tree.get(areaId).title}`;
     this.say(`"${made.title}" made in ${where}`);
@@ -1288,7 +1340,9 @@ export class NotesApp {
       if (this.views.shown !== "home") this.showView("home", "push");
       return;
     }
-    if (this.views.leave()) return;
+    let wentBack = false;
+    redrawFollowing(this, () => { wentBack = this.views.leave(); });
+    if (wentBack) return;
     this.redraw();
     this.focusNote();
   }
@@ -1423,6 +1477,17 @@ export class NotesApp {
     } else {
       this.editor.showMessage(text, { error });
     }
+  }
+}
+
+/** Runs work (a page hidden) that the app follows with a redraw, which draws the dashboard:
+ * drawStaleDashboard leaves it to that redraw. */
+function redrawFollowing(app, work) {
+  app.redrawFollows = true;
+  try {
+    work();
+  } finally {
+    app.redrawFollows = false;
   }
 }
 
