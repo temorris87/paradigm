@@ -3,15 +3,16 @@ upload's own body cap, and the saved files going with their task."""
 import http.client
 import json
 import tempfile
+import threading
 import unittest
 from datetime import datetime, timezone
 from pathlib import Path
 from unittest import mock
 
 from helpers import RunningServer
-from msg_fixture import sample_msg
+from msg_fixture import sample_msg, shared_chain_msg
 from paradigm.db.connection import Database
-from paradigm.db.emails_repo import EmailRepository, NotFound
+from paradigm.db.emails_repo import EmailRepository, NotAnEmail, NotFound
 from paradigm.db.migrate import migrate
 from paradigm.db.notes_repo import NoteRepository
 from paradigm.db.tasks_repo import TaskRepository
@@ -22,6 +23,12 @@ from paradigm.notes.days import local_today
 UTC = timezone.utc
 FIELDS = {"id", "task_id", "subject", "sender", "sender_email", "sent_at", "reply", "replied_on", "file_name",
           "added_at"}
+
+
+# Names of streams the reader uses, each entry pointing at the subject's 1 MB chain: together
+# more than the whole file holds, so it is refused (SEC-013).
+CRAFTED_NAMES = ["__substg1.0_0C1A001F", "__substg1.0_0C1A001E", "__substg1.0_5D01001F", "__substg1.0_0C1F001F",
+                 "__properties_version1.0", "__substg1.0_0037001F"]
 
 
 def sent(day: int, hour: int = 9) -> datetime:
@@ -74,7 +81,8 @@ class EmailsApiTest(unittest.TestCase):
         self.assertEqual(payload["email"]["file_name"], "email.msg")
 
     def test_what_is_not_a_message_is_refused_and_saves_nothing(self) -> None:
-        for data in (b"", b"\x89PNG\r\n\x1a\n" + b"\x00" * 100, sample_msg(with_subject=False)):
+        crafted = shared_chain_msg(CRAFTED_NAMES * 3_333)
+        for data in (b"", b"\x89PNG\r\n\x1a\n" + b"\x00" * 100, sample_msg(with_subject=False), crafted):
             with self.subTest(data=data[:8]):
                 status, payload = self.upload(data, name="photo.png")
                 self.assertEqual((status, payload), (400, {"error": "not an Outlook message (.msg)"}))
@@ -237,6 +245,28 @@ class EmailStorageTest(unittest.TestCase):
                 self.assertLogs("paradigm", level="WARNING"):
             self.tasks.remove(self.task["id"])
         self.assertEqual(self.count(), 0)
+
+    def test_other_requests_are_not_blocked_while_a_file_parses(self) -> None:
+        # SEC-013: the parse runs before the database lock is taken, so another thread's
+        # request goes through while it is under way.
+        answered = []
+
+        def slow_parse(data: bytes):
+            other = threading.Thread(target=lambda: answered.append(self.emails.list(self.task["id"])))
+            other.start()
+            other.join(timeout=5)
+            return read_msg(data)
+
+        with mock.patch("paradigm.db.emails_repo.read_msg", side_effect=slow_parse):
+            self.emails.add(self.task["id"], "a.msg", sample_msg(sent=sent(20)))
+        self.assertEqual(answered, [[]])
+        self.assertEqual(self.count(), 1)
+
+    def test_a_crafted_message_is_refused_and_saves_nothing(self) -> None:
+        with self.assertRaises(NotAnEmail):
+            self.emails.add(self.task["id"], "a.msg", shared_chain_msg(CRAFTED_NAMES * 3_333))
+        self.assertEqual(self.count(), 0)
+        self.assertFalse(self.folder.exists())
 
     def test_opening_uses_the_opener(self) -> None:
         opened = []

@@ -143,3 +143,22 @@ def sample_msg(subject: str = "Acme rollout plan", sender: str = "Pat Northwind"
         times[DELIVERY] = delivered
     streams["__properties_version1.0"] = properties(times, padding_entries)
     return compound_file(streams, **patches)
+
+
+def shared_chain_msg(names: List[str], chunk: int = 1_000_000) -> bytes:
+    """A crafted message (SEC-013): a big subject stream, then one more directory entry per name
+    in names, every one pointing at the subject's chain with its size. 19,998 names make a
+    directory of 20,000 entries, the most the reader takes."""
+    subject = "__substg1.0_0037001F"
+    streams = {subject: b"x\x00" * (chunk // 2)}
+    streams.update(("pad{}".format(index), b"") for index in range(len(names)))
+    data = bytearray(compound_file(streams))
+    directory = (struct.unpack_from("<I", data, 0x30)[0] + 1) * SECTOR
+    start, size = struct.unpack_from("<IQ", data, directory + 128 + 116)
+    for index, name in enumerate(names, 2):
+        entry = directory + index * 128
+        raw = (name + "\x00").encode("utf-16-le")
+        data[entry:entry + 64] = raw + b"\x00" * (64 - len(raw))
+        struct.pack_into("<H", data, entry + 64, len(raw))
+        struct.pack_into("<IQ", data, entry + 116, start, size)
+    return bytes(data)

@@ -66,12 +66,13 @@ class EmailRepository:
 
     def add(self, task_id: int, name: object, data: bytes) -> Dict:
         """Attaches a .msg to a live task, starting as "Reply needed"."""
+        # Parsed before the lock is taken, so a slow or crafted file never holds up other requests.
+        try:
+            info = read_msg(data)
+        except ValueError:
+            raise NotAnEmail()
         with self._db.transaction() as conn:
             _task_row(conn, task_id)
-            try:
-                info = read_msg(data)
-            except ValueError:
-                raise NotAnEmail()
             if conn.execute("SELECT 1 FROM task_emails WHERE task_id = ? AND subject = ? AND sender = ? "
                             "AND sent_at IS ?", (task_id, info.subject, info.sender, info.sent_at)).fetchone():
                 raise AlreadyAttached()

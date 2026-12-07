@@ -164,7 +164,8 @@ paradigm/                Python package
                          oncall_repo.py (the rota: a paste replaces the weeks it holds, keeps
                          the rest, its changes gone; set_name: one cell by hand, the
                          sheet's name kept, changed flagged; clear),
-                         emails_repo.py (a task's emails: the row, and the
+                         emails_repo.py (a task's emails: the .msg parsed before the
+                         lock is taken, then the row, and the
                          .msg saved at <data>/emails/<task>/<id>.msg in the same transaction;
                          drop_emails/remove_saved: task remove and trash purge take them)
   files/                 folders.py (a synced OneDrive folder: OneDrive roots from the
@@ -177,7 +178,8 @@ paradigm/                Python package
                          dialog through tkinter in a child process; exit 3 or any failure:
                          Paradigm's folder browser; the runner injected for tests),
                          msg_reader.py (our own OLE compound-file reader for Outlook .msg:
-                         subject, sender, sent time; capped, refuses broken files with
+                         subject, sender, sent time; reads only those streams, their bytes
+                         together capped at the file's size; refuses broken files with
                          ValueError; pure)
   calendar/              ics.py (reads Outlook's .ics: unfolding, its own VTIMEZONE rules,
                          then this computer's local time; pure), import_rules.py (skipped,

@@ -9,11 +9,13 @@ in streams of the root storage (MS-OXMSG): strings each in a "__substg1.0_<tag>"
 values such as times in "__properties_version1.0".
 
 Every chain is followed with a cap and a set of sectors seen, so a crafted file can't loop or
-make us read more than it holds: anything wrong is a ValueError."""
+make us read more than it holds: anything wrong is a ValueError. Only the streams read_msg uses
+are read, the first of each name, and together they may come to no more than the file's own
+size: thousands of entries sharing one big chain are refused, not copied each time (SEC-013)."""
 import struct
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone, tzinfo
-from typing import Dict, List, Optional
+from typing import Dict, FrozenSet, List, Optional
 
 __all__ = ["MsgInfo", "read_msg", "MAX_BYTES"]
 
@@ -41,6 +43,17 @@ _PROPERTIES_HEADER = 32
 _FILETIME_EPOCH = datetime(1601, 1, 1, tzinfo=timezone.utc)
 
 
+def _wanted_streams() -> FrozenSet[str]:
+    """The upper-case names of the only streams read: each string property in both forms."""
+    names = {_PROPERTIES}
+    for tag in (_SUBJECT, _SENDER_NAME) + _SENDER_EMAILS:
+        names.update("__SUBSTG1.0_{}{}".format(tag, kind) for kind in ("001F", "001E"))
+    return frozenset(names)
+
+
+_WANTED = _wanted_streams()
+
+
 @dataclass(frozen=True)
 class MsgInfo:
     subject: str
@@ -51,7 +64,7 @@ class MsgInfo:
 
 def read_msg(data: bytes, tz: Optional[tzinfo] = None) -> MsgInfo:
     """What the .msg says. tz: the zone sent_at is given in (None: this computer's)."""
-    streams = _CompoundFile(data).root_streams()
+    streams = _CompoundFile(data).root_streams(_WANTED)
     subject = _string(streams, _SUBJECT)
     if subject is None:
         raise ValueError("no subject stream: not an Outlook message")
@@ -175,8 +188,9 @@ class _CompoundFile:
         count = min(len(raw) // _ENTRY_SIZE, MAX_DIRECTORY_ENTRIES)
         return [raw[i * _ENTRY_SIZE:(i + 1) * _ENTRY_SIZE] for i in range(count)]
 
-    def root_streams(self) -> Dict[str, bytes]:
-        """The streams directly in the root storage, by upper-case name."""
+    def root_streams(self, wanted: FrozenSet[str]) -> Dict[str, bytes]:
+        """The wanted streams directly in the root storage, by upper-case name. A name met twice
+        keeps its first; the bytes of all read are capped at the file's size."""
         entries = self._directory()
         if not entries or entries[0][66] != _ROOT:
             raise ValueError("no root entry")
@@ -184,15 +198,21 @@ class _CompoundFile:
         mini_stream = self._big_stream(_start(root), _size(root))
         mini_fat = self._mini_fat()
         found: Dict[str, bytes] = {}
+        budget = len(self._data)
         for index in self._children(entries, _child(root)):
             entry = entries[index]
-            if entry[66] != _STREAM:
+            name = _name(entry).upper()
+            if entry[66] != _STREAM or name not in wanted or name in found:
                 continue
             size = _size(entry)
+            # Checked before reading, so a crafted size never costs the memory it claims.
+            if size > budget:
+                raise ValueError("its streams hold more than the file: crafted or broken")
+            budget -= size
             if size < self._cutoff:
-                found[_name(entry).upper()] = self._mini_stream_read(mini_stream, mini_fat, _start(entry), size)
+                found[name] = self._mini_stream_read(mini_stream, mini_fat, _start(entry), size)
             else:
-                found[_name(entry).upper()] = self._big_stream(_start(entry), size)
+                found[name] = self._big_stream(_start(entry), size)
         return found
 
     def _mini_fat(self) -> List[int]:

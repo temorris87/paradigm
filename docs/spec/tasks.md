@@ -165,7 +165,10 @@ How the app behaves. Kept up to date by each feature that changes it.
   `x`, drops and `:attach` are refused as read-only. The .msg is read by our own stdlib
   compound-file reader (no third-party tool at work): subject, sender name and email, sent time
   (submit time, else delivery time), as local time; a broken, truncated or looping file is
-  refused. The bytes are saved as `<data>/emails/<task>/<id>.msg` with the row; a task deleted
+  refused. It reads only the streams it uses, together capped at the file's own size, so a
+  crafted file with thousands of entries sharing one big chain is refused at once as not an
+  Outlook message; and it is read before the database is locked, so other requests go on while
+  it parses (feature 099, SEC-013). The bytes are saved as `<data>/emails/<task>/<id>.msg` with the row; a task deleted
   (`x`) or purged with its note from the trash takes its emails' rows and that folder; a
   trashed note's tasks keep theirs. A saved file gone by hand: `E: the saved email is missing`.
 - Task groups (Tyson, 2026-11-28; feature 057, Figma 64:1117; it replaced the "n d late"
