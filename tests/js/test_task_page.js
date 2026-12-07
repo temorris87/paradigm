@@ -422,6 +422,10 @@ test("task page model: the facts row and Next Block", () => {
   assertEqual(delegated.slice(1).map((fact) => fact.text).slice(0, 2), ["Priya Shah", "Priya Shah · follow up Fri"]);
   assertEqual(nextBlockText({ ...ctx, sessions: [] }, tasks().get(10), TODAY_AT), "None · s finds Thu 09:00", "the slot s would take, from now");
   assertEqual(nextBlockText({ ...ctx, sessions: [] }, tasks().get(13), TODAY_AT), "None", "done: nothing to find");
+  const done = { ...tasks().get(10), done: true, done_day: "2026-11-26" };
+  assertEqual(taskFacts(ctx, done, TODAY_AT).map((fact) => fact.label), ["Project", "For", "Delegated To"],
+    "done: no Next Block, though a block is still on the Week");
+  assertEqual(taskFacts(ctx, { ...done, done: false, done_day: null }, TODAY_AT).at(-1).text, "Mon 30 Nov 10:00–12:00", "reopened: back");
   const full = { ...ctx, sessions: [session(9, 14, "2026-11-26", "08:00", "17:00")] };
   assertEqual(nextBlockText(full, task(10, "a", { due: "2026-11-26" }), TODAY_AT), "None", "no room before it is due");
   assertEqual(freeSlotFor(full, task(10, "a", { due: "2026-11-27" }), TODAY_AT).slot, { day: "2026-11-27", start: 480, end: 510 });

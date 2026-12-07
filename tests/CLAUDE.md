@@ -103,7 +103,11 @@ tests/js/                index.html runner, harness.js, fakes.js, editor-helpers
                          Escape and H / L waiting for a pending Back, S doing nothing;
                          test_leader_menu.js: the \ menu's lines per kind and place, its
                          keys, a resting pointer, and the editor's leader event with and
-                         without a host;
+                         without a host; in a task's notes no Capture lines, no Template
+                         and no empty heading;
+                         test_row_breaks.js: soft wrap at word breaks (rowBreaks): words
+                         kept whole, a long word cut at the width, spaces at a break, an
+                         empty line, width 1, an insert cursor's cell (lineRows, textRows);
                          test_archive_control.js: which heads have Archive / Restore (none
                          on the Templates area or a nested note), a click flipping it, a
                          409 shown with nothing redrawn, the Archive rows' Restore and r;

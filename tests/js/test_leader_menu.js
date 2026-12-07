@@ -26,8 +26,8 @@ function shape(groups) {
   return groups.map((group) => `${group.label.toUpperCase()} ${group.lines.map((line) => line.key).join(" ")}`).join(" | ");
 }
 
-function menuFor(id, { mode = "normal", place = {}, lineCaptured = false } = {}) {
-  return leaderMenu({ commands: NOTE_COMMANDS, tree, id, mode, place, lineCaptured });
+function menuFor(id, { mode = "normal", place = {}, lineCaptured = false, taskNotes = false } = {}) {
+  return leaderMenu({ commands: NOTE_COMMANDS, tree, id, mode, place, lineCaptured, taskNotes });
 }
 
 test("\\ menu: a meeting's lines, outside a table: capture, insert, attendees and export", () => {
@@ -51,6 +51,17 @@ test("\\ menu: lines that don't apply are left out, by kind and place", () => {
   assertEqual(shape(menuFor(2, { mode: "visual", lineCaptured: true })), "CAPTURE t q d | INSERT D T p m | THIS NOTE a e",
     "visual mode has no \\u");
   assertEqual(shape(menuFor(null)), "CAPTURE t q d | INSERT D T p", "no note: only what needs none");
+});
+
+test("\\ menu: a task's notes: Insert's Diagram and Table only; no captures, no Template, no empty heading", () => {
+  assertEqual(shape(menuFor(null, { taskNotes: true })), "INSERT D T", "the task notes' menu");
+  assertEqual(shape(menuFor(null, { taskNotes: true, lineCaptured: true, mode: "visual" })), "INSERT D T", "never \\u either");
+  assertEqual(shape(menuFor(null, { taskNotes: true, place: { inTable: true } })), "INSERT D | THIS NOTE s c", "in a table");
+  assertEqual(shape(menuFor(2, { taskNotes: true })), "INSERT D T", "nothing onNote, even with a note id about");
+  const heads = menuFor(null, { taskNotes: true }).map((group) => group.label);
+  assertTrue(!heads.includes("Capture"), "no Capture heading");
+  assertEqual(shape(menuFor(2)), "CAPTURE t q d | INSERT D T p m | THIS NOTE a e", "a note: as before");
+  assertTrue(NOTE_COMMANDS.find((command) => command.name === "template").notTaskNotes);
 });
 
 test("\\ menu: one source: each line's key once, in its group's order, none of the menu's own keys", () => {
@@ -262,6 +273,39 @@ function takeDialog() {
   [...dialog.querySelectorAll("button")].find((button) => button.textContent.startsWith("Cancel"))?.click();
   return title;
 }
+
+test("note window: in a task's notes the \\ menu has no captures, and \\t \\q \\d \\u typed say why", async () => {
+  const { NoteCaptures, TASK_NOTES_REFUSAL } = await import("../../static/js/notes/capture-actions.js");
+  await withEditor("Call the van people", async (editor, input) => {
+    const said = [];
+    const app = {
+      editor, tree, currentId: null, role: "note", taskNotes: { active: true }, today: () => "2026-11-27",
+      guard: (promise) => Promise.resolve(promise).catch((error) => said.push(`fail ${error.message}`)),
+      fail: (error) => said.push(`fail ${error.message}`), say: (text) => said.push(text), focusNote: () => editor.focus(),
+      changes: { send: () => {} }, refreshTree: async () => {}, redraw: () => {},
+    };
+    const captures = new NoteCaptures(app, { api: { list: async () => [] }, sheet: null });
+    press(input, "\\");
+    assertEqual([...document.querySelectorAll(".leader-menu__head")].map((head) => head.textContent).join(), "Insert");
+    assertEqual([...document.querySelectorAll(".leader-menu__line")].map((line) => line.dataset.key).join(), "D,T");
+    for (const key of ["q", "t", "d", "u"]) {
+      if (!openedLeaderMenu()) press(input, "\\");
+      press(input, key);
+      await tick();
+      assertTrue(openedLeaderMenu() === null && !editor.vim.leaderPending(), `\\${key} ends the leader`);
+      assertEqual(said.at(-1), `fail ${TASK_NOTES_REFUSAL}`, `\\${key}`);
+    }
+    assertEqual(TASK_NOTES_REFUSAL, "E: captures are a note's, not a task's");
+    const before = said.length;
+    press(input, "\\");
+    press(input, "z");
+    await tick();
+    assertTrue(openedLeaderMenu() === null && !editor.vim.leaderPending(), "a stray key ends it quietly");
+    assertEqual(said.length, before);
+    assertEqual([editor.value, editor.mode].join(), "Call the van people,normal", "nothing changed");
+    void captures;
+  });
+});
 
 test("note window: m a w in the \\ menu open what their commands and cards open; absent on the wrong kind of note", async () => {
   const { NoteCaptures } = await import("../../static/js/notes/capture-actions.js");

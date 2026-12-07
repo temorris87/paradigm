@@ -20,7 +20,10 @@ Paths from the repo root. Update this layout when the structure here changes.
                          host's line marks (a gutter glyph, a chip at the line's right), a
                          coloured fence's tok-KIND spans (markdown-tokens.js codeBlockAt)
     view.js              viewport math in steps: top line + skip rows, scrolloff, H/M/L
-    text-layout.js       how many rows a raw line takes (wraps at the view's width)
+    text-layout.js       rowBreaks: THE rule cutting a raw line into rows (after the last
+                         space that fits the view's width; a longer word cut at the width;
+                         spaces at a break hang on the upper row), used by drawing,
+                         clicks, gj / gk and the scroll math alike
     vim.js               the engine: state + feed(key); no DOM
     keys.js              THE editor key table (normal, visual, insert, cmdline)
     parser.js            keys -> command (register, counts, operator, motion)
@@ -44,6 +47,13 @@ Paths from the repo root. Update this layout when the structure here changes.
   preview is gone (`:set preview` answers "Unknown option"); the rendered view is the main
   window's Live page (`static/js/live/`), fed by the `cursor` and `change` events.
   `syntax="plain"` turns off the Markdown colouring.
+- Soft wrap at word breaks (2026-12-07, feature 108): a long line's row ends after the last
+  space that fits the width, so "mappings/gl.yaml" stays whole; a word longer than the width is
+  cut at the width; spaces at a break hang at the upper row's end (not drawn); an empty line is
+  one row. Drawing, clicks (past a wrapped row's end: its last character), `gj` / `gk` (keeping
+  the screen column) and the scroll math all cut rows with `rowBreaks` (`text-layout.js`). The
+  cursor at a break shows at the lower row's start, at the line's very end on the last row.
+  Tables, code and headings wrap the same way; no wrap at `/` or `-`, and no setting for it.
 - **Tab / Shift-Tab: in insert mode they indent (spaces to the next shiftwidth stop) and
   unindent. In every other mode they leave the editor and move focus like on any web page**,
   so they are never bound there (Tyson's choice, 2026-11-21).

@@ -1,11 +1,12 @@
 // Draws the engine's state: the lines on screen, the cursor, the selection, search matches
 // and the status line, and the host's line marks (a glyph in the gutter, a chip at the line's
 // right). Only the visible lines are built, so long notes stay fast.
-// Long lines are cut into rows of exactly view.width characters, the same rule the layout
-// uses, so what the engine thinks is on screen is what is on screen.
+// Long lines are cut into rows at word breaks (text-layout.js lineRows), the same rule the
+// layout, clicks and gj / gk use, so what the engine thinks is on screen is what is on screen.
 import { chip } from "../ui/chip.js";
 import { codeBlockAt, fenceStateAt, tokenizeLine } from "./markdown-tokens.js";
 import { compilePattern, lineMatches } from "./search.js";
+import { lineRows } from "./text-layout.js";
 import { bottomLine, rowsOf } from "./view.js";
 import { visualRegion } from "./visual.js";
 
@@ -118,17 +119,19 @@ export class EditorView {
     node.dataset.line = String(line);
     const cells = text.length + (extraCell ? 1 : 0);
     const width = vim.view.width;
-    const chunks = [];
-    if (!vim.options.wrap) chunks.push([vim.view.left, Math.min(cells, vim.view.left + width)]);
-    else for (let start = 0; start === 0 || start < cells; start += width) chunks.push([start, Math.min(cells, start + width)]);
-    for (const [start, end] of chunks) {
+    const chunks = vim.options.wrap ? lineRows(vim, line)
+      : [[vim.view.left, Math.min(cells, vim.view.left + width)]];
+    chunks.forEach(([start, end], index) => {
+      // The last row also draws the cell past the end (the cursor, a selected line break).
+      const drawTo = index === chunks.length - 1 && vim.options.wrap ? Math.max(end, cells) : end;
       const row = document.createElement("div");
       row.className = "pd-row";
       row.dataset.line = String(line);
       row.dataset.start = String(start);
-      row.append(...spans(text, decorations, start, end));
+      row.dataset.end = String(end);
+      row.append(...spans(text, decorations, start, drawTo));
       node.append(row);
-    }
+    });
     const mark = this.marks.get(line);
     if (mark) {
       node.classList.add("pd-line--marked");
@@ -212,7 +215,11 @@ export class EditorView {
     for (const row of this.text.querySelectorAll(".pd-row")) {
       const box = row.getBoundingClientRect();
       if (clientY < box.top || clientY >= box.bottom) continue;
-      const col = Number(row.dataset.start) + Math.max(0, Math.floor((clientX - box.left) / (this.charWidth || 8)));
+      const start = Number(row.dataset.start);
+      let col = start + Math.max(0, Math.floor((clientX - box.left) / (this.charWidth || 8)));
+      // A wrapped row but the last: a click past its end lands on its last character, not on
+      // the row below's. The last row's end is the engine's to clamp, as ever.
+      if (row.nextElementSibling?.classList.contains("pd-row")) col = Math.min(col, Math.max(start, Number(row.dataset.end) - 1));
       return { line: Number(row.dataset.line), col };
     }
     return null;

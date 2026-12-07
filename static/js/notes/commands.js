@@ -10,7 +10,8 @@
 // in: "hub" a note in a hub, "meeting", "record" a decision or question, "table" the cursor
 // in a table, "notTable" neither in a table nor in
 // a fence; always if left out) and ask (a command that takes words: the picker or dialog its
-// card or menu opens, in place of the ex line).
+// card or menu opens, in place of the ex line). notTaskNotes: left out of the \ menu in a
+// task's notes (note.html?task=ID), which have no note to act on.
 import { HUB_GROUPS, hubOf, isDecisionOrQuestion } from "./hub-groups.js";
 import { openPalette } from "../palette/palette.js";
 import { attendeeCommand, dateCommand, dropAttendeeCommand, newMeetingCommand } from "../meetings/meetings-commands.js";
@@ -129,7 +130,7 @@ export const NOTE_COMMANDS = [
     run: (app, { arg }) => quickTaskCommand(app, arg) },
   { name: "attach", label: "Attach an Email (.msg)…", min: 3, usage: ":att[ach]", help: "on a task's page: attach Outlook emails (.msg files), as a drop onto the page does",
     run: (app) => attachCommand(app) },
-  { name: "template", label: "Insert Template…", noteOnly: true, min: 8, usage: ":template [{name}]", help: "put a template's text in below the cursor (its - [ ] lines become tasks)",
+  { name: "template", label: "Insert Template…", noteOnly: true, notTaskNotes: true, min: 8, usage: ":template [{name}]", help: "put a template's text in below the cursor (its - [ ] lines become tasks)",
     menu: { key: "p", group: "insert", words: "Template…" },
     run: (app, { arg }) => insertTemplateDialog(app, arg.trim()) },
   { name: "diagram", label: "Insert Diagram…", noteOnly: true, min: 4, usage: ":diag[ram]", help: "pick a Mermaid diagram type: its block goes in below the cursor, ‹blanks› to fill with Tab",

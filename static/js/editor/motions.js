@@ -11,6 +11,7 @@ import { EditorError } from "./errors.js";
 import { clamp, firstNonBlankCol, lastCol, pos, BLANK } from "./position.js";
 import { compilePattern, findMatch } from "./search.js";
 import { nextSentenceStart, prevSentenceStart } from "./sentences.js";
+import { rowBreaks, rowIndexOf } from "./text-layout.js";
 import { cursorLineRange } from "./view.js";
 import {
   classAt, EMPTY, nextWordEnd, nextWordStart, prevWordEnd, prevWordStart, runEnd,
@@ -63,25 +64,32 @@ const up = (ctx) => {
   return verticalTarget(ctx, Math.max(0, ctx.cursor.line - ctx.count));
 };
 
-// gj / gk: move by screen rows inside wrapped lines.
+// gj / gk: move by screen rows inside wrapped lines (rows cut at word breaks, as drawn),
+// keeping the cursor's column on its row.
 function screenStep(ctx, direction) {
-  const width = Math.max(1, ctx.vim.view.width);
   if (!ctx.vim.options.wrap) return direction > 0 ? down(ctx) : up(ctx);
-  let { line, col } = ctx.cursor;
+  const width = ctx.vim.view.width;
+  const rowsAt = (at) => rowBreaks(ctx.buf.line(at), width);
+  let { line } = ctx.cursor;
+  let rows = rowsAt(line);
+  let row = rowIndexOf(rows, ctx.cursor.col);
+  const screenCol = ctx.cursor.col - rows[row][0];
   for (let step = 0; step < ctx.count; step += 1) {
-    const rows = Math.max(1, Math.ceil(ctx.buf.lineLength(line) / width));
-    const row = Math.floor(col / width);
-    if (direction > 0 && row + 1 < rows) col += width;
-    else if (direction < 0 && row > 0) col -= width;
-    else if (direction > 0 && line < ctx.buf.lastLine) [line, col] = [line + 1, col % width];
-    else if (direction < 0 && line > 0) {
+    if (direction > 0 && row + 1 < rows.length) row += 1;
+    else if (direction < 0 && row > 0) row -= 1;
+    else if (direction > 0 && line < ctx.buf.lastLine) {
+      line += 1;
+      rows = rowsAt(line);
+      row = 0;
+    } else if (direction < 0 && line > 0) {
       line -= 1;
-      const prevRows = Math.max(1, Math.ceil(ctx.buf.lineLength(line) / width));
-      col = (prevRows - 1) * width + (col % width);
+      rows = rowsAt(line);
+      row = rows.length - 1;
     } else if (step === 0) return null;
     else break;
-    col = Math.min(col, lastCol(ctx.buf.line(line)));
   }
+  const [start, end] = rows[row];
+  const col = Math.min(start + screenCol, Math.max(start, end - 1), lastCol(ctx.buf.line(line)));
   return { pos: pos(line, col) };
 }
 

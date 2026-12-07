@@ -146,6 +146,50 @@ test("element: the cursor is drawn, as a bar in insert mode", () => withEditor("
   assertEqual(root.querySelectorAll(".pd-cursor-bar").length, 1);
 }));
 
+test("element: a long line wraps between words; a click on the second row lands on its character", async () => {
+  const editor = makeEditor("one two three four");
+  try {
+    await wrappedClicks(editor);
+  } finally {
+    editor.remove();
+  }
+});
+
+async function wrappedClicks(editor) {
+  const root = editor.shadowRoot;
+  // Rows have their height once the stylesheets are in, and the observer has measured.
+  await Promise.all([...root.querySelectorAll('link[rel="stylesheet"]')].filter((link) => !link.sheet)
+    .map((link) => new Promise((resolve) => {
+      link.addEventListener("load", resolve, { once: true });
+      link.addEventListener("error", resolve, { once: true });
+    })));
+  for (let step = 0; step < 3; step += 1) await new Promise((resolve) => requestAnimationFrame(resolve));
+  // Focused first: focusing scrolls the page to the editor, which would move the rows clicked.
+  editor.focus();
+  editor.vim.resize(5, 10);
+  editor.render();
+  const rows = [...root.querySelectorAll('.pd-row[data-line="0"]')];
+  assertEqual(rows.map((row) => row.textContent).join("|"), "one two |three four");
+  assertEqual(rows.map((row) => `${row.dataset.start}-${row.dataset.end}`).join(), "0-8,8-18");
+  const click = (row, cell) => {
+    const box = row.getBoundingClientRect();
+    const event = new MouseEvent("mousedown", { bubbles: true, cancelable: true, button: 0,
+      clientX: box.left + (cell + 0.5) * editor.view.charWidth, clientY: box.top + box.height / 2 });
+    row.dispatchEvent(event);
+  };
+  click(rows[1], 2);
+  assertEqual(`${editor.cursor.line}:${editor.cursor.col}`, "0:10", "the r of three");
+  const again = [...root.querySelectorAll('.pd-row[data-line="0"]')];
+  assertEqual(again[1].querySelector(".pd-cursor").textContent, "r", "drawn where it was clicked");
+  click(again[0], 9);
+  assertEqual(editor.cursor.col, 7, "past the first row's end: its last character, not the row below's");
+  press(editor, "A");
+  const inserted = [...root.querySelectorAll('.pd-row[data-line="0"]')];
+  assertEqual(inserted.map((row) => row.textContent).join("|"), "one two |three four| ",
+    "a full row: the insert cursor's cell on a row of its own, four stays");
+  assertTrue(inserted[2].querySelector(".pd-cursor-bar") !== null);
+}
+
 test("element: Markdown is coloured unless syntax is plain", () => withEditor("# Title", (editor) => {
   assertTrue(editor.shadowRoot.querySelector(".md-h1") !== null);
   editor.setAttribute("syntax", "plain");

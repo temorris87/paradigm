@@ -368,3 +368,29 @@ test("task notes: the task page asks once, shows the chip in its Notes card, and
     section.remove();
   }
 });
+
+test("task notes: \\t \\q \\d \\u say captures are a note's; on a note \\t still opens the sheet", async () => {
+  const { NoteCaptures } = await import("../../static/js/notes/capture-actions.js");
+  const editor = new EventTarget();
+  Object.assign(editor, { value: "Ring the depot", setLineMarks() {} });
+  const said = [];
+  const opened = [];
+  const app = {
+    editor, tree: TREE(), currentId: null, taskNotes: { active: true }, today: () => "2026-11-27", meetings: { get: () => ({}) },
+    guard: (promise) => Promise.resolve(promise).catch((error) => said.push(error.message)),
+  };
+  const captures = new NoteCaptures(app, { api: { list: async () => [] }, sheet: null });
+  captures.sheet = { open: (state) => opened.push(state.kind), isOpen: false, close() {} };
+  for (const [type, kind] of [["capture", "task"], ["capture", "question"], ["capture", "decision"], ["uncapture", undefined]]) {
+    editor.dispatchEvent(new CustomEvent(type, { detail: { kind, line: 0, text: "Ring the depot" } }));
+  }
+  await tick();
+  assertEqual(said.join("|"), Array(4).fill("E: captures are a note's, not a task's").join("|"));
+  assertEqual(opened.length, 0, "no sheet");
+  app.taskNotes.active = false;
+  app.currentId = 2;
+  editor.dispatchEvent(new CustomEvent("capture", { detail: { kind: "question", line: 0, text: "Ring the depot" } }));
+  await tick();
+  assertEqual(opened.join(), "question", "a note: as before");
+  assertEqual(said.length, 4);
+});
