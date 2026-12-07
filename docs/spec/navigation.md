@@ -26,6 +26,17 @@ How the app behaves. Kept up to date by each feature that changes it.
   notes saved without them after load. They are resolved in the page with `resolve.js`, so a
   backlink is wherever the link goes today. A person's Backlinks use them (`linksInto` in
   `links.js`: notes outside it whose links reach it or a note under it).
+  - Fast (feature 100): each note's links are resolved once, not on every draw. A title index
+    per tree (`title-index.js`) makes every title lookup in `resolve.js` a map lookup, with
+    the same rules (exact case first, a plain note over records, live over archived, a title
+    shared anywhere reaches nothing). Beside the `Links`, a resolved index (where each note's
+    links go) and a reverse one (which notes reach each note) are built in full for a new tree
+    (a rename can retarget links anywhere) and patched for just the saved note on a save;
+    `linksInto` reads the reverse index and is kept per owner until either changes. Who an
+    @mention reaches is kept per tree too. A busy person's dashboard on the big sample set
+    opens in about 110 ms (it took 45 s; docs/performance.md).
+  - A dashboard opens with one redraw, not two, and the link texts a person's Backlinks fetch
+    redraw the page at most once per frame however many arrive.
 - Today (Tyson, 2026-11-22; replaced Home): a page in place of the note (`&home` still), and
   the start page: a URL with no `?note=` opens on it. `:home` reaches it. Three columns
   (`static/js/today/`): the Now card (the task block on now: time left, a bar moving each

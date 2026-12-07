@@ -8,6 +8,8 @@
 //                       that arrives (a failed one is not asked again until the note changes)
 //   texts.of(id)        { body, agenda } once fetched (the last ones while a change is
 //                       fetched again), else undefined
+//   oncePerFrame(fn)    a function that, called any number of times, runs fn once on the next
+//                       frame (schedule: requestAnimationFrame unless given)
 export class LinkTexts {
   constructor({ get, onLoad = () => {} }) {
     this.get = get;
@@ -33,4 +35,16 @@ export class LinkTexts {
   of(id) {
     return this.held.get(id)?.texts;
   }
+}
+
+export function oncePerFrame(fn, schedule = (run) => requestAnimationFrame(run)) {
+  let waiting = false;
+  return () => {
+    if (waiting) return;
+    waiting = true;
+    schedule(() => {
+      waiting = false;
+      fn();
+    });
+  };
 }

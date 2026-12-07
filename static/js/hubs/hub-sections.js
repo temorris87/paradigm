@@ -101,10 +101,9 @@ import { archivedProjectsIn, projectsIn } from "./hub-areas.js";
 import { attendeesOf, attendeesText, meetingsOn, meetingsWith, shortTitle } from "../meetings/meetings-model.js";
 import { localDay, meetingEnded, whenText } from "../meetings/meeting-days.js";
 import { groupForKind, hubOf, inRecordBelow, isArchived, isMeeting } from "../notes/hub-groups.js";
-import { Links, linksInto } from "../notes/links.js";
+import { Links, linksInto, resolvedLinks } from "../notes/links.js";
 import { mentionsOf } from "../notes/mentions.js";
 import { contextLine, kindLabel, linkLine } from "../notes/backlink-context.js";
-import { resolveLink } from "../notes/resolve.js";
 import { hubLinks, peopleOn, rolesText, workText } from "../people/people-model.js";
 import { isOpen, peopleOf, recordsOn } from "../records/records-model.js";
 import { openCount, subtaskText, taskTree, tasksOn, waitingOn } from "../tasks/tasks-model.js";
@@ -732,7 +731,7 @@ function personBacklinks(ctx, person) {
 /** The link texts in note id that reach one of the notes reached (as links.js resolves them). */
 function linkTargets(tree, links, id, reached) {
   const ids = new Set(reached.map((each) => each.id));
-  return links.targetsOf(id).filter((text) => ids.has(resolveLink(tree, id, text).note?.id));
+  return resolvedLinks(tree, links, id).filter(({ targetId }) => ids.has(targetId)).map(({ text }) => text);
 }
 
 /** The context's lines moved left by the first line's indent, so a nested item reads alone. */

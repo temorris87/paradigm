@@ -101,6 +101,10 @@ tests/js/                index.html runner, harness.js, fakes.js, editor-helpers
                          test_person_backlinks.js: a person's Backlinks: the context line
                          (mention and link, trimmed), kind · hub · day, a meeting's own
                          day, LinkTexts fetched once per change, the layout, Tab and l;
+                         test_fast_backlinks.js: the title index per tree (live apart
+                         from archived), resolve's rules kept, the reverse index after a
+                         rename and a save, ties in the index's order, oncePerFrame,
+                         mentions kept per tree;
                          test_page_scroll.js: a page gone to opens at its top, Back to
                          where it was left, a redraw keeps it, Live left alone, first
                          draws never scroll to the cursor and a move does, quick H H,

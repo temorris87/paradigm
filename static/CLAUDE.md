@@ -101,16 +101,21 @@ static/
                          the main window), api.js,
                          note-session.js (autosave, versions, conflicts), agenda.js (a
                          meeting's second text box, saved like the note), resolve.js (wiki
-                         links, nearest note wins), links.js (wikiTargets: a body's link
-                         texts, read by the renderer; linksInto: who links to a note, resolved
-                         now; pure), mentions.js (@mentions: found by the renderer, with their
+                         links, nearest note wins), title-index.js (a tree's notes by title,
+                         per parent and anywhere, live apart from archived; one per tree in a
+                         WeakMap: resolve.js looks titles up; pure), links.js (wikiTargets: a
+                         body's link texts, read by the renderer; linksInto: who links to a
+                         note, from the resolved and reverse indexes kept on the Links, built
+                         in full for a new tree or Links, patched per set, memoised per
+                         owner; pure), mentions.js (@mentions: found by the renderer, with their
                          line and the lines indented under it; which person a name reaches;
                          who mentions a person; rewriting a renamed person's; pure),
                          backlink-context.js (a person's dashboard Backlinks row: the one
                          plain line around the mention or link, trimmed, with the link's
                          field and line, where Enter opens it; the kind word; pure),
                          link-texts.js (the texts of the notes linking to the person shown,
-                         fetched once per change for those link lines),
+                         fetched once per change for those link lines; oncePerFrame: their
+                         redraws, one per frame),
                          capture.js (:t's words: a name first delegates, a name later is who I
                          owe, !day; "@Name ?" topic lines; T:/D:/Q: lines are no longer read;
                          pure), capture-model.js (capture by key, \t \q \d: the title from a

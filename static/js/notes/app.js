@@ -55,7 +55,7 @@ import { newNoteDialog, openNoteMenu, whereText } from "./note-actions.js";
 import { openPalette } from "../palette/palette.js";
 import { rememberOpened } from "../palette/recent.js";
 import { LinkIndex, indexTexts } from "./link-index.js";
-import { LinkTexts } from "./link-texts.js";
+import { LinkTexts, oncePerFrame } from "./link-texts.js";
 import { linksInto } from "./links.js";
 import { NoteSession } from "./note-session.js";
 import { resolveLink } from "./resolve.js";
@@ -176,7 +176,8 @@ export class NotesApp {
     // Each save sends the note's [[wiki links]] along, for the Linked from tabs.
     this.linkIndex = new LinkIndex({ api: linksApi, onChange: () => this.redraw() });
     // A person's Backlinks show the line around each link and open at it: its note's text.
-    this.linkTexts = new LinkTexts({ get: (id) => api?.get?.(id), onLoad: () => this.redraw() });
+    // Each fetched text would redraw the page: those arriving within a frame make one redraw.
+    this.linkTexts = new LinkTexts({ get: (id) => api?.get?.(id), onLoad: oncePerFrame(() => this.redraw()) });
     // The note a dashboard's backlink just put in the note window: Live stays down for it.
     this.quietLiveId = null;
     // A meeting's index holds its agenda's links and mentions too: each save sends both.
@@ -656,7 +657,8 @@ export class NotesApp {
       // (:trash on Live goes back to the hub under the page).
       if (history === "replace" && id === this.currentId) this.history.replaceState({}, "", noteUrl(id));
     }
-    const result = await this.switchTo(id, { history, discard, heading });
+    // Leaving a page redraws below anyway: switchTo's own redraw would draw the dashboard twice.
+    const result = await this.switchTo(id, { history, discard, heading, redraw: !leftView });
     // The open note's changes couldn't be saved: it stays, but the URL must leave the view.
     if (leftView && !result && history === "push") this.history.pushState({}, "", noteUrl(this.currentId));
     if (leftView) {
@@ -669,7 +671,7 @@ export class NotesApp {
     return result;
   }
 
-  async switchTo(id, { history, discard, heading }) {
+  async switchTo(id, { history, discard, heading, redraw = true }) {
     if (id !== this.currentId || discard) {
       if (!discard && !(await this.saveBeforeSwitching())) return false;
       // A task's notes are saved even when the note's own edits are dropped (:e!).
@@ -684,7 +686,7 @@ export class NotesApp {
       this.agenda.open(note);
       if (history === "push") this.history.pushState({}, "", noteUrl(id));
       if (history === "replace") this.history.replaceState({}, "", noteUrl(id));
-      this.redraw();
+      if (redraw) this.redraw();
     }
     if (heading) this.goToHeading(heading);
     return true;
