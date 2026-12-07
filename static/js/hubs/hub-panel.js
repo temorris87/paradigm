@@ -57,6 +57,7 @@
 // (hub-keys.js). A task group's subheading (a row with subheading set: "Late Tasks 2") is a
 // line between the rows, not an option: j k and the rest pass over it (spec 057).
 import { chip } from "../ui/chip.js";
+import { notesMarker } from "../tasks/task-marker.js";
 import { columnTarget, laneColumns } from "../ui/column-target.js";
 import { hubAction } from "./hub-keys.js";
 import { survivorIndex } from "../ui/reselect.js";
@@ -296,6 +297,17 @@ export class HubPanel {
     }
   }
 
+  /** A row's title; a task with notes (spec 106): the title and the marker right after it, in
+   *  one box that takes the title's place, so the row's other parts keep theirs and a long title
+   *  ellipsises its text, never the marker (hub.css). */
+  title(row) {
+    const title = element("span", "hub__title", row.title);
+    if (!row.hasNotes) return title;
+    const box = element("span", "hub__titled");
+    box.append(title, notesMarker());
+    return box;
+  }
+
   row(section, row) {
     const classes = ["hub__row", `hub__row--depth-${Math.min(row.depth ?? 0, MAX_DEPTH)}`, row.muted && "hub__row--muted",
       row.late && "hub__row--late", row.addSubtask && "hub__row--add", row.date && "hub__row--dated",
@@ -325,7 +337,7 @@ export class HubPanel {
     if (row.lead !== undefined) line.append(element("span", "hub__lead", row.lead));
     if (row.avatar !== undefined) line.append(element("span", "hub__avatar", row.avatar));
     if (row.chip?.lead) line.append(chip(row.chip.text, row.chip.tone));
-    line.append(element("span", "hub__title", row.title));
+    line.append(this.title(row));
     if (row.chip && !row.chip.lead) line.append(chip(row.chip.text, row.chip.tone));
     if (row.chips?.length) {
       const chips = element("span", "hub__chips");

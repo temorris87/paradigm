@@ -72,6 +72,23 @@
   overflow-wrap: anywhere;
 }
 
+/* A task with notes (spec 106): the box takes the title's line, the title wraps inside it and
+   the marker follows its last word; the chips start under the title as on every other row. */
+[data-page="person"] .hub__list--lanes .hub__section--personTasks .hub__titled {
+  display: block;
+  flex: 1 1 calc(100% - var(--card-lead) - 2px);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+[data-page="person"] .hub__list--lanes .hub__section--personTasks .hub__titled > .notes-marker {
+  margin-left: var(--sp-1);
+}
+
+[data-page="person"] .hub__list--lanes .hub__section--personTasks .hub__titled + :is(.hub__chips, .hub__detail) {
+  margin-left: var(--card-lead);
+}
+
 [data-page="person"] .hub__list--lanes :is(.hub__section--personTasks, .hub__section--raise) .hub__title + :is(.hub__chips, .hub__detail) {
   margin-left: var(--card-lead);
 }

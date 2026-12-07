@@ -349,6 +349,25 @@
   white-space: nowrap;
 }
 
+/* A task with notes (spec 106): its title and the marker after it, in a box sized as the title
+   is on every other row; the title gives way (ellipsis), never the marker. */
+.hub__titled {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: baseline;
+  gap: var(--sp-1);
+  min-width: min(50%, 8rem);
+}
+
+.hub__titled > .hub__title {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.hub__titled > .notes-marker {
+  flex: none;
+}
+
 .hub__detail {
   flex: 0 100 auto;
   min-width: 0;

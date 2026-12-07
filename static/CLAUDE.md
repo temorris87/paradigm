@@ -408,6 +408,8 @@ static/
                          an icon (ui/icons.js) with a count badge each, the tooltip naming
                          it, over a page's Tasks, Up Next (+ Questions) and the Week tray;
                          any list of tabs, so a tabbed card's too: a null count no badge),
+                         task-marker.js (the notes marker, spec 106: hasNotes(task) pure,
+                         notesMarker() the "Has notes" document glyph after a row's title),
                          task-commands.js, task-page.js (a task's page
                          in the main window, &task=ID: breadcrumb, head, Notes | the side
                          column; one listbox,

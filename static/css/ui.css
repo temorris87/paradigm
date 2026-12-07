@@ -804,3 +804,30 @@
   display: block;
   flex: none;
 }
+
+/* The notes marker (spec 106, tasks/task-marker.js): a task whose notes aren't blank shows the
+   document glyph after its title, 14 px in text/faint, on dashboards, Today, History and the
+   Week tray. It sits inside the title, after its text: a space before it is its gap in Today and
+   the tray, the title's flex gap on a dashboard and in History (hub.css, history.css). */
+.notes-marker {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: -2px;
+  color: var(--text-faint);
+  white-space: nowrap;
+}
+
+.notes-marker > .icon {
+  display: block;
+  flex: none;
+}
+
+/* "has notes" for screen readers only. */
+.notes-marker__label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
