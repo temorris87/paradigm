@@ -484,3 +484,21 @@ Features in build order. "build feature" takes the first unchecked item.
   note once, so a big project's dashboard (History counts, People card) and Today's Projects
   card stop rebuilding all tasks per meeting, person and project (528 ms on the big sample set,
   budget 500 ms; docs/performance.md). (done 2026-12-06)
+- [ ] Full-text search: search the words inside note bodies, task notes, meetings, decisions and
+  questions (SQLite FTS5, kept up to date on save), not only titles. Results show the matching
+  snippet and the note or task's place, and open at the match; from the top bar's search and
+  `:find`. Today `fiscal_period` or `rollback` written in a task's notes finds nothing.
+  (Figma first)
+- [ ] Tasks you can find and link: tasks, done ones included, are listed in the top bar's
+  search and `:find`, and `[[` in the editor completes note and task titles, so a task can be a
+  wiki link target (and shows up in backlinks). (Figma first)
+- [ ] Timestamp key for work logs: a key in the editor (e.g. `\ n` or `:now`) puts in a dated
+  heading such as `## 2026-12-08 Tue 14:30`, so logging steps on a task needs no typing of dates.
+- [ ] Notes marker on task rows: a task with notes says so on its row in History and in project
+  and Today lists (an icon, or the notes' first line), so a done task holding a work log stands
+  out from an empty one. (Figma first)
+- [ ] What I worked on: a per-day view of the notes and task notes edited and the tasks done that
+  day, reachable from the Week, to answer "what did I do on Tuesday?". (Figma first)
+- [ ] Work-log fixes: in a task's notes the `\` menu hides Task, Question and Decision (they do
+  nothing there today, silently); long lines in the editor wrap at word breaks, not mid-word
+  ("gl.yam / l"); a done task no longer shows its Next block.
