@@ -25,6 +25,9 @@ class Config:
     host: str = DEFAULT_HOST
     port: int = DEFAULT_PORT
     open_browser: bool = True
+    # Open in a Chromium app window (no tabs, no address bar) when one is installed; --tab
+    # turns it off and opens a tab in the default browser.
+    app_window: bool = True
     # After the last tab closes, wait this long for a reload to reconnect before stopping.
     grace_seconds: float = 10.0
     # With no tab connected for this long, stop even without a beacon: Safari sends none
@@ -62,7 +65,10 @@ def parse_args(argv: Optional[List[str]] = None) -> Config:
     parser.add_argument("--data", type=Path, default=None,
                         help="data folder (default ~/paradigm-notes)")
     parser.add_argument("--no-browser", action="store_true",
-                        help="start the server without opening a browser tab")
+                        help="start the server without opening a browser")
+    parser.add_argument("--tab", action="store_true",
+                        help="open a tab in the default browser, not an app window")
     args = parser.parse_args(argv)
     data_dir = args.data.expanduser() if args.data else default_data_dir()
-    return Config(data_dir=data_dir, port=args.port, open_browser=not args.no_browser)
+    return Config(data_dir=data_dir, port=args.port, open_browser=not args.no_browser,
+                  app_window=not args.tab)

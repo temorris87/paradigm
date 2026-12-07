@@ -4,15 +4,24 @@
 Paths from the repo root. Update this layout when the structure here changes.
 ```
 paradigm.py              entry with a console: python paradigm.py [--port N] [--data DIR] [--no-browser]
+                         [--tab]
 paradigm.pyw             entry with no console window (Windows double-click): main(console=False)
 paradigm/                Python package
   app.py                 startup / shutdown wiring (main, run, build_server)
-  config.py              Config + argparse (port 8765, data ~/paradigm-notes)
+  config.py              Config + argparse (port 8765, data ~/paradigm-notes; app_window, off
+                         with --tab)
   instance.py            probe the port: free / a running Paradigm / another program
   presence.py            open tabs and the shutdown rule (pure logic, injected clock)
   stopping.py            ctrl_c_ignored: once stopping, Ctrl-C only logs "Already stopping"
   logging_setup.py       console (if any) + <data>/paradigm.log
   notify.py              startup errors: console pause, or a message box with no console
+  browser/               the main window: candidates.py (the Chromium browsers installed:
+                         Chrome, Edge, Brave, Chromium, by platform; which and exists
+                         injected; pure), default_browser.py (the OS default's family from
+                         winreg, the LaunchServices plist or xdg-settings; any error None),
+                         choose.py (the default if installed, else that order; pure),
+                         opener.py (open_app_window: [path, --app=URL] detached, else
+                         open_in_tab: webbrowser.open; logs which)
   web/                   server.py (ThreadingHTTPServer), handler.py, router.py,
                          static.py (serves static/), responses.py, security.py
                          (headers_for: the diagram frame page's own CSP)
@@ -229,9 +238,18 @@ paradigm/                Python package
   there. The plan phase picks the number; the gate fails on a gap or a duplicate.
 
 ## How it launches and stops
-- `paradigm.py` asks the port (`GET /api/ping`). If a Paradigm is there it opens a tab on it
+- `paradigm.py` asks the port (`GET /api/ping`). If a Paradigm is there it opens a window on it
   and exits. If another program is there it explains and exits. Otherwise it starts the server
   and opens the browser.
+- The browser (feature 109): `app.browser_opener(config)` is `open_app_window` unless `--tab`
+  (`Config.app_window` False) asks for `open_in_tab`; tests inject `run`'s `open_url`. The app
+  window is the OS default browser if it is Chrome, Edge, Brave or Chromium, else the first of
+  those installed, run as `[path, "--app=" + url]` on its normal profile (no `--user-data-dir`)
+  through `subprocess.Popen`: stdin/stdout/stderr to DEVNULL, `start_new_session` on POSIX,
+  `DETACHED_PROCESS | CREATE_NO_WINDOW` on Windows (no console flash under `pythonw`), never
+  waited on. No such browser, or `Popen` raising `OSError`, opens a tab with
+  `webbrowser.open`. The log says "Opened in an app window (Microsoft Edge)" or "Opened in a
+  browser tab", and why a fallback happened.
 - The browser is sent to `http://paradigm.localhost:PORT/` (`Config.browser_url`), both on a
   fresh start and when a Paradigm is already running; the server binds and probes `127.0.0.1`
   only (`Config.url`). See `web/CLAUDE.md` for the Host allowlist and per-address storage.

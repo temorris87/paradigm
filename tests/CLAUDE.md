@@ -35,6 +35,11 @@ tests/python/            unittest; helpers.py runs a real server on a free port
                          (/api/image also image and document), UNC and device paths
                          refused with no disk access, /api/image's own CSP on its exact
                          path only, /favicon.ico an empty 204;
+                         test_browser_candidates.py, test_browser_default.py,
+                         test_browser_opener.py: the app window (109): Chromium browsers
+                         found per platform, the default's family (a missing key, bad
+                         plist, no xdg-settings: None), the choice, the --app command and
+                         detach flags, a tab when none is found or Popen fails;
                          msg_fixture.py: writes sample Outlook .msg compound files, made-up
                          senders and subjects only, never a real email; shared_chain_msg:
                          the crafted SEC-013 file, thousands of entries on one big chain)

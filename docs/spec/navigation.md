@@ -451,6 +451,18 @@ How the app behaves. Kept up to date by each feature that changes it.
   to a new address starts with defaults and nothing is copied over. The note window opens on
   the main window's address, so the two stay in step. A blocked note window says `E: the
   browser blocked the note window: allow popups for this address`.
+- The app window (feature 109, Tyson, 2026-12-07): `python paradigm.py` or `paradigm.pyw`
+  opens the main window as an app window, with no tab strip and no address bar, and a second
+  launch while Paradigm runs does the same. The browser is the OS default if it is Chrome,
+  Edge, Brave or Chromium, else the first of those installed (Tyson, 2026-12-07); Firefox and
+  Safari can't open one. It uses the browser's normal profile, so sign-ins, extensions and
+  Paradigm's browser-held settings carry over (Tyson, 2026-12-07). With none of them
+  installed, or when it won't start, Paradigm opens in a tab of the default browser as before.
+  `--tab` always opens a tab (Tyson, 2026-12-07); `--no-browser` opens nothing. The note
+  window still opens as a popup window, links that open in a new tab go to that browser's
+  normal window, and closing the app window stops Paradigm as closing the last tab does. The
+  log says `Opened in an app window (Microsoft Edge)` or `Opened in a browser tab`. Chrome
+  and Edge remember the app window's size and place.
 - Two windows (Tyson, 2026-11-22): the main window (`/`, left 2/3 of the ultrawide) shows
   dashboards and pages and never edits text; the note window (`/note.html`) is where notes
   are written. Opening any note in the main window that isn't a hub or a person (tree, a

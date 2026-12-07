@@ -2,7 +2,6 @@
 import errno
 import logging
 import time
-import webbrowser
 from typing import Callable, List, Optional
 
 from paradigm.api.about import AboutApi
@@ -27,6 +26,7 @@ from paradigm.api.topics import TopicsApi
 from paradigm.api.oncall import OnCallApi
 from paradigm.api.trash import TrashApi
 from paradigm.api.worked import WorkedApi
+from paradigm.browser.opener import open_app_window, open_in_tab
 from paradigm.config import Config, parse_args
 from paradigm.db.connection import Database
 from paradigm.db.emails_repo import EmailRepository
@@ -100,8 +100,10 @@ def _fail(message: str, console: bool, printed: bool) -> int:
     return 1
 
 
-def run(config: Config, open_url: OpenUrl = webbrowser.open,
+def run(config: Config, open_url: Optional[OpenUrl] = None,
         probe_port: Callable[[str, int], PortState] = probe) -> int:
+    if open_url is None:
+        open_url = browser_opener(config)
     # Take the port first and only ask "is that a Paradigm?" if it is taken. Asking an
     # empty port first is slow on Windows: a refused local connection takes about 2 s.
     presence = Presence(config.grace_seconds, config.idle_seconds)
@@ -127,6 +129,11 @@ def run(config: Config, open_url: OpenUrl = webbrowser.open,
         reason = "Stopping (Ctrl-C)"
     stop_server(server, reason)
     return 0
+
+
+def browser_opener(config: Config) -> OpenUrl:
+    """An app window when one can be had, unless --tab asked for today's tab."""
+    return open_app_window if config.app_window else open_in_tab
 
 
 def stop_server(server: ParadigmServer, reason: str) -> None:

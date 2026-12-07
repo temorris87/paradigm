@@ -502,3 +502,5 @@ Features in build order. "build feature" takes the first unchecked item.
 - [x] Work-log fixes: in a task's notes the `\` menu hides Task, Question and Decision (they do
   nothing there today, silently); long lines in the editor wrap at word breaks, not mid-word
   ("gl.yam / l"); a done task no longer shows its Next block. (done 2026-12-07)
+- [x] App window: load the app in its own window (no tabs or address bar) when the OS has a
+  browser that supports it installed, otherwise as a tab in the default browser. (done 2026-12-07)

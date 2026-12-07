@@ -319,6 +319,41 @@ class SecondLaunchTest(unittest.TestCase):
             running.close()
         self.assertEqual(self.opened, [])
 
+    def test_second_launch_opens_an_app_window_too(self) -> None:
+        running = RunningServer()
+        try:
+            with mock.patch.object(app, "open_app_window") as window, \
+                    mock.patch.object(app, "open_in_tab") as tab:
+                code = run(self.config(running.port))
+        finally:
+            running.close()
+        self.assertEqual(code, 0)
+        window.assert_called_once_with("http://paradigm.localhost:{}/".format(running.port))
+        tab.assert_not_called()
+
+    def test_tab_flag_opens_a_tab(self) -> None:
+        running = RunningServer()
+        try:
+            config = Config(data_dir=Path(self.tmp.name), port=running.port, app_window=False)
+            with mock.patch.object(app, "open_app_window") as window, \
+                    mock.patch.object(app, "open_in_tab") as tab:
+                run(config)
+        finally:
+            running.close()
+        tab.assert_called_once_with("http://paradigm.localhost:{}/".format(running.port))
+        window.assert_not_called()
+
+    def test_no_browser_opens_no_window_either(self) -> None:
+        running = RunningServer()
+        try:
+            with mock.patch.object(app, "open_app_window") as window, \
+                    mock.patch.object(app, "open_in_tab") as tab:
+                run(self.config(running.port, open_browser=False))
+        finally:
+            running.close()
+        window.assert_not_called()
+        tab.assert_not_called()
+
     def test_port_taken_by_another_program(self) -> None:
         other = OtherServer()
         try:

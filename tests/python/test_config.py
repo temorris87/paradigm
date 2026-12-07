@@ -11,6 +11,7 @@ class ConfigTest(unittest.TestCase):
         self.assertEqual(config.port, DEFAULT_PORT)
         self.assertEqual(config.data_dir, Path.home() / "paradigm-notes")
         self.assertTrue(config.open_browser)
+        self.assertTrue(config.app_window)
         self.assertEqual(config.url, "http://127.0.0.1:8765/")
         self.assertEqual(config.browser_url, "http://paradigm.localhost:8765/")
         self.assertEqual(config.grace_seconds, 10.0)
@@ -24,6 +25,11 @@ class ConfigTest(unittest.TestCase):
         self.assertEqual(config.browser_url, "http://paradigm.localhost:9000/")
         # The bind address never follows the browser's name.
         self.assertEqual(config.url, "http://127.0.0.1:9000/")
+
+    def test_tab_turns_the_app_window_off(self) -> None:
+        config = parse_args(["--tab"])
+        self.assertFalse(config.app_window)
+        self.assertTrue(config.open_browser)
 
     def test_static_dir_holds_the_page(self) -> None:
         self.assertTrue((STATIC_DIR / "index.html").is_file())
