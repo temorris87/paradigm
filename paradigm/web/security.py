@@ -11,6 +11,11 @@ requests to it, so two checks run before routing:
   Sec-Fetch-Site of cross-site / same-site, is refused. This stops forged requests (CSRF).
   Requests with neither header (Python's urllib, curl) are local programs and allowed.
   Static files skip this check: they are the public code of the app.
+- /api/ requests must be ones the app's own scripts make (fetch, EventSource, sendBeacon all
+  send Sec-Fetch-Dest: empty). Our own pages are same-origin, so a note's Markdown image or a
+  link the user follows would otherwise pass the checks above: an <img> pointed at an API path
+  could make the server touch a path or hold a stream open. /api/image alone is also drawn as
+  an image and opened in a tab by the image viewer. A missing header is a local program.
 """
 from typing import Mapping, Optional, Tuple
 
@@ -18,6 +23,9 @@ from typing import Mapping, Optional, Tuple
 LOCAL_HOSTS = ("127.0.0.1", "localhost", "paradigm.localhost")
 API_PREFIX = "/api/"
 FOREIGN_FETCH_SITES = ("cross-site", "same-site")
+SCRIPT_FETCH_DEST = "empty"
+# Exact paths, like headers_for: any other spelling only takes "empty", which fails safe.
+EXTRA_FETCH_DESTS = {"/api/image": ("image", "document")}
 
 Headers = Tuple[Tuple[str, str], ...]
 
@@ -48,10 +56,24 @@ DIAGRAM_FRAME_HEADERS: Headers = (
           if header[0] not in ("Content-Security-Policy", "X-Frame-Options"))
 
 
+# The image viewer's `o` opens /api/image?id=N in a tab, where the browser draws its own image
+# page and styles it inline. That page holds no script of ours, so it gets nothing but the image
+# itself and inline styles: stricter than the app's policy everywhere else (default-src 'none').
+# Stored images are raster only (images/formats.py), never SVG, so no image can carry a script.
+IMAGE_PATH = "/api/image"
+IMAGE_HEADERS: Headers = (
+    ("Content-Security-Policy",
+     "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; base-uri 'none'; "
+     "form-action 'none'; frame-ancestors 'none'"),
+) + tuple(header for header in SECURITY_HEADERS if header[0] != "Content-Security-Policy")
+
+_HEADERS_BY_PATH = {DIAGRAM_FRAME_PATH: DIAGRAM_FRAME_HEADERS, IMAGE_PATH: IMAGE_HEADERS}
+
+
 def headers_for(path: str) -> Headers:
-    """The security headers for a URL path (no query string): the frame page has its own."""
+    """The security headers for a URL path (no query string): two paths have their own."""
     # An exact match: any other spelling of the path gets the strict headers, which fails safe.
-    return DIAGRAM_FRAME_HEADERS if path == DIAGRAM_FRAME_PATH else SECURITY_HEADERS
+    return _HEADERS_BY_PATH.get(path, SECURITY_HEADERS)
 
 
 def allowed_hosts(port: int):
@@ -75,7 +97,16 @@ def refusal_reason(path: str, headers: Mapping[str, str], port: int) -> Optional
     origin = headers.get("Origin")
     if origin is not None and not _own_origin(origin, fetch_site, port):
         return "foreign Origin {!r}".format(origin)
+    if not _right_kind(path, headers.get("Sec-Fetch-Dest")):
+        return "wrong request kind"
     return None
+
+
+def _right_kind(path: str, fetch_dest: Optional[str]) -> bool:
+    if fetch_dest is None:
+        return True
+    dest = fetch_dest.strip().lower()
+    return dest == SCRIPT_FETCH_DEST or dest in EXTRA_FETCH_DESTS.get(path, ())
 
 
 def _own_origin(origin: str, fetch_site: str, port: int) -> bool:

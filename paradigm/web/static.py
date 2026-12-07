@@ -4,7 +4,7 @@ from pathlib import Path
 from typing import Optional
 from urllib.parse import unquote
 
-from paradigm.web.responses import send_bytes, send_error_json
+from paradigm.web.responses import send_bytes, send_empty, send_error_json
 
 # An explicit table, not mimetypes: on Windows, mimetypes reads the registry, which
 # can map .js to text/plain, and browsers then refuse to run ES modules.
@@ -21,6 +21,9 @@ CONTENT_TYPES = {
     ".txt": "text/plain; charset=utf-8",
 }
 DEFAULT_CONTENT_TYPE = "application/octet-stream"
+# Our pages name no icon (<link rel="icon" href="data:,">), but the browser's own image page
+# (the image viewer's `o`) still asks for this one: an empty answer, not a 404 in the console.
+FAVICON_PATH = "/favicon.ico"
 
 
 def resolve_static(root: Path, url_path: str) -> Optional[Path]:
@@ -40,6 +43,9 @@ def resolve_static(root: Path, url_path: str) -> Optional[Path]:
 
 def serve_static(req: BaseHTTPRequestHandler, root: Path, url_path: str) -> None:
     path = resolve_static(root, url_path)
+    if path is None and url_path == FAVICON_PATH:
+        send_empty(req)
+        return
     if path is None:
         send_error_json(req, 404, "not found")
         return

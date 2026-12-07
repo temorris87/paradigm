@@ -404,6 +404,12 @@ How the app behaves. Kept up to date by each feature that changes it.
   A hub with no folder left can be filed as a resource again, if nothing else stops it.
   Unlink and Enter on a folder row reload the page's data first: a row left over after the
   other window unlinked it says "that folder is no longer linked" instead.
+- Network and device paths (2026-12-06, feature 097): Link a folder…, Add file and the folder
+  browser refuse a UNC or device path (`\\host\share`, `//host/share`, `\\?\…`, `\\.\…`)
+  with "network and device paths aren't allowed", before anything touches the disk, so on
+  Windows no connection is made to that host. In the note window, a message said while the
+  sections sheet is open (this error, or any other) also shows in a line just above the
+  sheet's bar, red for an error, until 12 s pass (6 s for other messages) or the sheet closes.
 - Time codes: a project or area has one on its card (`Time code: X ✎`, `(from area)` when a
   project books to its area's, else Set time code; `:timecode`). A resource or Inbox note has
   none: its time is listed as not counted.

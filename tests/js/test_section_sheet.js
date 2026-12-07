@@ -121,3 +121,18 @@ test("section sheet: Tab onto the bar opens it into the rows; Shift-Tab back ont
     focusOn(bar);
     assertTrue(!isOpen(sheet) && document.activeElement === bar, "back from the rows: closed, the focus stays on the bar");
   }));
+
+test("section sheet: a message shows over the bar while open (it covers the editor's status line); closing clears it", () =>
+  withSheet(({ hub, sheet }) => {
+    hub.show(ctx(), 2);
+    hub.sheet.showMessage("E: a network share can't be linked");
+    assertEqual(sheet.querySelector(".sheet__status"), null, "closed: the editor's own line shows it");
+    hub.focus();
+    hub.sheet.showMessage("E: a network share can't be linked", { error: true });
+    const status = sheet.querySelector(".sheet__status");
+    assertTrue(status && !status.hidden, "open: shown over the bar");
+    assertEqual(status.textContent, "E: a network share can't be linked");
+    assertTrue(status.classList.contains("sheet__status--error"), "an error is marked");
+    hub.sheet.close();
+    assertTrue(status.hidden && status.textContent === "", "closing clears it");
+  }));

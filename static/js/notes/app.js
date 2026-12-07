@@ -1422,6 +1422,8 @@ export class NotesApp {
       }, error ? 12000 : 6000);
     } else {
       this.editor.showMessage(text, { error });
+      // The open sections sheet covers the editor's status line: say it over the sheet's bar too.
+      this.hubPage?.sheet?.showMessage(text, { error });
     }
   }
 }

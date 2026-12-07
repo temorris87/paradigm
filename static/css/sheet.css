@@ -119,3 +119,25 @@
     animation: none;
   }
 }
+
+/* A message while the sheet is open (section-sheet.js showMessage): the sections cover the
+   editor's own status line, so an action's result or error shows here, just over the bar. */
+.sheet__status {
+  display: block;
+  padding: var(--sp-1) var(--sp-3);
+  border: 1px solid var(--border-divider);
+  border-bottom: none;
+  background: var(--surface-raised);
+  color: var(--text);
+  font-size: var(--fs-sm);
+  overflow-wrap: anywhere;
+}
+
+.sheet__status[hidden],
+.sheet:not(.sheet--open) .sheet__status {
+  display: none;
+}
+
+.sheet__status--error {
+  color: var(--state-danger-fg);
+}

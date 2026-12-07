@@ -527,6 +527,16 @@ How the app behaves. Kept up to date by each feature that changes it.
   notes (deleted tasks included; feature 094, tasks.md) links to it any more, but only when
   Paradigm starts or stops: while a tab is open, `u` or `p` can bring a
   deleted link back.
+- Which images a note draws (Tyson, 2026-12-06; feature 097): a Markdown image is drawn only
+  from `http://` or `https://` (the `//` is required) or Paradigm's own `/api/image?id=N`.
+  Anything else, `data:` images and any other path on this address included (such as
+  `![](/api/events?tab=x)` or `![](http:/api/notes)`), shows its alt text and the browser
+  sends no request, so a note can't make the server browse a path or hold a stream open.
+  Export with images is unchanged. The server refuses an `/api/` request the app's own
+  scripts didn't make (403 `wrong request kind`, from its `Sec-Fetch-Dest`); `/api/image` may
+  also be drawn as an image or opened in a tab, as the image viewer's `o` does. A program
+  that sends no such header, like the launcher's ping, is unaffected. The image opened in a
+  tab shows with no console errors.
 - Paradigm stops by itself once no tab is open. Close the last tab and it stops 10 s later,
   when the tab's closing beacon got out (Chrome, Edge). With no beacon (Safari closing a tab,
   a browser that quits or crashes) it stops once no tab has been open for 60 s (Tyson,

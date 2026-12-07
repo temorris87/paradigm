@@ -24,6 +24,31 @@ test("markdown safety: script URLs are refused in every link form", () => {
   assertEqual(md("![x](mailto:a@b.example)"), p("x"));
 });
 
+test("markdown safety: an image loads only from http(s) or Paradigm's own /api/image?id=N", () => {
+  // The browser fetches a note's image on this origin: any other path would make it call the API.
+  assertEqual(md("![x](/api/image?id=12)"), p('<img src="/api/image?id=12" alt="x">'));
+  assertEqual(md("![x](https://acme.example/a.png)"), p('<img src="https://acme.example/a.png" alt="x">'));
+  assertEqual(md("![x](HTTP://acme.example/a.png)"), p('<img src="HTTP://acme.example/a.png" alt="x">'));
+  assertEqual(md("![x](/api/folders/browse?path=%5C%5Chost%5Cs)"), p("x"));
+  assertEqual(md("![x](/api/events?tab=x)"), p("x"));
+  assertEqual(md("![x](/api/image?id=1&tab=x)"), p("x"));
+  assertEqual(md("![x](/api/image?id=)"), p("x"));
+  assertEqual(md("![x](/api/image?id=1#a)"), p("x"));
+  assertEqual(md("![x](/API/image?id=1)"), p("x"));
+  assertEqual(md("![x](/i.png)"), p("x"));
+  assertEqual(md("![x](pic.png)"), p("x"));
+  assertEqual(md("![x](//acme.example/a.png)"), p("x"));
+  // Without "//" the browser resolves http: against this origin's own path.
+  assertEqual(md("![x](http:/api/folders/browse?path=%5C%5Chost%5Cs)"), p("x"));
+  assertEqual(md("![x](http:api/events?tab=x)"), p("x"));
+  assertEqual(md("![x](HTTPS:/api/notes)"), p("x"));
+  assertEqual(md("![x](http:\\\\host\\a.png)"), p("x"));
+  assertEqual(md("![x](\\host\\share\\a.png)"), p("x"));
+  assertEqual(md("![x][r]\n\n[r]: /api/notes"), p("x"));
+  assertEqual(md("![x][r]\n\n[r]: /api/image?id=3"), p('<img src="/api/image?id=3" alt="x">'));
+  assertEqual(md("[![x](/api/notes)](https://acme.example/)"), p('<a href="https://acme.example/" target="_blank" rel="noopener noreferrer">x</a>'));
+});
+
 test("markdown safety: obfuscated schemes cannot slip through", () => {
   // Entities are not decoded, so "&#106;avascript:" stays literal text in the URL.
   const entity = md("[x](&#106;avascript:alert(1))");

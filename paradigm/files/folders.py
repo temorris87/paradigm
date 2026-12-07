@@ -29,6 +29,18 @@ class BadFolder(ValueError):
     pass
 
 
+NETWORK_PATH_MESSAGE = "network and device paths aren't allowed"
+
+
+def _refuse_network_or_device(text: str) -> None:
+    """UNC (\\\\host\\share, //host/share) and device paths (\\\\?\\, \\\\.\\, \\??\\) are refused by
+    their spelling alone, before anything touches the disk: on Windows merely asking whether
+    \\\\host\\share is a folder connects to that host and offers it this user's credentials."""
+    slashed = text.replace("\\", "/")
+    if slashed.startswith("//") or slashed.startswith("/??/"):
+        raise BadFolder(NETWORK_PATH_MESSAGE)
+
+
 def onedrive_roots(environ: Optional[Dict[str, str]] = None) -> List[Path]:
     """The OneDrive folders this computer syncs, else the home folder."""
     environ = os.environ if environ is None else environ
@@ -45,6 +57,7 @@ def clean_folder(raw: object) -> Path:
     if not isinstance(raw, str) or not raw.strip() or len(raw) > MAX_PATH_LENGTH:
         raise BadFolder("Give the folder's full path, like C:\\Users\\you\\OneDrive\\Projects\\Pilot")
     text = raw.strip().strip('"')
+    _refuse_network_or_device(text)
     path = Path(os.path.expanduser(text))
     if not path.is_absolute():
         raise BadFolder("Give the folder's full path (it starts with a drive, like C:\\, or with /)")
@@ -59,6 +72,7 @@ def clean_file(raw: object) -> Path:
     if not isinstance(raw, str) or not raw.strip() or len(raw) > MAX_PATH_LENGTH:
         raise BadFolder("Give the file's full path")
     text = raw.strip().strip('"')
+    _refuse_network_or_device(text)
     if ".." in text.replace("\\", "/").split("/"):
         raise BadFolder('A file\'s path may not hold ".."')
     path = Path(text)

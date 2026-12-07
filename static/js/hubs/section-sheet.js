@@ -11,6 +11,8 @@
 //     onLeave: back to the text
 //   sheet.setSummary(parts)   section-summary.js parts; none hides the bar
 //   sheet.open() / sheet.close() / sheet.isOpen
+//   sheet.showMessage(text, { error })  a line over the bar while open: the open sections cover
+//     the editor's own status line, where an action's result or error would otherwise go unseen
 import { summaryText } from "./section-summary.js";
 
 export class SectionSheet {
@@ -20,6 +22,8 @@ export class SectionSheet {
     this.onLeave = onLeave;
     this.bar = root.querySelector(".sheet__bar");
     this.parts = [];
+    this.status = null;
+    this.statusTimer = null;
     // A press on the bar must not focus it first: the focus rule would open what the click shuts.
     this.bar.addEventListener("mousedown", (event) => event.preventDefault());
     this.bar.addEventListener("click", (event) => {
@@ -53,7 +57,29 @@ export class SectionSheet {
   close() {
     if (!this.root.classList.contains("sheet--open")) return;
     this.root.classList.remove("sheet--open");
+    this.clearMessage();
     this.drawBar();
+  }
+
+  showMessage(text, { error = false } = {}) {
+    if (!this.isOpen) return;
+    if (!this.status) {
+      this.status = span("sheet__status", "");
+      this.status.setAttribute("role", "status");
+      this.root.insertBefore(this.status, this.bar);
+    }
+    this.status.textContent = text;
+    this.status.classList.toggle("sheet__status--error", error);
+    this.status.hidden = false;
+    clearTimeout(this.statusTimer);
+    this.statusTimer = setTimeout(() => this.clearMessage(), error ? 12000 : 6000);
+  }
+
+  clearMessage() {
+    clearTimeout(this.statusTimer);
+    if (!this.status) return;
+    this.status.textContent = "";
+    this.status.hidden = true;
   }
 
   leave() {
