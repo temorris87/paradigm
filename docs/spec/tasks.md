@@ -94,7 +94,9 @@ How the app behaves. Kept up to date by each feature that changes it.
     deleted task shows "This task is gone", one on a trashed note "Its note is in the trash" (a
     link to Trash), each with Back; a task on an archived note is read-only (no buttons, "No
     files", "No emails"). Waiting on and I owe rows open it too; the calendar, the Week tray and
-    Today keep opening the note (the block menu has Open Task); the palette lists no tasks.
+    Today keep opening the note (the block menu has Open Task); the palette lists no tasks by
+    title, only tasks whose notes hold the words typed, under Text (feature 103,
+    `navigation.md`).
 - A task's notes in the note window (Tyson, 2026-11-27; `note.html?task=ID`,
   `static/js/tasks/task-notes-session.js`, `task-notes-live.js`): on a task's page, the Notes
   card's Edit (or `e`) opens the task's notes in the note window, placed as it always

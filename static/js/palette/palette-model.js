@@ -3,14 +3,23 @@
 //   PAGES                               the pages, each with its note command and key
 //   commandKeys(tables)                 Map: command name -> its key, from every key table
 //                                       entry that names a command ({ keys, command })
-//   paletteGroups({ query, recent, notes, commands, keys, window })
+//   paletteGroups({ query, recent, notes, commands, keys, window, text })
 //     query    what is typed; ":" first lists commands
 //     recent   [item]: notes opened last (shown with nothing typed)
 //     notes    [item]: every note to go to (note-actions.js goToItems)
 //     commands NOTE_COMMANDS
 //     window   "main" | "note": the main window leaves out noteOnly commands
-//   -> [{ label, items: [{ kind: "note" | "page" | "command", key, title, detail, hint, id?,
-//         command?, arg?, bang? }] }], empty groups left out
+//     text     { items, more } (textItems) or null: the Text group, after Notes (spec 103)
+//   -> [{ label, items: [{ kind: "note" | "page" | "command" | "text", key, title, detail,
+//         hint, id?, command?, arg?, bang? }], more? }], empty groups left out
+//   searchable(query)                   whether the words inside notes are searched for it:
+//                                       not a command, and a word of MIN_WORD or more
+//   keepsText(shownFor, query)          whether a Text group fetched for shownFor may stay
+//                                       while query's is fetched: shownFor is its prefix
+//   textItems(hits, describe)           /api/search hits -> Text rows; describe(hit) ->
+//                                       { title, detail } of its note or task, null: left out
+//     -> [{ kind: "text", key, title, detail, hint: "", id, hitKind: "note" | "task",
+//           noteId, at: { field, line } | null, text, marks, archived }]
 //   parseCommand(text)                  ":log! x" -> { name, bang, arg } (name as typed)
 //   findCommand(commands, name)         the command an abbreviation means (as Vim: name
 //                                       starts with it and it is at least min long), or null
@@ -34,6 +43,8 @@ export const PAGES = [
   { label: "Trash", command: "trashed" },
 ];
 const MAX_NOTES = 50;
+// Shorter words only narrow a text search, on the server: alone they search nothing.
+export const MIN_WORD = 3;
 
 export function commandKeys(tables) {
   const keys = new Map();
@@ -59,7 +70,7 @@ function pageItems(keys) {
     hint: keys.get(page.command) ?? "", command: page.command, arg: "", bang: false }));
 }
 
-export function paletteGroups({ query = "", recent = [], notes = [], commands = [], keys = new Map(), window = "main" }) {
+export function paletteGroups({ query = "", recent = [], notes = [], commands = [], keys = new Map(), window = "main", text: found = null }) {
   const text = String(query).trim();
   const groups = [];
   if (!text) {
@@ -87,8 +98,34 @@ export function paletteGroups({ query = "", recent = [], notes = [], commands = 
     return groups.filter((group) => group.items.length);
   }
   groups.push({ label: "Notes", items: filterItems(notes, text).slice(0, MAX_NOTES).map((item) => ({ ...item, kind: "note", key: `note:${item.id}` })) });
+  if (found && searchable(text)) groups.push({ label: "Text", items: found.items, more: found.more ?? 0 });
   groups.push({ label: "Pages", items: filterItems(pageItems(keys), text) });
   return groups.filter((group) => group.items.length);
+}
+
+export function searchable(query) {
+  const text = String(query ?? "").trim();
+  return !text.startsWith(":") && text.split(/\s+/).some((word) => word.length >= MIN_WORD);
+}
+
+export function keepsText(shownFor, query) {
+  if (shownFor === null || shownFor === undefined) return false;
+  return String(query ?? "").trim().toLowerCase().startsWith(String(shownFor).trim().toLowerCase());
+}
+
+export function textItems(hits = [], describe = () => null) {
+  const items = [];
+  for (const hit of hits) {
+    const place = describe(hit);
+    if (!place) continue;
+    items.push({
+      kind: "text", key: `text:${hit.kind}:${hit.id}:${hit.field}:${hit.line}`, title: place.title,
+      detail: place.detail ?? "", hint: "", id: hit.id, hitKind: hit.kind, noteId: hit.note_id,
+      at: hit.kind === "note" ? { field: hit.field, line: hit.line } : null,
+      text: hit.text ?? "", marks: hit.marks ?? [], archived: Boolean(hit.archived),
+    });
+  }
+  return items;
 }
 
 export function commandContext(query, note) {

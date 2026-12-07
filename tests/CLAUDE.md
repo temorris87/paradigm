@@ -23,6 +23,12 @@ tests/python/            unittest; helpers.py runs a real server on a free port
                          the tables gone, foreign_key_check clean;
                          test_no_status_phases_api.py: the status log, plan and plan
                          template routes answer 404, a phase_id ignored;
+                         test_search_text.py, test_search_repo.py, test_search_api.py:
+                         full-text search (103): words, line and marks, every write path
+                         kept in the index, trash, restore, purge, archived last,
+                         fiscal_per, short words narrowing, more, the route's 400s;
+                         test_migrate_search_index.py: migration 042 indexes a database
+                         built to 041;
                          test_note_templates_files.py (was test_plans.py): text templates,
                          files, purge; test_files_api.py: the file routes over HTTP;
                          test_same_origin_limits.py: Sec-Fetch-Dest refusals on /api/
@@ -114,6 +120,11 @@ tests/js/                index.html runner, harness.js, fakes.js, editor-helpers
                          from archived), resolve's rules kept, the reverse index after a
                          rename and a save, ties in the index's order, oncePerFrame,
                          mentions kept per tree;
+                         test_palette.js: also the Text group (103) on a fake API: the
+                         delay, an older query's reply dropped, a prefix's hits kept,
+                         "and n more", opening at the line, a failed search;
+                         test_search_snippet.js: a hit's line trimmed around its first
+                         mark, the marks split out;
                          test_page_scroll.js: a page gone to opens at its top, Back to
                          where it was left, a redraw keeps it, Live left alone, first
                          draws never scroll to the cursor and a move does, quick H H,

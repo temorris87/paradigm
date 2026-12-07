@@ -3,7 +3,8 @@
 import { NOTE_COMMANDS } from "../../static/js/notes/commands.js";
 import { HUB_KEYS } from "../../static/js/hubs/hub-keys.js";
 import { MAIN_KEYS, mainAction } from "../../static/js/layout/main-keys.js";
-import { PAGES, commandContext, commandKeys, findCommand, paletteGroups, parseCommand } from "../../static/js/palette/palette-model.js";
+import { PAGES, commandContext, commandKeys, findCommand, keepsText, paletteGroups, parseCommand, searchable,
+  textItems } from "../../static/js/palette/palette-model.js";
 import { screenNoteId } from "../../static/js/notes/screen-note.js";
 import { NoteTree } from "../../static/js/notes/tree-model.js";
 import { MAX_RECENT, recentIds, rememberOpened } from "../../static/js/palette/recent.js";
@@ -159,6 +160,140 @@ test("palette: Escape after the magnifying glass puts the focus on the note or p
     bar.remove();
     editor.remove();
     list.remove();
+    document.querySelector(".palette")?.remove();
+  }
+});
+
+// Spec 103: the Text group, from /api/search hits.
+const HITS = [
+  { kind: "task", id: 3, note_id: 1, field: "notes", line: 2, text: "check fiscal_period first", marks: [[6, 12]], archived: false },
+  { kind: "note", id: 2, note_id: 2, field: "body", line: 40, text: "the fiscal year", marks: [[4, 10]], archived: true },
+  { kind: "note", id: 99, note_id: 99, field: "body", line: 0, text: "gone", marks: [], archived: false },
+];
+const DESCRIBE = (hit) => (hit.id === 99 ? null : { title: `T${hit.id}`, detail: hit.kind === "task" ? "Task · Acme" : "Resources" });
+
+test("palette: Text hits come after Notes, before Pages; a hit gone here is left out", () => {
+  const items = textItems(HITS, DESCRIBE);
+  assertEqual(items.map((item) => item.key).join(), "text:task:3:notes:2,text:note:2:body:40");
+  assertEqual(JSON.stringify(items[1].at), JSON.stringify({ field: "body", line: 40 }), "a note's hit opens at its line");
+  assertEqual(items[0].at, null, "a task's hit opens its page");
+  assertTrue(items[1].archived && !items[0].archived);
+  const list = groups("peo fiscal", { text: { items, more: 12 } });
+  assertEqual(list.map((group) => group.label).join(), "Text");
+  const both = groups("peo", { text: { items, more: 12 } });
+  assertEqual(both.map((group) => group.label).join(), "Notes,Text,Pages");
+  assertEqual(both[1].more, 12, "the group knows how many more there are");
+  assertEqual(groups("peo").map((group) => group.label).join(), "Notes,Pages", "no Text before an answer");
+  assertTrue(!groups(":log", { text: { items, more: 0 } }).some((group) => group.label === "Text"), "a command has no Text group");
+});
+
+test("palette: only a word of 3 or more is searched; an older answer stays only for a prefix", () => {
+  assertEqual([searchable("ab"), searchable("ab cd"), searchable("ab cde"), searchable(":find"), searchable("  ")].join(),
+    "false,false,true,false,false");
+  assertEqual([keepsText("fisc", "fiscal"), keepsText("fiscal", "fisc"), keepsText("roll", "rollback old"),
+    keepsText(null, "abc"), keepsText("Fisc", "fiscal")].join(), "true,false,true,false,true");
+});
+
+const settle = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
+
+function searchApp(search, more = {}) {
+  const tree = new NoteTree([{ id: 1, parent_id: null, title: "Acme", kind: "project" },
+    { id: 2, parent_id: 1, title: "Finance mapping" }]);
+  const calls = [];
+  const said = [];
+  const opened = [];
+  const app = { role: "main", currentId: 1, tree, meetings: null, views: { shown: null },
+    tasks: new Map([[3, { id: 3, title: "Check the close", note_id: 2 }]]),
+    api: { search: (q) => { calls.push(q); return search(q); } },
+    say: (text, options) => said.push([text, Boolean(options?.error)]),
+    focusNote: () => {}, guard: (promise) => promise, open: async () => true,
+    openInNoteWindow: (id, at, options) => opened.push(["window", id, JSON.stringify(at), options?.live]),
+    showTask: (id) => opened.push(["task", id]),
+    ...more };
+  return { app, calls, said, opened };
+}
+
+const typeInto = (text) => {
+  const box = document.querySelector(".palette__box");
+  box.value = text;
+  box.dispatchEvent(new Event("input"));
+};
+const pressKey = (key, shiftKey = false) => document.querySelector(".palette__box")
+  .dispatchEvent(new KeyboardEvent("keydown", { key, shiftKey, bubbles: true, cancelable: true }));
+const labels = () => [...document.querySelectorAll(".palette__group")].map((node) => node.textContent).join();
+
+test("palette: the Text group is fetched once typing stops, opens at the line, says how many more", async () => {
+  const { openPalette, SEARCH_DELAY } = await import("../../static/js/palette/palette.js");
+  const { app, calls, opened } = searchApp(async () => ({ hits: HITS.slice(0, 2).reverse(), more: 4 }));
+  try {
+    const closed = openPalette(app);
+    typeInto("f");
+    typeInto("fi");
+    typeInto("fiscal");
+    assertEqual(calls.length, 0, "nothing asked while typing");
+    await settle(SEARCH_DELAY + 60);
+    assertEqual(calls.join(), "fiscal", "one request, for the last query");
+    assertTrue(labels().includes("Text"), labels());
+    assertEqual(document.querySelector(".palette__more").textContent, "and 4 more");
+    const row = document.querySelector(".palette__row--text");
+    assertEqual(row.querySelector("mark").textContent, "fiscal");
+    assertTrue(row.classList.contains("palette__row--archived"), "an archived hit is muted");
+    assertEqual(row.querySelector(".picker__detail").textContent, "Projects › Acme");
+    assertTrue(document.querySelector(".palette__keys").textContent.includes("open at the line"), "the foot says Enter opens at the line");
+    pressKey("Enter");
+    await closed;
+    await settle(0);
+    assertEqual(JSON.stringify(opened[0]), JSON.stringify(["window", 2, JSON.stringify({ field: "body", line: 40 }), false]),
+      "the note window at line 40, the main window staying put");
+  } finally {
+    document.querySelector(".palette")?.remove();
+  }
+});
+
+test("palette: a task's notes hit opens the task's page; ab asks nothing", async () => {
+  const { openPalette, SEARCH_DELAY } = await import("../../static/js/palette/palette.js");
+  const { app, calls, opened } = searchApp(async () => ({ hits: [HITS[0]], more: 0 }));
+  try {
+    const closed = openPalette(app, "ab");
+    await settle(SEARCH_DELAY + 40);
+    assertEqual(calls.length, 0, "ab alone sends no request");
+    assertTrue(!labels().includes("Text"));
+    typeInto("fiscal");
+    await settle(SEARCH_DELAY + 40);
+    const row = document.querySelector(".palette__row--text");
+    assertEqual(row.querySelector(".picker__detail").textContent, "Task · Acme");
+    pressKey("Enter");
+    await closed;
+    await settle(0);
+    assertEqual(JSON.stringify(opened[0]), JSON.stringify(["task", 3]));
+  } finally {
+    document.querySelector(".palette")?.remove();
+  }
+});
+
+test("palette: an older query's answer is dropped; a failure says so and the titles still show", async () => {
+  const { openPalette, SEARCH_DELAY } = await import("../../static/js/palette/palette.js");
+  const answers = new Map();
+  const { app, said } = searchApp((q) => new Promise((resolve, reject) => answers.set(q, { resolve, reject })));
+  try {
+    const closed = openPalette(app);
+    typeInto("fiscal");
+    await settle(SEARCH_DELAY + 40);
+    typeInto("rollback");
+    answers.get("fiscal").resolve({ hits: [HITS[1]], more: 0 });
+    await settle(0);
+    assertTrue(!labels().includes("Text"), "the old query's hits never show");
+    await settle(SEARCH_DELAY + 40);
+    typeInto("fin");
+    await settle(SEARCH_DELAY + 40);
+    answers.get("rollback").resolve({ hits: [HITS[1]], more: 0 });
+    answers.get("fin").reject(new Error("HTTP 500"));
+    await settle(0);
+    assertEqual(labels(), "Notes", "no Text group after a failure; Notes still drawn");
+    assertEqual(JSON.stringify(said.at(-1)), JSON.stringify(["E: search failed: HTTP 500", true]));
+    pressKey("Escape");
+    await closed;
+  } finally {
     document.querySelector(".palette")?.remove();
   }
 });

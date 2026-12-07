@@ -94,8 +94,11 @@ static/
                          column at the window's left while Live shows; the hint bar hidden
                          then)
   js/palette/            palette-model.js (groups for what is typed: Recent, Pages, Notes,
-                         Commands with their keys; pure), palette.js (the dialog), recent.js
-                         (the notes opened last, per browser)
+                         Text (the words inside notes and tasks, spec 103), Commands with
+                         their keys; pure), palette.js (the dialog; the Text group's debounced
+                         /api/search, an older query's reply dropped), search-snippet.js (a
+                         Text hit's line trimmed around its first mark, the marks split out;
+                         pure), recent.js (the notes opened last, per browser)
   js/notes/              app.js (NotesApp in either window: role "main" never edits and
                          sends other notes to the note window; role "note" sends pages to
                          the main window), api.js,

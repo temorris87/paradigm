@@ -17,6 +17,7 @@ from paradigm.api.folders import FoldersApi
 from paradigm.api.notes import NotesApi
 from paradigm.api.people import PeopleApi
 from paradigm.api.records import RecordsApi
+from paradigm.api.search import SearchApi
 from paradigm.api.session import SessionApi
 from paradigm.api.task_files import TaskFilesApi
 from paradigm.api.tasks import TasksApi
@@ -38,6 +39,7 @@ from paradigm.db.meetings_repo import MeetingRepository
 from paradigm.db.notes_repo import NoteRepository
 from paradigm.db.people_repo import PeopleRepository
 from paradigm.db.records_repo import RecordRepository
+from paradigm.db.search_repo import SearchRepository
 from paradigm.db.special_hubs_repo import TemplatesArea
 from paradigm.db.task_history import TaskHistory
 from paradigm.db.tasks_repo import TaskRepository
@@ -187,6 +189,7 @@ def install_apis(server: ParadigmServer, config: Config, presence: Presence) -> 
     RecordsApi(RecordRepository(db), notes).register(server.router)
     ImagesApi(images).register(server.router)
     LinksApi(LinkRepository(db)).register(server.router)
+    SearchApi(SearchRepository(db)).register(server.router)
     TrashApi(trash, notes).register(server.router)
     TasksApi(tasks, TaskHistory(db), FollowUpRepository(db)).register(server.router)
     CaptureApi(CaptureRepository(db, tasks, notes)).register(server.router)
