@@ -74,7 +74,7 @@ import { newPersonDialog } from "../people/people-page.js";
 import { Changes } from "../connection/changes.js";
 import { Tasks } from "../tasks/tasks-model.js";
 import { addDays, localDay } from "../meetings/meeting-days.js";
-import { openNoteWindow, showMainWindow, taskNotesUrl } from "../windows/note-window.js";
+import { BLOCKED, openNoteWindow, showMainWindow, taskNotesUrl } from "../windows/note-window.js";
 import { TaskNotesMode } from "../tasks/task-notes-session.js";
 import { Files } from "../files/files-model.js";
 import { scanFolders } from "../files/file-commands.js";
@@ -351,6 +351,10 @@ export class NotesApp {
    * note window to open a note; the note window asks the main window for a dashboard or a page. */
   async onMessage(message) {
     if (message.type === "open" && message.to === "note" && this.role === "note") {
+      // Spec 111: an open names one note window when two are open (the launch race); one
+      // without a target is anyone's. Answered before loading, so the sender knows it is here.
+      if (message.target !== undefined && message.target !== this.windowId) return;
+      if (message.ask !== undefined) this.changes.send({ type: "opened", ask: message.ask, from: this.windowId });
       await this.refreshTree();
       if (message.task !== undefined) {
         await this.openTask(message.task);
@@ -363,6 +367,8 @@ export class NotesApp {
     } else if (message.type === "show" && message.to === "main" && this.role === "main") {
       await this.refreshTree();
       if (this.tree.has(message.id)) await this.open(message.id);
+      // Asked from the note window: the keyboard comes here (Chrome may still refuse).
+      window.focus();
     } else if (message.type === "view" && message.to === "main" && this.role === "main") {
       if (message.key === "folder") {
         await this.refreshTree();
@@ -379,6 +385,7 @@ export class NotesApp {
         }
         this.showView(message.key, "push");
       }
+      window.focus();
     } else if (message.type === "changed") {
       await this.refreshTree();
       await this.reloadIfChanged();
@@ -582,15 +589,18 @@ export class NotesApp {
 
   /** The main window: a note in the note window (placed by the screen, see note-window.js). */
   openInNoteWindow(id, at = null, { live = true } = {}) {
-    if (!openNoteWindow(id, { at, changes: this.changes })) {
-      throw new Error("E: the browser blocked the note window: allow popups for this address");
-    }
-    this.say(`"${this.tree.get(id)?.title ?? ""}" is open in the note window`);
+    const onBlocked = () => this.fail(new Error(BLOCKED));
+    // Said and shown only once a window has the note: a silent notepad is asked first, and if
+    // the fallback window is then blocked, only the E: line shows (spec 111).
+    const onOpened = () => {
+      this.say(`"${this.tree.get(id)?.title ?? ""}" is open in the note window`);
+      if (live && this.views.pages.live) this.showView("live", "push");
+    };
     // Any note opened in the note window shows on the Live page here (live/live-page.js),
     // unless the caller keeps the main window where it is (a backlink to a dashboard's line):
     // then the note window's "live" message for it must not bring Live up either.
     this.quietLiveId = live ? null : id;
-    if (live && this.views.pages.live) this.showView("live", "push");
+    if (!openNoteWindow(id, { at, changes: this.changes, onBlocked, onOpened })) throw new Error(BLOCKED);
     return true;
   }
 
