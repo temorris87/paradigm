@@ -508,3 +508,7 @@ Features in build order. "build feature" takes the first unchecked item.
   the app opens on the left 2/3 and notes on the right 1/3; on a laptop screen both open full
   screen. A default note page in the Inbox opens with the app, so there is always a notepad
   beside it; opening a different note takes over that window. (done 2026-12-07)
+- [ ] Notepad window fixes: Dashboard or Home pressed in the notepad gives the main window the
+  keyboard; a notepad window that crashed or closed without saying so no longer swallows the next
+  note opened (it opens a note window, or says why); a note opened in the first moments after
+  launch doesn't leave later notes loading in two windows.
