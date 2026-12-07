@@ -33,7 +33,7 @@ import { hubOf } from "../notes/hub-groups.js";
 import { screenNoteId } from "../notes/screen-note.js";
 import { peopleNamed } from "../people/people-commands.js";
 import { confirmDialog, formDialog } from "../ui/dialog.js";
-import { openNoteWindow } from "../windows/note-window.js";
+import { BLOCKED, openNoteWindow } from "../windows/note-window.js";
 
 function changed(app) {
   app.changes.send({ type: "changed", what: ["tasks"] });
@@ -112,10 +112,9 @@ export function editTaskDialog(app, taskId) {
  * the note window always is. */
 export async function editTaskNotes(app, taskId) {
   const task = taskOf(app, taskId);
-  if (!openNoteWindow({ task: taskId }, { changes: app.changes })) {
-    throw new Error("E: the browser blocked the note window: allow popups for this address");
-  }
-  app.say(`"${task.title}" notes are open in the note window`);
+  const onBlocked = () => app.fail(new Error(BLOCKED));
+  const onOpened = () => app.say(`"${task.title}" notes are open in the note window`);
+  if (!openNoteWindow({ task: taskId }, { changes: app.changes, onBlocked, onOpened })) throw new Error(BLOCKED);
 }
 
 /** Delegate…: a person (someone in People, or new) and when to follow it up: tomorrow, at our

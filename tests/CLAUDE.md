@@ -191,7 +191,10 @@ tests/js/                index.html runner, harness.js, fakes.js, editor-helpers
                          scaled and laptop screens, an app window placed on its first load
                          only and a tab never, the notepad placing itself, presence over
                          fake channels (open sent, not window.open; no second main
-                         window), the notepad asked for once;
+                         window), the notepad asked for once; and the notepad fixes
+                         (111): focus on show/view, a silent note window forgotten after
+                         400 ms and a note window opened (onBlocked, onOpened), the open
+                         named for one window (target) of two;
                          markdown-sample.html: dev-only page rendering every Markdown construct
 ```
 

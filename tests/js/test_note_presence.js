@@ -1,9 +1,10 @@
 // Spec 110: the window layout at launch (windows/note-window.js mainWindowBox,
 // placeMainOnFirstLoad), the windows' presence (windows/note-presence.js) and the notepad asked
 // for at launch (windows/launch-layout.js).
+import { NotesApp } from "../../static/js/notes/app.js";
 import { startWindowLayout } from "../../static/js/windows/launch-layout.js";
 import { Presence, announceWindow } from "../../static/js/windows/note-presence.js";
-import { mainWindowBox, noteWindowBox, openNoteWindow, placeMainOnFirstLoad, placeOnFirstLoad, showMainWindow,
+import { ANSWER_MS, mainWindowBox, noteWindowBox, openNoteWindow, placeMainOnFirstLoad, placeOnFirstLoad, showMainWindow,
   splitsScreen } from "../../static/js/windows/note-window.js";
 import { assertEqual as same, assertTrue, test } from "./harness.js";
 
@@ -23,6 +24,57 @@ function makeBus() {
     ends.push(end);
     return end;
   };
+}
+
+/** setTimeout and clearTimeout held until run() fires what is still due. */
+function fakeTimers() {
+  const due = new Map();
+  let next = 0;
+  return {
+    setTimeout(fn, ms) { next += 1; due.set(next, { fn, ms }); return next; },
+    clearTimeout(id) { due.delete(id); },
+    waits: () => [...due.values()].map((timer) => timer.ms),
+    run() {
+      const fns = [...due.values()].map((timer) => timer.fn);
+      due.clear();
+      for (const fn of fns) fn();
+    },
+  };
+}
+
+/** A window window.open hands back: blank until a URL is loaded, then that URL's ?search. */
+function fakeOpened() {
+  const loads = [];
+  const opened = { closed: false, loads, focus() {}, moveTo() {}, resizeTo() {}, addEventListener() {},
+    location: { href: "about:blank", search: "",
+      replace(url) {
+        loads.push(url);
+        opened.location.href = url;
+        opened.location.search = url.slice(url.indexOf("?"));
+      } } };
+  return opened;
+}
+
+/** Enough of a note window's NotesApp for its onMessage (spec 111): records what it opened. */
+function noteApp(changes, windowId) {
+  const app = { role: "note", windowId, changes, opened: [], tree: { has: () => true },
+    refreshTree: async () => {}, openFromHub: async (id) => { app.opened.push(id); } };
+  app.onMessage = NotesApp.prototype.onMessage;
+  changes.listen((message) => app.onMessage(message));
+  return app;
+}
+
+/** Runs fn with window.focus counted instead of done. */
+async function countingFocus(fn) {
+  const real = window.focus;
+  let count = 0;
+  window.focus = () => { count += 1; };
+  try {
+    await fn();
+  } finally {
+    window.focus = real;
+  }
+  return count;
 }
 
 function memoryStorage() {
@@ -122,9 +174,12 @@ test("presence: a note window this page didn't open gets the open message, not w
   const win = { open: () => { opens += 1; return null; } };
   announceWindow("note", bus(), { addEventListener() {} }, { id: "notepad" });
   presence.ask();
-  assertTrue(openNoteWindow(7, { changes, presence, win, screen: SCREENS.work, mode: "auto" }));
+  const timers = fakeTimers();
+  assertTrue(openNoteWindow(7, { changes, presence, win, timers, screen: SCREENS.work, mode: "auto" }));
   assertEqual(opens, 0);
-  assertEqual(changes.sent.at(-1), { type: "open", to: "note", id: 7, at: null });
+  const { ask, ...sent } = changes.sent.at(-1);
+  assertEqual(sent, { type: "open", to: "note", id: 7, at: null, target: "notepad" });
+  assertTrue(typeof ask === "string" && ask.length > 0, "an ask id");
 });
 
 test("presence: with no note window answering, window.open as before", () => {
@@ -135,7 +190,10 @@ test("presence: with no note window answering, window.open as before", () => {
     focus: () => calls.push(["focus"]), moveTo() {}, resizeTo() {} };
   const win = { open: (url, name) => { calls.push(["open", url, name]); return opened; } };
   assertTrue(openNoteWindow(7, { changes, presence, win, screen: SCREENS.work, mode: "auto" }));
-  assertEqual(calls, [["open", "", "paradigm-note"], ["load", "/note.html?note=7"], ["focus"]]);
+  assertEqual(calls.length, 3);
+  assertEqual([calls[0], calls[2]], [["open", "", "paradigm-note"], ["focus"]]);
+  // Named in its URL, so the window it announces is known as this page's own (spec 111).
+  assertTrue(/^\/note\.html\?note=7&win=[\w-]+$/.test(calls[1][1]), calls[1][1]);
   // Closed again: it no longer counts as this page's own note window.
   opened.closed = true;
 });
@@ -181,4 +239,116 @@ test("launch: the notepad is asked for once, on a wide screen with no note windo
   // The 429 within 10 s: no error, no notepad.
   const busy = { notepad: async () => { throw new Error("already opening"); } };
   assertEqual(await startWindowLayout(makeBus()(), { win: fakeWindow({ screen: SCREENS.work }), api: busy, mode: "auto", wait: 5 }), false);
+});
+
+test("notepad fixes: Dashboard or Home from the note window gives the main window the keyboard", async () => {
+  const shown = [];
+  const app = { role: "main", tree: { has: () => true }, views: { pages: { home: {} } },
+    refreshTree: async () => {}, open: async (id) => { shown.push(["open", id]); },
+    showView: (key) => { shown.push(["view", key]); } };
+  app.onMessage = NotesApp.prototype.onMessage;
+  const focused = await countingFocus(async () => {
+    await app.onMessage({ type: "show", to: "main", id: 10 });
+    await app.onMessage({ type: "view", to: "main", key: "home" });
+  });
+  assertEqual(shown, [["open", 10], ["view", "home"]]);
+  assertEqual(focused, 2, "once for each, after the page is shown");
+});
+
+test("notepad fixes: a notepad that never answers is forgotten and a note window opened", () => {
+  const bus = makeBus();
+  const changes = bus();
+  const presence = new Presence("note", changes);
+  announceWindow("note", bus(), { addEventListener() {} }, { id: "pad" });
+  presence.ask();
+  // The browser refuses the popup: onBlocked says so.
+  const timers = fakeTimers();
+  let opens = 0;
+  let blocked = 0;
+  let shown = 0;
+  const onOpened = () => { shown += 1; };
+  const refused = { open: () => { opens += 1; return null; } };
+  assertTrue(openNoteWindow(7, { changes, presence, win: refused, timers, onBlocked: () => { blocked += 1; },
+    onOpened, screen: SCREENS.work, mode: "auto" }), "synchronous: true at once");
+  assertEqual([opens, blocked, shown, timers.waits()], [0, 0, 0, [ANSWER_MS]], "nothing said before the wait ends");
+  timers.run();
+  assertEqual([opens, blocked, shown, presence.present], [1, 1, 0, false], "blocked: only the error");
+  // Allowed: a note window, named in its URL.
+  announceWindow("note", bus(), { addEventListener() {} }, { id: "pad" });
+  const opened = fakeOpened();
+  const win = { open: () => { opens += 1; return opened; } };
+  assertTrue(openNoteWindow(7, { changes, presence, win, timers, onBlocked: () => { blocked += 1; },
+    onOpened, screen: SCREENS.work, mode: "auto" }));
+  assertEqual(shown, 0);
+  timers.run();
+  assertEqual([opens, blocked, shown, presence.has("pad")], [2, 1, 1, false]);
+  assertTrue(opened.loads[0].startsWith("/note.html?note=7&win="), opened.loads[0]);
+  opened.closed = true;
+});
+
+test("notepad fixes: a notepad that answers opened keeps the note; no window.open", async () => {
+  const bus = makeBus();
+  const changes = bus();
+  const presence = new Presence("note", changes);
+  const pad = noteApp(bus(), "pad");
+  announceWindow("note", pad.changes, { addEventListener() {} }, { id: "pad" });
+  presence.ask();
+  const timers = fakeTimers();
+  let opens = 0;
+  let shown = 0;
+  const win = { open: () => { opens += 1; return null; } };
+  await countingFocus(async () => {
+    assertTrue(openNoteWindow(7, { changes, presence, win, timers, screen: SCREENS.work, mode: "auto",
+      onOpened: () => { shown += 1; } }));
+    await Promise.resolve();
+  });
+  assertEqual(timers.waits(), [], "answered: the wait is off");
+  assertEqual(shown, 1, "answered: onOpened once");
+  timers.run();
+  assertEqual([opens, presence.has("pad"), pad.opened], [0, true, [7]]);
+  const answer = pad.changes.sent.find((message) => message.type === "opened");
+  assertEqual(answer.from, "pad");
+});
+
+test("notepad fixes: with two note windows each open goes to one: this page's own, else the last heard", async () => {
+  const bus = makeBus();
+  const changes = bus();
+  const presence = new Presence("note", changes);
+  const timers = fakeTimers();
+  const own = fakeOpened();
+  const win = { open: () => own };
+  await countingFocus(async () => {
+    // Opened in the first moments, before the notepad said it is there.
+    assertTrue(openNoteWindow(7, { changes, presence, win, timers, screen: SCREENS.work, mode: "auto" }));
+    const ownChanges = bus();
+    const ownId = announceWindow("note", ownChanges, own);
+    assertTrue(own.loads[0].endsWith(`&win=${ownId}`), "its id came from its URL");
+    const ownApp = noteApp(ownChanges, ownId);
+    const pad = noteApp(bus(), "pad");
+    announceWindow("note", pad.changes, { addEventListener() {} }, { id: "pad" });
+    assertEqual(presence.latest(), "pad");
+    openNoteWindow(8, { changes, presence, win, timers, screen: SCREENS.work, mode: "auto" });
+    await Promise.resolve();
+    assertEqual(changes.sent.at(-1).target, ownId);
+    assertEqual([ownApp.opened, pad.opened], [[8], []], "the notepad ignores it");
+    // Its own window closed: the one heard last takes the next.
+    own.closed = true;
+    openNoteWindow(9, { changes, presence, win: { open: () => null }, timers, screen: SCREENS.work, mode: "auto" });
+    await Promise.resolve();
+    assertEqual(changes.sent.at(-1).target, "pad");
+    assertEqual([ownApp.opened, pad.opened], [[8], [9]]);
+    assertEqual(timers.waits(), [], "the notepad answered");
+  });
+});
+
+test("notepad fixes: an open with no target is taken by any note window", async () => {
+  const bus = makeBus();
+  const first = noteApp(bus(), "a");
+  const second = noteApp(bus(), "b");
+  await countingFocus(async () => {
+    await first.onMessage({ type: "open", to: "note", id: 5 });
+    await second.onMessage({ type: "open", to: "note", id: 5 });
+  });
+  assertEqual([first.opened, second.opened], [[5], [5]]);
+  assertEqual(first.changes.sent, [], "no ask: no answer");
 });

@@ -387,11 +387,13 @@ static/
                          to the note window's left edge, or the whole area) and
                          placeMainOnFirstLoad (an app window's first load only; spec 110);
                          the notepad (note.html?notepad=1) places itself like a window the
-                         main window opened
+                         main window opened; each open names one note window (target) and
+                         asks it to answer "opened", else after 400 ms opens one (spec 111)
   js/windows/note-presence.js  "note-here"/"note-ask"/"note-gone" and the same for "main" on
                          the windows' channel: which windows are there, so a note window this
                          page didn't open (the notepad) gets an "open" message, and the
-                         notepad's Dashboard never opens a second main window
+                         notepad's Dashboard never opens a second main window; ids in the
+                         order heard (latest, forget), a window's id from its URL's ?win=
   js/windows/launch-layout.js  the main window at launch: announces itself, places itself,
                          and on a wide screen with no note window asks the server for the
                          notepad (api.js: POST /api/window/notepad)

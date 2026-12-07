@@ -26,7 +26,8 @@ const app = boot({
 startLiveSender(app);
 // Spec 110: the main window finds this one by message (it may not have opened it: the notepad),
 // and this one finds the main window the same way (its Dashboard opens no second one).
-announceWindow("note", app.changes, window);
+// Spec 111: its id, so it takes only the opens meant for it (notes/app.js onMessage).
+app.windowId = announceWindow("note", app.changes, window);
 watchWindows("main", app.changes);
 
 // The key-hint bar: the editor's few keys that matter most, and Tab when the note has its

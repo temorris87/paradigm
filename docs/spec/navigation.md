@@ -492,8 +492,21 @@ How the app behaves. Kept up to date by each feature that changes it.
     sends it there (it loads the note and comes forward) and no third window appears. The
     windows find each other by message (`static/js/windows/note-presence.js`), as they are
     in separate browser groups. Its Dashboard, Home and the other main-window pages go to the
-    main window that is there and never open a second one. Closing the notepad window is
-    fine: the next note opened opens a note window as before.
+    main window that is there and never open a second one, and give it the keyboard (feature
+    111: the main window calls `window.focus()`; Chrome may still refuse to raise it). Closing
+    the notepad window is fine: the next note opened opens a note window as before.
+  - A note window that is gone without saying so (feature 111, 2026-12-07): a crashed notepad,
+    or one closed without its `note-gone`, no longer swallows the next note. Each open sent to
+    a note window the main window didn't open asks it to answer; with no answer within 400 ms
+    (Tyson, 2026-12-07) the main window forgets it and opens a note window itself. If the
+    browser blocks that, the main window stays where it is and the status line shows only
+    `E: the browser blocked the note window: allow popups for this address`; the "is open in
+    the note window" message and the switch to Live come only once a window has the note.
+  - One note window per open (feature 111): if the first moments after launch leave two note
+    windows (the notepad and one the main window opened), each open names one of them, so a
+    note never loads in both. The one that wins (Tyson, 2026-12-07): the note window this main
+    window opened, while it is open; else the one heard from last. The other keeps its note and
+    isn't closed.
 - Two windows (Tyson, 2026-11-22): the main window (`/`, left 2/3 of the ultrawide) shows
   dashboards and pages and never edits text; the note window (`/note.html`) is where notes
   are written. Opening any note in the main window that isn't a hub or a person (tree, a

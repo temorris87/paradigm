@@ -33,22 +33,33 @@
 //                                           don't inherit the note window's "placed" mark
 //   placeNoteWindow(win, mode)              places it again (Settings > Note window: Right third)
 //   windowMode() / setWindowMode(mode)      the setting, kept per browser
-//   openNoteWindow(id, { at, changes })     shows a note there; false when popups are blocked.
-//                                           A note window this page didn't open (the notepad,
-//                                           note-presence.js) gets an "open" message instead
+//   openNoteWindow(id, { at, changes, onBlocked, onOpened })   shows a note there; false when popups
+//                                           are blocked. A note window this page didn't open
+//                                           (the notepad, note-presence.js) gets an "open"
+//                                           message instead, with an ask it answers ("opened");
+//                                           no answer in ANSWER_MS and it is forgotten and a
+//                                           note window opened, onBlocked() if that is refused.
+//                                           onOpened() once a window has the note: at once, or
+//                                           on the answer or the fallback's open (not if blocked)
+//                                           Each open names one note window (target, spec 111):
+//                                           the one this page opened while it is open, else
+//                                           the one heard last
 //   openNoteWindow({ task }, { changes })   shows a task's notes there (note.html?task=ID)
 //   showMainWindow(message, changes)        brings the main window forward with a message:
 //                                           { type: "show", id } (a hub's dashboard) or
 //                                           { type: "view", key } (Home, People...); with no
 //                                           opener and a main window there (note-presence.js)
 //                                           the message alone, never a second main window
-import { watching } from "./note-presence.js";
+import { newId, watching } from "./note-presence.js";
 
 export const NOTE_SHARE = 1 / 3;
 export const WIDE_MIN_WIDTH = 2400;
 export const WIDE_MIN_RATIO = 2.1;
 export const NOTE_WINDOW = "paradigm-note";
 export const MAIN_WINDOW = "paradigm-main";
+// How long a note window this page didn't open has to answer an open: as changes.ask.
+export const ANSWER_MS = 400;
+export const BLOCKED = "E: the browser blocked the note window: allow popups for this address";
 export const WINDOW_MODES = [
   { key: "auto", label: "By Screen", help: "on a wide screen the app on the left 2/3 and notes on the right third; on a laptop both the whole screen" },
   { key: "split", label: "Right Third", help: "always the app on the left 2/3 and notes on the right third, a notepad open at launch" },
@@ -143,51 +154,117 @@ export function setWindowMode(mode, storage = globalThis.localStorage) {
   storage?.setItem(MODE_KEY, mode);
 }
 
-/** The URL the note window loads for a note (at: { field, line } puts the cursor there). */
-export function noteWindowUrl(id, at = null) {
+/** The URL the note window loads for a note (at: { field, line } puts the cursor there; win: the
+ * window's id, see note-presence.js). */
+export function noteWindowUrl(id, at = null, win = null) {
   const params = new URLSearchParams({ note: String(id) });
   if (at) {
     params.set("line", String(at.line));
     if (at.field && at.field !== "body") params.set("field", at.field);
   }
+  if (win) params.set("win", win);
   return `/note.html?${params}`;
 }
 
 /** The URL the note window loads for a task's notes. */
-export function taskNotesUrl(taskId) {
-  return `/note.html?${new URLSearchParams({ task: String(taskId) })}`;
+export function taskNotesUrl(taskId, win = null) {
+  const params = new URLSearchParams({ task: String(taskId) });
+  if (win) params.set("win", win);
+  return `/note.html?${params}`;
 }
 
-// The note window this page opened (window.open finds it by name); a note window there that
-// isn't it (the notepad) is reached by message. Owned only while its closed is false: a real
-// window's is a boolean, so a stand-in without one never counts.
+// The note window this page opened (window.open finds it by name), and its id; a note window
+// there that isn't it (the notepad) is reached by message. Owned only while its closed is
+// false: a real window's is a boolean, so a stand-in without one never counts.
 let openedHere = null;
+let openedHereId = null;
 
 export function openNoteWindow(id, { at = null, changes, screen = globalThis.window?.screen, mode = windowMode(),
-  presence = watching("note"), win = globalThis.window } = {}) {
+  presence = watching("note"), win = globalThis.window, timers = globalThis, onBlocked = () => {}, onOpened = () => {} } = {}) {
   // { task }: a task's notes, else a note's id.
   const task = typeof id === "object" && id !== null ? id.task : undefined;
-  const url = task === undefined ? noteWindowUrl(id, at) : taskNotesUrl(task);
+  const url = (winId) => (task === undefined ? noteWindowUrl(id, at, winId) : taskNotesUrl(task, winId));
   const message = task === undefined ? { type: "open", to: "note", id, at } : { type: "open", to: "note", task };
   if (presence?.present && openedHere?.closed !== false) {
-    // It loads the note and brings itself forward (notes/app.js onMessage).
-    changes.send(message);
+    // It loads the note and brings itself forward (notes/app.js onMessage), and answers first.
+    const target = presence.latest();
+    askOpen(changes, { ...message, target }, timers, onOpened, () => {
+      // Closed or crashed without a note-gone: still within the key press's popup allowance.
+      presence.forget(target);
+      if (openHere(url, message, { changes, screen, mode, win })) onOpened();
+      else onBlocked();
+    });
     return true;
   }
+  const opened = openHere(url, message, { changes, screen, mode, win });
+  if (opened) onOpened();
+  return opened;
+}
+
+/** Sends the open with an ask: answered() runs when a note window answers, noAnswer() when
+ * none does in ANSWER_MS. */
+function askOpen(changes, message, timers, answered, noAnswer) {
+  const ask = newId();
+  const asks = asksOf(changes);
+  const timer = timers.setTimeout(() => {
+    asks.delete(ask);
+    noAnswer();
+  }, ANSWER_MS);
+  asks.set(ask, () => {
+    timers.clearTimeout(timer);
+    answered();
+  });
+  changes.send({ ...message, ask });
+}
+
+// One "opened" listener per channel: the asks waiting there, by id.
+const askLists = new WeakMap();
+
+function asksOf(changes) {
+  let asks = askLists.get(changes);
+  if (!asks) {
+    asks = new Map();
+    askLists.set(changes, asks);
+    changes.listen((message) => {
+      if (message.type !== "opened") return;
+      const answered = asks.get(message.ask);
+      asks.delete(message.ask);
+      answered?.();
+    });
+  }
+  return asks;
+}
+
+/** The note window by name: a new one loads the URL (named by a new id), one already open gets
+ * the message, named for it alone so a second note window (the notepad) leaves it be. */
+function openHere(url, message, { changes, screen, mode, win }) {
   const box = noteWindowBox(screen, mode);
   const features = `popup=yes,left=${box.left},top=${box.top},width=${box.width},height=${box.height}`;
   // An empty URL finds the named window without reloading it, if it is open.
   const note = win.open("", NOTE_WINDOW, features);
   if (!note) return false;
+  if (note !== openedHere) openedHereId = null;
   openedHere = note;
   if (isBlank(note)) {
-    note.location.replace(url);
+    openedHereId = newId();
+    note.location.replace(url(openedHereId));
     place(note, box);
   } else {
-    changes.send(message);
+    openedHereId = windowIdOf(note) ?? openedHereId;
+    // Its id unknown (this page reloaded since it opened it): any note window takes the open.
+    changes.send(openedHereId ? { ...message, target: openedHereId } : message);
   }
   note.focus();
   return true;
+}
+
+/** The id a loaded note window announced with (note-presence.js announceWindow). */
+function windowIdOf(note) {
+  try {
+    return note.paradigmWindowId ?? null;
+  } catch {
+    return null;
+  }
 }
 
 export function showMainWindow(message, changes, { presence = watching("main"), win = globalThis.window } = {}) {

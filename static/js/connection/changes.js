@@ -6,6 +6,8 @@
 //   changes.send({ type: "changed", what: ["tasks"] })   others refresh what they show
 //   changes.send({ type: "open", id, at })               the notes page opens the note
 //   changes.send({ type: "open", to: "note", task })     the note window opens a task's notes
+//     either open may carry target (the one note window meant) and ask, which that window
+//     answers with { type: "opened", ask, from } (windows/note-window.js, spec 111)
 //   changes.send({ type: "place", to: "note", mode })    the note window places itself again
 //                                                         (Settings: Right third)
 //   changes.listen((message) => ...)
