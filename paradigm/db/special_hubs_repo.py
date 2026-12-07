@@ -1,5 +1,7 @@
-"""Hubs with a job (035_templates_area.sql): the one area that holds every text template. The only code that records the area in the special_hubs table
-(trash_repo.py drops its row when the area is purged for good).
+"""Notes with a job, recorded in the special_hubs table: the one area that holds every text
+template (035_templates_area.sql), and the notepad, the Inbox note that opens beside the app at
+launch (044_notepad.sql). The only code that records them there (trash_repo.py drops a row
+when its note is purged for good).
 
 ensure() runs once at start-up, after the migrations: it finds or makes the area and gathers
 the templates into it. area_in() is for the repositories that make a template inside their own
@@ -14,11 +16,12 @@ from paradigm.db.notes_repo import NotFound, TitleTaken, check_title_free, templ
 
 Clock = Callable[[], str]
 
-__all__ = ["TemplatesArea", "area_in", "TITLE"]
+__all__ = ["TemplatesArea", "Notepad", "area_in", "TITLE", "NOTEPAD_TITLE"]
 
 TITLE = "Templates"
 # When a top-level note that is not an area already has the title.
 OTHER_TITLE = "Templates area"
+NOTEPAD_TITLE = "Notepad"
 
 
 class TemplatesArea:
@@ -46,6 +49,28 @@ class TemplatesArea:
             return {"id": area_id, "title": conn.execute("SELECT title FROM notes WHERE id = ?", (area_id,)).fetchone()[0]}
 
 
+class Notepad:
+    """The notepad is whichever note is recorded under role 'notepad', wherever it was moved
+    or filed; it is not protected. Trashed, it stops being the notepad: the next one is found
+    or made, and restoring the old one doesn't make it the notepad again."""
+
+    def __init__(self, db: Database, clock: Clock = utc_now):
+        self._db = db
+        self._clock = clock
+
+    def ensure(self) -> int:
+        """The notepad's note id: the recorded note while it is live, else a live top-level
+        Inbox note titled "Notepad", else a new one ("Notepad (2)"... when the title is
+        taken). One transaction."""
+        with self._db.transaction() as conn:
+            recorded = _recorded(conn, "notepad")
+            if recorded is not None and _is_live(conn, recorded):
+                return recorded
+            note_id = _inbox_notepad(conn) or _make_inbox_note(conn, self._clock())
+            _record(conn, "notepad", note_id)
+            return note_id
+
+
 def area_in(conn: sqlite3.Connection, now: str, for_new: bool = False) -> int:
     """The templates area's id inside a caller's transaction: the recorded one while it is a
     live top-level area, else a top-level area titled "Templates", else a new one. for_new: a
@@ -66,9 +91,41 @@ def _find_or_make(conn: sqlite3.Connection, now: str) -> int:
         "AND title = ? COLLATE NOCASE AND id NOT IN (SELECT note_id FROM people) "
         "AND id NOT IN (SELECT note_id FROM note_templates) ORDER BY id", (TITLE,)).fetchone()
     area_id = found[0] if found else _make_area(conn, now)
-    conn.execute("INSERT INTO special_hubs (role, note_id) VALUES ('templates', ?) "
-                 "ON CONFLICT (role) DO UPDATE SET note_id = excluded.note_id", (area_id,))
+    _record(conn, "templates", area_id)
     return area_id
+
+
+def _recorded(conn: sqlite3.Connection, role: str) -> Optional[int]:
+    row = conn.execute("SELECT note_id FROM special_hubs WHERE role = ?", (role,)).fetchone()
+    return None if row is None else row[0]
+
+
+def _record(conn: sqlite3.Connection, role: str, note_id: int) -> None:
+    conn.execute("INSERT INTO special_hubs (role, note_id) VALUES (?, ?) "
+                 "ON CONFLICT (role) DO UPDATE SET note_id = excluded.note_id", (role, note_id))
+
+
+def _is_live(conn: sqlite3.Connection, note_id: int) -> bool:
+    return conn.execute("SELECT 1 FROM notes WHERE id = ? AND deleted_at IS NULL", (note_id,)).fetchone() is not None
+
+
+def _inbox_notepad(conn: sqlite3.Connection) -> Optional[int]:
+    """A live Inbox note (top level, no kind, not a person) titled "Notepad"."""
+    found = conn.execute(
+        "SELECT id FROM notes WHERE parent_id IS NULL AND kind IS NULL AND deleted_at IS NULL "
+        "AND title = ? COLLATE NOCASE AND id NOT IN (SELECT note_id FROM people) "
+        "AND id NOT IN (SELECT note_id FROM note_templates) ORDER BY id", (NOTEPAD_TITLE,)).fetchone()
+    return found[0] if found else None
+
+
+def _make_inbox_note(conn: sqlite3.Connection, now: str) -> int:
+    title = _numbered(conn, None, NOTEPAD_TITLE)
+    note_id = conn.execute(
+        "INSERT INTO notes (parent_id, title, body, created_at, updated_at) VALUES (NULL, ?, '', ?, ?)",
+        (title, now, now)).lastrowid
+    # Its empty text has no links: indexed now, so the page has nothing to catch up on.
+    store_links(conn, note_id, 1, [], [])
+    return note_id
 
 
 def _is_area(conn: sqlite3.Connection, note_id: int) -> bool:

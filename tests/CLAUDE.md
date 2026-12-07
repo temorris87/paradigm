@@ -40,6 +40,11 @@ tests/python/            unittest; helpers.py runs a real server on a free port
                          found per platform, the default's family (a missing key, bad
                          plist, no xdg-settings: None), the choice, the --app command and
                          detach flags, a tab when none is found or Popen fails;
+                         test_window_notepad.py: the notepad (110): found or made in the
+                         Inbox, "Notepad (2)", a new one once trashed, migration 044 keeping
+                         the templates row, opened false with --tab, --no-browser or a
+                         failing opener and never a tab, 429 within 10 s; helpers.py's
+                         RunningServer opens no window (window_opener);
                          msg_fixture.py: writes sample Outlook .msg compound files, made-up
                          senders and subjects only, never a real email; shared_chain_msg:
                          the crafted SEC-013 file, thousands of entries on one big chain)
@@ -181,6 +186,12 @@ tests/js/                index.html runner, harness.js, fakes.js, editor-helpers
                          groupings by note, meeting, hub and person, openCount agreeing
                          with tasksOn, waitingOn / owedTo lists a caller may sort,
                          History's counts shared by the four footers;
+                         test_note_presence.js: the window layout at launch (110):
+                         mainWindowBox meeting noteWindowBox at full height on wide,
+                         scaled and laptop screens, an app window placed on its first load
+                         only and a tab never, the notepad placing itself, presence over
+                         fake channels (open sent, not window.open; no second main
+                         window), the notepad asked for once;
                          markdown-sample.html: dev-only page rendering every Markdown construct
 ```
 

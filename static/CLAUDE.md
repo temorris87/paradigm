@@ -374,7 +374,8 @@ static/
   js/connection/         connection.js (event stream + beacon), banner.js, tab-id.js (a key
                          per window kind: a popup copies its opener's sessionStorage),
                          changes.js (BroadcastChannel between the app's windows: "changed",
-                         "open" a note or a task's notes, "place" the note window)
+                         "open" a note or a task's notes, "place" the note window; the
+                         windows' presence, windows/note-presence.js)
   js/windows/note-window.js  the note window: the right third on a wide screen (>= 2400 CSS
                          px and > 2.1 times as wide as tall), else the whole screen, or as
                          Settings says; one window, reused; showMainWindow;
@@ -382,7 +383,18 @@ static/
                          Settings' Right third: move, resize, move again (Chrome clamps each
                          step to the screen, so it can't grow past it by Windows' invisible
                          border), left edge on a whole device pixel (all whole CSS px; no
-                         rounding when the page is zoomed)
+                         rounding when the page is zoomed); mainWindowBox (the left 2/3 up
+                         to the note window's left edge, or the whole area) and
+                         placeMainOnFirstLoad (an app window's first load only; spec 110);
+                         the notepad (note.html?notepad=1) places itself like a window the
+                         main window opened
+  js/windows/note-presence.js  "note-here"/"note-ask"/"note-gone" and the same for "main" on
+                         the windows' channel: which windows are there, so a note window this
+                         page didn't open (the notepad) gets an "open" message, and the
+                         notepad's Dashboard never opens a second main window
+  js/windows/launch-layout.js  the main window at launch: announces itself, places itself,
+                         and on a wide screen with no note window asks the server for the
+                         notepad (api.js: POST /api/window/notepad)
   js/templates/          api.js (create, the Templates area), template-text.js ({{date}} as
                          given, ISO "2026-11-30", {{time}} {{title}} {{cursor}}; boxes become tasks;
                          pure; paradigm/templates/fill.py is its twin), templates-model.js (the
