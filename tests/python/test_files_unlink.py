@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from helpers import RunningServer
+from helpers import RunningServer, only_onedrive
 from paradigm.db.connection import Database
 from paradigm.db.files_repo import FileRepository, NotFound
 from paradigm.db.migrate import migrate
@@ -16,6 +16,7 @@ from paradigm.db.trash_repo import TrashRepository
 class UnlinkFolderTest(unittest.TestCase):
     def setUp(self) -> None:
         self.tmp = tempfile.TemporaryDirectory()
+        only_onedrive(self, self.tmp.name)
         root = Path(self.tmp.name)
         self.db = Database.in_folder(root / "data")
         migrate(self.db)
@@ -119,6 +120,7 @@ class UnlinkFolderApiTest(unittest.TestCase):
         note = self.post("/api/note/create", {"parent_id": None, "title": "Acme pilot"})
         self.post("/api/note/kind", {"id": note["id"], "kind": "project"})
         with tempfile.TemporaryDirectory() as folder:
+            only_onedrive(self, folder)
             (Path(folder) / "Plan.xlsx").write_bytes(b"x")
             folder_id = self.post("/api/folder/link", {"note_id": note["id"], "path": folder})["folder"]["id"]
             _, files = self.running.get_json("/api/files")

@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from helpers import RunningServer
+from helpers import RunningServer, only_onedrive
 
 
 class FilesApiTest(unittest.TestCase):
@@ -28,6 +28,7 @@ class FilesApiTest(unittest.TestCase):
     def test_files(self) -> None:
         project = self.hub("Pilot", "project")
         with tempfile.TemporaryDirectory() as folder:
+            only_onedrive(self, folder)
             (Path(folder) / "Plan.xlsx").write_bytes(b"x")
             linked = self.post("/api/folder/link", {"note_id": project, "path": folder})
             self.assertEqual(linked["added"], 1)

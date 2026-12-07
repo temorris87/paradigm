@@ -3,6 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from helpers import only_onedrive
 from paradigm.db.connection import Database
 from paradigm.db.files_repo import FileRepository
 from paradigm.db.migrate import migrate
@@ -26,6 +27,7 @@ class Clock:
 class Repos(unittest.TestCase):
     def setUp(self) -> None:
         self.tmp = tempfile.TemporaryDirectory()
+        only_onedrive(self, self.tmp.name)
         self.db = Database.in_folder(Path(self.tmp.name) / "data")
         migrate(self.db)
         self.clock = Clock()

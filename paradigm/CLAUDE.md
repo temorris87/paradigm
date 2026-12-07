@@ -168,9 +168,12 @@ paradigm/                Python package
                          .msg saved at <data>/emails/<task>/<id>.msg in the same transaction;
                          drop_emails/remove_saved: task remove and trash purge take them)
   files/                 folders.py (a synced OneDrive folder: OneDrive roots from the
-                         environment, listing files and folders, paths kept inside the
-                         folder, opening a file with this computer's program; one level
-                         of a folder for the folder browser), native_pick.py (the OS file
+                         environment, else macOS's ~/Library/CloudStorage/OneDrive-*, else
+                         home; only folders inside a root are linked or browsed; listing
+                         files and folders, paths kept inside the folder, opening a file
+                         with this computer's program, never a program or script
+                         (PROGRAM_SUFFIXES, openable); one level of a folder for the
+                         folder browser), native_pick.py (the OS file
                          dialog through tkinter in a child process; exit 3 or any failure:
                          Paradigm's folder browser; the runner injected for tests),
                          msg_reader.py (our own OLE compound-file reader for Outlook .msg:
