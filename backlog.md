@@ -512,8 +512,8 @@ Features in build order. "build feature" takes the first unchecked item.
   keyboard; a notepad window that crashed or closed without saying so no longer swallows the next
   note opened (it opens a note window, or says why); a note opened in the first moments after
   launch doesn't leave later notes loading in two windows. (done 2026-12-07)
-- [ ] Busy notepad: a notepad that takes over 400 ms to answer (a large note, a slow PC) no longer
+- [x] Busy notepad: a notepad that takes over 400 ms to answer (a large note, a slow PC) no longer
   leaves the note loading in two windows; a request that arrives after the main window gave up on
-  it is ignored.
-- [ ] Browser driver: `tools/browser_drive.py` keeps working after the window it is driving closes
-  (it moves to another open window instead of failing with "No target with given id found").
+  it is ignored. (done 2026-12-07)
+- [x] Browser driver: `tools/browser_drive.py` keeps working after the window it is driving closes
+  (it moves to another open window instead of failing with "No target with given id found"). (done 2026-12-07)
