@@ -43,7 +43,9 @@
 //                                           on the answer or the fallback's open (not if blocked)
 //                                           Each open names one note window (target, spec 111):
 //                                           the one this page opened while it is open, else
-//                                           the one heard last
+//                                           the one heard last. An asked open carries sent
+//                                           (the sender's Date.now()), see isLate
+//   isLate(message, now)                    an asked open over ACCEPT_MS old: dropped; pure
 //   openNoteWindow({ task }, { changes })   shows a task's notes there (note.html?task=ID)
 //   showMainWindow(message, changes)        brings the main window forward with a message:
 //                                           { type: "show", id } (a hub's dashboard) or
@@ -59,6 +61,10 @@ export const NOTE_WINDOW = "paradigm-note";
 export const MAIN_WINDOW = "paradigm-main";
 // How long a note window this page didn't open has to answer an open: as changes.ask.
 export const ANSWER_MS = 400;
+// How old an asked open may be when a note window acts on it (spec 112): a busy notepad that
+// gets it later drops it, as the main window has given up and opened its own by then. The
+// 100 ms between the two covers the answer's trip back.
+export const ACCEPT_MS = 300;
 export const BLOCKED = "E: the browser blocked the note window: allow popups for this address";
 export const WINDOW_MODES = [
   { key: "auto", label: "By Screen", help: "on a wide screen the app on the left 2/3 and notes on the right third; on a laptop both the whole screen" },
@@ -214,7 +220,14 @@ function askOpen(changes, message, timers, answered, noAnswer) {
     timers.clearTimeout(timer);
     answered();
   });
-  changes.send({ ...message, ask });
+  changes.send({ ...message, ask, sent: Date.now() });
+}
+
+/** An asked open sent over ACCEPT_MS ago (both windows share the machine's clock). One with no
+ * ask (to a window this page opened) or no sent (an older sender) is never late. */
+export function isLate(message, now) {
+  if (message.ask === undefined || typeof message.sent !== "number") return false;
+  return now - message.sent > ACCEPT_MS;
 }
 
 // One "opened" listener per channel: the asks waiting there, by id.

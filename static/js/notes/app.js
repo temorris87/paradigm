@@ -74,7 +74,7 @@ import { newPersonDialog } from "../people/people-page.js";
 import { Changes } from "../connection/changes.js";
 import { Tasks } from "../tasks/tasks-model.js";
 import { addDays, localDay } from "../meetings/meeting-days.js";
-import { BLOCKED, openNoteWindow, showMainWindow, taskNotesUrl } from "../windows/note-window.js";
+import { BLOCKED, isLate, openNoteWindow, showMainWindow, taskNotesUrl } from "../windows/note-window.js";
 import { TaskNotesMode } from "../tasks/task-notes-session.js";
 import { Files } from "../files/files-model.js";
 import { scanFolders } from "../files/file-commands.js";
@@ -354,6 +354,8 @@ export class NotesApp {
       // Spec 111: an open names one note window when two are open (the launch race); one
       // without a target is anyone's. Answered before loading, so the sender knows it is here.
       if (message.target !== undefined && message.target !== this.windowId) return;
+      // Spec 112: too late, the main window has opened its own note window for it by now.
+      if (isLate(message, Date.now())) return;
       if (message.ask !== undefined) this.changes.send({ type: "opened", ask: message.ask, from: this.windowId });
       await this.refreshTree();
       if (message.task !== undefined) {
