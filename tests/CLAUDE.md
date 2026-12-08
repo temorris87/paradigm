@@ -45,6 +45,10 @@ tests/python/            unittest; helpers.py runs a real server on a free port
                          the templates row, opened false with --tab, --no-browser or a
                          failing opener and never a tab, 429 within 10 s; helpers.py's
                          RunningServer opens no window (window_opener);
+                         test_browser_drive.py: the browser driver after its window closes
+                         (113): pick_target, `window N` out of range, the move to an open
+                         window (Chrome before the command, WebDriver retried once), none
+                         open; fake sessions, no browser started;
                          msg_fixture.py: writes sample Outlook .msg compound files, made-up
                          senders and subjects only, never a real email; shared_chain_msg:
                          the crafted SEC-013 file, thousands of entries on one big chain)
@@ -211,7 +215,9 @@ tests/js/                index.html runner, harness.js, fakes.js, editor-helpers
    timeout, and read the `TESTS PASS n` / `FAIL ...` lines the harness logs.
 3. Check the behaviour in a real browser on sample data, including the keys:
    `python tools/browser_drive.py start`, then `api`, `keys`, `click`, `text`, `focus`,
-   `console`, `shot`, `windows`, `window N`, `stop` (its docstring has them all). It drives
+   `console`, `shot`, `windows`, `window N`, `stop` (its docstring has them all). When the
+   window it drives closes, the next command moves to the first window still open and prints a
+   `note:` line on stderr; with none open, `stop` and `start` again. It drives
    Google Chrome by default, through Chrome's own DevTools port (`tools/cdp.py`), so there is no
    chromedriver to install or keep in step with Chrome's updates. Without Chrome it falls back
    to Firefox, which needs geckodriver (`brew install geckodriver` on a Mac,
