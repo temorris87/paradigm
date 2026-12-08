@@ -1,10 +1,10 @@
 // Spec 110: the window layout at launch (windows/note-window.js mainWindowBox,
 // placeMainOnFirstLoad), the windows' presence (windows/note-presence.js) and the notepad asked
-// for at launch (windows/launch-layout.js).
+// for at launch (windows/launch-layout.js). Spec 112: a busy notepad drops a late asked open.
 import { NotesApp } from "../../static/js/notes/app.js";
 import { startWindowLayout } from "../../static/js/windows/launch-layout.js";
 import { Presence, announceWindow } from "../../static/js/windows/note-presence.js";
-import { ANSWER_MS, mainWindowBox, noteWindowBox, openNoteWindow, placeMainOnFirstLoad, placeOnFirstLoad, showMainWindow,
+import { ACCEPT_MS, ANSWER_MS, isLate, mainWindowBox, noteWindowBox, openNoteWindow, placeMainOnFirstLoad, placeOnFirstLoad, showMainWindow,
   splitsScreen } from "../../static/js/windows/note-window.js";
 import { assertEqual as same, assertTrue, test } from "./harness.js";
 
@@ -75,6 +75,17 @@ async function countingFocus(fn) {
     window.focus = real;
   }
   return count;
+}
+
+/** Runs fn with Date.now reading clock.now, set by the test as it goes. */
+async function withClock(clock, fn) {
+  const real = Date.now;
+  Date.now = () => clock.now;
+  try {
+    await fn();
+  } finally {
+    Date.now = real;
+  }
 }
 
 function memoryStorage() {
@@ -177,9 +188,10 @@ test("presence: a note window this page didn't open gets the open message, not w
   const timers = fakeTimers();
   assertTrue(openNoteWindow(7, { changes, presence, win, timers, screen: SCREENS.work, mode: "auto" }));
   assertEqual(opens, 0);
-  const { ask, ...sent } = changes.sent.at(-1);
+  const { ask, sent: when, ...sent } = changes.sent.at(-1);
   assertEqual(sent, { type: "open", to: "note", id: 7, at: null, target: "notepad" });
   assertTrue(typeof ask === "string" && ask.length > 0, "an ask id");
+  assertTrue(typeof when === "number", "when it was sent (spec 112)");
 });
 
 test("presence: with no note window answering, window.open as before", () => {
@@ -351,4 +363,65 @@ test("notepad fixes: an open with no target is taken by any note window", async 
   });
   assertEqual([first.opened, second.opened], [[5], [5]]);
   assertEqual(first.changes.sent, [], "no ask: no answer");
+});
+
+test("busy notepad: isLate drops an asked open over ACCEPT_MS old, never one with no ask or no sent", () => {
+  assertEqual([ACCEPT_MS, ANSWER_MS - ACCEPT_MS], [300, 100], "accept 300 ms, 100 ms left for the answer's trip back");
+  const asked = { type: "open", to: "note", id: 7, ask: "a", sent: 1000 };
+  assertEqual([isLate(asked, 1000), isLate(asked, 1300), isLate(asked, 1301)], [false, false, true]);
+  assertEqual(isLate({ type: "open", to: "note", id: 7, sent: 1000 }, 5000), false, "no ask: a window this page opened");
+  assertEqual(isLate({ type: "open", to: "note", id: 7, ask: "a" }, 5000), false, "no sent: an older sender");
+});
+
+test("busy notepad: an asked open 350 ms old gets no answer and no load; at 100 ms both", async () => {
+  const clock = { now: 1000 };
+  const late = noteApp(makeBus()(), "pad");
+  const prompt = noteApp(makeBus()(), "pad");
+  const message = { type: "open", to: "note", id: 7, at: null, target: "pad", ask: "a", sent: 1000 };
+  await withClock(clock, () => countingFocus(async () => {
+    clock.now = 1350;
+    await late.onMessage(message);
+    clock.now = 1100;
+    await prompt.onMessage(message);
+  }));
+  assertEqual([late.opened, late.changes.sent], [[], []], "late: dropped");
+  assertEqual(prompt.opened, [7]);
+  assertEqual(prompt.changes.sent, [{ type: "opened", ask: "a", from: "pad" }]);
+});
+
+test("busy notepad: a notepad held back 450 ms: the main window's fallback opens, the note loads once", async () => {
+  const clock = { now: 1000 };
+  const bus = makeBus();
+  const changes = bus();
+  const presence = new Presence("note", changes);
+  // The notepad's main thread is busy: what it hears waits in a queue until it is free.
+  const padChanges = bus();
+  const held = [];
+  const pad = { role: "note", windowId: "pad", changes: padChanges, opened: [], tree: { has: () => true },
+    refreshTree: async () => {}, openFromHub: async (id) => { pad.opened.push(id); } };
+  pad.onMessage = NotesApp.prototype.onMessage;
+  padChanges.listen((message) => held.push(message));
+  announceWindow("note", padChanges, { addEventListener() {} }, { id: "pad" });
+  presence.ask();
+  const timers = fakeTimers();
+  const fallback = fakeOpened();
+  let opens = 0;
+  let shown = 0;
+  const win = { open: () => { opens += 1; return fallback; } };
+  await withClock(clock, () => countingFocus(async () => {
+    assertTrue(openNoteWindow(7, { changes, presence, win, timers, screen: SCREENS.work, mode: "auto",
+      onOpened: () => { shown += 1; } }));
+    const asked = changes.sent.at(-1);
+    assertEqual([asked.ask !== undefined, asked.sent], [true, 1000], "the open carries ask and sent");
+    clock.now = 1400;
+    timers.run();
+    assertEqual([opens, shown], [1, 1], "no answer in ANSWER_MS: a note window of its own");
+    clock.now = 1450;
+    for (const message of held.splice(0)) await pad.onMessage(message);
+  }));
+  assertEqual(pad.opened, [], "the late open is dropped");
+  assertEqual(padChanges.sent.filter((message) => message.type === "opened"), [], "and not answered");
+  assertEqual(fallback.loads.length, 1, "the note loads in exactly one window");
+  assertTrue(fallback.loads[0].startsWith("/note.html?note=7&win="), fallback.loads[0]);
+  fallback.closed = true;
 });

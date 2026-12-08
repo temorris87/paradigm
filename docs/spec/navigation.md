@@ -502,6 +502,11 @@ How the app behaves. Kept up to date by each feature that changes it.
     browser blocks that, the main window stays where it is and the status line shows only
     `E: the browser blocked the note window: allow popups for this address`; the "is open in
     the note window" message and the switch to Live come only once a window has the note.
+  - A busy notepad (feature 112, 2026-12-07): one that is slow to answer (a large note, a slow
+    PC) no longer loads the note as well as the main window's own note window. An asked open
+    carries the time it was sent; a note window acts on it only within 300 ms and drops a later
+    one unanswered, so only the main window's fallback window shows the note and the notepad
+    keeps its old one (accept within 300 ms, wait 400 ms: Tyson, 2026-12-07).
   - One note window per open (feature 111): if the first moments after launch leave two note
     windows (the notepad and one the main window opened), each open names one of them, so a
     note never loads in both. The one that wins (Tyson, 2026-12-07): the note window this main
