@@ -21,6 +21,9 @@ command acts on that session; `stop` ends it and deletes the folder. State lives
   python tools/browser_drive.py windows | window N            # list windows / switch to one
   python tools/browser_drive.py stop
 
+When the window being driven closes, the next command moves to the first window still open (in
+`windows` order) and says so on stderr; with none open it fails: `stop`, then `start` again.
+
 Exit 3 when no browser can be driven (the message says what to install): the check then falls
 back to the API, and says so.
 """
@@ -96,13 +99,66 @@ def wait_for_app(port, seconds=30):
     raise SystemExit("Paradigm did not start (see server.out in the check's folder)")
 
 
+# --- Which window to drive -------------------------------------------------------------------
+
+class NoWindowError(Exception):
+    """Every browser window has closed: nothing is left to drive."""
+
+
+def pick_target(saved_order, open_now, current):
+    """The window to drive: `current` while it is open, else the first still open in the saved
+    order (so window 0 when it is open), else any open one. Returns (handle, moved); the handle is
+    None when nothing is open."""
+    if current in open_now:
+        return current, False
+    for handle in list(saved_order) + list(open_now):
+        if handle in open_now:
+            return handle, True
+    return None, False
+
+
+def ordered(saved_order, open_now):
+    """The open windows numbered in the order they first opened, so N stays put."""
+    order = [t for t in saved_order if t in open_now]
+    return order + [t for t in open_now if t not in order]
+
+
+def say_moved(n, address):
+    print(f"note: the window it was on closed; now on window {n} ({address})", file=sys.stderr)
+
+
+def lost_window(error):
+    """True when a WebDriver command failed because its window has closed."""
+    return isinstance(error, webdriver.WebDriverError) and str(error).startswith("no such window")
+
+
 # --- The two kinds of session, behind one shape ---------------------------------------------
 
 class ChromeSession:
     def __init__(self, state):
         self.state = state
         self.browser = cdp.Browser(state["debug_port"])
-        self.page = self.browser.attach(state["target"])
+        try:
+            self.page = self.browser.attach(self.live_target())
+        except BaseException:
+            self.browser.close()
+            raise
+
+    def live_target(self):
+        """The saved target, or the first window still open when it has closed."""
+        open_now = cdp.pages(self.state["debug_port"])
+        handle, moved = pick_target(self.state.get("windows", []), open_now, self.state.get("target"))
+        if handle is None:
+            raise NoWindowError()
+        if moved:
+            order = ordered(self.state.get("windows", []), open_now)
+            self.state.update(target=handle, windows=order)
+            save(self.state)
+            say_moved(order.index(handle), open_now[handle])
+        return handle
+
+    def move_to_open_window(self):
+        return False  # live_target has already moved it, before the command
 
     def run(self, script, *args):
         return self.page.run(script, *args)
@@ -122,8 +178,7 @@ class ChromeSession:
     def windows(self):
         """[(id, address)], numbered in the order the windows first opened, so N stays put."""
         open_now = cdp.pages(self.state["debug_port"])
-        order = [t for t in self.state.get("windows", []) if t in open_now]
-        order += [t for t in open_now if t not in order]
+        order = ordered(self.state.get("windows", []), open_now)
         self.state["windows"] = order
         save(self.state)
         return [(t, open_now[t]) for t in order]
@@ -148,7 +203,21 @@ class WebDriverSession:
     def __init__(self, state):
         self.state = state
         self.driver = webdriver.Session(state["driver_port"], state["session"])
-        self.driver.run(CATCH_ERRORS)
+        try:
+            self.driver.run(CATCH_ERRORS)
+        except webdriver.WebDriverError as error:
+            if not lost_window(error):
+                raise
+            self.move_to_open_window()
+
+    def move_to_open_window(self):
+        """After "no such window": switch to the first window still open. True when it did."""
+        handles = self.driver.windows()
+        if not handles:
+            raise NoWindowError()
+        self.switch(handles[0])
+        say_moved(0, self.driver.run("return location.href;"))
+        return True
 
     def run(self, script, *args):
         return self.driver.run(script, *args)
@@ -328,17 +397,37 @@ def acting(fn):
         state = load_state()
         try:
             session = connect(state)
+        except NoWindowError:
+            print(NO_WINDOW, file=sys.stderr)
+            return 1
         except (cdp.CdpError, webdriver.WebDriverError, OSError) as error:
             print(f"E: the browser is not answering ({error}); `stop`, then `start` again", file=sys.stderr)
             return 1
         try:
-            return fn(args, state, session) or 0
+            return run_once_more_if_lost(fn, args, state, session)
+        except NoWindowError:
+            print(NO_WINDOW, file=sys.stderr)
+            return 1
         except (cdp.CdpError, webdriver.WebDriverError) as error:
             print(f"E: {error}", file=sys.stderr)
             return 1
         finally:
             session.close()
     return wrapped
+
+
+NO_WINDOW = "E: no browser window is open; stop, then start again"
+
+
+def run_once_more_if_lost(fn, args, state, session):
+    """Runs the command; when its window closed under it (WebDriver), moves to an open one and
+    runs it once more."""
+    try:
+        return fn(args, state, session) or 0
+    except webdriver.WebDriverError as error:
+        if not lost_window(error) or not session.move_to_open_window():
+            raise
+    return fn(args, state, session) or 0
 
 
 @acting
@@ -401,7 +490,13 @@ def windows(args, state, session):
 
 @acting
 def window(args, state, session):
-    session.switch(session.windows()[args.n][0])
+    found = session.windows()
+    if not found:
+        raise NoWindowError()
+    if not 0 <= args.n < len(found):
+        print(f"E: no window {args.n} (0..{len(found) - 1})", file=sys.stderr)
+        return 1
+    session.switch(found[args.n][0])
 
 
 def main(argv=None):
